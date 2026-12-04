@@ -33,7 +33,7 @@ From `AGENTS.md`:
 
 1. A route in `src/routes/web.rs` maps to a handler in `src/http/handlers/`.
 2. The handler returns `inertia::render("Page", props! { ... })`.
-3. `HandleInertiaRequests` adds the shared props.
+3. `HandleInertiaRequests` adds the shared props: `name`, `status` and `auth.user`.
 4. `resources/views/app.html` loads the Vite entry `resources/js/app.tsx` and the page
    component `resources/js/pages/<Page>.tsx`.
 5. Later visits go through Inertia's client-side router and return JSON.
@@ -55,23 +55,29 @@ API routes live in `src/routes/api.rs` under `/api`. Today there is one, `GET
 - The `@/*` import alias points at `resources/js/`.
 - `resources/js/components/catalyst/`: the kit's 27 components (CQR-196 and CQR-197),
   formatted to the repo's style, with two type-only lint fixes in `input.tsx` and
-  `pagination.tsx`. No page imports them yet. `link.tsx` renders Inertia's `Link`, with
+  `pagination.tsx`. The sign-in page is the first to import them (CQR-201). The
+  production bundle carries no development link warning. `link.tsx` renders Inertia's `Link`, with
   props typed `InertiaLinkProps`, and warns in development about non-app URLs (CQR-198).
 - `resources/js/lib/app-href.ts`: `isAppHref`, the pure check behind that warning, with
   its unit test `app-href.test.ts` beside it (CQR-198).
+- `resources/js/layouts/auth-layout.tsx`: the guest layout, around the kit's
+  `AuthLayout` (CQR-201).
+- `resources/js/pages/Auth/Login.tsx`: the sign-in page, the first page built from the
+  kit. It attaches its layout as `Login.layout` (CQR-201).
+- `resources/js/types/index.ts`: the `User` type, and the shared props declared on
+  `@inertiajs/core`'s `InertiaConfig`, so `usePage().props` is typed everywhere
+  (CQR-201).
 
 **Intended,** through the Catalyst tickets:
 
 - `resources/js/layouts/app-layout.tsx`, the sidebar shell (CQR-200).
-- `resources/js/layouts/auth-layout.tsx`, `pages/Auth/Login.tsx` and
-  `resources/js/types/index.ts`, the type of the shared props (CQR-201).
 - `pages/Dashboard.tsx`, and the Welcome page and `vgpu` removed (CQR-202).
 
 ## Auth
 
 **Implemented:** `src/app.rs` configures a session guard for the `User` model.
 
-**Intended (CQR-201),** specified in the cycle
+**Implemented (CQR-201),** built 2026-12-04 in the cycle
 [`cqr-201-add-sign-in-and-sign-out`](./.cycles/cqr-201-add-sign-in-and-sign-out/plan.md):
 
 - `src/http/handlers/session.rs`: `create` renders `Auth/Login` and is marked
@@ -84,7 +90,9 @@ API routes live in `src/routes/api.rs` under `/api`. Today there is one, `GET
 - "Remember me" sets the framework's 400-day cookie. Signing out invalidates it on every
   device.
 - A throttle allows 5 failed attempts per minute per email and IP, on the default cache
-  store. A lockout is a validation error on `email`, not a `429`.
+  store. It is a rate: once the 5 are used, one more frees up about every 12 seconds. A
+  lockout is a validation error on `email` with the seconds to wait, not a `429`. A
+  successful sign-in resets the count.
 - `HandleInertiaRequests` shares `auth.user`: `id`, `name` and `email`, or `null`.
 - After signing in, `Redirect::intended` falls back to `/`. After signing out, the user
   lands on `/login`.
@@ -104,7 +112,7 @@ API routes live in `src/routes/api.rs` under `/api`. Today there is one, `GET
 
 | Command               | What it checks                                                                                           |
 |-----------------------|----------------------------------------------------------------------------------------------------------|
-| `cargo test`          | Feature tests. The starter has two: the Welcome page renders, and `/api/version` reports the version    |
+| `cargo test`          | Feature tests, 20 today: sign in, sign out, the throttle and the shared user in `tests/auth.rs` (18, CQR-201), the Welcome page, and `/api/version` |
 | `cargo clippy --all-targets` | Rust lint                                                                                        |
 | `cargo fmt`           | Rust format                                                                                              |
 | `npm run types:check` | `tsc --noEmit` over `resources/js/**`, strict                                                            |
@@ -119,7 +127,13 @@ API routes live in `src/routes/api.rs` under `/api`. Today there is one, `GET
   and `vite-plus` require. npm warns on install. `vp check` and `vp build` still pass.
 - `npm audit` reports 2 high findings, both from `vgpu` through
   `@modelcontextprotocol/server` below 2.3.0. CQR-202 removes `vgpu`.
-- No login, so no page is behind auth yet.
+- No page is behind auth yet. CQR-202 puts the dashboard there.
+- No way to create a user in production. The `database` seeder's `test@example.com`,
+  password `password`, is for local development only (CQR-201, decision 1).
+- No Inertia history encryption. After signing out, the back button can still show
+  pages from the browser's history. To decide once pages sit behind auth (CQR-202).
+- The local `.env` keeps sessions and the cache in memory, unlike `.env.example`, so a
+  restart signs out anyone without a remember cookie and resets the sign-in throttle.
 - `APP_NAME` is still `Laravel` in `.env.example`.
 - Tailwind's automatic source detection scans `.specs/`, so class names mentioned in the
   docs end up in `app.css`. Today that's one unused `.font-serif` rule.

@@ -8,13 +8,18 @@ CQR-196 to CQR-202.
 - **Implemented, CQR-196 and CQR-197:** the kit's dependencies and its 27 components in
   `resources/js/components/catalyst/`, built in the cycle
   [`cqr-196-catalyst-ui-kit-dependencies`](../../.cycles/cqr-196-catalyst-ui-kit-dependencies/).
-  On `main` since 2026-12-04. No page renders a component yet.
+  On `main` since 2026-12-04. The sign-in page from CQR-201 is the first to render them.
 - **Implemented, CQR-198 and CQR-199:** Inertia links with a development warning for
   non-app URLs, and the Inter font. Built 2026-12-04 in the cycle
   [`cqr-198-route-catalyst-links-through-inertia`](../../.cycles/cqr-198-route-catalyst-links-through-inertia/),
-  on `main` since 2026-12-04. The Welcome page already renders in Inter. No page renders a Catalyst link yet.
-- **Intended, CQR-201:** sign in and out, refined 2026-12-04 in the cycle
-  [`cqr-201-add-sign-in-and-sign-out`](../../.cycles/cqr-201-add-sign-in-and-sign-out/).
+  on `main` since 2026-12-04. The Welcome page already renders in Inter. No page renders a Catalyst link yet: the
+  sign-in page's only Catalyst button submits a form. Its build has no development link
+  warning, which settles CQR-198's production bundle check.
+- **Implemented, CQR-201:** sign in and out, and the signed-in user on every page. Built
+  2026-12-04 in the cycle
+  [`cqr-201-add-sign-in-and-sign-out`](../../.cycles/cqr-201-add-sign-in-and-sign-out/),
+  on the branch `feat/add-sign-in-and-sign-out`, not merged yet. The sign-in page is the
+  first page that renders kit components.
 - **Intended, CQR-200 and CQR-202:** the sidebar shell and the dashboard.
 
 ## Goal
@@ -110,5 +115,5 @@ Installed versions, from `package-lock.json`:
 | CQR-198 | Route links through Inertia, implemented   |
 | CQR-199 | Switch the font to Inter, implemented      |
 | CQR-200 | Build the sidebar shell                    |
-| CQR-201 | Add sign in and sign out                   |
+| CQR-201 | Add sign in and sign out, implemented      |
 | CQR-202 | Add the dashboard and remove Welcome       |

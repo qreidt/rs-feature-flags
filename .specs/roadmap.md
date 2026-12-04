@@ -7,9 +7,9 @@ that phase starts.
 
 ## Current maturity
 
-The framework starter, plus the Catalyst kit's packages and components, which no page
-uses yet, Inertia links for the kit and the Inter font. No roadmap feature is
-implemented. The current work is the admin UI foundation
+The framework starter, plus the Catalyst kit's packages and components, Inertia links
+for the kit, the Inter font, and sign in and sign out on a Catalyst page. No roadmap
+feature is implemented. The current work is the admin UI foundation
 in the v1 · Core milestone.
 
 ## Milestones
@@ -34,7 +34,7 @@ blockers in Linear.
 | CQR-198 | Route Catalyst links through Inertia                        | done 2026-12-04, cycle `cqr-198-route-catalyst-links-through-inertia` |
 | CQR-199 | Switch the app font to Inter                                | done 2026-12-04, in the CQR-198 cycle |
 | CQR-200 | Build the app shell layout with the Catalyst sidebar        | backlog                   |
-| CQR-201 | Add sign in and sign out                                    | refined 2026-12-04, cycle `cqr-201-add-sign-in-and-sign-out` |
+| CQR-201 | Add sign in and sign out                                    | implemented 2026-12-04, cycle `cqr-201-add-sign-in-and-sign-out`, not merged |
 | CQR-202 | Add a dashboard placeholder behind auth                     | backlog                   |
 
 ## Roadmap risks

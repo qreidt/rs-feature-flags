@@ -122,7 +122,7 @@ the same commit.
     is 18 in `tests/auth.rs`, plus Welcome and `/api/version`. The count corrected as-built
     note 4 in `plan.md`, which said 20 for `auth.rs` alone.
 
-- [ ] **8. Update `.specs/` to as-built (mandatory)**
+- [x] **8. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`: move Auth, the new frontend folders and the shared user from
     intended to implemented. Update the test count in the quality gates.
   - `features/admin-ui/README.md`: mark sign in and out implemented.
@@ -131,6 +131,13 @@ the same commit.
   - `.cycles/README.md`: set this cycle's status to implemented, with a short summary.
   - `plan.md`: record each as-built delta.
   - Commit: `docs(CQR-201): record the as-built sign in and sign out`.
+  - Result, 2026-12-04: all six updated, marked implemented but not merged.
+    `architecture.md` also gains the shared props in the request flow, the throttle's
+    rate, and three known gaps: no production user creation, no history encryption,
+    and the local `.env`'s memory sessions. Lines that said no page renders the kit now
+    name the sign-in page, and the admin UI doc records that CQR-198's production
+    bundle check is settled. `plan.md` holds as-built notes 1 to 5, written with the
+    tasks that caused them.
 
 - [ ] **9. Update Linear**
   - Comment on CQR-201 with the decisions that changed the ticket: seeder only, no

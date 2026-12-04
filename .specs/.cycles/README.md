@@ -63,11 +63,18 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
 - [CQR-201](https://linear.app/cqr/issue/CQR-201/add-sign-in-and-sign-out), folder
   [cqr-201-add-sign-in-and-sign-out/](./cqr-201-add-sign-in-and-sign-out/).
   Add sign in and sign out, step 6 of the Catalyst integration plan.
-  **Status: refined** on 2026-12-04, branch `feat/add-sign-in-and-sign-out`, ready to
-  build. One round of four questions, nine decisions, folded into
-  [request.md](./cqr-201-add-sign-in-and-sign-out/request.md). Users come from the
-  seeder only, Remember me stays, a lockout after 5 failed attempts is a form error, and
-  every page gets `auth.user`. No history encryption and no temporary Sign out button.
-  [plan.md](./cqr-201-add-sign-in-and-sign-out/plan.md),
-  [scenarios.feature](./cqr-201-add-sign-in-and-sign-out/scenarios.feature) and 10 tasks
-  in [tasks.md](./cqr-201-add-sign-in-and-sign-out/tasks.md).
+  **Status: implemented** on 2026-12-04, branch `feat/add-sign-in-and-sign-out`, not
+  merged. CQR-201 is In Progress until the merge. One round of four questions, nine
+  decisions, folded into [request.md](./cqr-201-add-sign-in-and-sign-out/request.md).
+  Users come from the seeder only, Remember me stays, a lockout after 5 failed attempts
+  is a form error, and every page gets `auth.user`. No history encryption and no
+  temporary Sign out button. Built as planned in
+  [plan.md](./cqr-201-add-sign-in-and-sign-out/plan.md): the `session` handler with
+  `create`, `store` and `destroy`, the Catalyst sign-in page, and 18 feature tests in
+  `tests/auth.rs` covering [scenarios.feature](./cqr-201-add-sign-in-and-sign-out/scenarios.feature).
+  The throttle turned out to be a rate, one attempt every 12 seconds after the first 5,
+  rather than a one-minute lockout. Checked in the built-in browser: wrong password,
+  lockout, light and dark, phone width, and a real sign-in as `test@example.com`. All
+  seven gates pass. Tasks 1 to 8 complete in
+  [tasks.md](./cqr-201-add-sign-in-and-sign-out/tasks.md), with Linear and the hand-off
+  left.
