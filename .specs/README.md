@@ -19,7 +19,8 @@ describes what the service is meant to be, what is implemented, and what is plan
   and CQR-197 are done: the kit's packages and its 27 components, first rendered by the
   sign-in page. CQR-198 and CQR-199 are done: Catalyst links go through Inertia with a
   development warning for non-app URLs, and the app renders in Inter. CQR-201 is done:
-  sign in and sign out. CQR-200 and CQR-202 are in the backlog
+  sign in and sign out. CQR-200 is in progress, with CQR-202 folded in: the sidebar
+  shell, the dashboard and history encryption
 - Not implemented yet: all 16 roadmap features
 - Build status, 2026-12-04, on `main`: `npm run types:check`,
   `npm run check`, `npm test` (15 tests), `npm run build`, `cargo fmt --check`,

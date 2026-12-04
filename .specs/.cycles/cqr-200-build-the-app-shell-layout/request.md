@@ -10,6 +10,7 @@
 | **Blocked by**   | [CQR-198](https://linear.app/cqr/issue/CQR-198), Catalyst links through Inertia. Done on `main`.                                                                                                                                                      |
 | **Blocks**       | [CQR-202](https://linear.app/cqr/issue/CQR-202), the dashboard behind auth.                                                                                                                                                                           |
 | **Related**      | [CQR-201](https://linear.app/cqr/issue/CQR-201), done: the `POST /logout` route and the shared `auth.user` this layout uses. [CQR-196](https://linear.app/cqr/issue/CQR-196), done: `motion` 15, first rendered here.                                  |
+| **Refined**      | 2026-12-04, one round of three questions, eleven decisions. They are folded into the end of this file. Decision 1 folds [CQR-202](https://linear.app/cqr/issue/CQR-202/add-a-dashboard-placeholder-behind-auth) into this cycle. There is no `refined-brief.md`. |
 
 > This file records the brief **as received**. Record divergences during the build as
 > as-built deltas in the cycle's spec files, not here.
@@ -133,3 +134,81 @@ One round, as `refine-request` asks.
    and marked "Soon", or hide them until each feature lands?
 3. **History encryption.** Once a page sits behind auth, turn it on, with
    `clear_history` on sign out, or keep it as a known gap?
+
+## Decisions of the refinement round
+
+Numbered by decision, not by question. Decisions 1 to 3 answer the three questions.
+Decisions 4 to 11 were settled without a question, from the kit, the docs and the repo's
+conventions.
+
+1. **CQR-202 is folded in** (question 1). This cycle also adds the dashboard behind
+   auth, sends `/` to it for signed-in admins and to `/login` for guests, makes it the
+   sign-in fallback, and removes the Welcome page, `resources/js/welcome/`, the `welcome`
+   handler and the `vgpu` packages. CQR-202's acceptance criteria join this cycle's:
+   - Guests visiting `/` or `/dashboard` are redirected to `/login`.
+   - Signed-in users visiting `/` are redirected to `/dashboard`.
+   - `/dashboard` renders `Dashboard` inside the app layout, with a heading and an empty
+     state linking to Flags.
+   - Feature tests cover both redirects and the signed-in render.
+   - In the browser: sign in, land on the dashboard with its sidebar item highlighted,
+     sign out.
+
+2. **Nav items with no page are links that 404** (question 2), as the ticket says.
+   Clicking Flags, Environments, SDK connections or API keys shows the Inertia `Error`
+   page, outside the shell, until that feature lands. The dashboard's link to Flags
+   behaves the same way. Accepted.
+
+3. **History encryption is on** (question 3). `HandleInertiaRequests::configure` turns
+   on `encrypt_history`, and signing out calls `inertia::clear_history()`. After signing
+   out, the back button can't restore admin pages. This closes CQR-201's known gap
+   (its decision 5). It relies on Web Crypto, which browsers offer on HTTPS and on
+   `localhost` only.
+
+4. **The sidebar header is the app's name.** In place of the team switcher, the header
+   shows a flag icon and the shared `name` prop, as a link to the dashboard.
+   `.env.example` sets `APP_NAME="RS Feature Flags"`, as the local `.env` already does,
+   which closes the "`APP_NAME` is still `Laravel`" gap.
+
+5. **The user menu holds Sign out only.** The demo's My account, Privacy policy and Share
+   feedback have no pages. The menu button shows the admin's initials, name and email
+   from `auth.user`, since users have no picture. On mobile the same menu opens from the
+   initials in the top bar. Sign out is `<DropdownItem href="/logout" method="post">`.
+
+6. **The demo's extras are dropped:** the "Upcoming Events" section and the Support and
+   Changelog links.
+
+7. **Nav URLs and icons.** Dashboard `/dashboard` (`HomeIcon`), Flags `/flags`
+   (`FlagIcon`), Environments `/environments` (`Square3Stack3DIcon`), SDK connections
+   `/sdk-connections` (`CodeBracketSquareIcon`) and API keys `/api-keys` (`KeyIcon`),
+   all from Heroicons' 20 px solid set. An item is current when the path, without its
+   query string, is its URL or starts with its URL and a `/`. So `/flags/new` marks Flags,
+   and `/flagsmith` doesn't.
+
+8. **One handler per resource.** `src/http/handlers/dashboard.rs` has `show`, marked
+   `#[laravel::auth::page(home)]`. `/` is a redirect route, with no handler of its own.
+
+9. **The dashboard's empty state.** A heading "Dashboard", then "No flags yet", a line
+   saying flags will show up here, and a button to Flags. The button 404s until
+   feature 1 (decision 2).
+
+10. **Tests.** `tests/dashboard.rs` replaces `tests/welcome.rs`. `tests/auth.rs` moves
+    its sign-in redirects from `/` to `/dashboard`, and its shared-user tests from `/` to
+    pages that still render: `/dashboard` for an admin, `/login` for a guest.
+
+11. **There is a `scenarios.feature`,** as in CQR-201, for the shell's user flows.
+
+## Spec deltas
+
+[`plan.md`](./plan.md) has the full delta. In short:
+
+- `architecture.md`: the app layout and the dashboard move into the frontend structure,
+  the Welcome page and `vgpu` leave it, and Auth gains the home page, the `/` redirect
+  and history encryption. Known gaps lose "no page behind auth", "no history
+  encryption", "`APP_NAME` is still `Laravel`" and the `vgpu` audit findings.
+- `features/admin-ui/README.md`: the shell's design decisions.
+- `roadmap.md`, `.specs/README.md` and the cycles index: CQR-200's and CQR-202's status.
+
+## Vocabulary
+
+"Shell" and "app layout" are the same thing: `layouts/app-layout.tsx`. A "nav item" is a
+`SidebarItem` in its body. "Admin" is any signed-in user, since v1 has no roles.

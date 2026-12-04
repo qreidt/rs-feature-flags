@@ -33,9 +33,9 @@ blockers in Linear.
 | CQR-197 | Copy the components into `resources/js/components/catalyst` | done 2026-12-04, in the CQR-196 cycle |
 | CQR-198 | Route Catalyst links through Inertia                        | done 2026-12-04, cycle `cqr-198-route-catalyst-links-through-inertia` |
 | CQR-199 | Switch the app font to Inter                                | done 2026-12-04, in the CQR-198 cycle |
-| CQR-200 | Build the app shell layout with the Catalyst sidebar        | backlog                   |
+| CQR-200 | Build the app shell layout with the Catalyst sidebar        | in progress, cycle `cqr-200-build-the-app-shell-layout` |
 | CQR-201 | Add sign in and sign out                                    | done 2026-12-04, cycle `cqr-201-add-sign-in-and-sign-out` |
-| CQR-202 | Add a dashboard placeholder behind auth                     | backlog                   |
+| CQR-202 | Add a dashboard placeholder behind auth                     | in progress, folded into the CQR-200 cycle |
 
 ## Roadmap risks
 

@@ -81,5 +81,11 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
 - [CQR-200](https://linear.app/cqr/issue/CQR-200/build-the-app-shell-layout-with-the-catalyst-sidebar),
   folder [cqr-200-build-the-app-shell-layout/](./cqr-200-build-the-app-shell-layout/).
   Build the app shell layout with the Catalyst sidebar, step 5 of the Catalyst
-  integration plan.
-  **Status: refining** on 2026-12-04, branch `feat/build-the-app-shell-layout`.
+  integration plan, with [CQR-202](https://linear.app/cqr/issue/CQR-202) folded in: the
+  dashboard behind auth, and the Welcome page removed.
+  **Status: in progress** since 2026-12-04, branch `feat/build-the-app-shell-layout`.
+  One round of three questions, eleven decisions, folded into
+  [request.md](./cqr-200-build-the-app-shell-layout/request.md). Nav items for features
+  not built yet are links that 404, and history encryption is on. Plan in
+  [plan.md](./cqr-200-build-the-app-shell-layout/plan.md), 9 tasks in
+  [tasks.md](./cqr-200-build-the-app-shell-layout/tasks.md).

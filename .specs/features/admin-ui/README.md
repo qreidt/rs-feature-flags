@@ -21,7 +21,9 @@ CQR-196 to CQR-202.
   on `main` since 2026-12-04. The sign-in page is the first page that renders kit
   components. `app.html` carries the kit demo's page colors on `<html>`, so it reads in
   dark mode at every width.
-- **Intended, CQR-200 and CQR-202:** the sidebar shell and the dashboard.
+- **Intended, CQR-200 with CQR-202 folded in:** the sidebar shell, the dashboard behind
+  auth, the Welcome page removed, and Inertia history encryption. Specified 2026-12-04 in
+  the cycle [`cqr-200-build-the-app-shell-layout`](../../.cycles/cqr-200-build-the-app-shell-layout/).
 
 ## Goal
 
@@ -61,9 +63,19 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   with the `cv11` feature for the single-storey `a`, as in the kit's demo. fonts.bunny.net
   was the first choice, but its build of Inter ignores `cv11`. The Inertia progress bar
   is zinc 500, `#71717a`.
-- **A sidebar layout is the shell.** The nav holds Dashboard, Flags, Environments, SDK
-  connections and API keys. The demo's team switcher returns with projects in v2
-  (CQR-200).
+- **A sidebar layout is the shell** (CQR-200, intended). `layouts/app-layout.tsx`, from
+  the kit demo's `ApplicationLayout`. The header is the app's name from `APP_NAME`, with
+  a flag icon, linking to the dashboard. The nav holds Dashboard, Flags, Environments,
+  SDK connections and API keys. An item is current when the path is its URL or sits
+  under it. The demo's team switcher returns with projects in v2.
+- **Nav items lead somewhere only once their feature ships** (CQR-200, decision 2).
+  Until then, Flags, Environments, SDK connections and API keys are links that 404 and
+  show the `Error` page, outside the shell.
+- **The user menu holds Sign out only** (CQR-200). It shows the admin's initials, name
+  and email, since users have no picture. It sits in the sidebar footer on desktop and
+  behind the initials in the top bar on mobile.
+- **The dashboard is the home page** (CQR-202, folded into CQR-200). For now it says
+  there are no flags yet, with a button to Flags.
 - **No public sign-up.** The first admin comes from the `database` seeder,
   `test@example.com`, for local development only. There is no console command, so there
   is no way to create a user in production yet (CQR-201, decision 1).
@@ -75,7 +87,10 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
 - **Every page knows who is signed in** (CQR-201). The shared prop `auth.user` holds the
   `id`, `name` and `email`, or `null`. The sidebar's user menu reads it (CQR-200).
 - **Dark mode follows the OS.** Catalyst's `dark:` variants handle it, with no toggle.
-- **`/` redirects.** Signed-in users go to `/dashboard`, guests to `/login` (CQR-202).
+- **`/` redirects.** Signed-in users go to `/dashboard`, guests to `/login` (CQR-202,
+  intended).
+- **The back button can't show admin pages after signing out** (CQR-200, intended).
+  Inertia encrypts the history of every page, and signing out clears it.
 
 ## Dependencies
 

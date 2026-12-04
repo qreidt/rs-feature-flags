@@ -71,10 +71,15 @@ API routes live in `src/routes/api.rs` under `/api`. Today there is one, `GET
   `@inertiajs/core`'s `InertiaConfig`, so `usePage().props` is typed everywhere
   (CQR-201).
 
-**Intended,** through the Catalyst tickets:
+**Intended,** in the cycle
+[`cqr-200-build-the-app-shell-layout`](./.cycles/cqr-200-build-the-app-shell-layout/plan.md),
+CQR-200 with CQR-202 folded in:
 
-- `resources/js/layouts/app-layout.tsx`, the sidebar shell (CQR-200).
-- `pages/Dashboard.tsx`, and the Welcome page and `vgpu` removed (CQR-202).
+- `resources/js/layouts/app-layout.tsx`, the sidebar shell, attached as
+  `Page.layout = AppLayout`.
+- `resources/js/pages/Dashboard.tsx`, the home page.
+- The Welcome page, `resources/js/welcome/`, the `vgpu` packages and the WGSL Vite plugin
+  removed.
 
 ## Auth
 
@@ -104,6 +109,18 @@ API routes live in `src/routes/api.rs` under `/api`. Today there is one, `GET
   production yet.
 - No Inertia history encryption yet. After signing out, the back button can still show
   pages from the browser's history.
+
+**Intended (CQR-200 and CQR-202),** in the cycle
+[`cqr-200-build-the-app-shell-layout`](./.cycles/cqr-200-build-the-app-shell-layout/plan.md):
+
+- `src/http/handlers/dashboard.rs`: `show` renders `Dashboard` and is marked
+  `#[laravel::auth::page(home)]`.
+- `GET /` redirects to `/dashboard`, and `GET /dashboard` renders it, both behind
+  `Authenticate`. Guests go to `/login`, and signed-in visits to `/login` go to the
+  dashboard.
+- The sign-in fallback becomes the dashboard.
+- `HandleInertiaRequests::configure` encrypts every page's history, and signing out
+  clears it. It needs Web Crypto, so HTTPS or `localhost`.
 
 ## Data
 
