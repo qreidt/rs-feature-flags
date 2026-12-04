@@ -73,16 +73,18 @@ Branch: `feat/add-catalyst-ui-kit-dependencies`. Kit source:
     one-paragraph summary.
   - Commit: `docs(CQR-196): record the as-built Catalyst setup`.
 
-- [-] **7. Update Linear**
+- [x] **7. Update Linear**
   - Comment on CQR-196 and CQR-197 that they ship together on this branch, and move both
     to In Progress when task 1 starts. Done 2026-12-04.
   - Comment on CQR-200: `motion` is 15.x, so check the sidebar's current-item animation
     there, and fall back to `motion@^12` if it misbehaves. Done 2026-12-04.
-  - Move CQR-196 and CQR-197 to Done when the branch merges. Waiting on the merge.
+  - Move CQR-196 and CQR-197 to Done when the branch merges. Done 2026-12-04, right
+    after the merge.
   - Also done 2026-12-04: an implementation-status comment on CQR-196 and CQR-197.
 
 - [x] **8. Hand off**
   - The repo has no git remote, so there is no PR. Report the branch, the commits and the
     as-built notes, and leave the merge into `master` to the user.
   - Result, 2026-12-04: handed off on `feat/add-catalyst-ui-kit-dependencies`, 9 commits
-    ahead of `master`. Task 7 stays in progress until the merge.
+    ahead of `master`. The user approved the merge the same day. It went into `master`
+    as a `--no-ff` merge commit, after the commit that marks the cycle merged.

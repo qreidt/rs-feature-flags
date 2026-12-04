@@ -11,7 +11,7 @@
 | UI              | React, TypeScript (strict)                                       | React 19.3, TypeScript 5.9                   | implemented     |
 | Styling         | Tailwind CSS v4 through `@tailwindcss/vite`, theme in `app.css`  | 4.3                                          | implemented     |
 | Build           | Vite Plus (`vp dev`, `vp build`, `vp check`)                     | `vite-plus` 1.8                              | implemented     |
-| UI kit          | Catalyst, copied into `resources/js/components/catalyst/`, on `@headlessui/react`, `motion`, `clsx` and `@heroicons/react` | 2.2.10, 15.0.1, 2.1.1, 2.2.0. See [admin UI](./features/admin-ui/README.md) | implemented on branch `feat/add-catalyst-ui-kit-dependencies`, not merged |
+| UI kit          | Catalyst, copied into `resources/js/components/catalyst/`, on `@headlessui/react`, `motion`, `clsx` and `@heroicons/react` | 2.2.10, 15.0.1, 2.1.1, 2.2.0. See [admin UI](./features/admin-ui/README.md) | implemented, CQR-196 and CQR-197 |
 
 The project was scaffolded by the laravel-rust installer 0.5.1, per the first commit.
 
@@ -55,7 +55,6 @@ API routes live in `src/routes/api.rs` under `/api`. Today there is one, `GET
 - `resources/js/components/catalyst/`: the kit's 27 components (CQR-196 and CQR-197),
   formatted to the repo's style, with two type-only lint fixes in `input.tsx` and
   `pagination.tsx`. No page imports them yet. `link.tsx` is still the kit's plain `<a>`.
-  Implemented on branch `feat/add-catalyst-ui-kit-dependencies`, not merged.
 
 **Intended,** through the Catalyst tickets:
 

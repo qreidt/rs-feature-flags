@@ -27,11 +27,11 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   [CQR-197](https://linear.app/cqr/issue/CQR-197) folded in: copy the 27 components into
   `resources/js/components/catalyst/`.
   **Status: implemented** on 2026-12-04, branch `feat/add-catalyst-ui-kit-dependencies`,
-  not merged. One refinement round, six decisions, folded into
+  merged into `master` the same day. CQR-196 and CQR-197 are Done. One refinement round,
+  six decisions, folded into
   [request.md](./cqr-196-catalyst-ui-kit-dependencies/request.md). This cycle also
-  seeded the canonical `.specs/` docs. Tasks 1 to 6 of 8 complete in
-  [tasks.md](./cqr-196-catalyst-ui-kit-dependencies/tasks.md). Task 7, the Linear
-  updates, waits on the merge, and task 8 is the hand-off.
+  seeded the canonical `.specs/` docs. All 8 tasks complete in
+  [tasks.md](./cqr-196-catalyst-ui-kit-dependencies/tasks.md).
   Installed `@headlessui/react` 2.2.10, `motion` 15.0.1, `clsx` 2.1.1 and
   `@heroicons/react` 2.2.0, with one React 19.3.0 and no peer warnings. `motion` 15 was
   released the same day, three majors past the kit's tested 12.x. Its imports

@@ -14,11 +14,11 @@ describes what the service is meant to be, what is implemented, and what is plan
 - Implemented: the framework starter only. A Welcome page at `/`, an Inertia error page,
   `GET /api/version`, a `users` table, and a session guard with no login routes
 - In progress: the admin UI foundation on the Catalyst kit, CQR-196 to CQR-202. CQR-196
-  and CQR-197 are implemented on branch `feat/add-catalyst-ui-kit-dependencies`, not
-  merged: the kit's packages and its 27 components, which no page renders yet
+  and CQR-197 are done: the kit's packages and its 27 components, which no page renders
+  yet. CQR-198 to CQR-202 are in the backlog
 - Not implemented yet: all 16 roadmap features
-- Build status on that branch, 2026-12-04: `npm run types:check`, `npm run check` and
-  `npm run build` pass. `cargo test` was not run, since no Rust file changed
+- Build status, 2026-12-04: `npm run types:check`, `npm run check` and `npm run build`
+  pass. `cargo test` was not run, since no Rust file changed
 
 ## Document map
 

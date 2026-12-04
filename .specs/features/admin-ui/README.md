@@ -8,8 +8,7 @@ CQR-196 to CQR-202.
 - **Implemented, CQR-196 and CQR-197:** the kit's dependencies and its 27 components in
   `resources/js/components/catalyst/`, built in the cycle
   [`cqr-196-catalyst-ui-kit-dependencies`](../../.cycles/cqr-196-catalyst-ui-kit-dependencies/).
-  On branch `feat/add-catalyst-ui-kit-dependencies`, not merged. No page renders a
-  component yet.
+  Merged into `master` on 2026-12-04. No page renders a component yet.
 - **Intended, CQR-198 to CQR-202:** Inertia links, the Inter font, the sidebar shell,
   sign in and out, and the dashboard.
 

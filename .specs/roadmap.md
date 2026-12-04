@@ -7,8 +7,9 @@ that phase starts.
 
 ## Current maturity
 
-The framework starter, unchanged. No roadmap feature is implemented. The first work is
-the admin UI foundation in the v1 · Core milestone.
+The framework starter, plus the Catalyst kit's packages and components, which no page
+uses yet. No roadmap feature is implemented. The current work is the admin UI foundation
+in the v1 · Core milestone.
 
 ## Milestones
 
@@ -27,8 +28,8 @@ blockers in Linear.
 
 | Ticket  | Step                                                        | Status                    |
 |---------|-------------------------------------------------------------|---------------------------|
-| CQR-196 | Add the Catalyst UI kit dependencies                        | implemented on branch `feat/add-catalyst-ui-kit-dependencies`, not merged. Cycle `cqr-196-catalyst-ui-kit-dependencies` |
-| CQR-197 | Copy the components into `resources/js/components/catalyst` | implemented in the CQR-196 cycle, same branch, not merged |
+| CQR-196 | Add the Catalyst UI kit dependencies                        | done 2026-12-04, cycle `cqr-196-catalyst-ui-kit-dependencies` |
+| CQR-197 | Copy the components into `resources/js/components/catalyst` | done 2026-12-04, in the CQR-196 cycle |
 | CQR-198 | Route Catalyst links through Inertia                        | backlog                   |
 | CQR-199 | Switch the app font to Inter                                | backlog                   |
 | CQR-200 | Build the app shell layout with the Catalyst sidebar        | backlog                   |
