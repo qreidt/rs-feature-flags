@@ -2,10 +2,16 @@
 
 ## Status
 
-**Intended.** Specified in the Catalyst integration plan and tracked as CQR-196 to
-CQR-202. CQR-196 and CQR-197 are refined in the cycle
-[`cqr-196-catalyst-ui-kit-dependencies`](../../.cycles/cqr-196-catalyst-ui-kit-dependencies/).
-Nothing is implemented yet.
+**Partly implemented.** Specified in the Catalyst integration plan and tracked as
+CQR-196 to CQR-202.
+
+- **Implemented, CQR-196 and CQR-197:** the kit's dependencies and its 27 components in
+  `resources/js/components/catalyst/`, built in the cycle
+  [`cqr-196-catalyst-ui-kit-dependencies`](../../.cycles/cqr-196-catalyst-ui-kit-dependencies/).
+  On branch `feat/add-catalyst-ui-kit-dependencies`, not merged. No page renders a
+  component yet.
+- **Intended, CQR-198 to CQR-202:** Inertia links, the Inter font, the sidebar shell,
+  sign in and out, and the dashboard.
 
 ## Goal
 
@@ -19,6 +25,15 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
 - **The kit stays close to how it ships.** Formatting to the repo's style is allowed.
   Every other change to a kit file is recorded as an as-built delta in the cycle that made
   it. `link.tsx` is the one planned change.
+- **Kit files pass the repo's lint, no ignores.** `vp check` lints with `denyWarnings`.
+  The kit tripped it twice, and both fixes are type-only:
+  - `input.tsx`: `DateType` is a literal union. In the kit it collapsed to `string`, so
+    the `type` prop accepted any string.
+  - `pagination.tsx`: `PaginationPage` children are `string | number`, since they are
+    interpolated into the aria-label.
+
+  Details are in the cycle's
+  [as-built notes](../../.cycles/cqr-196-catalyst-ui-kit-dependencies/plan.md#as-built-notes).
 - **Links go through Inertia.** `link.tsx` wraps Inertia's `Link` inside Headless UI's
   `DataInteractive` (CQR-198).
 - **Inter is the font,** with the `cv11` feature, as in the kit's demo (CQR-199).
@@ -32,12 +47,14 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
 
 ## Dependencies
 
+Installed versions, from `package-lock.json`:
+
 | Package             | Used by                                   | Version          |
 |---------------------|-------------------------------------------|------------------|
-| `@headlessui/react` | 20 of the 27 components                   | 2.2.x            |
-| `clsx`              | 23 of the 27 components                   | 2.1.x            |
-| `motion`            | `navbar.tsx` and `sidebar.tsx`, as `motion/react` | 15.x, three majors past the kit's tested 12.x |
-| `@heroicons/react`  | The app shell's icons, from CQR-200       | 2.2.x            |
+| `@headlessui/react` | 20 of the 27 components                   | 2.2.10           |
+| `clsx`              | 23 of the 27 components                   | 2.1.1            |
+| `motion`            | `navbar.tsx` and `sidebar.tsx`, as `motion/react` | 15.0.1, three majors past the kit's tested 12.x. The imports type-check. The `layoutId` indicator animation is checked in CQR-200 |
+| `@heroicons/react`  | The app shell's icons, from CQR-200       | 2.2.0            |
 
 ## Components for the v1 screens
 

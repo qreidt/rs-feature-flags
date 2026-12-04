@@ -26,9 +26,19 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   Add the Catalyst UI kit dependencies, step 1 of the Catalyst integration plan, with
   [CQR-197](https://linear.app/cqr/issue/CQR-197) folded in: copy the 27 components into
   `resources/js/components/catalyst/`.
-  **Status: refined** on 2026-12-04, branch `feat/add-catalyst-ui-kit-dependencies`. One
-  round, six decisions, folded into
-  [request.md](./cqr-196-catalyst-ui-kit-dependencies/request.md). `motion` is npm's
-  latest, 15.0.1, released the same day and three majors past the kit's tested 12.x.
-  This cycle also seeded the canonical `.specs/` docs. 8 tasks in
-  [tasks.md](./cqr-196-catalyst-ui-kit-dependencies/tasks.md), none started.
+  **Status: implemented** on 2026-12-04, branch `feat/add-catalyst-ui-kit-dependencies`,
+  not merged. One refinement round, six decisions, folded into
+  [request.md](./cqr-196-catalyst-ui-kit-dependencies/request.md). This cycle also
+  seeded the canonical `.specs/` docs. Tasks 1 to 6 of 8 complete in
+  [tasks.md](./cqr-196-catalyst-ui-kit-dependencies/tasks.md). Task 7, the Linear
+  updates, waits on the merge, and task 8 is the hand-off.
+  Installed `@headlessui/react` 2.2.10, `motion` 15.0.1, `clsx` 2.1.1 and
+  `@heroicons/react` 2.2.0, with one React 19.3.0 and no peer warnings. `motion` 15 was
+  released the same day, three majors past the kit's tested 12.x. Its imports
+  type-check, and CQR-200 owns the runtime check. The 27 components are committed as
+  shipped, then formatted with no token changes, then given two type-only lint fixes:
+  `DateType` in `input.tsx` had collapsed to `string`, and `PaginationPage` interpolated
+  `ReactNode` into its aria-label. `types:check`, `check` and `build` pass. Found along
+  the way, both older than this cycle: the local Node 22.14.0 is below the required
+  `^22.18.0`, and `npm audit`'s 2 high findings come from `vgpu`, which CQR-202
+  removes.

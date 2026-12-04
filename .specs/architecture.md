@@ -11,7 +11,7 @@
 | UI              | React, TypeScript (strict)                                       | React 19.3, TypeScript 5.9                   | implemented     |
 | Styling         | Tailwind CSS v4 through `@tailwindcss/vite`, theme in `app.css`  | 4.3                                          | implemented     |
 | Build           | Vite Plus (`vp dev`, `vp build`, `vp check`)                     | `vite-plus` 1.8                              | implemented     |
-| UI kit          | Catalyst, copied into `resources/js/components/catalyst/`        | see [admin UI](./features/admin-ui/README.md) | intended, CQR-196 and CQR-197 |
+| UI kit          | Catalyst, copied into `resources/js/components/catalyst/`, on `@headlessui/react`, `motion`, `clsx` and `@heroicons/react` | 2.2.10, 15.0.1, 2.1.1, 2.2.0. See [admin UI](./features/admin-ui/README.md) | implemented on branch `feat/add-catalyst-ui-kit-dependencies`, not merged |
 
 The project was scaffolded by the laravel-rust installer 0.5.1, per the first commit.
 
@@ -52,11 +52,14 @@ API routes live in `src/routes/api.rs` under `/api`. Today there is one, `GET
 - `resources/js/pages/Error.tsx`, the Inertia error page.
 - Fonts: Instrument Sans and Instrument Serif from fonts.bunny.net.
 - The `@/*` import alias points at `resources/js/`.
+- `resources/js/components/catalyst/`: the kit's 27 components (CQR-196 and CQR-197),
+  formatted to the repo's style, with two type-only lint fixes in `input.tsx` and
+  `pagination.tsx`. No page imports them yet. `link.tsx` is still the kit's plain `<a>`.
+  Implemented on branch `feat/add-catalyst-ui-kit-dependencies`, not merged.
 
 **Intended,** through the Catalyst tickets:
 
-- `resources/js/components/catalyst/`: the 27 kit components (CQR-197), with `link.tsx`
-  routed through Inertia (CQR-198).
+- `link.tsx` routed through Inertia (CQR-198).
 - Inter with the `cv11` feature instead of the Instrument fonts (CQR-199).
 - `resources/js/layouts/app-layout.tsx`, the sidebar shell (CQR-200).
 - `resources/js/layouts/auth-layout.tsx` and `pages/Auth/Login.tsx` (CQR-201).
@@ -89,6 +92,10 @@ or console command for the first admin. There is no public sign-up.
 ## Known technical gaps
 
 - No git remote and no CI. The quality gates run locally only.
+- The development machine runs Node 22.14.0, below the `^22.18.0` that `package.json`
+  and `vite-plus` require. npm warns on install. `vp check` and `vp build` still pass.
+- `npm audit` reports 2 high findings, both from `vgpu` through
+  `@modelcontextprotocol/server` below 2.3.0. CQR-202 removes `vgpu`.
 - No login, so no page is behind auth yet.
 - `APP_NAME` is still `Laravel` in `.env.example`.
 - The Welcome page and its WebGPU terrain are starter placeholders.

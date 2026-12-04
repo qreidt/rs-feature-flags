@@ -27,8 +27,8 @@ blockers in Linear.
 
 | Ticket  | Step                                                        | Status                    |
 |---------|-------------------------------------------------------------|---------------------------|
-| CQR-196 | Add the Catalyst UI kit dependencies                        | refined, cycle `cqr-196-catalyst-ui-kit-dependencies` |
-| CQR-197 | Copy the components into `resources/js/components/catalyst` | folded into the CQR-196 cycle |
+| CQR-196 | Add the Catalyst UI kit dependencies                        | implemented on branch `feat/add-catalyst-ui-kit-dependencies`, not merged. Cycle `cqr-196-catalyst-ui-kit-dependencies` |
+| CQR-197 | Copy the components into `resources/js/components/catalyst` | implemented in the CQR-196 cycle, same branch, not merged |
 | CQR-198 | Route Catalyst links through Inertia                        | backlog                   |
 | CQR-199 | Switch the app font to Inter                                | backlog                   |
 | CQR-200 | Build the app shell layout with the Catalyst sidebar        | backlog                   |
@@ -39,8 +39,8 @@ blockers in Linear.
 
 - **Experimentation is the hardest phase.** The statistics and the event volume are why
   it waits until flags work end to end.
-- **`motion` 15 is untested with Catalyst.** The CQR-196 cycle installs it the day it was
-  released. CQR-200 is the first ticket that renders the animations, with `motion@^12` as
-  the fallback.
+- **`motion` 15 is untested with Catalyst at runtime.** The CQR-196 cycle installed it
+  the day it was released, and its imports type-check. CQR-200 is the first ticket that
+  renders the animations, with `motion@^12` as the fallback.
 - **`laravel-rust` is at 0.2.0.** Framework APIs can change between minor releases. The
   repo's `upgrading-laravel-rust` skill covers upgrades.

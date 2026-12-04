@@ -64,7 +64,7 @@ Branch: `feat/add-catalyst-ui-kit-dependencies`. Kit source:
     the kit's classes. The copy was committed in task 2, so this task's commit holds the
     checklist update only, under a `chore` message.
 
-- [ ] **6. Update `.specs/` to as-built (mandatory)**
+- [x] **6. Update `.specs/` to as-built (mandatory)**
   - `architecture.md` and `features/admin-ui/README.md`: move the kit dependencies and
     components from intended to implemented, with the versions in `package-lock.json`.
   - `roadmap.md`: mark CQR-196 and CQR-197 done.

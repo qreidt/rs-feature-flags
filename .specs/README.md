@@ -13,9 +13,12 @@ describes what the service is meant to be, what is implemented, and what is plan
 - Frontend: Inertia v3, React 19, TypeScript and Tailwind CSS v4, built with Vite Plus
 - Implemented: the framework starter only. A Welcome page at `/`, an Inertia error page,
   `GET /api/version`, a `users` table, and a session guard with no login routes
-- In progress: the admin UI foundation on the Catalyst kit, CQR-196 to CQR-202
+- In progress: the admin UI foundation on the Catalyst kit, CQR-196 to CQR-202. CQR-196
+  and CQR-197 are implemented on branch `feat/add-catalyst-ui-kit-dependencies`, not
+  merged: the kit's packages and its 27 components, which no page renders yet
 - Not implemented yet: all 16 roadmap features
-- Build status: not recorded in this snapshot
+- Build status on that branch, 2026-12-04: `npm run types:check`, `npm run check` and
+  `npm run build` pass. `cargo test` was not run, since no Rust file changed
 
 ## Document map
 
