@@ -254,3 +254,26 @@ async fn signing_out_ends_remember_me(app: Application) -> laravel::Result<()> {
 
     Ok(())
 }
+
+#[laravel::test]
+async fn pages_get_the_signed_in_admin(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+
+    app.get("/")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("auth.user.id", user.id)
+        .equals("auth.user.name", &user.name)
+        .equals("auth.user.email", "admin@example.com")
+        .missing("auth.user.password")
+        .missing("auth.user.remember_token")
+        .missing("auth.user.email_verified_at");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn pages_get_no_user_for_a_guest(app: Application) {
+    app.get("/").await.assert_inertia().equals("auth.user", json!(null));
+}

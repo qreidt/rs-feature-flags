@@ -71,7 +71,7 @@ the same commit.
     finds the old `remember_web` cookie no longer signs anyone in. `cargo test` passes
     18, and `clippy` and `fmt --check` are clean.
 
-- [ ] **5. Share the signed-in user**
+- [x] **5. Share the signed-in user**
   - Add `auth.user` to `HandleInertiaRequests::share`, with `id`, `name` and `email`
     only, per approach 5.
   - Add the shared props type in `resources/js/types/index.ts`.
@@ -79,6 +79,15 @@ the same commit.
     `auth.user.password`, and as a guest `auth.user` is `null`.
   - Done when: `cargo test`, `npm run types:check` and `npm run check` pass.
   - Commit: `feat(CQR-201): share the signed-in user with every page`.
+  - Result, 2026-12-04: Inertia 3.8 has global page props typing, so
+    `resources/js/types/index.ts` exports `User` and augments `@inertiajs/core`'s
+    `InertiaConfig.sharedPageProps` with `name`, `status` and `auth.user`. Every
+    `usePage().props` is typed with no generic. A throwaway probe confirmed it:
+    `auth.user?.email` type-checked, and `auth.user?.password` failed as expected. The
+    probe was deleted. Two tests: a signed-in page has the `id`, `name` and `email` and
+    none of `password`, `remember_token` or `email_verified_at`, and a guest's
+    `auth.user` is `null`. `cargo test` passes 20, `types:check`, `check`, `clippy` and
+    `fmt --check` are clean.
 
 - [ ] **6. Check it in a browser**
   - Run the dev server, seed the database, and walk through approach 7: sign in as
