@@ -6,7 +6,7 @@ progress, `[x]` done.
 Branch: `feat/route-catalyst-links-through-inertia`. One commit per task, with its checkbox
 update in the same commit.
 
-- [ ] **1. Route `link.tsx` through Inertia (CQR-198)**
+- [x] **1. Route `link.tsx` through Inertia (CQR-198)**
   - Replace the kit's `<a>` with Inertia's `Link`, props typed `InertiaLinkProps`, ref
     typed `React.ForwardedRef<HTMLAnchorElement>`, inside `Headless.DataInteractive`.
   - Delete the kit's TODO comment.
@@ -15,6 +15,11 @@ update in the same commit.
   - Done when: `npm run types:check` and `npm run check` pass, and `link.tsx` has no
     `as` cast.
   - Commit: `feat(CQR-198): route Catalyst links through Inertia`.
+  - Result, 2026-12-04: `link.tsx` is Catalyst's documented Inertia example, formatted to
+    the repo's style, with the TODO removed. `InertiaLinkProps` type-checks against all
+    seven components that derive props from `typeof Link`, with no narrowing and no
+    casts. `types:check` and `check` pass. CQR-198 and CQR-199 moved to In Progress, with
+    a comment on each.
 
 - [ ] **2. Add the app-URL check with unit tests (CQR-198)**
   - Add `resources/js/lib/app-href.ts` with `isAppHref(href, origin)`, following the
