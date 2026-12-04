@@ -48,8 +48,8 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   Route Catalyst links through Inertia, step 3 of the Catalyst integration plan, with
   [CQR-199](https://linear.app/cqr/issue/CQR-199) folded in: switch the app font to Inter.
   **Status: implemented** on 2026-12-04, branch `feat/route-catalyst-links-through-inertia`,
-  not merged into `main` yet. One round of four questions plus a follow-up, six
-  decisions, folded into
+  fast-forwarded into `main` the same day. CQR-198 and CQR-199 are Done. One round of
+  four questions plus a follow-up, six decisions, folded into
   [request.md](./cqr-198-route-catalyst-links-through-inertia/request.md). `link.tsx`
   renders Inertia's `Link` with `InertiaLinkProps`, type-checking against every kit
   component with no narrowing. Catalyst links are for app URLs only, and a
@@ -57,6 +57,6 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   `resources/js/lib/app-href.ts`. A new `npm test` script runs its 15-row table on the
   Vitest bundled with Vite+. Inter comes from rsms.me as `InterVariable`, since
   fonts.bunny.net's build ignored `cv11`. The progress bar is zinc 500. All five
-  gates pass, `cargo test` included. Tasks 1 to 6 are done in
-  [tasks.md](./cqr-198-route-catalyst-links-through-inertia/tasks.md). Linear and the
-  merge are left.
+  gates pass, `cargo test` included. All 8 tasks complete in
+  [tasks.md](./cqr-198-route-catalyst-links-through-inertia/tasks.md). The click check
+  and the production bundle check move to CQR-200.

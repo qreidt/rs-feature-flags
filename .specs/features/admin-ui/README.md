@@ -12,8 +12,7 @@ CQR-196 to CQR-202.
 - **Implemented, CQR-198 and CQR-199:** Inertia links with a development warning for
   non-app URLs, and the Inter font. Built 2026-12-04 in the cycle
   [`cqr-198-route-catalyst-links-through-inertia`](../../.cycles/cqr-198-route-catalyst-links-through-inertia/),
-  on branch `feat/route-catalyst-links-through-inertia`, not merged into `main` yet.
-  The Welcome page already renders in Inter. No page renders a Catalyst link yet.
+  on `main` since 2026-12-04. The Welcome page already renders in Inter. No page renders a Catalyst link yet.
 - **Intended, CQR-200 to CQR-202:** the sidebar shell, sign in and out, and the
   dashboard.
 

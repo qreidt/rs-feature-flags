@@ -15,13 +15,12 @@ describes what the service is meant to be, what is implemented, and what is plan
   `GET /api/version`, a `users` table, and a session guard with no login routes
 - In progress: the admin UI foundation on the Catalyst kit, CQR-196 to CQR-202. CQR-196
   and CQR-197 are done: the kit's packages and its 27 components, which no page renders
-  yet. CQR-198 and CQR-199 are implemented on `feat/route-catalyst-links-through-inertia`,
-  not merged: Catalyst links go through Inertia with a development warning for non-app
-  URLs, and the app renders in Inter. CQR-200 to CQR-202 are in the backlog
+  yet. CQR-198 and CQR-199 are done: Catalyst links go through Inertia with a
+  development warning for non-app URLs, and the app renders in Inter. CQR-200 to
+  CQR-202 are in the backlog
 - Not implemented yet: all 16 roadmap features
-- Build status, 2026-12-04, on the CQR-198 branch: `npm run types:check`,
-  `npm run check`, `npm test` (15 tests), `npm run build` and `cargo test` (2 tests)
-  all pass
+- Build status, 2026-12-04, on `main`: `npm run types:check`, `npm run check`,
+  `npm test` (15 tests), `npm run build` and `cargo test` (2 tests) all pass
 
 ## Document map
 

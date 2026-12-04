@@ -211,3 +211,8 @@ as-built note here.
    cycle's notes mention `font-serif`. The rule falls back to Tailwind's default serif
    stack and is harmless. `@source not '../../.specs';` in `app.css` would stop docs from
    adding utilities. Not done here, since it's outside both tickets.
+
+6. **Merged by fast-forward.** The user approved the merge on 2026-12-04. `main` had not
+   moved since the branch was cut at `c2ced8f`, so `git merge --ff-only` moved it to
+   `2b63584` with no merge commit. The branch `feat/route-catalyst-links-through-inertia`
+   still exists and points at the same commit.
