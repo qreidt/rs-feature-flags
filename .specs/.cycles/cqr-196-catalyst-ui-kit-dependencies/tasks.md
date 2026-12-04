@@ -52,11 +52,17 @@ Branch: `feat/add-catalyst-ui-kit-dependencies`. Kit source:
     `plan.md`. `npm run check` now passes: 39 files formatted, no warnings, lint or type
     errors in 32 files.
 
-- [ ] **5. Type-check and build**
+- [x] **5. Type-check and build**
   - Run `npm run types:check`, then `npm run build`.
   - Done when: both pass. The type check is the proof that `motion` 15 still exports
     `LayoutGroup` and `motion` from `motion/react`.
   - Commit: `feat(CQR-197): copy the Catalyst components into resources/js/components/catalyst`.
+  - Result, 2026-12-04: `tsc --noEmit` passes, so `navbar.tsx` and `sidebar.tsx`
+    resolve `LayoutGroup` and `motion` from `motion/react` 15.0.1. `vp build` passes:
+    646 modules, `app.css` 155.79 kB (20.32 kB gzip), `app.js` 344.82 kB. No JS from the
+    kit is bundled yet, but Tailwind scans `resources/js`, so `app.css` already carries
+    the kit's classes. The copy was committed in task 2, so this task's commit holds the
+    checklist update only, under a `chore` message.
 
 - [ ] **6. Update `.specs/` to as-built (mandatory)**
   - `architecture.md` and `features/admin-ui/README.md`: move the kit dependencies and
