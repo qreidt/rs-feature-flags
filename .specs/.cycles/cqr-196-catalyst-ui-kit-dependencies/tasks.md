@@ -22,11 +22,13 @@ Branch: `feat/add-catalyst-ui-kit-dependencies`. Kit source:
       `node_modules`.
   - Commit: `feat(CQR-196): add the Catalyst UI kit dependencies`.
 
-- [ ] **2. Copy the 27 components (CQR-197)**
+- [x] **2. Copy the 27 components (CQR-197)**
   - Copy every file from the kit's `typescript/` folder to
     `resources/js/components/catalyst/`.
   - Change nothing in this task, `link.tsx` included.
   - Done when: the folder holds the same 27 file names as the kit's `typescript/`.
+  - Result, 2026-12-04: 27 files, names and contents identical to the kit (`diff -r`).
+    Committed as shipped, so tasks 3 and 4 show up as reviewable diffs on top.
 
 - [ ] **3. Format the kit to the repo's style**
   - Run `npm run check:fix`.
