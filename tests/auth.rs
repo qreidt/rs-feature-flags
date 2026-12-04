@@ -144,3 +144,63 @@ async fn the_seeded_admin_can_sign_in(app: Application) {
         .assert_redirect_to("/")
         .assert_authenticated();
 }
+
+async fn fail_to_sign_in(app: &Application, times: usize) {
+    for _ in 0..times {
+        app.post("/login")
+            .form([("email", "admin@example.com"), ("password", "wrong-password")])
+            .await
+            .assert_invalid_messages(&[("email", "These credentials do not match our records.")]);
+    }
+}
+
+#[laravel::test]
+async fn five_failures_lock_the_sign_in_form(app: Application) -> laravel::Result<()> {
+    admin().await?;
+
+    fail_to_sign_in(&app, 5).await;
+
+    app.post("/login")
+        .form([("email", "admin@example.com"), ("password", "correct-horse")])
+        .await
+        .assert_invalid_messages(&[("email", "Too many sign-in attempts. Try again in")])
+        .assert_guest();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_lockout_counts_the_email_in_any_case(app: Application) -> laravel::Result<()> {
+    admin().await?;
+
+    fail_to_sign_in(&app, 5).await;
+
+    app.post("/login")
+        .form([("email", "ADMIN@example.com"), ("password", "correct-horse")])
+        .await
+        .assert_invalid_messages(&[("email", "Too many sign-in attempts.")])
+        .assert_guest();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_successful_sign_in_resets_the_failure_count(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+
+    fail_to_sign_in(&app, 4).await;
+
+    app.post("/login")
+        .form([("email", "admin@example.com"), ("password", "correct-horse")])
+        .await
+        .assert_authenticated_as(&user);
+
+    fail_to_sign_in(&app, 4).await;
+
+    app.post("/login")
+        .form([("email", "admin@example.com"), ("password", "correct-horse")])
+        .await
+        .assert_authenticated_as(&user);
+
+    Ok(())
+}

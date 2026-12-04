@@ -45,13 +45,19 @@ the same commit.
     `remember_web` cookie alone, with no session, signs the admin back in. `cargo test`
     passes 12 tests, and `clippy` and `fmt --check` are clean.
 
-- [ ] **3. Throttle failed sign-ins**
+- [x] **3. Throttle failed sign-ins**
   - Wrap the attempt in `store` with `check`, `hit` and `clear`, and turn a lockout into
     an error on `email`, per approach 3.
   - Add the test: five failures, then the right password gets the "Too many sign-in
     attempts" error and stays a guest.
   - Done when: `cargo test`, `cargo clippy --all-targets` and `cargo fmt --check` pass.
   - Commit: `feat(CQR-201): throttle failed sign-ins`.
+  - Result, 2026-12-04: `retry_after()` is an `ExactDuration` that dereferences to a
+    `Duration`. The wait rounds up to whole seconds, the way the framework's own
+    `Retry-After` header does, with "1 second" in the singular. Three tests: five failures
+    lock the form even for the right password, the lock counts `ADMIN@example.com` as
+    `admin@example.com`, and a successful sign-in resets the count. `cargo test` passes
+    15, and `clippy` and `fmt --check` are clean.
 
 - [ ] **4. Sign out**
   - Add `destroy` to `session.rs` and the `Authenticate` group with `POST /logout`, per
