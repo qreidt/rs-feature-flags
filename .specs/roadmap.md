@@ -1,0 +1,46 @@
+# Roadmap spec
+
+Snapshot date: 2026-12-04. The Linear project
+[rs-feature-flags](https://linear.app/cqr/project/rs-feature-flags-d369576b8d31) (P-CQR-5)
+has one milestone per phase. Technical tickets are created under a milestone when work on
+that phase starts.
+
+## Current maturity
+
+The framework starter, unchanged. No roadmap feature is implemented. The first work is
+the admin UI foundation in the v1 · Core milestone.
+
+## Milestones
+
+| Milestone               | Features                                                                                                   | Status  |
+|-------------------------|------------------------------------------------------------------------------------------------------------|---------|
+| v1 · Core               | 1 Feature flags, 2 Environments, 3 Targeting rules, 4 Percentage rollouts, 5 SDK connections, 6 Server-side evaluation API | started, foundation only |
+| v2 · Team features      | 7 Projects and roles, 8 Revisions and audit log, 9 Saved groups, 10 Attribute schema, 11 Live updates      | planned |
+| Later · Experimentation | 12 A/B experiments, 13 Event ingestion, 14 Stats engine, 15 Scheduled and prerequisite rules, 16 Management API and stale flags | planned |
+
+[product.md](./product.md) describes each feature.
+
+## Foundation work in v1 · Core
+
+The admin UI on the Catalyst kit, before any feature screen. The tickets are chained with
+blockers in Linear.
+
+| Ticket  | Step                                                        | Status                    |
+|---------|-------------------------------------------------------------|---------------------------|
+| CQR-196 | Add the Catalyst UI kit dependencies                        | refined, cycle `cqr-196-catalyst-ui-kit-dependencies` |
+| CQR-197 | Copy the components into `resources/js/components/catalyst` | folded into the CQR-196 cycle |
+| CQR-198 | Route Catalyst links through Inertia                        | backlog                   |
+| CQR-199 | Switch the app font to Inter                                | backlog                   |
+| CQR-200 | Build the app shell layout with the Catalyst sidebar        | backlog                   |
+| CQR-201 | Add sign in and sign out                                    | backlog                   |
+| CQR-202 | Add a dashboard placeholder behind auth                     | backlog                   |
+
+## Roadmap risks
+
+- **Experimentation is the hardest phase.** The statistics and the event volume are why
+  it waits until flags work end to end.
+- **`motion` 15 is untested with Catalyst.** The CQR-196 cycle installs it the day it was
+  released. CQR-200 is the first ticket that renders the animations, with `motion@^12` as
+  the fallback.
+- **`laravel-rust` is at 0.2.0.** Framework APIs can change between minor releases. The
+  repo's `upgrading-laravel-rust` skill covers upgrades.

@@ -8,6 +8,8 @@
 | **Type**         | Chore. Dependencies only, no source code.                                                                                                                                                                                        |
 | **Size**         | Trivial. The ticket estimates 5 minutes.                                                                                                                                                                                         |
 | **Blocks**       | [CQR-197](https://linear.app/cqr/issue/CQR-197), copy the components into `resources/js/components/catalyst`.                                                                                                                   |
+| **Includes**     | CQR-197, folded into this cycle by decision 4. One branch, one PR, both tickets.                                                                                                                                                 |
+| **Refined**      | 2026-12-04, one round of four questions, six decisions. They are folded into the end of this file. There is no `refined-brief.md` for this cycle.                                                                               |
 
 > This file records the brief **as received**. Record divergences during the build as
 > as-built deltas in the cycle's spec files, not here.
@@ -98,6 +100,41 @@ One round, as `refine-request` asks.
 5. **Canonical `.specs/` docs.** This is the repo's first cycle. There is no
    `.specs/product.md`, `architecture.md` or `roadmap.md` for `refine-request` to read.
    Seed them from the roadmap in this cycle, in a cycle of their own, or not yet?
+
+## Decisions of the refinement round
+
+Numbered to match the questions above. Questions 1, 2, 4 and 5 went to the user. Question
+3 was settled in refinement, and decision 6 is a consequence of the others.
+
+1. **Heroicons is installed here, as ticketed.** All four UI packages land in one change,
+   even though no kit component imports Heroicons and its first use is CQR-200.
+
+2. **`motion` is npm's latest, 15.0.1.** This overrides the demo app's `^12.38.0`. Checked
+   on npm the same day: 15.0.0 and 15.0.1 were both published on 2026-12-04, three majors
+   past the kit's tested version, and the newest 12.x is 12.43.0. `motion@15.0.1` still
+   exports `./react`, its React peer range is `^18.0.0 || ^19.0.0`, and its new `remix`
+   peer is optional. The other three packages' latest versions already sit inside the
+   demo's ranges: `@headlessui/react` 2.2.10, `clsx` 2.1.1, `@heroicons/react` 2.2.0.
+
+   Accepted risk: the type check proves the `LayoutGroup` and `motion` imports still
+   exist. It does not prove the sidebar and navbar animations behave the same. Nothing
+   renders them until CQR-200, so that check moves there, with `motion@^12` as the
+   fallback.
+
+3. **The install is checked with `npm ls`.** One React copy, no peer-dependency warnings.
+   With decision 4, `npm run types:check` over the copied components becomes the real
+   proof, and `npm run build` stays as a smoke check.
+
+4. **CQR-197 is folded into this cycle.** The components get copied on this branch and
+   ship in the same PR as the packages, which closes both tickets. The concern about
+   unused packages on `master` goes away.
+
+5. **The canonical `.specs/` docs are seeded in this cycle.** `README.md`, `product.md`,
+   `architecture.md`, `roadmap.md` and `features/admin-ui/README.md`, written during
+   refinement as the intended state and brought to as-built at the end of the build.
+
+6. **No `scenarios.feature` for this cycle.** Packages and copied components change
+   nothing a user can see. Business-level scenarios start with CQR-201, sign in.
 
 ## Spec deltas
 

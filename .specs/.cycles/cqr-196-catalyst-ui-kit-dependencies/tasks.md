@@ -1,0 +1,62 @@
+# Tasks: Catalyst kit dependencies and components
+
+CQR-196, with CQR-197 folded in. See [`plan.md`](./plan.md). Markers: `[ ]` to do, `[-]` in
+progress, `[x]` done.
+
+Branch: `feat/add-catalyst-ui-kit-dependencies`. Kit source:
+`C:\Users\CaioReidt\Downloads\catalyst-ui-kit`.
+
+- [ ] **1. Install the four packages (CQR-196)**
+  - Run `npm install @headlessui/react motion clsx @heroicons/react`.
+  - Done when:
+    - `package.json` lists all four under `dependencies`, and `motion` resolved to 15.x.
+    - `npm ls @headlessui/react motion clsx @heroicons/react react react-dom` exits 0 and
+      shows one copy of `react` and `react-dom`.
+    - The install printed no peer-dependency warnings, and `remix` is not in
+      `node_modules`.
+  - Commit: `feat(CQR-196): add the Catalyst UI kit dependencies`.
+
+- [ ] **2. Copy the 27 components (CQR-197)**
+  - Copy every file from the kit's `typescript/` folder to
+    `resources/js/components/catalyst/`.
+  - Change nothing in this task, `link.tsx` included.
+  - Done when: the folder holds the same 27 file names as the kit's `typescript/`.
+
+- [ ] **3. Format the kit to the repo's style**
+  - Run `npm run check:fix`.
+  - Done when: `git diff` on the folder shows only whitespace, quote and semicolon
+    changes.
+
+- [ ] **4. Clear lint findings in the kit**
+  - Run `npm run check`.
+  - For each finding, make the smallest in-place fix that keeps markup and behavior.
+  - Record each fix under "As-built notes" in `plan.md`: file, rule, change.
+  - If a finding can only be fixed by changing behavior, stop and ask the user.
+  - Do not add the folder to `lint.ignorePatterns` in `vite.config.ts`.
+  - Done when: `npm run check` passes.
+
+- [ ] **5. Type-check and build**
+  - Run `npm run types:check`, then `npm run build`.
+  - Done when: both pass. The type check is the proof that `motion` 15 still exports
+    `LayoutGroup` and `motion` from `motion/react`.
+  - Commit: `feat(CQR-197): copy the Catalyst components into resources/js/components/catalyst`.
+
+- [ ] **6. Update `.specs/` to as-built (mandatory)**
+  - `architecture.md` and `features/admin-ui/README.md`: move the kit dependencies and
+    components from intended to implemented, with the versions in `package-lock.json`.
+  - `roadmap.md`: mark CQR-196 and CQR-197 done.
+  - `.specs/README.md`: refresh the current status and snapshot date.
+  - `.cycles/README.md`: set this cycle's status to implemented, with the date and a
+    one-paragraph summary.
+  - Commit: `docs(CQR-196): record the as-built Catalyst setup`.
+
+- [ ] **7. Update Linear**
+  - Comment on CQR-196 and CQR-197 that they ship together on this branch, and move both
+    to In Progress when task 1 starts.
+  - Comment on CQR-200: `motion` is 15.x, so check the sidebar's current-item animation
+    there, and fall back to `motion@^12` if it misbehaves.
+  - Move CQR-196 and CQR-197 to Done when the branch merges.
+
+- [ ] **8. Hand off**
+  - The repo has no git remote, so there is no PR. Report the branch, the commits and the
+    as-built notes, and leave the merge into `master` to the user.

@@ -1,0 +1,47 @@
+# rs-feature-flags canonical spec
+
+Snapshot date: 2026-12-04. First snapshot, seeded by the CQR-196 cycle.
+
+This directory is the canonical product and architecture spec for `rs-feature-flags`. It
+describes what the service is meant to be, what is implemented, and what is planned.
+
+## Current status
+
+- Product type: a self-hosted feature flag and experimentation service, in the spirit of
+  GrowthBook
+- Backend: Laravel for Rust, crate `laravel-rust` 0.2.0, on PostgreSQL
+- Frontend: Inertia v3, React 19, TypeScript and Tailwind CSS v4, built with Vite Plus
+- Implemented: the framework starter only. A Welcome page at `/`, an Inertia error page,
+  `GET /api/version`, a `users` table, and a session guard with no login routes
+- In progress: the admin UI foundation on the Catalyst kit, CQR-196 to CQR-202
+- Not implemented yet: all 16 roadmap features
+- Build status: not recorded in this snapshot
+
+## Document map
+
+- [product.md](./product.md): what the service is, who uses it, the feature set, the
+  domain glossary and the scope boundaries
+- [architecture.md](./architecture.md): the stack, the repository layout, the request
+  flow, auth, data and the quality gates
+- [roadmap.md](./roadmap.md): the three milestones, the foundation tickets and the risks
+- [.cycles/README.md](./.cycles/README.md): the index of work cycles, one folder per
+  Linear issue
+- [features/admin-ui/README.md](./features/admin-ui/README.md): the web admin built on
+  the Catalyst kit
+
+## Sources
+
+- The Linear project [rs-feature-flags](https://linear.app/cqr/project/rs-feature-flags-d369576b8d31)
+  (P-CQR-5) holds the milestones and tickets.
+- The [roadmap artifact](https://claude.ai/artifact/B4qHKE3Kie52DEvV7u8YVT) holds the 16
+  features with an API sketch for each. It is private to the project owner.
+- The [Catalyst integration plan](https://claude.ai/artifact/FRkUkSYTw1faLVqmVawSME)
+  holds the seven-step UI setup behind CQR-196 to CQR-202.
+
+## Source of truth rules
+
+- The checked-out repository is the source of truth for implemented behavior.
+- Linear and the artifacts above are intent and roadmap inputs.
+- When intent and code differ, this spec records both, plus the gap between them.
+- Each doc marks its items as **implemented**, **intended** (specified in a cycle and in
+  progress) or **planned** (on the roadmap, not specified yet).

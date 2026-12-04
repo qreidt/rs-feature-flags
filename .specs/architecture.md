@@ -1,0 +1,94 @@
+# Architecture spec
+
+## Stack
+
+| Layer           | Technology                                                       | Version                                      | Status          |
+|-----------------|------------------------------------------------------------------|----------------------------------------------|-----------------|
+| Backend         | Laravel for Rust, Rust edition 2024                              | `laravel-rust` 0.2.0, features `database-postgres`, `redis`, `sqs` | implemented     |
+| Database        | PostgreSQL                                                       | `DB_CONNECTION=postgres`                     | implemented     |
+| Sessions, cache, queue | Database drivers                                          | per `.env.example`                           | implemented     |
+| Frontend bridge | Inertia v3                                                       | `@inertiajs/react` 3.8                       | implemented     |
+| UI              | React, TypeScript (strict)                                       | React 19.3, TypeScript 5.9                   | implemented     |
+| Styling         | Tailwind CSS v4 through `@tailwindcss/vite`, theme in `app.css`  | 4.3                                          | implemented     |
+| Build           | Vite Plus (`vp dev`, `vp build`, `vp check`)                     | `vite-plus` 1.8                              | implemented     |
+| UI kit          | Catalyst, copied into `resources/js/components/catalyst/`        | see [admin UI](./features/admin-ui/README.md) | intended, CQR-196 and CQR-197 |
+
+The project was scaffolded by the laravel-rust installer 0.5.1, per the first commit.
+
+## Repository layout
+
+From `AGENTS.md`:
+
+- `src/app.rs`: application configuration, migrations, auth, routing and middleware.
+- `src/routes/`: `web.rs`, `api.rs` and `channels.rs`.
+- `src/http/handlers/`: request handlers, one module per resource.
+- `src/http/middleware/`: middleware, including `HandleInertiaRequests`.
+- `src/models/`: models, with each model's factory and policy in the same file.
+- `src/config/`, `src/console/`, `src/events/`, `src/listeners/`.
+- `database/migrations/`: forward-only SQL migrations.
+- `resources/js/pages/`: Inertia page components.
+- `tests/`: feature tests with `#[laravel::test]`.
+
+## Request flow
+
+1. A route in `src/routes/web.rs` maps to a handler in `src/http/handlers/`.
+2. The handler returns `inertia::render("Page", props! { ... })`.
+3. `HandleInertiaRequests` adds the shared props.
+4. `resources/views/app.html` loads the Vite entry `resources/js/app.tsx` and the page
+   component `resources/js/pages/<Page>.tsx`.
+5. Later visits go through Inertia's client-side router and return JSON.
+
+API routes live in `src/routes/api.rs` under `/api`. Today there is one, `GET
+/api/version`.
+
+## Frontend structure
+
+**Implemented:**
+
+- `resources/js/app.tsx`: `createInertiaApp` with `serverHead`, and a progress bar in
+  Laravel red, `#F53003`.
+- `resources/js/pages/Welcome.tsx`, the starter's landing page, with a WebGPU terrain
+  from `resources/js/welcome/` and the `vgpu` packages.
+- `resources/js/pages/Error.tsx`, the Inertia error page.
+- Fonts: Instrument Sans and Instrument Serif from fonts.bunny.net.
+- The `@/*` import alias points at `resources/js/`.
+
+**Intended,** through the Catalyst tickets:
+
+- `resources/js/components/catalyst/`: the 27 kit components (CQR-197), with `link.tsx`
+  routed through Inertia (CQR-198).
+- Inter with the `cv11` feature instead of the Instrument fonts (CQR-199).
+- `resources/js/layouts/app-layout.tsx`, the sidebar shell (CQR-200).
+- `resources/js/layouts/auth-layout.tsx` and `pages/Auth/Login.tsx` (CQR-201).
+- `pages/Dashboard.tsx`, and the Welcome page and `vgpu` removed (CQR-202).
+
+## Auth
+
+**Implemented:** `src/app.rs` configures a session guard for the `User` model.
+
+**Intended (CQR-201):** login and logout routes on that guard, a login page, and a seeder
+or console command for the first admin. There is no public sign-up.
+
+## Data
+
+**Implemented:** migrations for `users`, `cache` and `jobs`. One model, `User`.
+
+**Planned:** the flag, environment, rule and key tables arrive with features 1 to 6.
+
+## Quality gates
+
+| Command               | What it checks                                                                                           |
+|-----------------------|----------------------------------------------------------------------------------------------------------|
+| `cargo test`          | Feature tests. The starter has two: the Welcome page renders, and `/api/version` reports the version    |
+| `cargo clippy --all-targets` | Rust lint                                                                                        |
+| `cargo fmt`           | Rust format                                                                                              |
+| `npm run types:check` | `tsc --noEmit` over `resources/js/**`, strict                                                            |
+| `npm run check`       | `vp check`. Lint with `denyWarnings`, `typeAware` and `typeCheck`. Format with 4-space indent, single quotes, print width 120. Markdown and `resources/views/` are not formatted |
+| `npm run build`       | Production frontend build                                                                                |
+
+## Known technical gaps
+
+- No git remote and no CI. The quality gates run locally only.
+- No login, so no page is behind auth yet.
+- `APP_NAME` is still `Laravel` in `.env.example`.
+- The Welcome page and its WebGPU terrain are starter placeholders.

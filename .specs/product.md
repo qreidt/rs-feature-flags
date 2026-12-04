@@ -1,0 +1,111 @@
+# Product spec
+
+## Product identity
+
+`rs-feature-flags` is a self-hosted feature flag and experimentation service, in the
+spirit of GrowthBook. Teams create flags in a web admin, target them at users, roll them
+out by percentage, and read them from their own applications through an SDK or a
+server-side API. A later phase adds A/B experiments with results computed in-house.
+
+## Who uses it
+
+- **Admins.** Engineers and product people who manage flags in the web admin. In v1 every
+  signed-in user is an admin. Roles arrive in v2.
+- **Applications.** Client apps that read a cached flag payload and evaluate it locally
+  through the SDK, and backends that ask the server-side evaluation API for values.
+
+## Design rules
+
+- **Evaluation is deterministic.** The same user, flag and environment always get the
+  same value. Percentage rollouts hash the user ID with the flag key, so widening a
+  rollout keeps everyone already in it.
+- **Environments never share config.** Each flag has its own state and rules per
+  environment.
+- **Reads are cheap.** SDKs fetch one cached payload per environment and evaluate locally,
+  with no network call per flag check.
+
+## Feature set
+
+All 16 features are **planned**. They are grouped into the milestones of the Linear
+project, and [roadmap.md](./roadmap.md) tracks their status.
+
+### v1 · Core
+
+1. **Feature flags.** Each flag has a type (boolean, string, number or JSON), a key, a
+   description and a default value.
+2. **Environments.** Each flag has its own on/off state and rules in every environment.
+3. **Targeting rules.** Ordered rules return a specific value when user attributes match
+   conditions like `country = "BR"`.
+4. **Percentage rollouts.** A hash of the user ID and flag key puts each user in a stable
+   bucket.
+5. **SDK connections.** A client key per environment returns a cached JSON payload of all
+   flags, evaluated locally by a TypeScript SDK.
+6. **Server-side evaluation API.** An endpoint behind a secret key takes user attributes
+   and returns every flag's evaluated value.
+
+### v2 · Team features
+
+7. **Projects and roles.** Flags are grouped by project, and roles (viewer, editor,
+   admin) control who can change production.
+8. **Revisions and audit log.** Every change starts as a draft you review and publish,
+   with a history you can compare and roll back.
+9. **Saved groups.** Reusable lists of IDs or conditions that any rule can use.
+10. **Attribute schema.** Declared attributes and types, so the rule builder offers only
+    valid fields and operators.
+11. **Live updates.** SDKs receive changes within seconds over server-sent events, and
+    webhooks notify other systems.
+
+### Later · Experimentation
+
+12. **A/B experiments.** A rule splits users across weighted variations and calls a
+    tracking callback on assignment.
+13. **Event ingestion.** An endpoint collects exposure and conversion events, so results
+    need no external data warehouse.
+14. **Stats engine.** Metrics per variation with confidence intervals.
+15. **Scheduled and prerequisite rules.** A rule turns on at a set time, or only when
+    another flag is on.
+16. **Management API and stale flags.** A REST API with secret keys, plus a report of
+    flags nobody has changed or evaluated in 30 days.
+
+## Domain glossary
+
+- **Flag:** a named switch with a typed value. Identified by its **key**, such as
+  `checkout-redesign`.
+- **Default value:** what a flag returns when no rule matches.
+- **Environment:** an isolated copy of every flag's state and rules, such as development,
+  staging or production.
+- **Attribute:** a fact about the user that the app sends for evaluation, such as `id`,
+  `country` or `plan`.
+- **Rule:** an ordered condition on attributes, with the value to return when it matches.
+- **Rollout:** a rule that serves a value to a percentage of users.
+- **Bucket:** the stable number from 0 to 99 that a user's hash falls into for a flag.
+- **Client key:** the public key an SDK uses to fetch one environment's payload.
+- **Secret key:** the private key a backend uses for the evaluation API or the management
+  API.
+- **Saved group:** a reusable list of IDs or conditions.
+- **Revision:** a versioned set of changes to a flag, drafted then published.
+- **Experiment:** a rule that splits users across **variations** and records which one
+  each user saw, an **exposure**.
+
+## Scope boundaries
+
+### In scope for v1
+
+- Features 1 to 6.
+- The web admin: sign in, sign out, a dashboard and the screens for features 1 to 6.
+- One admin role. Every signed-in user can change everything.
+
+### Out of scope for v1
+
+- Features 7 to 16.
+- Public sign-up. Users are created by a seeder or a console command.
+- Multiple organizations or tenants.
+- Translations. The admin is English only.
+
+## Success criteria for v1
+
+- An admin signs in, creates a typed flag, and sets it on or off per environment.
+- The admin adds targeting rules and a percentage rollout to a flag.
+- A client app reads the flag through the SDK payload and gets the same value the admin
+  expects for a given user.
+- A backend reads the same value through the server-side evaluation API.
