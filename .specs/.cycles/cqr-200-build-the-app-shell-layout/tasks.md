@@ -7,7 +7,7 @@ CQR-200, with CQR-202 folded in. See [`plan.md`](./plan.md) and
 Branch: `feat/build-the-app-shell-layout`. One commit per task, with its checkbox update
 in the same commit.
 
-- [ ] **1. Build the app shell layout**
+- [x] **1. Build the app shell layout**
   - Move CQR-200 and CQR-202 to In Progress in Linear when this task starts.
   - Add `resources/js/layouts/app-layout.tsx`, per `plan.md` approach 1: the header with
     the app name, the five nav items with `isCurrent`, the footer menu and the mobile top
@@ -16,6 +16,11 @@ in the same commit.
   - Done when: `npm run types:check`, `npm run check` and `npm run build` pass. No page
     uses the layout yet.
   - Commit: `feat(CQR-200): add the app shell layout`.
+  - Result, 2026-12-04: CQR-200 and CQR-202 moved to In Progress. The layout compiled
+    as sketched: `DropdownButton as={SidebarItem}` and `as={NavbarItem}` type-check, and
+    Heroicons' icons carry `data-slot="icon"`, so the kit styles them. The initials
+    avatar is zinc 900 on white, inverted in dark mode. `types:check`, `check` and
+    `build` pass. The build has no layout chunk yet, since no page imports it.
 
 - [ ] **2. Add the dashboard behind auth**
   - Add `src/http/handlers/dashboard.rs` with `show`, marked
