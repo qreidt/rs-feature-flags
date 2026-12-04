@@ -39,7 +39,7 @@ update in the same commit.
     both not app URLs. `npm test` passes all 15 in 241 ms, and `types:check` and `check`
     pass.
 
-- [ ] **3. Warn in development about non-app links (CQR-198)**
+- [x] **3. Warn in development about non-app links (CQR-198)**
   - In `link.tsx`, add a `useEffect` guarded by `import.meta.env.DEV` that warns when the
     `href`, or a `UrlMethodPair`'s `url`, fails `isAppHref` against
     `window.location.origin`, or when `download` is set.
@@ -50,6 +50,11 @@ update in the same commit.
     imports the kit until CQR-200, so the bundle can't show yet that the warning drops
     out of production. That check moves to CQR-200.
   - Commit: `feat(CQR-198): warn in development about non-app Catalyst links`.
+  - Result, 2026-12-04: the hook itself is chosen by `import.meta.env.DEV`, instead of a
+    guard inside the effect. See as-built note 1 in `plan.md`. One warning covers both
+    cases, a non-app `href` and `download`. `types:check`, `check` and `build` pass. The
+    build has the same 646 modules and the same `app.js` size as before, since no page
+    imports the kit yet.
 
 - [ ] **4. Switch the app font to Inter (CQR-199)**
   - `app.html`: load `https://fonts.bunny.net/css?family=inter:400,500,600,700` instead of

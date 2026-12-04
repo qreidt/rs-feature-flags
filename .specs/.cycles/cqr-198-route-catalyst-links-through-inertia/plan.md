@@ -180,4 +180,15 @@ as-built note here.
 
 ## As-built notes
 
-None yet.
+1. **The warning hook is dev-only as a whole, not just its effect.** Approach 3 guarded
+   the effect body with `import.meta.env.DEV`. That would still ship a no-op `useEffect`
+   in every Catalyst link in production. Instead, `link.tsx` defines
+   `useAppHrefWarning` as the real hook when `import.meta.env.DEV` is true and as an
+   empty function otherwise, and calls it unconditionally, so the rules of hooks hold.
+   In production the dev branch is dead code, and the `isAppHref` import goes with it.
+   The bundle check stays with CQR-200, the first ticket that imports the kit.
+
+2. **`link.tsx` differs from the shipped kit file in three ways,** recorded here per the
+   admin UI rule on kit changes: it renders Inertia's `Link` with `InertiaLinkProps`
+   (task 1), the kit's TODO comment is gone (task 1), and it calls the development
+   warning hook (task 3).
