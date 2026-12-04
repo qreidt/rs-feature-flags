@@ -60,3 +60,8 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   gates pass, `cargo test` included. All 8 tasks complete in
   [tasks.md](./cqr-198-route-catalyst-links-through-inertia/tasks.md). The click check
   and the production bundle check move to CQR-200.
+- [CQR-201](https://linear.app/cqr/issue/CQR-201/add-sign-in-and-sign-out), folder
+  [cqr-201-add-sign-in-and-sign-out/](./cqr-201-add-sign-in-and-sign-out/).
+  Add sign in and sign out, step 6 of the Catalyst integration plan.
+  **Status: refining**, branch `feat/add-sign-in-and-sign-out`. The brief is in
+  [request.md](./cqr-201-add-sign-in-and-sign-out/request.md), with four questions open.
