@@ -21,7 +21,7 @@ update in the same commit.
     casts. `types:check` and `check` pass. CQR-198 and CQR-199 moved to In Progress, with
     a comment on each.
 
-- [ ] **2. Add the app-URL check with unit tests (CQR-198)**
+- [x] **2. Add the app-URL check with unit tests (CQR-198)**
   - Add `resources/js/lib/app-href.ts` with `isAppHref(href, origin)`, following the
     table in `plan.md`, approach 2.
   - Add `resources/js/lib/app-href.test.ts`, one `it.each` row per table row, importing
@@ -31,6 +31,13 @@ update in the same commit.
   - Done when: `npm test` runs once, exits 0 and reports every row, and
     `npm run types:check` and `npm run check` pass.
   - Commit: `feat(CQR-198): add the app URL check for Catalyst links`.
+  - Result, 2026-12-04: `vp test --help` says it runs once by default, so the script is
+    `"test": "vp test"`, with no `run`. It needed no test-only config: the app's Vite
+    plugins didn't get in the way. `isAppHref` resolves paths and queries with `new URL`
+    too, which catches `/\host`, a form browsers read as another origin. The test has 15
+    rows: the plan's table plus `/\example.com/docs` and `https://` on the app's host,
+    both not app URLs. `npm test` passes all 15 in 241 ms, and `types:check` and `check`
+    pass.
 
 - [ ] **3. Warn in development about non-app links (CQR-198)**
   - In `link.tsx`, add a `useEffect` guarded by `import.meta.env.DEV` that warns when the
