@@ -273,3 +273,12 @@ as-built notes below, and update the cycles index, `roadmap.md` and `.specs/READ
 5. **The kit's development warning stays out of production.** CQR-198 left this check
    to CQR-200, the first ticket expected to import the kit. The sign-in page imports it
    first: the built `Login` chunk has no "is not an app URL" string.
+
+6. **A second browser run, after the hand-off, covered what task 6 couldn't.** After a
+   dev server restart, which wipes the in-memory sessions, `/login` still redirected to
+   `/` as Test User, so the `remember_web` cookie works in a real browser. A
+   `POST /logout` sent from the page with its CSRF token landed on `/login`, and
+   `/login` then showed the form with `auth.user` set to `null`, so signing out also
+   ended the remember cookie. Then a fresh sign-in through the form as
+   `test@example.com` landed on `/` with `auth.user` set. CQR-200 still owns checking
+   the Sign out menu item itself.
