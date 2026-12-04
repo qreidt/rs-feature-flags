@@ -56,7 +56,7 @@ update in the same commit.
     build has the same 646 modules and the same `app.js` size as before, since no page
     imports the kit yet.
 
-- [ ] **4. Switch the app font to Inter (CQR-199)**
+- [x] **4. Switch the app font to Inter (CQR-199)**
   - `app.html`: load `https://fonts.bunny.net/css?family=inter:400,500,600,700` instead of
     the Instrument fonts.
   - `app.css`: `--font-sans` is Inter with the current fallbacks, add
@@ -67,6 +67,13 @@ update in the same commit.
   - Done when: no file references the Instrument fonts, `npm run build` passes and the
     browser check holds.
   - Commit: `feat(CQR-199): switch the app font to Inter`.
+  - Result, 2026-12-04: bunny.net's Inter loaded but ignored `cv11`, so the fallback
+    applied: `app.html` loads `https://rsms.me/inter/inter.css` and `--font-sans` starts
+    with `InterVariable`. Checked on the running app at `http://localhost:8000`: the body
+    computes `font-feature-settings: "cv11"`, only `InterVariable 100 900` loads, and a
+    probe renders the single-storey `a`. See as-built notes 3 and 4 in `plan.md`. The
+    progress bar is `#71717a`. No file outside `.specs/` mentions the Instrument fonts or
+    bunny.net. `check` and `build` pass.
 
 - [ ] **5. Run every gate**
   - `npm run types:check`, `npm run check`, `npm test`, `npm run build`, and `cargo test`,

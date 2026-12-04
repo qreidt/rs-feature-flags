@@ -192,3 +192,22 @@ as-built note here.
    admin UI rule on kit changes: it renders Inertia's `Link` with `InertiaLinkProps`
    (task 1), the kit's TODO comment is gone (task 1), and it calls the development
    warning hook (task 3).
+
+3. **Inter comes from rsms.me, not fonts.bunny.net.** With bunny's stylesheet, Inter
+   loaded and the body computed `font-feature-settings: "cv11"`, but the lowercase `a`
+   stayed double-storey. Bunny serves a build of Inter without that character variant.
+   With `https://rsms.me/inter/inter.css`, the source the kit's demo app uses, the same
+   probe renders the single-storey `a`. Checked in the built-in browser on the running
+   app, 2026-12-04.
+
+4. **`--font-sans` starts with `InterVariable` alone.** rsms's stylesheet defines two
+   families: `InterVariable`, one variable file for weights 100 to 900, and `Inter`,
+   static files per weight. Listing `Inter` as a fallback made the browser download a
+   static face it never used, so the stack is `InterVariable` followed by the system
+   fallbacks. The kit's demo writes `Inter`, which loads one static file per weight.
+
+5. **Tailwind reads the `.specs/` docs.** The built CSS has a `.font-serif` rule although
+   no source uses it. Tailwind's automatic source detection scans the repo, and this
+   cycle's notes mention `font-serif`. The rule falls back to Tailwind's default serif
+   stack and is harmless. `@source not '../../.specs';` in `app.css` would stop docs from
+   adding utilities. Not done here, since it's outside both tickets.
