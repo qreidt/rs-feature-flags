@@ -9,9 +9,11 @@ CQR-196 to CQR-202.
   `resources/js/components/catalyst/`, built in the cycle
   [`cqr-196-catalyst-ui-kit-dependencies`](../../.cycles/cqr-196-catalyst-ui-kit-dependencies/).
   On `main` since 2026-12-04. No page renders a component yet.
-- **Intended, CQR-198 and CQR-199:** Inertia links with a development warning for
-  non-app URLs, and the Inter font. Refined 2026-12-04 in the cycle
-  [`cqr-198-route-catalyst-links-through-inertia`](../../.cycles/cqr-198-route-catalyst-links-through-inertia/).
+- **Implemented, CQR-198 and CQR-199:** Inertia links with a development warning for
+  non-app URLs, and the Inter font. Built 2026-12-04 in the cycle
+  [`cqr-198-route-catalyst-links-through-inertia`](../../.cycles/cqr-198-route-catalyst-links-through-inertia/),
+  on branch `feat/route-catalyst-links-through-inertia`, not merged into `main` yet.
+  The Welcome page already renders in Inter. No page renders a Catalyst link yet.
 - **Intended, CQR-200 to CQR-202:** the sidebar shell, sign in and out, and the
   dashboard.
 
@@ -26,7 +28,10 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   `resources/js/components/catalyst/`, apart from the app's own components.
 - **The kit stays close to how it ships.** Formatting to the repo's style is allowed.
   Every other change to a kit file is recorded as an as-built delta in the cycle that made
-  it. `link.tsx` is the one planned change.
+  it. `link.tsx` was the one planned change, made in CQR-198: it renders Inertia's `Link`,
+  its TODO comment is gone, and it calls the development warning hook. Details are in
+  that cycle's
+  [as-built notes](../../.cycles/cqr-198-route-catalyst-links-through-inertia/plan.md#as-built-notes).
 - **Kit files pass the repo's lint, no ignores.** `vp check` lints with `denyWarnings`.
   The kit tripped it twice, and both fixes are type-only:
   - `input.tsx`: `DateType` is a literal union. In the kit it collapsed to `string`, so
@@ -41,11 +46,15 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   docs. Every Catalyst link accepts Inertia's visit options, such as `method`,
   `preserveScroll` and `prefetch`. A link with a non-GET `method` renders as a `<button>`.
 - **Catalyst links are for app URLs only** (CQR-198). External URLs, `mailto:` and `tel:`
-  links and download links are plain `<a>` tags. In development, `link.tsx` warns about
-  an `href` that isn't an app URL, using `isAppHref` from `resources/js/lib/app-href.ts`,
-  which `npm test` covers.
-- **Inter is the font,** with the `cv11` feature, as in the kit's demo, and the Inertia
-  progress bar is zinc 500 (CQR-199).
+  links and download links are plain `<a>` tags. An app URL is a path, a query such as
+  `?page=2`, or an absolute URL on the app's origin. In development, `link.tsx` logs a
+  console warning for any other `href`, and for a link with `download`. The check is
+  `isAppHref` in `resources/js/lib/app-href.ts`, covered by `npm test`. Production
+  builds carry neither the warning hook nor the check.
+- **Inter is the font** (CQR-199): `InterVariable` from `https://rsms.me/inter/inter.css`,
+  with the `cv11` feature for the single-storey `a`, as in the kit's demo. fonts.bunny.net
+  was the first choice, but its build of Inter ignores `cv11`. The Inertia progress bar
+  is zinc 500, `#71717a`.
 - **A sidebar layout is the shell.** The nav holds Dashboard, Flags, Environments, SDK
   connections and API keys. The demo's team switcher returns with projects in v2
   (CQR-200).
@@ -90,8 +99,8 @@ Installed versions, from `package-lock.json`:
 |---------|--------------------------------------------|
 | CQR-196 | Add the kit's dependencies                 |
 | CQR-197 | Copy the components                        |
-| CQR-198 | Route links through Inertia                |
-| CQR-199 | Switch the font to Inter                   |
+| CQR-198 | Route links through Inertia, implemented   |
+| CQR-199 | Switch the font to Inter, implemented      |
 | CQR-200 | Build the sidebar shell                    |
 | CQR-201 | Add sign in and sign out                   |
 | CQR-202 | Add the dashboard and remove Welcome       |

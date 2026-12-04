@@ -46,24 +46,22 @@ API routes live in `src/routes/api.rs` under `/api`. Today there is one, `GET
 **Implemented:**
 
 - `resources/js/app.tsx`: `createInertiaApp` with `serverHead`, and a progress bar in
-  Laravel red, `#F53003`.
+  zinc 500, `#71717a` (CQR-199).
 - `resources/js/pages/Welcome.tsx`, the starter's landing page, with a WebGPU terrain
   from `resources/js/welcome/` and the `vgpu` packages.
 - `resources/js/pages/Error.tsx`, the Inertia error page.
-- Fonts: Instrument Sans and Instrument Serif from fonts.bunny.net.
+- Font: `InterVariable` from `https://rsms.me/inter/inter.css`, loaded in `app.html`, with
+  the `cv11` feature set in the `@theme` block of `app.css` (CQR-199).
 - The `@/*` import alias points at `resources/js/`.
 - `resources/js/components/catalyst/`: the kit's 27 components (CQR-196 and CQR-197),
   formatted to the repo's style, with two type-only lint fixes in `input.tsx` and
-  `pagination.tsx`. No page imports them yet. `link.tsx` is still the kit's plain `<a>`.
+  `pagination.tsx`. No page imports them yet. `link.tsx` renders Inertia's `Link`, with
+  props typed `InertiaLinkProps`, and warns in development about non-app URLs (CQR-198).
+- `resources/js/lib/app-href.ts`: `isAppHref`, the pure check behind that warning, with
+  its unit test `app-href.test.ts` beside it (CQR-198).
 
 **Intended,** through the Catalyst tickets:
 
-- `link.tsx` routed through Inertia, with props typed `InertiaLinkProps` and a
-  development-only warning for non-app URLs (CQR-198).
-- `resources/js/lib/app-href.ts`, the pure app-URL check behind that warning, with its
-  unit test beside it (CQR-198).
-- Inter with the `cv11` feature instead of the Instrument fonts, and a zinc 500 progress
-  bar instead of Laravel red (CQR-199).
 - `resources/js/layouts/app-layout.tsx`, the sidebar shell (CQR-200).
 - `resources/js/layouts/auth-layout.tsx` and `pages/Auth/Login.tsx` (CQR-201).
 - `pages/Dashboard.tsx`, and the Welcome page and `vgpu` removed (CQR-202).
@@ -91,7 +89,7 @@ or console command for the first admin. There is no public sign-up.
 | `npm run types:check` | `tsc --noEmit` over `resources/js/**`, strict                                                            |
 | `npm run check`       | `vp check`. Lint with `denyWarnings`, `typeAware` and `typeCheck`. Format with 4-space indent, single quotes, print width 120. Markdown and `resources/views/` are not formatted |
 | `npm run build`       | Production frontend build                                                                                |
-| `npm test`            | Intended (CQR-198). `vp test`, the Vitest 5.1 bundled with Vite+, over `resources/js/**/*.test.ts`. Unit tests only, no DOM |
+| `npm test`            | `vp test`, the Vitest 5.1 bundled with Vite+, run once over `resources/js/**/*.test.ts`. Unit tests only, no DOM. Today: the 15-row `isAppHref` table (CQR-198) |
 
 ## Known technical gaps
 
@@ -102,4 +100,7 @@ or console command for the first admin. There is no public sign-up.
   `@modelcontextprotocol/server` below 2.3.0. CQR-202 removes `vgpu`.
 - No login, so no page is behind auth yet.
 - `APP_NAME` is still `Laravel` in `.env.example`.
+- Tailwind's automatic source detection scans `.specs/`, so class names mentioned in the
+  docs end up in `app.css`. Today that's one unused `.font-serif` rule.
+  `@source not '../../.specs';` in `app.css` would stop it.
 - The Welcome page and its WebGPU terrain are starter placeholders.

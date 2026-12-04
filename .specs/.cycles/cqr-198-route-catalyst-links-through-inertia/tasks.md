@@ -87,7 +87,7 @@ update in the same commit.
     5432. The dev server was stopped first, so `cargo` could rebuild the binary on
     Windows. No file changed apart from this checklist.
 
-- [ ] **6. Update `.specs/` to as-built (mandatory)**
+- [x] **6. Update `.specs/` to as-built (mandatory)**
   - `features/admin-ui/README.md` and `architecture.md`: move Inertia links and Inter from
     intended to implemented, add `npm test` to the quality gates, and describe
     `resources/js/lib/`.
@@ -96,6 +96,9 @@ update in the same commit.
   - `.cycles/README.md`: set this cycle's status to implemented, with a short summary.
   - `plan.md`: record each as-built delta, `link.tsx` included, since it's a kit file.
   - Commit: `docs(CQR-198): record the as-built Inertia links and Inter font`.
+  - Result, 2026-12-04: all five docs updated, marked implemented but not merged. The
+    as-built notes in `plan.md` were written with the tasks that caused them, notes 1 to
+    5. `architecture.md` also gains a known gap: Tailwind scans `.specs/`.
 
 - [ ] **7. Update Linear**
   - Move CQR-198 and CQR-199 to In Progress when task 1 starts, with a comment on each
