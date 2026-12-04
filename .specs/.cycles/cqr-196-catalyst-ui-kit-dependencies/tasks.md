@@ -78,8 +78,11 @@ Branch: `feat/add-catalyst-ui-kit-dependencies`. Kit source:
     to In Progress when task 1 starts. Done 2026-12-04.
   - Comment on CQR-200: `motion` is 15.x, so check the sidebar's current-item animation
     there, and fall back to `motion@^12` if it misbehaves. Done 2026-12-04.
-  - Move CQR-196 and CQR-197 to Done when the branch merges.
+  - Move CQR-196 and CQR-197 to Done when the branch merges. Waiting on the merge.
+  - Also done 2026-12-04: an implementation-status comment on CQR-196 and CQR-197.
 
-- [ ] **8. Hand off**
+- [x] **8. Hand off**
   - The repo has no git remote, so there is no PR. Report the branch, the commits and the
     as-built notes, and leave the merge into `master` to the user.
+  - Result, 2026-12-04: handed off on `feat/add-catalyst-ui-kit-dependencies`, 9 commits
+    ahead of `master`. Task 7 stays in progress until the merge.
