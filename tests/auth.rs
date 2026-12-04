@@ -204,3 +204,53 @@ async fn a_successful_sign_in_resets_the_failure_count(app: Application) -> lara
 
     Ok(())
 }
+
+#[laravel::test]
+async fn an_admin_can_sign_out(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+
+    app.post("/logout")
+        .acting_as(&user)
+        .await
+        .assert_redirect_to("/login")
+        .assert_guest();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_guest_who_signs_out_is_sent_to_sign_in(app: Application) {
+    app.post("/logout").await.assert_redirect_to("/login").assert_guest();
+}
+
+#[laravel::test]
+async fn signing_out_ends_remember_me(app: Application) -> laravel::Result<()> {
+    admin().await?;
+
+    let signed_in = app
+        .post("/login")
+        .form([
+            ("email", "admin@example.com"),
+            ("password", "correct-horse"),
+            ("remember", "on"),
+        ])
+        .await;
+
+    let remember = signed_in
+        .cookie("remember_web")
+        .expect("the sign-in sets a remember cookie");
+
+    app.post("/logout")
+        .with_cookies_from(&signed_in)
+        .await
+        .assert_redirect_to("/login")
+        .assert_guest();
+
+    app.get("/login")
+        .cookie("remember_web", &remember)
+        .await
+        .assert_ok()
+        .assert_guest();
+
+    Ok(())
+}

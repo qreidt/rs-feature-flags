@@ -50,3 +50,9 @@ pub async fn store(auth: Auth<User>, login: ValidRequest<Login>) -> laravel::Res
 
     Ok(Redirect::intended(welcome::show, ()))
 }
+
+pub async fn destroy(auth: Auth<User>) -> laravel::Result<Redirect> {
+    auth.logout().await?;
+
+    Ok(redirect!(create))
+}

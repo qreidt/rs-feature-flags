@@ -59,13 +59,17 @@ the same commit.
     `admin@example.com`, and a successful sign-in resets the count. `cargo test` passes
     15, and `clippy` and `fmt --check` are clean.
 
-- [ ] **4. Sign out**
+- [x] **4. Sign out**
   - Add `destroy` to `session.rs` and the `Authenticate` group with `POST /logout`, per
     approach 4.
   - Add the tests: an admin signs out and lands on `/login` as a guest, and a guest who
     posts to `/logout` is sent to `/login`.
   - Done when: `cargo test`, `cargo clippy --all-targets` and `cargo fmt --check` pass.
   - Commit: `feat(CQR-201): sign admins out`.
+  - Result, 2026-12-04: `redirect!(create)` works for the redirect to `/login`. Three
+    tests: the two planned, plus one that signs in with Remember me, signs out, and then
+    finds the old `remember_web` cookie no longer signs anyone in. `cargo test` passes
+    18, and `clippy` and `fmt --check` are clean.
 
 - [ ] **5. Share the signed-in user**
   - Add `auth.user` to `HandleInertiaRequests::share`, with `id`, `name` and `email`
