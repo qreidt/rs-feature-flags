@@ -78,13 +78,14 @@ Branch: `feat/add-catalyst-ui-kit-dependencies`. Kit source:
     to In Progress when task 1 starts. Done 2026-12-04.
   - Comment on CQR-200: `motion` is 15.x, so check the sidebar's current-item animation
     there, and fall back to `motion@^12` if it misbehaves. Done 2026-12-04.
-  - Move CQR-196 and CQR-197 to Done when the branch merges. Done 2026-12-04, right
-    after the merge.
+  - Move CQR-196 and CQR-197 to Done when the branch merges. Done 2026-12-04, once the
+    branch became `main`.
   - Also done 2026-12-04: an implementation-status comment on CQR-196 and CQR-197.
 
 - [x] **8. Hand off**
   - The repo has no git remote, so there is no PR. Report the branch, the commits and the
     as-built notes, and leave the merge into `master` to the user.
   - Result, 2026-12-04: handed off on `feat/add-catalyst-ui-kit-dependencies`, 9 commits
-    ahead of `master`. The user approved the merge the same day. It went into `master`
-    as a `--no-ff` merge commit, after the commit that marks the cycle merged.
+    ahead of `master`. The user approved the merge the same day. There was no merge
+    commit: the branch was renamed to `main` and became the default branch, and `master`
+    was deleted. See as-built note 7 in `plan.md`.

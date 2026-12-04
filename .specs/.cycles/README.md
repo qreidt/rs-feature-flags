@@ -27,7 +27,8 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   [CQR-197](https://linear.app/cqr/issue/CQR-197) folded in: copy the 27 components into
   `resources/js/components/catalyst/`.
   **Status: implemented** on 2026-12-04, branch `feat/add-catalyst-ui-kit-dependencies`,
-  merged into `master` the same day. CQR-196 and CQR-197 are Done. One refinement round,
+  which became the default branch `main` the same day, replacing `master`. CQR-196 and
+  CQR-197 are Done. One refinement round,
   six decisions, folded into
   [request.md](./cqr-196-catalyst-ui-kit-dependencies/request.md). This cycle also
   seeded the canonical `.specs/` docs. All 8 tasks complete in

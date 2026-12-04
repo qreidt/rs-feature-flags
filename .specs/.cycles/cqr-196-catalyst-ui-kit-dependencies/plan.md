@@ -131,3 +131,9 @@ npm actually resolved, and record any lint fixes as as-built deltas.
    types `children` as `string | number` and makes it required, instead of
    `React.PropsWithChildren`. Runtime is identical. A page number passed as an element
    is now a type error.
+
+7. **No merge commit. The branch became `main`.** The plan ended with a merge into
+   `master`. Before it ran, `feat/add-catalyst-ui-kit-dependencies` was renamed to
+   `main`, outside this session. The user then chose `main` as the new default branch.
+   `master` held only `42086a5`, the starter commit, which is already in `main`, so it
+   was deleted with `git branch -d`. The repo's default branch is `main` from here on.
