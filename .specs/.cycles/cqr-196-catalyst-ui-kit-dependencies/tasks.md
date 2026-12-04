@@ -6,8 +6,14 @@ progress, `[x]` done.
 Branch: `feat/add-catalyst-ui-kit-dependencies`. Kit source:
 `C:\Users\CaioReidt\Downloads\catalyst-ui-kit`.
 
-- [ ] **1. Install the four packages (CQR-196)**
+- [x] **1. Install the four packages (CQR-196)**
   - Run `npm install @headlessui/react motion clsx @heroicons/react`.
+  - Result, 2026-12-04: `@headlessui/react` 2.2.10, `motion` 15.0.1 (with
+    `framer-motion` 15.0.1), `clsx` 2.1.1, `@heroicons/react` 2.2.0. 26 packages added.
+    `npm ls` exits 0 with one `react` and `react-dom` at 19.3.0. No peer-dependency
+    warnings, no `remix`. The install also printed Node engine warnings and `npm audit`
+    reports 2 high findings, neither caused by this task. See the as-built notes in
+    `plan.md`.
   - Done when:
     - `package.json` lists all four under `dependencies`, and `motion` resolved to 15.x.
     - `npm ls @headlessui/react motion clsx @heroicons/react react react-dom` exits 0 and
@@ -50,11 +56,11 @@ Branch: `feat/add-catalyst-ui-kit-dependencies`. Kit source:
     one-paragraph summary.
   - Commit: `docs(CQR-196): record the as-built Catalyst setup`.
 
-- [ ] **7. Update Linear**
+- [-] **7. Update Linear**
   - Comment on CQR-196 and CQR-197 that they ship together on this branch, and move both
-    to In Progress when task 1 starts.
+    to In Progress when task 1 starts. Done 2026-12-04.
   - Comment on CQR-200: `motion` is 15.x, so check the sidebar's current-item animation
-    there, and fall back to `motion@^12` if it misbehaves.
+    there, and fall back to `motion@^12` if it misbehaves. Done 2026-12-04.
   - Move CQR-196 and CQR-197 to Done when the branch merges.
 
 - [ ] **8. Hand off**

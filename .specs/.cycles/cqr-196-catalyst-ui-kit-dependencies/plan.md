@@ -94,4 +94,18 @@ npm actually resolved, and record any lint fixes as as-built deltas.
 
 ## As-built notes
 
-None yet.
+1. **Task 1 resolved the versions the plan expected.** `@headlessui/react` 2.2.10,
+   `motion` 15.0.1, `clsx` 2.1.1 and `@heroicons/react` 2.2.0, with caret ranges in
+   `package.json`. `motion` 15 brings `framer-motion` 15.0.1 as its runtime. One copy of
+   React 19.3.0, no peer-dependency warnings, and motion's optional `remix` peer was not
+   installed.
+
+2. **The local Node is older than the project requires.** The machine runs Node 22.14.0.
+   `package.json` and `vite-plus` 1.8.0 require `^22.18.0`, and
+   `@voidzero-dev/vite-plus-core` requires `^22.18.0` on the 22 line. npm printed
+   `EBADENGINE` warnings for all three. This predates the cycle. If `npm run check` or
+   `npm run build` fails in tasks 4 and 5, upgrade Node before touching kit code.
+
+3. **`npm audit` reports 2 high findings, neither from this cycle.** Both come from the
+   starter's `vgpu` package, which depends on `@modelcontextprotocol/server` below 2.3.0.
+   `vgpu` only serves the Welcome page's terrain, and CQR-202 removes it.
