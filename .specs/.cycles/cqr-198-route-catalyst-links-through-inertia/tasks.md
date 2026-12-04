@@ -75,12 +75,17 @@ update in the same commit.
     progress bar is `#71717a`. No file outside `.specs/` mentions the Instrument fonts or
     bunny.net. `check` and `build` pass.
 
-- [ ] **5. Run every gate**
+- [x] **5. Run every gate**
   - `npm run types:check`, `npm run check`, `npm test`, `npm run build`, and `cargo test`,
     since the Rust server renders `app.html`.
   - Done when: all pass, or a gate that can't run locally, such as `cargo test` without a
     database, is recorded in `plan.md` with the reason.
   - Commit: `chore(CQR-198): run the quality gates`, only if this task changed a file.
+  - Result, 2026-12-04: all five pass. `types:check` clean. `check`: 42 files formatted,
+    no warnings in 34. `test`: 15 of 15. `build`: 646 modules. `cargo test`: the Welcome
+    page renders and `/api/version` reports the version, with the local PostgreSQL on
+    5432. The dev server was stopped first, so `cargo` could rebuild the binary on
+    Windows. No file changed apart from this checklist.
 
 - [ ] **6. Update `.specs/` to as-built (mandatory)**
   - `features/admin-ui/README.md` and `architecture.md`: move Inertia links and Inter from
