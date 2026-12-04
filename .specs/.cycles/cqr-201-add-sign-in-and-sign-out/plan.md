@@ -250,4 +250,26 @@ as-built notes below, and update the cycles index, `roadmap.md` and `.specs/READ
 
 ## As-built notes
 
-None yet.
+1. **The throttle is a rate, not a one-minute lockout.** `Limit::per_minute(5)` frees
+   one attempt about every 12 seconds rather than locking the form for a full minute
+   after the fifth failure. In the browser, the sixth quick attempt said "Try again in 4
+   seconds." A sustained attack still gets at most 5 guesses a minute per email and IP,
+   which is what the limit is for. The message shows the real wait, so the copy holds.
+   Scenario 4, "lock the sign-in form for a while", stays true.
+
+2. **The local `.env` keeps sessions and the cache in memory,** not in the database as
+   `.env.example` does. Locally, a server restart signs everyone out except through a
+   remember cookie, and resets the throttle. Nothing in the code depends on the driver.
+
+3. **The checkbox risk didn't happen.** Headless UI's checkbox posts `"on"`, and the
+   framework reads `"on"` into `remember: bool` from both form and JSON bodies. The
+   checkbox keeps its default value.
+
+4. **Two decisions about the tests, beyond the plan's table.** `tests/auth.rs` has 20
+   tests, not 12. The extra ones prove Remember me end to end (no cookie without it, the
+   cookie alone signs the admin back in, and signing out makes an old cookie useless),
+   and the throttle's edges (the email's case doesn't dodge it, and success resets it).
+
+5. **The kit's development warning stays out of production.** CQR-198 left this check
+   to CQR-200, the first ticket expected to import the kit. The sign-in page imports it
+   first: the built `Login` chunk has no "is not an app URL" string.

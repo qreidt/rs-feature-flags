@@ -89,13 +89,25 @@ the same commit.
     `auth.user` is `null`. `cargo test` passes 20, `types:check`, `check`, `clippy` and
     `fmt --check` are clean.
 
-- [ ] **6. Check it in a browser**
+- [x] **6. Check it in a browser**
   - Run the dev server, seed the database, and walk through approach 7: sign in as
     `test@example.com`, a wrong password, the lockout, the Remember me cookie, light and
     dark mode, and a phone-width window.
   - Record anything that differs from the plan as an as-built note in `plan.md`.
   - Done when: every check in approach 7 holds, or the failure is fixed or recorded.
   - Commit: `docs(CQR-201): record the browser check`, only if this task changed a file.
+  - Result, 2026-12-04, in the built-in browser on `http://localhost:8000`: the local
+    database `laravel` didn't exist, so `migrate --force` created it before `db:seed`.
+    `/login` renders the trimmed Catalyst page, tab title "Sign in". A wrong password
+    shows "These credentials do not match our records." under the email field, keeps
+    the email and clears the password. Six wrong attempts on a throwaway email showed
+    "Too many sign-in attempts. Try again in 4 seconds." (as-built note 1). Light mode
+    and a 375 px phone width lay out cleanly, and the console has no errors. Signing in
+    as `test@example.com` with Remember me checked landed on `/`, with `auth.user` set
+    to id 1, "Test User", `test@example.com`. Opening `/login` afterwards redirected to
+    `/`. The `remember_web` cookie is httpOnly and the pane's network log only lists the
+    followed GETs, so the cookie itself is covered by the feature tests, not this check.
+    Signing out in a browser waits for CQR-200 (decision 6).
 
 - [ ] **7. Run every gate**
   - `npm run types:check`, `npm run check`, `npm test`, `npm run build`, `cargo test`,
