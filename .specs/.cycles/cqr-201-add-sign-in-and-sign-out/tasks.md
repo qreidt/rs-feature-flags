@@ -139,7 +139,7 @@ the same commit.
     bundle check is settled. `plan.md` holds as-built notes 1 to 5, written with the
     tasks that caused them.
 
-- [ ] **9. Update Linear**
+- [-] **9. Update Linear**
   - Comment on CQR-201 with the decisions that changed the ticket: seeder only, no
     console command, lockout as a form error, the shared `auth.user`.
   - Comment on CQR-200: the user menu reads `auth.user` (`id`, `name`, `email`), Sign out
@@ -149,6 +149,11 @@ the same commit.
     sign-in fallback in `session::store` from `welcome::show` to the dashboard, and
     decide on Inertia history encryption once pages sit behind auth.
   - Move CQR-201 to Done when the branch merges.
+  - Result, 2026-12-04: CQR-201 moved to In Progress when task 1 started. The three
+    comments are posted, on CQR-201, CQR-200 and CQR-202. The CQR-202 comment also says
+    `tests/auth.rs` expects `/` after sign-in, so those tests change with the fallback.
+    Moving CQR-201 to Done waits for the merge into `main`, so this task stays in
+    progress.
 
 - [ ] **10. Hand off**
   - The repo has no git remote, so there is no PR. Report the branch, the commits and the
