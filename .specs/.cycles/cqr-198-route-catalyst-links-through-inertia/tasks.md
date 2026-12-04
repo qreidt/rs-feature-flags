@@ -100,13 +100,17 @@ update in the same commit.
     as-built notes in `plan.md` were written with the tasks that caused them, notes 1 to
     5. `architecture.md` also gains a known gap: Tailwind scans `.specs/`.
 
-- [ ] **7. Update Linear**
+- [-] **7. Update Linear**
   - Move CQR-198 and CQR-199 to In Progress when task 1 starts, with a comment on each
     that they ship together on this branch.
   - Comment on CQR-200: Sign out can be a `DropdownItem` with `method="post"`, Catalyst
     links are for app URLs only, external links are plain `<a>` tags, and the production
     bundle should carry no `isAppHref` code once the shell imports the kit.
   - Move CQR-198 and CQR-199 to Done when the branch merges.
+  - Result, 2026-12-04: both tickets moved to In Progress, with a comment each, when task
+    1 started. The CQR-200 comment is posted, and both tickets have an
+    implementation-status comment. Moving them to Done waits for the merge into `main`,
+    so this task stays in progress.
 
 - [ ] **8. Hand off**
   - The repo has no git remote, so there is no PR. Report the branch, the commits and the
