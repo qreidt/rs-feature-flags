@@ -282,3 +282,13 @@ as-built notes below, and update the cycles index, `roadmap.md` and `.specs/READ
    ended the remember cookie. Then a fresh sign-in through the form as
    `test@example.com` landed on `/` with `auth.user` set. CQR-200 still owns checking
    the Sign out menu item itself.
+
+7. **`app.html` gained the kit's root colors.** Running the sign-in for the user in a
+   pane 838 px wide, in dark mode, showed the form as white text on a white page. Below
+   1024 px the kit's `AuthLayout` paints no background, and the kit's demo puts the
+   page colors on `<html>` instead: `text-zinc-950 antialiased lg:bg-zinc-100
+   dark:bg-zinc-900 dark:text-white dark:lg:bg-zinc-950`. `app.html` had only
+   `antialiased` on `<body>`. Task 6 missed it because it checked dark mode at 1024 px
+   and the phone width in light mode. The classes now sit on `<html>`, as in the demo.
+   Welcome and Error paint their own white background, so they don't change. Checked
+   in the built-in browser at 838 px in dark mode, then signed in through the form.

@@ -60,6 +60,9 @@ API routes live in `src/routes/api.rs` under `/api`. Today there is one, `GET
   props typed `InertiaLinkProps`, and warns in development about non-app URLs (CQR-198).
 - `resources/js/lib/app-href.ts`: `isAppHref`, the pure check behind that warning, with
   its unit test `app-href.test.ts` beside it (CQR-198).
+- `resources/views/app.html`: `<html>` carries the kit demo's page colors,
+  `text-zinc-950 lg:bg-zinc-100 dark:bg-zinc-900 dark:text-white dark:lg:bg-zinc-950`,
+  so Catalyst pages read in both themes at every width (CQR-201).
 - `resources/js/layouts/auth-layout.tsx`: the guest layout, around the kit's
   `AuthLayout` (CQR-201).
 - `resources/js/pages/Auth/Login.tsx`: the sign-in page, the first page built from the
