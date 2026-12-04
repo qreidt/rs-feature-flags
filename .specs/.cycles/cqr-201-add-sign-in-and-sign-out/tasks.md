@@ -6,7 +6,7 @@ Markers: `[ ]` to do, `[-]` in progress, `[x]` done.
 Branch: `feat/add-sign-in-and-sign-out`. One commit per task, with its checkbox update in
 the same commit.
 
-- [ ] **1. Build the sign-in page**
+- [x] **1. Build the sign-in page**
   - Move CQR-201 to In Progress in Linear when this task starts.
   - Add `resources/js/layouts/auth-layout.tsx`, wrapping the kit's `AuthLayout`.
   - Add `resources/js/pages/Auth/Login.tsx`, ported from the kit demo, per `plan.md`
@@ -15,6 +15,14 @@ the same commit.
   - Done when: `npm run types:check`, `npm run check` and `npm run build` pass. No route
     renders the page yet.
   - Commit: `feat(CQR-201): add the sign-in page`.
+  - Result, 2026-12-04: CQR-201 moved to In Progress. The layout is attached as
+    `Login.layout = AuthLayout`, which Inertia 3.8's `ReactComponent` type accepts.
+    `<Form>` has `resetOnError`, so a failed attempt clears the password. Headless UI's
+    checkbox posts `"on"` when checked, which task 2 checks against `remember: bool`.
+    `types:check`, `check` and `build` pass. The build has a 50 kB `Login` chunk, the
+    first that imports the kit. It holds no "is not an app URL" string, so the
+    development warning from CQR-198 stays out of production, as CQR-200 was going to
+    check.
 
 - [ ] **2. Sign in**
   - Add `src/http/handlers/session.rs` with the `Login` input, `create` marked
