@@ -265,7 +265,7 @@ as-built notes below, and update the cycles index, `roadmap.md` and `.specs/READ
    framework reads `"on"` into `remember: bool` from both form and JSON bodies. The
    checkbox keeps its default value.
 
-4. **Two decisions about the tests, beyond the plan's table.** `tests/auth.rs` has 20
+4. **Two decisions about the tests, beyond the plan's table.** `tests/auth.rs` has 18
    tests, not 12. The extra ones prove Remember me end to end (no cookie without it, the
    cookie alone signs the admin back in, and signing out makes an old cookie useless),
    and the throttle's edges (the email's case doesn't dodge it, and success resets it).

@@ -109,13 +109,18 @@ the same commit.
     followed GETs, so the cookie itself is covered by the feature tests, not this check.
     Signing out in a browser waits for CQR-200 (decision 6).
 
-- [ ] **7. Run every gate**
+- [x] **7. Run every gate**
   - `npm run types:check`, `npm run check`, `npm test`, `npm run build`, `cargo test`,
     `cargo clippy --all-targets` and `cargo fmt --check`.
   - Stop the dev server first, so `cargo` can rebuild the binary on Windows.
   - Done when: all pass, or a gate that can't run locally is recorded in `plan.md` with
     the reason.
   - Commit: `chore(CQR-201): run the quality gates`, only if this task changed a file.
+  - Result, 2026-12-04, with the dev server stopped: all seven pass. `types:check`
+    clean. `check`: 45 files formatted, no warnings in 37. `npm test`: 15 of 15.
+    `build`: done. `fmt --check` and `clippy --all-targets` clean. `cargo test`: 20, that
+    is 18 in `tests/auth.rs`, plus Welcome and `/api/version`. The count corrected as-built
+    note 4 in `plan.md`, which said 20 for `auth.rs` alone.
 
 - [ ] **8. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`: move Auth, the new frontend folders and the shared user from
