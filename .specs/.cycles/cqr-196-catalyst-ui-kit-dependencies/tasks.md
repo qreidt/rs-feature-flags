@@ -30,10 +30,15 @@ Branch: `feat/add-catalyst-ui-kit-dependencies`. Kit source:
   - Result, 2026-12-04: 27 files, names and contents identical to the kit (`diff -r`).
     Committed as shipped, so tasks 3 and 4 show up as reviewable diffs on top.
 
-- [ ] **3. Format the kit to the repo's style**
+- [x] **3. Format the kit to the repo's style**
   - Run `npm run check:fix`.
   - Done when: `git diff` on the folder shows only whitespace, quote and semicolon
     changes.
+  - Result, 2026-12-04: ran `npx vp fmt resources/js/components/catalyst` instead, the
+    format step of `check:fix` alone, so lint autofixes stay out of this commit. 27 files
+    reformatted. After normalizing whitespace, quotes, semicolons and trailing commas,
+    25 files are token-identical to the kit. `navbar.tsx` and `sidebar.tsx` also differ
+    by parentheses around JSX that now fits on one line.
 
 - [ ] **4. Clear lint findings in the kit**
   - Run `npm run check`.

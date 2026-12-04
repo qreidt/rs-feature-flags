@@ -109,3 +109,9 @@ npm actually resolved, and record any lint fixes as as-built deltas.
 3. **`npm audit` reports 2 high findings, neither from this cycle.** Both come from the
    starter's `vgpu` package, which depends on `@modelcontextprotocol/server` below 2.3.0.
    `vgpu` only serves the Welcome page's terrain, and CQR-202 removes it.
+
+4. **Task 3 used `vp fmt` on the folder, not `npm run check:fix`.** `check:fix` also
+   applies lint autofixes, which would have mixed task 4's changes into the formatting
+   commit. The formatting changed no tokens: 25 files are identical after normalizing
+   whitespace, quotes, semicolons and trailing commas, and `navbar.tsx` and
+   `sidebar.tsx` differ only by parentheses around single-line JSX.
