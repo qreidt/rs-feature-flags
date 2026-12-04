@@ -139,7 +139,7 @@ the same commit.
     bundle check is settled. `plan.md` holds as-built notes 1 to 5, written with the
     tasks that caused them.
 
-- [-] **9. Update Linear**
+- [x] **9. Update Linear**
   - Comment on CQR-201 with the decisions that changed the ticket: seeder only, no
     console command, lockout as a form error, the shared `auth.user`.
   - Comment on CQR-200: the user menu reads `auth.user` (`id`, `name`, `email`), Sign out
@@ -154,6 +154,8 @@ the same commit.
     `tests/auth.rs` expects `/` after sign-in, so those tests change with the fallback.
     Moving CQR-201 to Done waits for the merge into `main`, so this task stays in
     progress.
+  - Merged 2026-12-04: `main` fast-forwarded to `1f6a530`, and CQR-201 moved to Done
+    the same day, with a comment.
 
 - [x] **10. Hand off**
   - The repo has no git remote, so there is no PR. Report the branch, the commits and the

@@ -63,8 +63,8 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
 - [CQR-201](https://linear.app/cqr/issue/CQR-201/add-sign-in-and-sign-out), folder
   [cqr-201-add-sign-in-and-sign-out/](./cqr-201-add-sign-in-and-sign-out/).
   Add sign in and sign out, step 6 of the Catalyst integration plan.
-  **Status: implemented** on 2026-12-04, branch `feat/add-sign-in-and-sign-out`, not
-  merged. CQR-201 is In Progress until the merge. One round of four questions, nine
+  **Status: implemented** on 2026-12-04, branch `feat/add-sign-in-and-sign-out`,
+  fast-forwarded into `main` the same day. CQR-201 is Done. One round of four questions, nine
   decisions, folded into [request.md](./cqr-201-add-sign-in-and-sign-out/request.md).
   Users come from the seeder only, Remember me stays, a lockout after 5 failed attempts
   is a form error, and every page gets `auth.user`. No history encryption and no
@@ -74,7 +74,7 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   `tests/auth.rs` covering [scenarios.feature](./cqr-201-add-sign-in-and-sign-out/scenarios.feature).
   The throttle turned out to be a rate, one attempt every 12 seconds after the first 5,
   rather than a one-minute lockout. Checked in the built-in browser: wrong password,
-  lockout, light and dark, phone width, and a real sign-in as `test@example.com`. All
-  seven gates pass. Tasks 1 to 8 complete in
-  [tasks.md](./cqr-201-add-sign-in-and-sign-out/tasks.md), with Linear and the hand-off
-  left.
+  lockout, light and dark, phone width, and a real sign-in as `test@example.com`. A
+  later run in a narrower dark pane found the form unreadable below 1024 px, fixed by
+  putting the kit demo's page colors on `<html>` in `app.html`. All seven gates pass.
+  All 10 tasks complete in [tasks.md](./cqr-201-add-sign-in-and-sign-out/tasks.md).

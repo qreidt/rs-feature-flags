@@ -292,3 +292,9 @@ as-built notes below, and update the cycles index, `roadmap.md` and `.specs/READ
    and the phone width in light mode. The classes now sit on `<html>`, as in the demo.
    Welcome and Error paint their own white background, so they don't change. Checked
    in the built-in browser at 838 px in dark mode, then signed in through the form.
+
+8. **Merged by fast-forward.** The user approved the merge on 2026-12-04, after the
+   fix in note 7. `main` had not moved since the branch was cut at `74c21e3`, so
+   `git merge --ff-only` moved it to `1f6a530` with no merge commit. All seven gates
+   passed on that commit first. The branch `feat/add-sign-in-and-sign-out` still exists
+   and points at the same commit.

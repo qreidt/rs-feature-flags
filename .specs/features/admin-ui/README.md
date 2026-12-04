@@ -18,8 +18,9 @@ CQR-196 to CQR-202.
 - **Implemented, CQR-201:** sign in and out, and the signed-in user on every page. Built
   2026-12-04 in the cycle
   [`cqr-201-add-sign-in-and-sign-out`](../../.cycles/cqr-201-add-sign-in-and-sign-out/),
-  on the branch `feat/add-sign-in-and-sign-out`, not merged yet. The sign-in page is the
-  first page that renders kit components.
+  on `main` since 2026-12-04. The sign-in page is the first page that renders kit
+  components. `app.html` carries the kit demo's page colors on `<html>`, so it reads in
+  dark mode at every width.
 - **Intended, CQR-200 and CQR-202:** the sidebar shell and the dashboard.
 
 ## Goal
