@@ -13,8 +13,9 @@ CQR-196 to CQR-202.
   non-app URLs, and the Inter font. Built 2026-12-04 in the cycle
   [`cqr-198-route-catalyst-links-through-inertia`](../../.cycles/cqr-198-route-catalyst-links-through-inertia/),
   on `main` since 2026-12-04. The Welcome page already renders in Inter. No page renders a Catalyst link yet.
-- **Intended, CQR-200 to CQR-202:** the sidebar shell, sign in and out, and the
-  dashboard.
+- **Intended, CQR-201:** sign in and out, refined 2026-12-04 in the cycle
+  [`cqr-201-add-sign-in-and-sign-out`](../../.cycles/cqr-201-add-sign-in-and-sign-out/).
+- **Intended, CQR-200 and CQR-202:** the sidebar shell and the dashboard.
 
 ## Goal
 
@@ -57,8 +58,16 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
 - **A sidebar layout is the shell.** The nav holds Dashboard, Flags, Environments, SDK
   connections and API keys. The demo's team switcher returns with projects in v2
   (CQR-200).
-- **No public sign-up.** The first admin comes from a seeder or a console command
-  (CQR-201).
+- **No public sign-up.** The first admin comes from the `database` seeder,
+  `test@example.com`, for local development only. There is no console command, so there
+  is no way to create a user in production yet (CQR-201, decision 1).
+- **The sign-in page is the kit demo's, trimmed** (CQR-201). `pages/Auth/Login.tsx` in
+  `layouts/auth-layout.tsx`, around the kit's `AuthLayout`: email, password, "Remember
+  me" and a Sign in button. No logo, no forgot-password link and no sign-up line. Wrong
+  credentials and the lockout after 5 failed attempts in a minute show as errors under
+  the email field.
+- **Every page knows who is signed in** (CQR-201). The shared prop `auth.user` holds the
+  `id`, `name` and `email`, or `null`. The sidebar's user menu reads it (CQR-200).
 - **Dark mode follows the OS.** Catalyst's `dark:` variants handle it, with no toggle.
 - **`/` redirects.** Signed-in users go to `/dashboard`, guests to `/login` (CQR-202).
 

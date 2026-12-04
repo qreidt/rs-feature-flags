@@ -98,7 +98,8 @@ project, and [roadmap.md](./roadmap.md) tracks their status.
 ### Out of scope for v1
 
 - Features 7 to 16.
-- Public sign-up. Users are created by a seeder or a console command.
+- Public sign-up. Users come from the database seeder, for local development. Creating
+  users in production is not specified yet.
 - Multiple organizations or tenants.
 - Translations. The admin is English only.
 

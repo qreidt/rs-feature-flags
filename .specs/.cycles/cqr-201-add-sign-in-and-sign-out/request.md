@@ -10,6 +10,7 @@
 | **Blocked by**   | [CQR-198](https://linear.app/cqr/issue/CQR-198), Catalyst links through Inertia. Done on `main`.                                                                                                                                 |
 | **Blocks**       | [CQR-202](https://linear.app/cqr/issue/CQR-202), the dashboard behind auth.                                                                                                                                                      |
 | **Related**      | [CQR-200](https://linear.app/cqr/issue/CQR-200), the sidebar shell, still in the backlog. Its user menu holds the Sign out item that posts to the `/logout` route this cycle adds.                                               |
+| **Refined**      | 2026-12-04, one round of four questions, nine decisions. They are folded into the end of this file. There is no `refined-brief.md` for this cycle.                                                                              |
 
 > This file records the brief **as received**. Record divergences during the build as
 > as-built deltas in the cycle's spec files, not here.
@@ -143,6 +144,59 @@ One round, as `refine-request` asks.
 4. **What else ships here?** Sharing the signed-in user with every page, which CQR-200's
    user menu needs. Inertia history encryption, so the back button can't show admin pages
    after sign-out. A temporary Sign out button for manual checks before CQR-200 exists.
+
+## Decisions of the refinement round
+
+Numbered by decision, not by question. Decisions 1 to 6 answer the four questions.
+Decisions 7 to 9 were settled without a question, from the docs and the repo's
+conventions.
+
+1. **The seeder is the only way to get a user** (question 1). The existing `database`
+   seeder stays as it is: "Test User", `test@example.com`, password `password`, for local
+   development. No console command. Accepted: there is no way to create a user in
+   production. That is recorded as a known gap, for a later ticket. A feature test proves
+   the seeded user can sign in, which covers acceptance criterion 5.
+
+2. **Remember me stays** (question 2). The form keeps the kit's checkbox. Checked, the
+   sign-in sets the framework's 400-day cookie. Signing out clears it on every device.
+
+3. **A lockout is a form error** (question 3). After 5 failed attempts in a minute for
+   the same email and IP, the sign-in form shows an error on the email field with the
+   seconds left to wait. No `429` page. A successful sign-in resets the count.
+
+4. **Every page gets the signed-in user** (question 4). The shared props gain
+   `auth.user`, holding the `id`, `name` and `email`, or `null` for a guest. CQR-200's
+   user menu reads it.
+
+5. **No Inertia history encryption in this cycle** (question 4, not picked). Accepted:
+   after sign-out, the back button can still show pages from the browser's history. No
+   page is behind auth until CQR-202, so this is recorded as a known gap for then.
+
+6. **No temporary Sign out button** (question 4, not picked). Feature tests cover sign
+   out. The manual check of signing out in a browser moves to CQR-200.
+
+7. **One handler module, named for the resource.** Signing in creates a session and
+   signing out destroys it, so `src/http/handlers/session.rs` has `create` (the page),
+   `store` (sign in) and `destroy` (sign out), per `AGENTS.md`'s resource verbs.
+
+8. **Where people land.** After signing in, `Redirect::intended` falls back to `/`. After
+   signing out, the redirect goes to `/login`, as the ticket says. A signed-in visit to
+   `/login` goes to `/`, since no handler is marked as home until CQR-202.
+
+9. **There is a `scenarios.feature`.** CQR-198's decision 6 left business-level
+   scenarios to start with this cycle, the first one with a user flow.
+
+## Spec deltas
+
+[`plan.md`](./plan.md) has the full delta. In short:
+
+- `architecture.md`: Auth moves from "session guard, no routes" to the routes, the
+  throttle and the shared user. The frontend structure gains `layouts/`, `pages/Auth/`
+  and `types/`. Known gaps gain "no way to create a user in production" and "no history
+  encryption".
+- `features/admin-ui/README.md`: the sign-in page's design decisions.
+- `product.md`: users come from the seeder, not "a seeder or a console command".
+- `roadmap.md`, `.specs/README.md` and the cycles index: CQR-201's status.
 
 ## Vocabulary
 

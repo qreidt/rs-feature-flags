@@ -63,15 +63,36 @@ API routes live in `src/routes/api.rs` under `/api`. Today there is one, `GET
 **Intended,** through the Catalyst tickets:
 
 - `resources/js/layouts/app-layout.tsx`, the sidebar shell (CQR-200).
-- `resources/js/layouts/auth-layout.tsx` and `pages/Auth/Login.tsx` (CQR-201).
+- `resources/js/layouts/auth-layout.tsx`, `pages/Auth/Login.tsx` and
+  `resources/js/types/index.ts`, the type of the shared props (CQR-201).
 - `pages/Dashboard.tsx`, and the Welcome page and `vgpu` removed (CQR-202).
 
 ## Auth
 
 **Implemented:** `src/app.rs` configures a session guard for the `User` model.
 
-**Intended (CQR-201):** login and logout routes on that guard, a login page, and a seeder
-or console command for the first admin. There is no public sign-up.
+**Intended (CQR-201),** specified in the cycle
+[`cqr-201-add-sign-in-and-sign-out`](./.cycles/cqr-201-add-sign-in-and-sign-out/plan.md):
+
+- `src/http/handlers/session.rs`: `create` renders `Auth/Login` and is marked
+  `#[laravel::auth::page(login)]`, `store` signs in with `Auth<User>::attempt`, and
+  `destroy` signs out.
+- Routes: `GET /login` and `POST /login` behind `RedirectIfAuthenticated`, and
+  `POST /logout` behind `Authenticate`.
+- Emails are lowercased before the attempt, since PostgreSQL compares text
+  case-sensitively.
+- "Remember me" sets the framework's 400-day cookie. Signing out invalidates it on every
+  device.
+- A throttle allows 5 failed attempts per minute per email and IP, on the default cache
+  store. A lockout is a validation error on `email`, not a `429`.
+- `HandleInertiaRequests` shares `auth.user`: `id`, `name` and `email`, or `null`.
+- After signing in, `Redirect::intended` falls back to `/`. After signing out, the user
+  lands on `/login`.
+- Users come from the `database` seeder only: `test@example.com`, password `password`,
+  for local development. There is no public sign-up and no way to create a user in
+  production yet.
+- No Inertia history encryption yet. After signing out, the back button can still show
+  pages from the browser's history.
 
 ## Data
 

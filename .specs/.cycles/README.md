@@ -63,5 +63,11 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
 - [CQR-201](https://linear.app/cqr/issue/CQR-201/add-sign-in-and-sign-out), folder
   [cqr-201-add-sign-in-and-sign-out/](./cqr-201-add-sign-in-and-sign-out/).
   Add sign in and sign out, step 6 of the Catalyst integration plan.
-  **Status: refining**, branch `feat/add-sign-in-and-sign-out`. The brief is in
-  [request.md](./cqr-201-add-sign-in-and-sign-out/request.md), with four questions open.
+  **Status: refined** on 2026-12-04, branch `feat/add-sign-in-and-sign-out`, ready to
+  build. One round of four questions, nine decisions, folded into
+  [request.md](./cqr-201-add-sign-in-and-sign-out/request.md). Users come from the
+  seeder only, Remember me stays, a lockout after 5 failed attempts is a form error, and
+  every page gets `auth.user`. No history encryption and no temporary Sign out button.
+  [plan.md](./cqr-201-add-sign-in-and-sign-out/plan.md),
+  [scenarios.feature](./cqr-201-add-sign-in-and-sign-out/scenarios.feature) and 10 tasks
+  in [tasks.md](./cqr-201-add-sign-in-and-sign-out/tasks.md).
