@@ -24,7 +24,7 @@ the same commit.
     development warning from CQR-198 stays out of production, as CQR-200 was going to
     check.
 
-- [ ] **2. Sign in**
+- [x] **2. Sign in**
   - Add `src/http/handlers/session.rs` with the `Login` input, `create` marked
     `#[laravel::auth::page(login)]`, and `store`, per approach 2. Register the module.
   - Add the `RedirectIfAuthenticated` group with `GET /login` and `POST /login` to
@@ -37,6 +37,13 @@ the same commit.
   - Done when: `cargo test` passes, and `cargo clippy --all-targets` and `cargo fmt
     --check` are clean.
   - Commit: `feat(CQR-201): sign admins in`.
+  - Result, 2026-12-04: the sketch from `plan.md` compiled as written, with
+    `Redirect::intended(welcome::show, ())`. The checkbox risk didn't happen: a JSON body
+    with `"remember": "on"`, as Inertia's `<Form>` sends it, deserializes into
+    `remember: bool`. `tests/auth.rs` has 10 tests. Beyond the plan's rows, two prove
+    Remember me end to end: without it there is no `remember_web` cookie, and the
+    `remember_web` cookie alone, with no session, signs the admin back in. `cargo test`
+    passes 12 tests, and `clippy` and `fmt --check` are clean.
 
 - [ ] **3. Throttle failed sign-ins**
   - Wrap the attempt in `store` with `check`, `hit` and `clear`, and turn a lockout into

@@ -1,10 +1,16 @@
+use laravel::auth::RedirectIfAuthenticated;
 use laravel::http::middleware::PreventRequestForgery;
 use laravel::prelude::*;
 
-use crate::http::handlers::welcome;
+use crate::http::handlers::{session, welcome};
 
 pub fn routes(route: &mut Router) {
     route.get("/", welcome::show);
+
+    route.middleware(RedirectIfAuthenticated).group(|route| {
+        route.get("/login", session::create);
+        route.post("/login", session::store);
+    });
 
     route
         .fallback(async || laravel::abort(404))
