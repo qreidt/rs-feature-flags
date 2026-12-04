@@ -46,13 +46,19 @@ in the same commit.
     `types:check`, `check` and `build` are clean. The `Dashboard` chunk is 146 kB, 50 kB
     gzipped, the first to carry `motion`.
 
-- [ ] **3. Remove the Welcome page and `vgpu`**
+- [x] **3. Remove the Welcome page and `vgpu`**
   - Delete `pages/Welcome.tsx`, `resources/js/welcome/` and the `welcome` handler.
   - `npm uninstall vgpu @vgpu/wgsl`, and drop the WGSL plugin from `vite.config.ts` and
     its types from `tsconfig.json`, per approach 3.
   - Done when: `npm run types:check`, `npm run check`, `npm run build`, `cargo test` and
     `cargo clippy --all-targets` pass, and `npm audit` no longer lists `vgpu`.
   - Commit: `chore(CQR-202): remove the Welcome page and vgpu`.
+  - Result, 2026-12-04: also removed `resources/images/`, the starter's `laravel.svg`
+    and `sky.webp`, which only Welcome imported (as-built note 1). `npm uninstall`
+    dropped 156 lines from the lockfile, and `npm audit` reports 0 vulnerabilities, down
+    from 2 high. With Welcome gone, Vite splits the kit into shared chunks: `Login` drops
+    from 50 kB to 16 kB, and `Dashboard` stays at 146 kB. `types:check`, `check`,
+    `build`, `clippy` and `cargo test`, 24 tests, pass.
 
 - [ ] **4. Encrypt history and clear it on sign out**
   - Add `configure` with `encrypt_history(true)` to `HandleInertiaRequests`, and

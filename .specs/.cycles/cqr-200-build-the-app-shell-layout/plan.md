@@ -226,4 +226,6 @@ dashboard, signed in as `test@example.com`, for the user's own check.
 
 ## As-built notes
 
-None yet.
+1. **`resources/images/` went with Welcome.** The starter's `laravel.svg` and
+   `sky.webp` were imported by `Welcome.tsx` only, so task 3 removed them too. Nothing
+   else in `resources/`, `src/` or the views referenced them.
