@@ -43,3 +43,9 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   the way, both older than this cycle: the local Node 22.14.0 is below the required
   `^22.18.0`, and `npm audit`'s 2 high findings come from `vgpu`, which CQR-202
   removes.
+- [CQR-198](https://linear.app/cqr/issue/CQR-198/route-catalyst-links-through-inertia),
+  folder [cqr-198-route-catalyst-links-through-inertia/](./cqr-198-route-catalyst-links-through-inertia/).
+  Route Catalyst links through Inertia, step 3 of the Catalyst integration plan.
+  **Status: request received** on 2026-12-04, branch
+  `feat/route-catalyst-links-through-inertia`. Not refined yet: four questions are open
+  in [request.md](./cqr-198-route-catalyst-links-through-inertia/request.md).
