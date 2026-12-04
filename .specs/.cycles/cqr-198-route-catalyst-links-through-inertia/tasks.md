@@ -1,0 +1,81 @@
+# Tasks: Inertia links and the Inter font
+
+CQR-198, with CQR-199 folded in. See [`plan.md`](./plan.md). Markers: `[ ]` to do, `[-]` in
+progress, `[x]` done.
+
+Branch: `feat/route-catalyst-links-through-inertia`. One commit per task, with its checkbox
+update in the same commit.
+
+- [ ] **1. Route `link.tsx` through Inertia (CQR-198)**
+  - Replace the kit's `<a>` with Inertia's `Link`, props typed `InertiaLinkProps`, ref
+    typed `React.ForwardedRef<HTMLAnchorElement>`, inside `Headless.DataInteractive`.
+  - Delete the kit's TODO comment.
+  - If a kit component fails the type check, narrow the props in `link.tsx`. No casts. If
+    only an edit to another kit file would fix it, stop and ask.
+  - Done when: `npm run types:check` and `npm run check` pass, and `link.tsx` has no
+    `as` cast.
+  - Commit: `feat(CQR-198): route Catalyst links through Inertia`.
+
+- [ ] **2. Add the app-URL check with unit tests (CQR-198)**
+  - Add `resources/js/lib/app-href.ts` with `isAppHref(href, origin)`, following the
+    table in `plan.md`, approach 2.
+  - Add `resources/js/lib/app-href.test.ts`, one `it.each` row per table row, importing
+    from `vite-plus/test`.
+  - Add the `test` script to `package.json`. Check `vp test --help` to decide between
+    `vp test` and `vp test run`.
+  - Done when: `npm test` runs once, exits 0 and reports every row, and
+    `npm run types:check` and `npm run check` pass.
+  - Commit: `feat(CQR-198): add the app URL check for Catalyst links`.
+
+- [ ] **3. Warn in development about non-app links (CQR-198)**
+  - In `link.tsx`, add a `useEffect` guarded by `import.meta.env.DEV` that warns when the
+    `href`, or a `UrlMethodPair`'s `url`, fails `isAppHref` against
+    `window.location.origin`, or when `download` is set.
+  - Depend on the `href` and `download` values only, so the warning doesn't repeat on
+    every render.
+  - Import the check as `../../lib/app-href`.
+  - Done when: `npm run types:check`, `npm run check` and `npm run build` pass. No page
+    imports the kit until CQR-200, so the bundle can't show yet that the warning drops
+    out of production. That check moves to CQR-200.
+  - Commit: `feat(CQR-198): warn in development about non-app Catalyst links`.
+
+- [ ] **4. Switch the app font to Inter (CQR-199)**
+  - `app.html`: load `https://fonts.bunny.net/css?family=inter:400,500,600,700` instead of
+    the Instrument fonts.
+  - `app.css`: `--font-sans` is Inter with the current fallbacks, add
+    `--font-sans--font-feature-settings: 'cv11'`, remove `--font-serif`.
+  - `app.tsx`: progress bar color `#71717a`.
+  - Check in a browser that text renders in Inter with a single-storey `a`. If `cv11`
+    doesn't apply, switch to `https://rsms.me/inter/inter.css` and record an as-built note.
+  - Done when: no file references the Instrument fonts, `npm run build` passes and the
+    browser check holds.
+  - Commit: `feat(CQR-199): switch the app font to Inter`.
+
+- [ ] **5. Run every gate**
+  - `npm run types:check`, `npm run check`, `npm test`, `npm run build`, and `cargo test`,
+    since the Rust server renders `app.html`.
+  - Done when: all pass, or a gate that can't run locally, such as `cargo test` without a
+    database, is recorded in `plan.md` with the reason.
+  - Commit: `chore(CQR-198): run the quality gates`, only if this task changed a file.
+
+- [ ] **6. Update `.specs/` to as-built (mandatory)**
+  - `features/admin-ui/README.md` and `architecture.md`: move Inertia links and Inter from
+    intended to implemented, add `npm test` to the quality gates, and describe
+    `resources/js/lib/`.
+  - `roadmap.md`: mark CQR-198 and CQR-199 done.
+  - `.specs/README.md`: refresh the current status and the build status.
+  - `.cycles/README.md`: set this cycle's status to implemented, with a short summary.
+  - `plan.md`: record each as-built delta, `link.tsx` included, since it's a kit file.
+  - Commit: `docs(CQR-198): record the as-built Inertia links and Inter font`.
+
+- [ ] **7. Update Linear**
+  - Move CQR-198 and CQR-199 to In Progress when task 1 starts, with a comment on each
+    that they ship together on this branch.
+  - Comment on CQR-200: Sign out can be a `DropdownItem` with `method="post"`, Catalyst
+    links are for app URLs only, external links are plain `<a>` tags, and the production
+    bundle should carry no `isAppHref` code once the shell imports the kit.
+  - Move CQR-198 and CQR-199 to Done when the branch merges.
+
+- [ ] **8. Hand off**
+  - The repo has no git remote, so there is no PR. Report the branch, the commits and the
+    as-built notes, and leave the merge into `main` to the user.

@@ -58,8 +58,12 @@ API routes live in `src/routes/api.rs` under `/api`. Today there is one, `GET
 
 **Intended,** through the Catalyst tickets:
 
-- `link.tsx` routed through Inertia (CQR-198).
-- Inter with the `cv11` feature instead of the Instrument fonts (CQR-199).
+- `link.tsx` routed through Inertia, with props typed `InertiaLinkProps` and a
+  development-only warning for non-app URLs (CQR-198).
+- `resources/js/lib/app-href.ts`, the pure app-URL check behind that warning, with its
+  unit test beside it (CQR-198).
+- Inter with the `cv11` feature instead of the Instrument fonts, and a zinc 500 progress
+  bar instead of Laravel red (CQR-199).
 - `resources/js/layouts/app-layout.tsx`, the sidebar shell (CQR-200).
 - `resources/js/layouts/auth-layout.tsx` and `pages/Auth/Login.tsx` (CQR-201).
 - `pages/Dashboard.tsx`, and the Welcome page and `vgpu` removed (CQR-202).
@@ -87,6 +91,7 @@ or console command for the first admin. There is no public sign-up.
 | `npm run types:check` | `tsc --noEmit` over `resources/js/**`, strict                                                            |
 | `npm run check`       | `vp check`. Lint with `denyWarnings`, `typeAware` and `typeCheck`. Format with 4-space indent, single quotes, print width 120. Markdown and `resources/views/` are not formatted |
 | `npm run build`       | Production frontend build                                                                                |
+| `npm test`            | Intended (CQR-198). `vp test`, the Vitest 5.1 bundled with Vite+, over `resources/js/**/*.test.ts`. Unit tests only, no DOM |
 
 ## Known technical gaps
 

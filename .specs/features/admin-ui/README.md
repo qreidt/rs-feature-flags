@@ -9,8 +9,11 @@ CQR-196 to CQR-202.
   `resources/js/components/catalyst/`, built in the cycle
   [`cqr-196-catalyst-ui-kit-dependencies`](../../.cycles/cqr-196-catalyst-ui-kit-dependencies/).
   On `main` since 2026-12-04. No page renders a component yet.
-- **Intended, CQR-198 to CQR-202:** Inertia links, the Inter font, the sidebar shell,
-  sign in and out, and the dashboard.
+- **Intended, CQR-198 and CQR-199:** Inertia links with a development warning for
+  non-app URLs, and the Inter font. Refined 2026-12-04 in the cycle
+  [`cqr-198-route-catalyst-links-through-inertia`](../../.cycles/cqr-198-route-catalyst-links-through-inertia/).
+- **Intended, CQR-200 to CQR-202:** the sidebar shell, sign in and out, and the
+  dashboard.
 
 ## Goal
 
@@ -33,9 +36,16 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
 
   Details are in the cycle's
   [as-built notes](../../.cycles/cqr-196-catalyst-ui-kit-dependencies/plan.md#as-built-notes).
-- **Links go through Inertia.** `link.tsx` wraps Inertia's `Link` inside Headless UI's
-  `DataInteractive` (CQR-198).
-- **Inter is the font,** with the `cv11` feature, as in the kit's demo (CQR-199).
+- **Links go through Inertia** (CQR-198). `link.tsx` wraps Inertia's `Link` inside
+  Headless UI's `DataInteractive`, with props typed `InertiaLinkProps`, as in Catalyst's
+  docs. Every Catalyst link accepts Inertia's visit options, such as `method`,
+  `preserveScroll` and `prefetch`. A link with a non-GET `method` renders as a `<button>`.
+- **Catalyst links are for app URLs only** (CQR-198). External URLs, `mailto:` and `tel:`
+  links and download links are plain `<a>` tags. In development, `link.tsx` warns about
+  an `href` that isn't an app URL, using `isAppHref` from `resources/js/lib/app-href.ts`,
+  which `npm test` covers.
+- **Inter is the font,** with the `cv11` feature, as in the kit's demo, and the Inertia
+  progress bar is zinc 500 (CQR-199).
 - **A sidebar layout is the shell.** The nav holds Dashboard, Flags, Environments, SDK
   connections and API keys. The demo's team switcher returns with projects in v2
   (CQR-200).

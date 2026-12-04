@@ -9,7 +9,8 @@
 | **Size**         | Trivial. The ticket estimates 15 minutes.                                                                                                                                                                                        |
 | **Blocked by**   | [CQR-197](https://linear.app/cqr/issue/CQR-197), copy the components. Done on `main`.                                                                                                                                           |
 | **Blocks**       | [CQR-200](https://linear.app/cqr/issue/CQR-200), the sidebar shell, and [CQR-201](https://linear.app/cqr/issue/CQR-201), sign in and sign out.                                                                                  |
-| **Refined**      | Not yet. The questions are at the end of this file.                                                                                                                                                                              |
+| **Includes**     | [CQR-199](https://linear.app/cqr/issue/CQR-199/switch-the-app-font-to-inter), switch the app font to Inter, folded into this cycle by decision 5. One branch, both tickets. |
+| **Refined**      | 2026-12-04, one round of four questions plus one follow-up, six decisions. They are folded into the end of this file. There is no `refined-brief.md` for this cycle.                                                                                                                                                                              |
 
 > This file records the brief **as received**. Record divergences during the build as
 > as-built deltas in the cycle's spec files, not here.
@@ -148,9 +149,42 @@ One round, as `refine-request` asks.
 4. **Fold CQR-199 in?** Switching to Inter takes 15 minutes, touches three other files and
    doesn't depend on this change. One branch for both tickets, or keep them apart?
 
+## Decisions of the refinement round
+
+Numbered by decision, not by question. All four questions went to the user. The answers to
+questions 2 and 3 conflicted, since the unit test was for a fallback check that the
+internal-only rule leaves out, so one follow-up question settled decision 3.
+
+1. **The props are `InertiaLinkProps`,** as in Catalyst's docs (question 1). Every Catalyst
+   link accepts Inertia's visit options, and `href` also takes a `UrlMethodPair`. The ref
+   stays typed as `HTMLAnchorElement`, as in the docs. Accepted: a link with a non-GET
+   `method` renders as a `<button>`, so its ref points at a button at runtime. CQR-200's
+   Sign out item can be a `DropdownItem` with `method="post"`.
+
+2. **A Catalyst link is for app URLs only** (question 2). `link.tsx` always renders
+   Inertia's `Link`, with no fallback. External URLs, `mailto:` and `tel:` links and
+   download links are written as a plain `<a>`.
+
+3. **`link.tsx` warns in development when that rule is broken** (question 3 and the
+   follow-up). A pure function decides whether an `href` is an app URL. In development,
+   `link.tsx` logs a console warning for an `href` that isn't one, and for a link with
+   `download`. Production builds don't run the check.
+
+4. **The check is unit-tested with `vp test`** (question 3). Vite+ 1.8 bundles Vitest
+   5.1.1 and exposes it as `vite-plus/test`, so no package is added. `package.json` gains a
+   `test` script. Clicks through `link.tsx` are still checked in CQR-200, as ticketed.
+
+5. **CQR-199 is folded into this cycle** (question 4). The Inter font ships on this branch
+   with the link change. The cycle folder keeps its CQR-198 name.
+
+6. **No `scenarios.feature` for this cycle.** Neither ticket adds a user flow: no page
+   renders a Catalyst link until CQR-200, and the font is a visual detail. Business-level
+   scenarios still start with CQR-201, sign in.
+
 ## Spec deltas
 
-Intended, pending the answers above:
+Intended, as briefed before the refinement round. [`plan.md`](./plan.md) has the full
+delta, CQR-199 included:
 
 - `features/admin-ui/README.md`: "Links go through Inertia" moves from intended to
   implemented, with the props type that was chosen.
