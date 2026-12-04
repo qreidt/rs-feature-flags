@@ -22,7 +22,7 @@ in the same commit.
     avatar is zinc 900 on white, inverted in dark mode. `types:check`, `check` and
     `build` pass. The build has no layout chunk yet, since no page imports it.
 
-- [ ] **2. Add the dashboard behind auth**
+- [x] **2. Add the dashboard behind auth**
   - Add `src/http/handlers/dashboard.rs` with `show`, marked
     `#[laravel::auth::page(home)]`, and register it.
   - In `web.rs`, put `GET /` (a redirect to the dashboard) and `GET /dashboard` in the
@@ -35,6 +35,16 @@ in the same commit.
   - Done when: `cargo test`, `cargo clippy --all-targets`, `cargo fmt --check`,
     `npm run types:check`, `npm run check` and `npm run build` pass.
   - Commit: `feat(CQR-202): add the dashboard behind auth`.
+  - Result, 2026-12-04: the sketches compiled as written, `redirect!(dashboard::show)`
+    inside the route closure included. The empty state also shows a 24 px outline flag
+    icon above "No flags yet". `tests/dashboard.rs` has 5 tests: both guest redirects,
+    home to the dashboard, the render, and a guest's `/` coming back to `/` after
+    signing in, which proves `Redirect::intended`. With `/dashboard` as the target, the
+    intended URL and the fallback are the same, so the test uses `/`. In `tests/auth.rs`,
+    five sign-in redirects now expect `/dashboard`, and the two shared-user tests read
+    `/dashboard` and `/login`. `cargo test` passes 24, and `clippy`, `fmt --check`,
+    `types:check`, `check` and `build` are clean. The `Dashboard` chunk is 146 kB, 50 kB
+    gzipped, the first to carry `motion`.
 
 - [ ] **3. Remove the Welcome page and `vgpu`**
   - Delete `pages/Welcome.tsx`, `resources/js/welcome/` and the `welcome` handler.

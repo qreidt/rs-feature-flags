@@ -27,7 +27,7 @@ async fn an_admin_can_sign_in(app: Application) -> laravel::Result<()> {
     app.post("/login")
         .form([("email", "admin@example.com"), ("password", "correct-horse")])
         .await
-        .assert_redirect_to("/")
+        .assert_redirect_to("/dashboard")
         .assert_authenticated_as(&user);
 
     Ok(())
@@ -40,7 +40,7 @@ async fn the_email_is_not_case_sensitive(app: Application) -> laravel::Result<()
     app.post("/login")
         .form([("email", "Admin@Example.com"), ("password", "correct-horse")])
         .await
-        .assert_redirect_to("/")
+        .assert_redirect_to("/dashboard")
         .assert_authenticated_as(&user);
 
     Ok(())
@@ -119,7 +119,7 @@ async fn remember_me_signs_the_admin_back_in_after_the_session_ends(app: Applica
     app.get("/login")
         .cookie("remember_web", &remember)
         .await
-        .assert_redirect_to("/")
+        .assert_redirect_to("/dashboard")
         .assert_authenticated_as(&user);
 
     Ok(())
@@ -129,7 +129,10 @@ async fn remember_me_signs_the_admin_back_in_after_the_session_ends(app: Applica
 async fn a_signed_in_admin_skips_the_sign_in_page(app: Application) -> laravel::Result<()> {
     let user = admin().await?;
 
-    app.get("/login").acting_as(&user).await.assert_redirect_to("/");
+    app.get("/login")
+        .acting_as(&user)
+        .await
+        .assert_redirect_to("/dashboard");
 
     Ok(())
 }
@@ -141,7 +144,7 @@ async fn the_seeded_admin_can_sign_in(app: Application) {
     app.post("/login")
         .form([("email", "test@example.com"), ("password", "password")])
         .await
-        .assert_redirect_to("/")
+        .assert_redirect_to("/dashboard")
         .assert_authenticated();
 }
 
@@ -259,7 +262,7 @@ async fn signing_out_ends_remember_me(app: Application) -> laravel::Result<()> {
 async fn pages_get_the_signed_in_admin(app: Application) -> laravel::Result<()> {
     let user = admin().await?;
 
-    app.get("/")
+    app.get("/dashboard")
         .acting_as(&user)
         .await
         .assert_inertia()
@@ -275,5 +278,8 @@ async fn pages_get_the_signed_in_admin(app: Application) -> laravel::Result<()> 
 
 #[laravel::test]
 async fn pages_get_no_user_for_a_guest(app: Application) {
-    app.get("/").await.assert_inertia().equals("auth.user", json!(null));
+    app.get("/login")
+        .await
+        .assert_inertia()
+        .equals("auth.user", json!(null));
 }
