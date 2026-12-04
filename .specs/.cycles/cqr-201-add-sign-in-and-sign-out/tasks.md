@@ -155,6 +155,11 @@ the same commit.
     Moving CQR-201 to Done waits for the merge into `main`, so this task stays in
     progress.
 
-- [ ] **10. Hand off**
+- [x] **10. Hand off**
   - The repo has no git remote, so there is no PR. Report the branch, the commits and the
     as-built notes, and leave the merge into `main` to the user.
+  - Result, 2026-12-04: handed off on `feat/add-sign-in-and-sign-out`, 12 commits ahead
+    of `main` with this one. Code changes: 8 files, 437 lines added and 1 removed, 279 of
+    them in `tests/auth.rs`. The merge is the user's call. The dev database `laravel` now
+    exists locally, migrated and seeded. The untracked `.claude/launch.json` stays out of
+    the branch.
