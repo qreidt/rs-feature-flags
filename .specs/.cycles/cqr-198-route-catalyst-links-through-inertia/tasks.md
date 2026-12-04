@@ -112,6 +112,10 @@ update in the same commit.
     implementation-status comment. Moving them to Done waits for the merge into `main`,
     so this task stays in progress.
 
-- [ ] **8. Hand off**
+- [x] **8. Hand off**
   - The repo has no git remote, so there is no PR. Report the branch, the commits and the
     as-built notes, and leave the merge into `main` to the user.
+  - Result, 2026-12-04: handed off on `feat/route-catalyst-links-through-inertia`, 10
+    commits ahead of `main` with this one. Code changes: 7 files, 76 lines added and 20
+    removed. The merge is the user's call. An untracked `.claude/launch.json`, the dev
+    server config used for the font check, is left out of the branch.
