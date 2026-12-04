@@ -44,6 +44,33 @@ async fn the_dashboard_renders(app: Application) -> laravel::Result<()> {
 }
 
 #[laravel::test]
+async fn pages_encrypt_their_history(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+
+    let dashboard = app.get("/dashboard").acting_as(&user).await;
+
+    assert!(dashboard.assert_inertia().page().encrypt_history);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn signing_out_clears_the_history(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+
+    let before = app.get("/login").await;
+    assert!(!before.assert_inertia().page().clear_history);
+
+    let signed_out = app.post("/logout").acting_as(&user).await;
+    signed_out.assert_redirect_to("/login");
+
+    let after = app.get("/login").with_cookies_from(&signed_out).await;
+    assert!(after.assert_inertia().page().clear_history);
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn signing_in_returns_to_the_page_asked_for(app: Application) -> laravel::Result<()> {
     let user = admin().await?;
 

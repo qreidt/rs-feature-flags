@@ -60,12 +60,18 @@ in the same commit.
     from 50 kB to 16 kB, and `Dashboard` stays at 146 kB. `types:check`, `check`,
     `build`, `clippy` and `cargo test`, 24 tests, pass.
 
-- [ ] **4. Encrypt history and clear it on sign out**
+- [x] **4. Encrypt history and clear it on sign out**
   - Add `configure` with `encrypt_history(true)` to `HandleInertiaRequests`, and
     `inertia::clear_history()` to `session::destroy`, per approach 4.
   - Add the two history rows of approach 5 to `tests/dashboard.rs`.
   - Done when: `cargo test`, `cargo clippy --all-targets` and `cargo fmt --check` pass.
   - Commit: `feat(CQR-200): encrypt history and clear it on sign out`.
+  - Result, 2026-12-04: both sketches compiled as written, `inertia::Config` in
+    `configure` and the free function `inertia::clear_history()?` in `destroy`. The
+    clear flag survives the redirect: the `/login` page after `POST /logout` has
+    `clearHistory` set, and a plain `/login` visit before signing out doesn't. `cargo
+    test` passes 26, 7 of them in `tests/dashboard.rs`. `clippy` and `fmt --check` are
+    clean.
 
 - [ ] **5. Check it in a browser**
   - Run the dev server and walk through approach 6: guest redirects, sign in to the
