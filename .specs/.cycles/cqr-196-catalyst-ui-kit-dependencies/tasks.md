@@ -40,13 +40,17 @@ Branch: `feat/add-catalyst-ui-kit-dependencies`. Kit source:
     25 files are token-identical to the kit. `navbar.tsx` and `sidebar.tsx` also differ
     by parentheses around JSX that now fits on one line.
 
-- [ ] **4. Clear lint findings in the kit**
+- [x] **4. Clear lint findings in the kit**
   - Run `npm run check`.
   - For each finding, make the smallest in-place fix that keeps markup and behavior.
   - Record each fix under "As-built notes" in `plan.md`: file, rule, change.
   - If a finding can only be fixed by changing behavior, stop and ask the user.
   - Do not add the folder to `lint.ignorePatterns` in `vite.config.ts`.
   - Done when: `npm run check` passes.
+  - Result, 2026-12-04: the first run found 9 warnings in 2 files, 0 errors. Both fixes
+    are type-only and change no runtime behavior. They are as-built notes 5 and 6 in
+    `plan.md`. `npm run check` now passes: 39 files formatted, no warnings, lint or type
+    errors in 32 files.
 
 - [ ] **5. Type-check and build**
   - Run `npm run types:check`, then `npm run build`.

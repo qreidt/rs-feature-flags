@@ -19,8 +19,8 @@ export function InputGroup({ children }: React.ComponentPropsWithoutRef<'span'>)
     );
 }
 
-const dateTypes = ['date', 'datetime-local', 'month', 'time', 'week'];
-type DateType = (typeof dateTypes)[number];
+type DateType = 'date' | 'datetime-local' | 'month' | 'time' | 'week';
+const dateTypes: readonly string[] = ['date', 'datetime-local', 'month', 'time', 'week'] satisfies DateType[];
 
 export const Input = forwardRef(function Input(
     {

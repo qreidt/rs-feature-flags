@@ -115,3 +115,19 @@ npm actually resolved, and record any lint fixes as as-built deltas.
    commit. The formatting changed no tokens: 25 files are identical after normalizing
    whitespace, quotes, semicolons and trailing commas, and `navbar.tsx` and
    `sidebar.tsx` differ only by parentheses around single-line JSX.
+
+5. **`input.tsx`: `no-redundant-type-constituents`, 7 warnings.** The kit declared
+   `const dateTypes = ['date', …]` without `as const`, so `DateType` was plain `string`
+   and swallowed every literal in the `type` prop's union. The prop accepted any string.
+   The fix declares `DateType` as the literal union and types the array as
+   `readonly string[]`, checked with `satisfies DateType[]`, so `dateTypes.includes()`
+   keeps working unchanged. Runtime is identical. The `type` prop now rejects strings
+   outside its list, such as `"color"` or `"file"`, which is what the kit's union
+   intended.
+
+6. **`pagination.tsx`: `no-base-to-string` and `restrict-template-expressions`, 2
+   warnings.** `PaginationPage` builds `aria-label={`Page ${children}`}` from
+   `ReactNode` children, which renders `Page [object Object]` for an element. The fix
+   types `children` as `string | number` and makes it required, instead of
+   `React.PropsWithChildren`. Runtime is identical. A page number passed as an element
+   is now a type error.

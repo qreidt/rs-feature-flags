@@ -63,7 +63,12 @@ export function PaginationPage({
     className,
     current = false,
     children,
-}: React.PropsWithChildren<{ href: string; className?: string; current?: boolean }>) {
+}: {
+    href: string;
+    className?: string;
+    current?: boolean;
+    children: string | number;
+}) {
     return (
         <Button
             href={href}
