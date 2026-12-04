@@ -78,3 +78,8 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   later run in a narrower dark pane found the form unreadable below 1024 px, fixed by
   putting the kit demo's page colors on `<html>` in `app.html`. All seven gates pass.
   All 10 tasks complete in [tasks.md](./cqr-201-add-sign-in-and-sign-out/tasks.md).
+- [CQR-200](https://linear.app/cqr/issue/CQR-200/build-the-app-shell-layout-with-the-catalyst-sidebar),
+  folder [cqr-200-build-the-app-shell-layout/](./cqr-200-build-the-app-shell-layout/).
+  Build the app shell layout with the Catalyst sidebar, step 5 of the Catalyst
+  integration plan.
+  **Status: refining** on 2026-12-04, branch `feat/build-the-app-shell-layout`.
