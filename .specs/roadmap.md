@@ -83,7 +83,7 @@ models, the rule form and the flag page.
 | CQR-213 | Add the targeting_rules table and TargetingRule model | in review 2026-12-05, PR #11, cycle `cqr-213-add-the-targeting-rules-table-and-targeting-rule-model` |
 | CQR-214 | Evaluate a flag for a user's attributes           | in review 2026-12-05, PR #12, cycle `cqr-214-evaluate-a-flag-for-a-users-attributes` |
 | CQR-215 | Show each environment's rules on the flag page    | in review 2026-12-05, PR #13, cycle `cqr-215-show-each-environments-rules-on-the-flag-page` |
-| CQR-216 | Add a targeting rule                              | implemented 2026-12-05, cycle `cqr-216-add-a-targeting-rule` |
+| CQR-216 | Add a targeting rule                              | in review 2026-12-05, PR #14, cycle `cqr-216-add-a-targeting-rule` |
 | CQR-217 | Edit and delete a targeting rule                  | planned |
 | CQR-218 | Reorder targeting rules                           | planned |
 | CQR-219 | Test attributes on the flag page                  | planned |

@@ -268,7 +268,8 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   [cqr-216-add-a-targeting-rule/](./cqr-216-add-a-targeting-rule/). Add a targeting
   rule, step 4 of 7 for feature 3. **Status: implemented** on 2026-12-05, branch
   `feat/add-a-targeting-rule`, stacked on
-  `feat/show-each-environments-rules-on-the-flag-page`. Built per
+  `feat/show-each-environments-rules-on-the-flag-page`, in review as PR #14 against
+  it. Built per
   [plan.md](./cqr-216-add-a-targeting-rule/plan.md), with five as-built notes:
   `rules::{create, store}` two levels deep, `NewTargetingRule` with a list of
   `NewCondition`s, `FitsOperator` checking values against the sibling operator, a new
