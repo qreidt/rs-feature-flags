@@ -30,8 +30,8 @@ describes what the service is meant to be, what is implemented, and what is plan
   (CQR-209), edit and delete, with the key fixed once created (CQR-210), a switch per
   environment on each flag's page, stored in `flag_environments` (CQR-211), and an
   Environments column of badges in the flags list (CQR-212)
-- In progress: feature 3, Targeting rules, as seven stacked PRs, CQR-213 to CQR-219.
-  Done so far: the `targeting_rules` table and `TargetingRule` model, each rule owned by
+- Implemented, in review: feature 3, Targeting rules, as seven stacked PRs, #11 to
+  #17, CQR-213 to CQR-219: the `targeting_rules` table and `TargetingRule` model, each rule owned by
   a `flag_environments` row, with its conditions in a `jsonb` list (CQR-213), and
   `evaluate`, which decides what a user gets for a flag from its rules and the user's
   attributes, checked against a 50-case fixture (CQR-214), and each environment's
@@ -40,11 +40,14 @@ describes what the service is meant to be, what is implemented, and what is plan
   in one environment, with conditions validated against their operator and the served
   value against the flag's type (CQR-216), and editing and deleting a rule from its
   own page, reached from an "Edit" link on each rule (CQR-217), and Move up and Move
-  down buttons per rule, which swap it with its neighbor (CQR-218)
+  down buttons per rule, which swap it with its neighbor (CQR-218), and a "Test
+  attributes" section on the flag page, showing what each environment serves a given
+  user, and why (CQR-219)
 - Not implemented yet: the other 13 roadmap features
-- Build status, 2026-12-05, on `feat/reorder-targeting-rules`: `npm run types:check`,
-  `npm run check`, `npm test` (49 tests), `npm run build`, `cargo fmt --check`,
-  `cargo clippy --all-targets` and `cargo test` (126 tests) all pass
+- Build status, 2026-12-05, on `feat/test-attributes-on-the-flag-page`:
+  `npm run types:check`, `npm run check`, `npm test` (54 tests), `npm run build`,
+  `cargo fmt --check`, `cargo clippy --all-targets` and `cargo test` (134 tests) all
+  pass
 
 ## Document map
 

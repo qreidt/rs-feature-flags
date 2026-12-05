@@ -27,6 +27,10 @@ pub fn configure() -> ApplicationBuilder {
                     .append(example_middleware);
             });
         })
+        .with_errors(|errors, _| {
+            // A flag page's test attributes can hold user ids or emails.
+            errors.dont_flash(["attributes"]);
+        })
 }
 
 pub fn create() -> Application {

@@ -1,0 +1,218 @@
+use app::models::{Condition, Environment, Flag, FlagEnvironment, Operator, TargetingRule, User};
+use app::seeders;
+use laravel::db::Json;
+use laravel::model::{create, update};
+use laravel::testing::prelude::*;
+use serde_json::{Value, json};
+
+const EVALUATIONS: &str = "/flags/checkout-redesign/evaluations";
+const NOT_AN_OBJECT: &str = r#"Enter a JSON object, such as {"country": "BR"}."#;
+
+async fn admin() -> laravel::Result<User> {
+    User::factory().create().await
+}
+
+fn attributes(value: Value) -> Value {
+    json!({ "attributes": value.to_string() })
+}
+
+async fn environment(key: &str) -> laravel::Result<Environment> {
+    Environment::query()
+        .filter(Environment::key.eq(key))
+        .first_or_fail()
+        .await
+}
+
+/// `checkout-redesign`, default `false`, in three environments: on with a `country is BR` rule in
+/// `development`, on with a `plan is pro` rule in `staging`, and no row in `production`.
+async fn checkout_in_three_environments() -> laravel::Result<TargetingRule> {
+    let flag = create!(Flag::factory() { key: "checkout-redesign", default_value: json!(false) }).await?;
+    let development = create!(Environment::factory() { key: "development" }).await?;
+    let staging = create!(Environment::factory() { key: "staging" }).await?;
+    create!(Environment::factory() { key: "production" }).await?;
+
+    let in_development = create!(FlagEnvironment::factory() { flag: &flag, environment: &development }).await?;
+    let in_staging = create!(FlagEnvironment::factory() { flag: &flag, environment: &staging }).await?;
+
+    let brazil = create!(TargetingRule::factory() { flag_environment: &in_development }).await?;
+    let pro = Json(vec![Condition::new("plan", Operator::Equals, &["pro"])]);
+    create!(TargetingRule::factory() { flag_environment: &in_staging, conditions: pro }).await?;
+
+    Ok(brazil)
+}
+
+#[laravel::test]
+async fn each_environment_gets_a_result(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let brazil = checkout_in_three_environments().await?;
+    let (development, staging, production) = (
+        environment("development").await?,
+        environment("staging").await?,
+        environment("production").await?,
+    );
+
+    app.post(EVALUATIONS)
+        .acting_as(&user)
+        .json(attributes(json!({ "country": "BR" })))
+        .follow_redirects()
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Flags/Show")
+        .flash(
+            "evaluations",
+            json!([
+                { "environment_id": development.id, "value": true, "reason": "rule", "rule_id": brazil.id },
+                { "environment_id": staging.id, "value": false, "reason": "default" },
+                { "environment_id": production.id, "value": null, "reason": "off" },
+            ]),
+        );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_off_environment_is_off_even_when_a_rule_matches(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    checkout_in_three_environments().await?;
+    let mut row = FlagEnvironment::query()
+        .filter(FlagEnvironment::environment_id.eq(environment("development").await?.id))
+        .first_or_fail()
+        .await?;
+    update!(row { enabled: false }).await?;
+
+    app.post(EVALUATIONS)
+        .acting_as(&user)
+        .json(attributes(json!({ "country": "BR" })))
+        .follow_redirects()
+        .await
+        .assert_inertia()
+        .flash("evaluations.0.reason", "off")
+        .flash("evaluations.0.value", Value::Null);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_seeded_rule_serves_brazil_and_not_the_us(app: Application) -> laravel::Result<()> {
+    app.seed(seeders::database).await;
+    let user = admin().await?;
+    let development = environment("development").await?;
+
+    for (country, value, reason) in [("BR", true, "rule"), ("US", false, "default")] {
+        app.post(EVALUATIONS)
+            .acting_as(&user)
+            .json(attributes(json!({ "country": country })))
+            .follow_redirects()
+            .await
+            .assert_inertia()
+            .flash("evaluations.0.environment_id", development.id)
+            .flash("evaluations.0.value", value)
+            .flash("evaluations.0.reason", reason);
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn text_that_isnt_a_json_object_is_rejected(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    checkout_in_three_environments().await?;
+    let too_long = format!(r#"{{"note": "{}"}}"#, "x".repeat(10_000));
+
+    let cases = [
+        ("", "The attributes field is required."),
+        ("nope", NOT_AN_OBJECT),
+        ("[1]", NOT_AN_OBJECT),
+        (r#""BR""#, NOT_AN_OBJECT),
+        ("{", NOT_AN_OBJECT),
+    ];
+    for (text, message) in cases {
+        app.post(EVALUATIONS)
+            .acting_as(&user)
+            .json(json!({ "attributes": text }))
+            .await
+            .assert_invalid(&["attributes"])
+            .assert_invalid_messages(&[("attributes", message)]);
+    }
+
+    app.post(EVALUATIONS)
+        .acting_as(&user)
+        .json(json!({ "attributes": too_long }))
+        .await
+        .assert_invalid(&["attributes"]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn evaluating_writes_nothing(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    checkout_in_three_environments().await?;
+    let rows = async || -> laravel::Result<Vec<(u64, bool)>> {
+        let rows = FlagEnvironment::query()
+            .order_by(FlagEnvironment::id.asc())
+            .get()
+            .await?;
+        Ok(rows.into_iter().map(|row| (row.id, row.enabled)).collect())
+    };
+    let rows_before = rows().await?;
+
+    app.post(EVALUATIONS)
+        .acting_as(&user)
+        .json(attributes(json!({ "country": "BR", "plan": "pro" })))
+        .await
+        .assert_redirect_to("/flags/checkout-redesign");
+
+    assert_eq!(rows().await?, rows_before, "no row is added or changed");
+    app.assert_database_count("targeting_rules", 2).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_guest_is_sent_to_sign_in(app: Application) -> laravel::Result<()> {
+    checkout_in_three_environments().await?;
+
+    app.post(EVALUATIONS)
+        .json(attributes(json!({ "country": "BR" })))
+        .header("x-inertia", "true")
+        .header("accept", "text/html, application/xhtml+xml")
+        .await
+        .assert_redirect_to("/login")
+        .assert_guest();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_unknown_flag_is_not_found(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+
+    app.post("/flags/nope/evaluations")
+        .acting_as(&user)
+        .json(attributes(json!({ "country": "BR" })))
+        .await
+        .assert_not_found();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn rejected_attributes_are_not_kept_as_old_input(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    checkout_in_three_environments().await?;
+
+    // As Inertia's router sends it, so a failure redirects back with the input flashed.
+    app.post(EVALUATIONS)
+        .acting_as(&user)
+        .from("/flags/checkout-redesign")
+        .json(json!({ "attributes": r#"{"email": "ana@example.com""# }))
+        .header("x-inertia", "true")
+        .header("accept", "text/html, application/xhtml+xml")
+        .await
+        .assert_redirect_to("/flags/checkout-redesign")
+        .assert_session_missing_input("attributes");
+
+    Ok(())
+}

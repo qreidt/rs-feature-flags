@@ -1,18 +1,20 @@
 import { ArrowDownIcon, ArrowUpIcon } from '@heroicons/react/16/solid';
-import { Head, router } from '@inertiajs/react';
+import { Form, Head, router, usePage } from '@inertiajs/react';
 import clsx from 'clsx';
 import { Fragment, useState } from 'react';
 import { BackLink } from '@/components/back-link';
 import { Button } from '@/components/catalyst/button';
 import { DescriptionDetails, DescriptionList, DescriptionTerm } from '@/components/catalyst/description-list';
 import { Dialog, DialogActions, DialogDescription, DialogTitle } from '@/components/catalyst/dialog';
-import { Description, Label } from '@/components/catalyst/fieldset';
+import { Description, ErrorMessage, Field, Label } from '@/components/catalyst/fieldset';
 import { Heading, Subheading } from '@/components/catalyst/heading';
 import { Switch, SwitchField } from '@/components/catalyst/switch';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/catalyst/table';
 import { Code, Text, TextLink } from '@/components/catalyst/text';
+import { Textarea } from '@/components/catalyst/textarea';
 import { FlagTypeBadge } from '@/components/flag-type-badge';
 import AppLayout from '@/layouts/app-layout';
-import { describeCondition } from '@/lib/targeting-rules';
+import { describeCondition, describeReason } from '@/lib/targeting-rules';
 import type { Condition, Environment, Flag, FlagEnvironment, TargetingRule } from '@/types';
 
 const dateTime = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' });
@@ -205,6 +207,79 @@ function Environments({ flag, environments }: { flag: Flag; environments: Enviro
     );
 }
 
+function TestAttributes({ flag, environments }: { flag: Flag; environments: Environment[] }) {
+    const { evaluations } = usePage().flash;
+    const keys = new Map(environments.map((environment) => [environment.id, environment.key]));
+    const rows = new Map(flag.flag_environments?.map((row) => [row.environment_id, row]));
+
+    return (
+        <section className="mt-12 max-w-2xl">
+            <Subheading>Test attributes</Subheading>
+            <Text>
+                Type a user's attributes as a JSON object to see what each environment serves them, and why. Nothing is
+                saved.
+            </Text>
+            {/* Kept state keeps the uncontrolled textarea's text through the redirect back here. */}
+            <Form
+                action={`/flags/${flag.key}/evaluations`}
+                method="post"
+                options={{ preserveScroll: true, preserveState: true }}
+                className="mt-6"
+            >
+                {({ errors, processing }) => (
+                    <>
+                        <Field>
+                            <Label>Attributes</Label>
+                            <Textarea
+                                name="attributes"
+                                rows={4}
+                                className="font-mono"
+                                placeholder='{"country": "BR", "plan": "pro"}'
+                                invalid={Boolean(errors.attributes)}
+                            />
+                            {errors.attributes && <ErrorMessage>{errors.attributes}</ErrorMessage>}
+                        </Field>
+                        <Button type="submit" className="mt-4" disabled={processing}>
+                            Evaluate
+                        </Button>
+                    </>
+                )}
+            </Form>
+            {evaluations && evaluations.length > 0 && (
+                <Table className="mt-8">
+                    <TableHead>
+                        <TableRow>
+                            <TableHeader>Environment</TableHeader>
+                            <TableHeader>Serves</TableHeader>
+                            <TableHeader>Why</TableHeader>
+                        </TableRow>
+                    </TableHead>
+                    <TableBody>
+                        {evaluations.map((evaluation) => (
+                            <TableRow key={evaluation.environment_id}>
+                                <TableCell className="font-mono">{keys.get(evaluation.environment_id)}</TableCell>
+                                <TableCell>
+                                    {evaluation.reason === 'off' ? (
+                                        <span className="text-zinc-500 dark:text-zinc-400">No value</span>
+                                    ) : (
+                                        <ServedValue value={evaluation.value} />
+                                    )}
+                                </TableCell>
+                                <TableCell>
+                                    {describeReason(
+                                        evaluation,
+                                        rows.get(evaluation.environment_id)?.targeting_rules ?? [],
+                                    )}
+                                </TableCell>
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                </Table>
+            )}
+        </section>
+    );
+}
+
 export default function Show({ flag, environments }: { flag: Flag; environments: Environment[] }) {
     return (
         <>
@@ -239,6 +314,7 @@ export default function Show({ flag, environments }: { flag: Flag; environments:
                 <DescriptionDetails>{dateTime.format(new Date(flag.updated_at))}</DescriptionDetails>
             </DescriptionList>
             <Environments flag={flag} environments={environments} />
+            <TestAttributes flag={flag} environments={environments} />
         </>
     );
 }

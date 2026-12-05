@@ -6,6 +6,7 @@ use laravel::validation::{Field, Rule, RuleError, Rules, ValidatesRequest, Valid
 use crate::models::{Environment, Flag, FlagEnvironment, TargetingRule, ValueType};
 
 pub mod environments;
+pub mod evaluations;
 
 #[laravel::input(fills = Flag)]
 #[validate(authenticated)]

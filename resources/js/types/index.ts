@@ -65,6 +65,17 @@ export type TargetingRule = {
     updated_at: string;
 };
 
+/** Why an environment serves what it does, as `evaluate` decides. */
+export type Reason = 'off' | 'rule' | 'default';
+
+/** One environment's result from testing attributes on the flag page. */
+export type Evaluation = {
+    environment_id: number;
+    value: unknown;
+    reason: Reason;
+    rule_id?: number;
+};
+
 export type PaginatorLink = {
     url: string | null;
     label: string;
@@ -83,6 +94,9 @@ export type Paginator<T> = {
 
 declare module '@inertiajs/core' {
     export interface InertiaConfig {
+        flashDataType: {
+            evaluations?: Evaluation[];
+        };
         sharedPageProps: {
             name: string;
             status: string | null;

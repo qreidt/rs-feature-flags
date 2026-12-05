@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import type { Operator } from '@/types';
+import type { Evaluation, Operator, TargetingRule } from '@/types';
 
-import { describeCondition, type SentencePart, valuesFromText, valuesText } from './targeting-rules';
+import { describeCondition, describeReason, type SentencePart, valuesFromText, valuesText } from './targeting-rules';
 
 // Backticks mark code parts, as the ticket writes the sentences.
 const written = (parts: SentencePart[]) => parts.map(({ text, code }) => (code ? `\`${text}\`` : text)).join('');
@@ -45,5 +45,20 @@ describe('valuesText', () => {
         ['contains', [], ''],
     ])('%s of %j shows %j', (operator, values, text) => {
         expect(valuesText(operator, values)).toBe(text);
+    });
+});
+
+describe('describeReason', () => {
+    const rule = (id: number) => ({ id }) as TargetingRule;
+    const rules = [rule(7), rule(4), rule(9)];
+
+    it.each<[Evaluation, string]>([
+        [{ environment_id: 1, value: null, reason: 'off' }, 'Off'],
+        [{ environment_id: 1, value: false, reason: 'default' }, 'Default value'],
+        [{ environment_id: 1, value: true, reason: 'rule', rule_id: 7 }, 'Rule 1'],
+        [{ environment_id: 1, value: true, reason: 'rule', rule_id: 9 }, 'Rule 3'],
+        [{ environment_id: 1, value: true, reason: 'rule', rule_id: 5 }, 'A rule'],
+    ])('%j reads %j', (evaluation, text) => {
+        expect(describeReason(evaluation, rules)).toBe(text);
     });
 });

@@ -1,4 +1,4 @@
-import type { Condition, Operator } from '@/types';
+import type { Condition, Evaluation, Operator, TargetingRule } from '@/types';
 
 /** A piece of a sentence. Code parts are the admin's own words: attribute names and values. */
 export type SentencePart = { text: string; code: boolean };
@@ -38,4 +38,18 @@ export function valuesFromText(operator: Operator, text: string): string[] {
     const lines = takesList(operator) ? text.split('\n') : [text];
 
     return lines.map((line) => line.trim()).filter((line) => line !== '');
+}
+
+/** Why an environment serves its value, numbering a rule by its place in `rules`, as the page lists them. */
+export function describeReason({ reason, rule_id }: Evaluation, rules: TargetingRule[]): string {
+    if (reason === 'off') {
+        return 'Off';
+    }
+    if (reason === 'default') {
+        return 'Default value';
+    }
+
+    const index = rules.findIndex((rule) => rule.id === rule_id);
+
+    return index === -1 ? 'A rule' : `Rule ${index + 1}`;
 }

@@ -266,6 +266,33 @@ merged as PR #9:
   tab order and screen readers, and keeps the columns lined up. A click sends
   `router.put` with `preserveScroll`.
 
+**Implemented (CQR-219),** built 2026-12-05 in the cycle
+[`cqr-219-test-attributes-on-the-flag-page`](./.cycles/cqr-219-test-attributes-on-the-flag-page/plan.md):
+
+- `src/http/handlers/flags/evaluations.rs`: `flags::evaluations::store` takes
+  `POST /flags/{flag}/evaluations`, behind `Authenticate`, a sub-resource with `store`
+  only. It saves nothing.
+- `EvaluateFlag` has one `attributes` text, required, at most 10,000 characters, and a
+  JSON object by the `JsonObject` rule: "Enter a JSON object, such as {"country":
+  "BR"}." An array or a string is valid JSON but not attributes.
+- The handler loads the flag's rows with their rules, as `flags::show` does, and every
+  environment by `id`. `definition` builds each environment's `FlagDefinition`, off
+  where there is no row, and `evaluate` decides. The results go to
+  `inertia::flash("evaluations", ...)` as `{ environment_id, value, reason, rule_id? }`
+  in environment order, the `Evaluation` shape flattened, and the handler redirects
+  to the flag page. It is the app's first use of Inertia flash data.
+- Attributes can hold user ids or emails. They travel in the `POST` body, so they stay
+  out of the URL, and the framework's request log lines carry only the method and
+  route. `src/app.rs` adds `with_errors` with `errors.dont_flash(["attributes"])`, so
+  rejected attributes aren't kept in the session as old input either.
+- `Flags/Show`: a "Test attributes" section after Environments, an Inertia `<Form>`
+  with `preserveScroll` and `preserveState`, which keeps the uncontrolled textarea's
+  text through the redirect. Results show in a Catalyst table: environment, the value
+  or "No value", and why. `describeReason` in `lib/targeting-rules.ts` words the
+  reason, numbering a rule by its place in the list the page shows.
+- `resources/js/types/index.ts` adds `Reason` and `Evaluation`, and types
+  `usePage().flash.evaluations` through `InertiaConfig.flashDataType`.
+
 ## Auth
 
 **Implemented:** `src/app.rs` configures a session guard for the `User` model.
@@ -399,6 +426,8 @@ merged as PR #9:
   both sides to be exactly a JSON number, with no spaces, `+`, `NaN` or `Infinity`.
   `evaluation::number` decides that, and is public since CQR-216, so rule validation
   accepts exactly the numbers evaluation compares.
+- The admin reaches `evaluate` from the flag page's "Test attributes" section since
+  CQR-219, through `flags::evaluations::store`.
 - `tests/fixtures/evaluation-cases.json`: 50 cases with input and expected output.
   Feature 5's TypeScript SDK will run the same file.
 
@@ -409,13 +438,13 @@ and on each push to `main`.
 
 | Command               | What it checks                                                                                           |
 |-----------------------|----------------------------------------------------------------------------------------------------------|
-| `cargo test`          | Tests, 126 today: sign in, sign out, the throttle and the shared user in `tests/auth.rs` (18, CQR-201), the dashboard, the `/` redirects and history encryption in `tests/dashboard.rs` (7, CQR-200), the flag factory, unique keys and `ValueType::parse` (3, CQR-203), the flags list (5, CQR-204), the flag page (4, CQR-205), creating flags (8, CQR-206) and editing and deleting them (8, CQR-207) and the list's environment states (1, CQR-212) in `tests/flags.rs`, the environment factory, unique keys and the seeder's order (3, CQR-208) and listing and creating environments (7, CQR-209) and editing and deleting them (8, CQR-210) in `tests/environments.rs`, the per-environment state, its cascades, the seeder and the toggle in `tests/flag_environments.rs` (13, CQR-211), the targeting rules table, its cascades and serialization in `tests/targeting_rules.rs` (7, CQR-213), the flag page's rules and the seeded rule there (4, CQR-215) and adding a rule, its validation and where it lands (13, CQR-216) and editing and deleting one, and the 404 for another flag's or environment's rule (7, CQR-217) and moving one up and down, at the ends, past a gap and across environments (8, CQR-218), every case of `tests/fixtures/evaluation-cases.json` in `tests/evaluation.rs` (1, CQR-214, no database), and `/api/version`. The rest need PostgreSQL on port 5432: locally the `postgres` container in the Podman machine `podman-machine-default` |
+| `cargo test`          | Tests, 134 today: sign in, sign out, the throttle and the shared user in `tests/auth.rs` (18, CQR-201), the dashboard, the `/` redirects and history encryption in `tests/dashboard.rs` (7, CQR-200), the flag factory, unique keys and `ValueType::parse` (3, CQR-203), the flags list (5, CQR-204), the flag page (4, CQR-205), creating flags (8, CQR-206) and editing and deleting them (8, CQR-207) and the list's environment states (1, CQR-212) in `tests/flags.rs`, the environment factory, unique keys and the seeder's order (3, CQR-208) and listing and creating environments (7, CQR-209) and editing and deleting them (8, CQR-210) in `tests/environments.rs`, the per-environment state, its cascades, the seeder and the toggle in `tests/flag_environments.rs` (13, CQR-211), the targeting rules table, its cascades and serialization in `tests/targeting_rules.rs` (7, CQR-213), the flag page's rules and the seeded rule there (4, CQR-215) and adding a rule, its validation and where it lands (13, CQR-216) and editing and deleting one, and the 404 for another flag's or environment's rule (7, CQR-217) and moving one up and down, at the ends, past a gap and across environments (8, CQR-218), every case of `tests/fixtures/evaluation-cases.json` in `tests/evaluation.rs` (1, CQR-214, no database), testing attributes over HTTP, each reason, the seeded rule, the errors and old input in `tests/evaluations.rs` (8, CQR-219), and `/api/version`. The rest need PostgreSQL on port 5432: locally the `postgres` container in the Podman machine `podman-machine-default` |
 | `cargo clippy --all-targets` | Rust lint                                                                                        |
 | `cargo fmt`           | Rust format                                                                                              |
 | `npm run types:check` | `tsc --noEmit` over `resources/js/**`, strict                                                            |
 | `npm run check`       | `vp check`. Lint with `denyWarnings`, `typeAware` and `typeCheck`. Format with 4-space indent, single quotes, print width 120. Markdown and `resources/views/` are not formatted |
 | `npm run build`       | Production frontend build                                                                                |
-| `npm test`            | `vp test`, the Vitest 5.1 bundled with Vite+, run once over `resources/js/**/*.test.ts`. Unit tests only, no DOM. Today: the 15-row `isAppHref` table (CQR-198), the 9-row `defaultValueText` table (CQR-207), the 5-row `enabledEnvironmentIds` table (CQR-212), the 9-row `describeCondition` table (CQR-215) and the 7-row `valuesFromText` and 4-row `valuesText` tables (CQR-216), 49 in all. A `.claude/worktrees/` copy of the repo on disk adds its own tests to the run, so the local count can read higher |
+| `npm test`            | `vp test`, the Vitest 5.1 bundled with Vite+, run once over `resources/js/**/*.test.ts`. Unit tests only, no DOM. Today: the 15-row `isAppHref` table (CQR-198), the 9-row `defaultValueText` table (CQR-207), the 5-row `enabledEnvironmentIds` table (CQR-212), the 9-row `describeCondition` table (CQR-215) the 7-row `valuesFromText` and 4-row `valuesText` tables (CQR-216) and the 5-row `describeReason` table (CQR-219), 54 in all. A `.claude/worktrees/` copy of the repo on disk adds its own tests to the run, so the local count can read higher |
 
 ## Known technical gaps
 
