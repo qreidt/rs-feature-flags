@@ -14,11 +14,12 @@ Feature flags, is done: its five stacked PRs are merged into `main`. Feature 2,
 Environments, is done too, merged as PRs #6 to #10: the `environments` table (CQR-208),
 the list and create form at `/environments` (CQR-209), edit and delete (CQR-210), a
 switch per environment on each flag's page (CQR-211), and an Environments column in the
-flags list (CQR-212). Feature 3, Targeting rules, is in progress in seven stacked
-tickets, CQR-213 to CQR-219. The first six are implemented: the `targeting_rules`
-table and `TargetingRule` model (CQR-213), `evaluate`, which decides what a user
-gets (CQR-214), the rules on the flag page (CQR-215), the form to add one
-(CQR-216), editing and deleting one (CQR-217), and reordering them (CQR-218).
+flags list (CQR-212). Feature 3, Targeting rules, is implemented in seven stacked
+tickets, CQR-213 to CQR-219, all in review: the `targeting_rules` table and
+`TargetingRule` model (CQR-213), `evaluate`, which decides what a user gets
+(CQR-214), the rules on the flag page (CQR-215), the form to add one (CQR-216),
+editing and deleting one (CQR-217), reordering them (CQR-218), and testing a user's
+attributes on the flag page (CQR-219).
 
 ## Milestones
 
@@ -86,7 +87,7 @@ models, the rule form and the flag page.
 | CQR-216 | Add a targeting rule                              | in review 2026-12-05, PR #14, cycle `cqr-216-add-a-targeting-rule` |
 | CQR-217 | Edit and delete a targeting rule                  | in review 2026-12-05, PR #15, cycle `cqr-217-edit-and-delete-a-targeting-rule` |
 | CQR-218 | Reorder targeting rules                           | in review 2026-12-05, PR #16, cycle `cqr-218-reorder-targeting-rules` |
-| CQR-219 | Test attributes on the flag page                  | planned |
+| CQR-219 | Test attributes on the flag page                  | implemented 2026-12-05, cycle `cqr-219-test-attributes-on-the-flag-page` |
 
 ## Roadmap risks
 

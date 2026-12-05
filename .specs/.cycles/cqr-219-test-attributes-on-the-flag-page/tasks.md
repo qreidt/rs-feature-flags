@@ -59,10 +59,18 @@ same commit.
     - The label is tied to the textarea through `aria-labelledby`. The console had
       only refused connections from loads during the server restart.
 
-- [ ] **4. Update `.specs/` to as-built (mandatory)**
+- [x] **4. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md`,
     `.cycles/README.md` and `features/admin-ui/README.md`.
   - Commit: `docs(CQR-219): record the as-built attribute testing`.
+  - Result, 2026-12-05: `architecture.md` has a CQR-219 block under Frontend
+    structure, with the route, the input, the flash data, how attributes stay out of
+    URLs, logs and old input, and the section. Its Evaluation section points to the
+    new use, and the gates table reads 134 and 54. `product.md` adds attribute testing
+    to feature 3. `roadmap.md` and `README.md` now say feature 3 is implemented in
+    seven stacked PRs, all in review, and the build status moves to this branch.
+    `.cycles/README.md` gains the entry, and `features/admin-ui/README.md` a design
+    decision and the ticket row.
 
 - [ ] **5. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/reorder-targeting-rules`.

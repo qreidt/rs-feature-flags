@@ -136,6 +136,13 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   arrows before "Edit". The first rule has no up arrow and the last no down arrow,
   hidden rather than removed so the columns line up. A move saves at once and keeps
   the scroll position. No drag and drop in v1.
+- **The flag page tests a user's attributes** (CQR-219). A "Test attributes" section
+  after Environments: a monospace textarea for a JSON object, with
+  `{"country": "BR", "plan": "pro"}` as its placeholder, and an "Evaluate" button.
+  Results show in a table: each environment, what it serves, or "No value" when off,
+  and why: "Off", "Rule N" as the list above numbers it, or "Default value". The
+  textarea keeps its text, and anything that isn't a JSON object is an error under
+  it. Nothing is saved, and other actions on the page clear the results.
 - **No public sign-up.** The first admin comes from the `database` seeder,
   `test@example.com`, for local development only. There is no console command, so there
   is no way to create a user in production yet (CQR-201, decision 1).
@@ -205,3 +212,4 @@ Installed versions, from `package-lock.json`:
 | CQR-216 | Add a targeting rule, implemented |
 | CQR-217 | Edit and delete a targeting rule, implemented |
 | CQR-218 | Reorder targeting rules, implemented |
+| CQR-219 | Test attributes on the flag page, implemented |

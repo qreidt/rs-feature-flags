@@ -307,3 +307,18 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   `invisible`. 8 more tests in `tests/targeting_rules.rs`, 126 in all. Checked in the
   built-in browser, light and dark. All seven gates pass. Tasks in
   [tasks.md](./cqr-218-reorder-targeting-rules/tasks.md).
+- [CQR-219](https://linear.app/cqr/issue/CQR-219/test-attributes-on-the-flag-page),
+  folder
+  [cqr-219-test-attributes-on-the-flag-page/](./cqr-219-test-attributes-on-the-flag-page/).
+  Test attributes on the flag page, step 7 of 7 for feature 3. **Status:
+  implemented** on 2026-12-05, branch `feat/test-attributes-on-the-flag-page`, stacked
+  on `feat/reorder-targeting-rules`. Built per
+  [plan.md](./cqr-219-test-attributes-on-the-flag-page/plan.md), with one as-built
+  note: `flags::evaluations::store` on `POST /flags/{flag}/evaluations`, an
+  `EvaluateFlag` checked by `JsonObject`, `evaluate` per environment, and the results
+  as the app's first Inertia flash data, shown in a table under a "Test attributes"
+  form on `Flags/Show`. `dont_flash(["attributes"])` keeps rejected attributes out of
+  the session. 8 tests in `tests/evaluations.rs`, 134 in all, and a 5-row
+  `describeReason` test, 54 in all. Checked in the built-in browser, light and dark.
+  All seven gates pass. Tasks in
+  [tasks.md](./cqr-219-test-attributes-on-the-flag-page/tasks.md).

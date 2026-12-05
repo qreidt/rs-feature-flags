@@ -52,7 +52,10 @@ project, and [roadmap.md](./roadmap.md) tracks their status.
    Adding a rule never turns a flag on. Each rule's "Edit" opens the same form filled
    in, where it can be changed in place or deleted (CQR-217). Move up and Move down
    swap a rule with its neighbor, so a narrow rule can run before a broad one
-   (CQR-218). Conditions compare
+   (CQR-218). "Test attributes" on the flag page takes a user's attributes as JSON and
+   shows what each environment serves them, and why: off, a numbered rule or the
+   default value. Nothing is saved, and the attributes stay out of URLs and logs
+   (CQR-219). Conditions compare
    text, and the four numeric operators compare numbers. A missing attribute fails
    every condition, so a rule never targets a user the app didn't describe.
 4. **Percentage rollouts.** A hash of the user ID and flag key puts each user in a stable
