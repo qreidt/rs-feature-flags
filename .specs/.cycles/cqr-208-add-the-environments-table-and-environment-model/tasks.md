@@ -6,13 +6,19 @@ done.
 Branch: `feat/add-the-environments-table-and-environment-model`, cut from `main`. One
 commit per task, with its checkbox update in the same commit.
 
-- [ ] **1. Add the environments table and the Environment model**
+- [x] **1. Add the environments table and the Environment model**
   - Move CQR-208 to In Progress in Linear when this task starts.
   - Generate the migration and fill it per approach 1.
   - Add `src/models/environment.rs` per approach 2, and re-export it.
   - Add `tests/environments.rs` with the factory and unique-key rows of approach 4.
   - Done when: `cargo test`, `cargo clippy --all-targets` and `cargo fmt --check` pass.
   - Commit: `feat(CQR-208): add the environments table and Environment model`.
+  - Result, 2026-12-05: CQR-208 moved to In Progress. The migration is
+    `2026_12_05_152741_create_environments_table.rs`. The model and factory compiled as
+    sketched. The first test run found PostgreSQL down: it runs in the Podman machine
+    (`podman-machine-default`, container `postgres`, port 5432), which came back up
+    after a restart. `tests/environments.rs` has 2 tests. `cargo test` passes 56.
+    `clippy` and `fmt --check` are clean.
 
 - [ ] **2. Seed development, staging and production**
   - Add the `environments` seeder per approach 3 and call it from `database`.
