@@ -23,11 +23,16 @@ in the same commit.
     fails, so it tests the check. `cargo test` passes 126. `clippy` and `fmt --check`
     are clean.
 
-- [ ] **2. Add the move buttons**
+- [x] **2. Add the move buttons**
   - Move up and Move down on each rule of `Flags/Show` per approach 4.
   - Done when: `npm run types:check`, `npm run check`, `npm test` and `npm run build`
     pass.
   - Commit: `feat(CQR-218): reorder rules from the flag page`.
+  - Result, 2026-12-05: built per approach 4. The buttons sit in one group at the end
+    of each rule's line, with a comment saying why the end buttons are `invisible`
+    rather than left out. The block's rule URLs share one `rulesUrl`. No new frontend
+    tests: the logic is two index checks. `npm test` passes 49 in the repo.
+    `types:check`, `check` and `build` pass.
 
 - [ ] **3. Check it in the browser**
   - On the flag page with three rules in one environment: no Move up on the first and
