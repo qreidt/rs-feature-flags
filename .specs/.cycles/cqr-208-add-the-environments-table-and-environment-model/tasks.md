@@ -1,0 +1,37 @@
+# Tasks: The environments table and the Environment model
+
+CQR-208. See [`plan.md`](./plan.md). Markers: `[ ]` to do, `[-]` in progress, `[x]`
+done.
+
+Branch: `feat/add-the-environments-table-and-environment-model`, cut from `main`. One
+commit per task, with its checkbox update in the same commit.
+
+- [ ] **1. Add the environments table and the Environment model**
+  - Move CQR-208 to In Progress in Linear when this task starts.
+  - Generate the migration and fill it per approach 1.
+  - Add `src/models/environment.rs` per approach 2, and re-export it.
+  - Add `tests/environments.rs` with the factory and unique-key rows of approach 4.
+  - Done when: `cargo test`, `cargo clippy --all-targets` and `cargo fmt --check` pass.
+  - Commit: `feat(CQR-208): add the environments table and Environment model`.
+
+- [ ] **2. Seed development, staging and production**
+  - Add the `environments` seeder per approach 3 and call it from `database`.
+  - Add the seeder row of approach 4.
+  - Done when: `cargo test`, `cargo clippy --all-targets` and `cargo fmt --check` pass.
+  - Commit: `feat(CQR-208): seed development, staging and production`.
+
+- [ ] **3. Update `.specs/` to as-built (mandatory)**
+  - `architecture.md`: the `environments` table and `Environment` under Data, the
+    seeder, and the test count.
+  - `roadmap.md`: list the five feature 2 tickets, CQR-208 to CQR-212, and mark CQR-208
+    in review.
+  - `.specs/README.md`: refresh the current status.
+  - `.cycles/README.md`: add this cycle.
+  - `plan.md`: record each as-built delta.
+  - Commit: `docs(CQR-208): record the as-built environments table`.
+
+- [ ] **4. Open the PR and update Linear**
+  - Push the branch and open a PR against `main`.
+  - Move CQR-208 to In Review and link the PR.
+  - Record the PR here.
+  - Commit: `docs(CQR-208): hand off the cycle`.
