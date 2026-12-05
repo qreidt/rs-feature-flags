@@ -50,7 +50,11 @@ commit per task, with its checkbox update in the same commit.
     the Flags 404, and adds the dashboard placeholder gap. The roadmap closes the
     `motion` risk.
 
-- [ ] **5. Open the PR and update Linear**
+- [x] **5. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/add-the-flags-table-and-flag-model`.
   - Move CQR-204 to In Review and link the PR.
   - Commit: `docs(CQR-204): hand off the cycle`.
+  - Result, 2026-12-05: pushed and opened
+    [PR #2](https://github.com/qreidt/rs-feature-flags/pull/2) against
+    `feat/add-the-flags-table-and-flag-model`. CQR-204 moved to In Review with the PR
+    linked. CQR-205's branch is cut from this one.
