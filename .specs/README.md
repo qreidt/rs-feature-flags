@@ -17,17 +17,16 @@ describes what the service is meant to be, what is implemented, and what is plan
   shared with every page (CQR-201). Then the sidebar shell around a dashboard at
   `/dashboard`, behind auth, with `/` redirecting there and history encryption on
   (CQR-200 and CQR-202)
-- In progress: the admin UI foundation on the Catalyst kit, CQR-196 to CQR-202. CQR-196
-  and CQR-197 are done: the kit's packages and its 27 components, first rendered by the
-  sign-in page. CQR-198 and CQR-199 are done: Catalyst links go through Inertia with a
-  development warning for non-app URLs, and the app renders in Inter. CQR-201 is done:
-  sign in and sign out. CQR-200 is done with CQR-202 folded in: the sidebar shell, the
-  dashboard, the Welcome page removed and history encryption. The foundation is
-  complete
-- Not implemented yet: all 16 roadmap features
-- Build status, 2026-12-05, on `main`: `npm run types:check`,
-  `npm run check`, `npm test` (15 tests), `npm run build`, `cargo fmt --check`,
-  `cargo clippy --all-targets` and `cargo test` (26 tests) all pass
+- Done: the admin UI foundation on the Catalyst kit, CQR-196 to CQR-202. The kit's
+  packages and its 27 components, Catalyst links through Inertia, the Inter font, sign
+  in and sign out, and the sidebar shell around the dashboard
+- In progress: feature 1, Feature flags, as five stacked tickets, CQR-203 to CQR-207.
+  CQR-203 is implemented and in review: the `flags` table, the `Flag` model, its
+  factory and `ValueType::parse`
+- Not implemented yet: the other 15 roadmap features, and feature 1's screens
+- Build status, 2026-12-05, on `feat/add-the-flags-table-and-flag-model`:
+  `npm run types:check`, `npm run check`, `npm test` (15 tests), `npm run build`,
+  `cargo fmt --check`, `cargo clippy --all-targets` and `cargo test` (29 tests) all pass
 
 ## Document map
 

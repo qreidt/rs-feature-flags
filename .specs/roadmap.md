@@ -9,9 +9,9 @@ that phase starts.
 
 The framework starter, plus the Catalyst kit's packages and components, Inertia links
 for the kit, the Inter font, sign in and sign out, and the sidebar shell around a
-dashboard behind auth. All seven foundation tickets are done and on `main`. No roadmap
-feature is implemented yet. Feature 1, Flags, is next in
-the v1 · Core milestone.
+dashboard behind auth. All seven foundation tickets are done and on `main`. Feature 1,
+Feature flags, is in progress as five tickets, each on a branch stacked on the one
+before it.
 
 ## Milestones
 
@@ -37,6 +37,19 @@ blockers in Linear.
 | CQR-200 | Build the app shell layout with the Catalyst sidebar        | done 2026-12-05, cycle `cqr-200-build-the-app-shell-layout` |
 | CQR-201 | Add sign in and sign out                                    | done 2026-12-04, cycle `cqr-201-add-sign-in-and-sign-out` |
 | CQR-202 | Add a dashboard placeholder behind auth                     | done 2026-12-05, in the CQR-200 cycle |
+
+## Feature 1 in v1 · Core
+
+Feature 1, Feature flags. Each ticket blocks the next in Linear, and each branch is cut
+from the one before it, so each PR targets the previous ticket's branch.
+
+| Ticket  | Step                               | Status                    |
+|---------|------------------------------------|---------------------------|
+| CQR-203 | Add the flags table and Flag model | in review 2026-12-05, cycle `cqr-203-add-the-flags-table-and-flag-model` |
+| CQR-204 | List flags at `/flags`             | todo                      |
+| CQR-205 | Show a flag at `/flags/{key}`      | todo                      |
+| CQR-206 | Create a flag                      | todo                      |
+| CQR-207 | Edit and delete a flag             | todo                      |
 
 ## Roadmap risks
 

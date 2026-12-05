@@ -116,3 +116,15 @@ impl ValueType {
   The compiler has the last word.
 - **`fake.unique().slug()` length.** Slugs of several words could pass 64 characters.
   If the factory trips the column length, use fewer words.
+
+## As-built notes
+
+Recorded 2026-12-05.
+
+1. **Factories with states use `create()`.** `create!(..)` takes a factory only when
+   column overrides follow it, as in `create!(Flag::factory() { key: "a" })`. A factory
+   with a state is created with `Flag::factory().string().create()`.
+2. **The parse table is a plain `#[test]`.** `ValueType::parse` needs no application,
+   so its 19 rows run without `#[laravel::test]`.
+3. **Everything else is as planned.** The migration, the model, the enum and `parse`
+   compiled as sketched, and `fake.unique().slug()` stayed within 64 characters.

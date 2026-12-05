@@ -31,7 +31,7 @@ checkbox update in the same commit.
     boolean, number and json. `cargo test` passes 29. `clippy` and `fmt --check` are
     clean.
 
-- [ ] **3. Update `.specs/` to as-built (mandatory)**
+- [x] **3. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`: the `flags` table and `Flag` under Data, and the test count.
   - `roadmap.md`: list the five feature 1 tickets, CQR-203 to CQR-207, and mark CQR-203
     in review.
@@ -39,6 +39,9 @@ checkbox update in the same commit.
   - `.cycles/README.md`: add this cycle.
   - `plan.md`: record each as-built delta.
   - Commit: `docs(CQR-203): record the as-built flags table`.
+  - Result, 2026-12-05: all five updated. The roadmap has a new "Feature 1 in v1 · Core"
+    table. The frontend gates pass too, unchanged: `types:check`, `check`, `npm test`
+    (15) and `build`.
 
 - [ ] **4. Open the PR and update Linear**
   - Push the branch and open a PR against `main`.

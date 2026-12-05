@@ -97,3 +97,15 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   draws the current-item bar, but its move between items waits for a second page. All
   seven gates pass. All 9 tasks complete in
   [tasks.md](./cqr-200-build-the-app-shell-layout/tasks.md).
+- [CQR-203](https://linear.app/cqr/issue/CQR-203/add-the-flags-table-and-flag-model),
+  folder [cqr-203-add-the-flags-table-and-flag-model/](./cqr-203-add-the-flags-table-and-flag-model/).
+  Add the flags table and Flag model, step 1 of 5 for feature 1, Feature flags.
+  **Status: implemented** on 2026-12-05, branch `feat/add-the-flags-table-and-flag-model`,
+  in review as a PR against `main`. No question round: the ticket's decisions were
+  confirmed when the feature 1 tickets were drafted. Built as planned in
+  [plan.md](./cqr-203-add-the-flags-table-and-flag-model/plan.md): the `flags` table
+  with a unique 64-character `key`, a `value_type` enum column and a `jsonb`
+  `default_value`, the `Flag` model, `FlagFactory` with a state per type, and
+  `ValueType::parse`, which turns a form's text into a typed value. 3 tests in
+  `tests/flags.rs`. The Rust gates pass, 29 tests. Tasks in
+  [tasks.md](./cqr-203-add-the-flags-table-and-flag-model/tasks.md).
