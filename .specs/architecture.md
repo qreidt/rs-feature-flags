@@ -100,7 +100,7 @@ Built 2026-12-05 in the cycle
   key or a numeric id is a 404. List rows link to it.
 - `resources/js/pages/Flags/Create.tsx`, `flags::create` and `flags::store` (CQR-206, in
   review): the create form at `/flags/create`, posting to `POST /flags`. The `NewFlag`
-  fill struct checks the key (required, at most 64 characters, `A[a-z][a-z0-9_.-]*z`,
+  fill struct checks the key (required, at most 64 characters, `\A[a-z][a-z0-9_.-]*\z`,
   not `create`, unique) and decodes `value_type` into `ValueType`. The `FitsValueType`
   rule checks the default value against the type during validation, so every error
   shows at once. The handler parses the value, saves the flag and redirects to its

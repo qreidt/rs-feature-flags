@@ -53,7 +53,12 @@ its checkbox update in the same commit.
   - Commit: `docs(CQR-206): record the as-built create form`.
   - Result, 2026-12-05: all five updated. The "Create flag" 404 leaves the known gaps.
 
-- [ ] **5. Open the PR and update Linear**
+- [x] **5. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/show-a-flag`.
   - Move CQR-206 to In Review and link the PR.
   - Commit: `docs(CQR-206): hand off the cycle`.
+  - Result, 2026-12-05: pushed and opened
+    [PR #4](https://github.com/qreidt/rs-feature-flags/pull/4) against
+    `feat/show-a-flag`. CQR-206 moved to In Review with the PR linked. This commit also
+    restores the `\A` and `\z` anchors in `architecture.md`'s key pattern, which a
+    script dropped in task 4. CQR-207's branch is cut from this one.
