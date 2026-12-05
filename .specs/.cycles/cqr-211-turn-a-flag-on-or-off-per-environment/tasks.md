@@ -39,10 +39,14 @@ the same commit.
     `/login` (as-built note 1). `tests/flag_environments.rs` has 13 tests. `cargo test`
     passes 85. `clippy` and `fmt --check` are clean.
 
-- [ ] **3. Show a switch per environment on the flag page**
+- [x] **3. Show a switch per environment on the flag page**
   - Add the types and the Environments section of `Flags/Show.tsx`, per approach 4.
   - Done when: all seven gates pass.
   - Commit: `feat(CQR-211): show a switch per environment on the flag page`.
+  - Result, 2026-12-05: as planned, in a `SwitchGroup` of `SwitchField`s. The switches
+    use the kit's `green` color, which CQR-212's on badges will match. All seven gates
+    pass: `cargo test` 85, `npm test` 24, and `clippy`, `fmt --check`, `types:check`,
+    `check` and `build` clean.
 
 - [ ] **4. Check it in a browser**
   - Walk through approach 7.
