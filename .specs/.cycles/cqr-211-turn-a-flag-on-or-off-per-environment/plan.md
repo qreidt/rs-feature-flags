@@ -187,4 +187,7 @@ After `laravel migrate:fresh --seed`, signed in as `test@example.com`:
 
 ## As-built notes
 
-None yet.
+1. **A guest's toggle is a redirect only on an Inertia visit.** A plain JSON `PUT`
+   from a guest gets `401`, which is right for a JSON client. Inertia's router sends
+   `x-inertia: true` and an HTML `accept`, and that gets the redirect to `/login`, so
+   the guest test sends those headers.

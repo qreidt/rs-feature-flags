@@ -25,12 +25,19 @@ the same commit.
     `flag_environments_flag_id_foreign`, `flag_environments_environment_id_foreign` and
     `flag_environments_flag_id_environment_id_unique`.
 
-- [ ] **2. Toggle a flag per environment**
+- [x] **2. Toggle a flag per environment**
   - Add `flags::environments::update`, `ToggleEnvironment` and the route per approach 3,
     and the new `flags::show` per approach 4.
   - Add the remaining tests of approach 6.
   - Done when: `cargo test`, `cargo clippy --all-targets` and `cargo fmt --check` pass.
   - Commit: `feat(CQR-211): toggle a flag per environment`.
+  - Result, 2026-12-05: the handler, the upsert with `row!` taking `&flag` and
+    `&environment`, and `flag.load(..)` compiled as sketched, so neither risk happened:
+    `{environment}` binds without scoping. One test change: a guest's JSON request
+    gets a `401`, not a redirect, so the guest test sends the body the way Inertia's
+    router does, with `x-inertia` and an HTML `accept`, and gets the redirect to
+    `/login` (as-built note 1). `tests/flag_environments.rs` has 13 tests. `cargo test`
+    passes 85. `clippy` and `fmt --check` are clean.
 
 - [ ] **3. Show a switch per environment on the flag page**
   - Add the types and the Environments section of `Flags/Show.tsx`, per approach 4.
