@@ -11,3 +11,7 @@ pub async fn index() -> laravel::Result<Page> {
 
     Ok(inertia::render("Flags/Index", props! { flags }))
 }
+
+pub async fn show(flag: Flag) -> Page {
+    inertia::render("Flags/Show", props! { flag })
+}

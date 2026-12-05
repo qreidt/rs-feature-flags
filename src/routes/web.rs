@@ -14,6 +14,7 @@ pub fn routes(route: &mut Router) {
         route.get("/", async || redirect!(dashboard::show));
         route.get("/dashboard", dashboard::show);
         route.get("/flags", flags::index);
+        route.get("/flags/{flag}", flags::show);
         route.post("/logout", session::destroy);
     });
 
