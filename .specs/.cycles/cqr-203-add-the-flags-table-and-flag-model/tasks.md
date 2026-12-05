@@ -20,11 +20,16 @@ checkbox update in the same commit.
     `create!(..)`, which takes only a factory followed by column overrides. `cargo test`
     passes 28, 2 of them in `tests/flags.rs`. `clippy` and `fmt` are clean.
 
-- [ ] **2. Parse submitted values by type**
+- [x] **2. Parse submitted values by type**
   - Add `ValueType::parse`, per approach 3.
   - Add the parse table to `tests/flags.rs`.
   - Done when: `cargo test`, `cargo clippy --all-targets` and `cargo fmt --check` pass.
   - Commit: `feat(CQR-203): parse submitted values by type`.
+  - Result, 2026-12-05: `parse` compiled as sketched. The table has 10 accepted and 9
+    rejected rows, a plain `#[test]` since it needs no application. `" 42 "` parses to
+    the integer `42`, `"NaN"` and `"1e400"` fail, and the empty string fails for
+    boolean, number and json. `cargo test` passes 29. `clippy` and `fmt --check` are
+    clean.
 
 - [ ] **3. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`: the `flags` table and `Flag` under Data, and the test count.

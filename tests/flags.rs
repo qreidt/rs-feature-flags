@@ -47,3 +47,42 @@ async fn keys_are_unique(_app: Application) -> laravel::Result<()> {
 
     Ok(())
 }
+
+#[test]
+fn submitted_values_parse_by_type() {
+    use ValueType::{Boolean, Json, Number, String};
+    use serde_json::json;
+
+    let accepted = [
+        (Boolean, "true", json!(true)),
+        (Boolean, "false", json!(false)),
+        (String, "any text", json!("any text")),
+        (String, "", json!("")),
+        (Number, "3", json!(3)),
+        (Number, "-1.5", json!(-1.5)),
+        (Number, " 42 ", json!(42)),
+        (Json, r#"{"enabled":true}"#, json!({ "enabled": true })),
+        (Json, "[1, 2]", json!([1, 2])),
+        (Json, "null", json!(null)),
+    ];
+
+    for (value_type, input, expected) in accepted {
+        assert_eq!(value_type.parse(input), Some(expected), "{value_type:?} {input:?}");
+    }
+
+    let rejected = [
+        (Boolean, "True"),
+        (Boolean, "1"),
+        (Boolean, ""),
+        (Number, "abc"),
+        (Number, "NaN"),
+        (Number, "1e400"),
+        (Number, ""),
+        (Json, "{bad"),
+        (Json, ""),
+    ];
+
+    for (value_type, input) in rejected {
+        assert_eq!(value_type.parse(input), None, "{value_type:?} {input:?}");
+    }
+}

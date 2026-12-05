@@ -2,7 +2,7 @@ use laravel::model::{Faker, IntoCreate, create, factory, model};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
-use serde_json::{Value, json};
+use serde_json::{Number, Value, json};
 
 #[model]
 pub struct Flag {
@@ -22,6 +22,22 @@ pub enum ValueType {
     String,
     Number,
     Json,
+}
+
+impl ValueType {
+    /// Turns the text a form submits into a value of this type, or `None` when it doesn't fit.
+    pub fn parse(self, input: &str) -> Option<Value> {
+        match self {
+            Self::Boolean => match input {
+                "true" => Some(Value::Bool(true)),
+                "false" => Some(Value::Bool(false)),
+                _ => None,
+            },
+            Self::String => Some(Value::String(input.to_owned())),
+            Self::Number => serde_json::from_str::<Number>(input.trim()).ok().map(Value::Number),
+            Self::Json => serde_json::from_str(input).ok(),
+        }
+    }
 }
 
 #[factory(Flag)]
