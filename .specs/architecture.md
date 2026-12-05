@@ -134,6 +134,12 @@ in review:
 - `resources/js/pages/Environments/Index.tsx` and `Create.tsx`: the list, with an
   `EmptyState` when there are none, and the form with key and description.
 - `resources/js/types/index.ts` adds `Environment`.
+- `resources/js/pages/Environments/Edit.tsx`, `environments::edit`, `update` and
+  `destroy` (CQR-210, in review): `GET /environments/{environment}/edit`,
+  `PUT /environments/{environment}` and `DELETE /environments/{environment}`. The
+  `EditEnvironment` fill struct has only `description`, so the key can't change.
+  Saving and deleting both return to the list. Delete is permanent, and the form's
+  dialog asks first. List rows link to the form.
 
 ## Auth
 
@@ -214,7 +220,7 @@ and on each push to `main`.
 
 | Command               | What it checks                                                                                           |
 |-----------------------|----------------------------------------------------------------------------------------------------------|
-| `cargo test`          | Feature tests, 64 today: sign in, sign out, the throttle and the shared user in `tests/auth.rs` (18, CQR-201), the dashboard, the `/` redirects and history encryption in `tests/dashboard.rs` (7, CQR-200), the flag factory, unique keys and `ValueType::parse` (3, CQR-203), the flags list (5, CQR-204), the flag page (4, CQR-205), creating flags (8, CQR-206) and editing and deleting them (8, CQR-207) in `tests/flags.rs`, the environment factory, unique keys and the seeder's order (3, CQR-208) and listing and creating environments (7, CQR-209) in `tests/environments.rs`, and `/api/version`. They need PostgreSQL on port 5432: locally the `postgres` container in the Podman machine `podman-machine-default` |
+| `cargo test`          | Feature tests, 72 today: sign in, sign out, the throttle and the shared user in `tests/auth.rs` (18, CQR-201), the dashboard, the `/` redirects and history encryption in `tests/dashboard.rs` (7, CQR-200), the flag factory, unique keys and `ValueType::parse` (3, CQR-203), the flags list (5, CQR-204), the flag page (4, CQR-205), creating flags (8, CQR-206) and editing and deleting them (8, CQR-207) in `tests/flags.rs`, the environment factory, unique keys and the seeder's order (3, CQR-208) and listing and creating environments (7, CQR-209) and editing and deleting them (8, CQR-210) in `tests/environments.rs`, and `/api/version`. They need PostgreSQL on port 5432: locally the `postgres` container in the Podman machine `podman-machine-default` |
 | `cargo clippy --all-targets` | Rust lint                                                                                        |
 | `cargo fmt`           | Rust format                                                                                              |
 | `npm run types:check` | `tsc --noEmit` over `resources/js/**`, strict                                                            |

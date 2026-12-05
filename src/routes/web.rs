@@ -23,6 +23,9 @@ pub fn routes(route: &mut Router) {
         route.get("/environments", environments::index);
         route.post("/environments", environments::store);
         route.get("/environments/create", environments::create);
+        route.get("/environments/{environment}/edit", environments::edit);
+        route.put("/environments/{environment}", environments::update);
+        route.delete("/environments/{environment}", environments::destroy);
         route.post("/logout", session::destroy);
     });
 
