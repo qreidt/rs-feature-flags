@@ -47,7 +47,9 @@ project, and [roadmap.md](./roadmap.md) tracks their status.
    Rules run in position order and the first match wins. A flag that is off in an
    environment serves nothing there, whatever its rules say. One function, `evaluate`,
    makes that decision for the admin, the SDK and the API (CQR-214). The flag page
-   lists each environment's rules as sentences under its switch (CQR-215). Conditions compare
+   lists each environment's rules as sentences under its switch (CQR-215), and "Add
+   rule" opens a form that adds one at the end of that environment's list (CQR-216).
+   Adding a rule never turns a flag on. Conditions compare
    text, and the four numeric operators compare numbers. A missing attribute fails
    every condition, so a rule never targets a user the app didn't describe.
 4. **Percentage rollouts.** A hash of the user ID and flag key puts each user in a stable

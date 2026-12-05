@@ -111,8 +111,9 @@ fn compare(actual: &str, expected: &str) -> Option<Ordering> {
     number(actual)?.partial_cmp(&number(expected)?)
 }
 
-/// Exactly a JSON number: no surrounding spaces, `+`, `NaN` or `Infinity`.
-fn number(text: &str) -> Option<f64> {
+/// Exactly a JSON number: no surrounding spaces, `+`, `NaN` or `Infinity`. Rule
+/// validation uses it too, so a value an admin saves can always compare.
+pub fn number(text: &str) -> Option<f64> {
     if text.trim() != text {
         return None;
     }

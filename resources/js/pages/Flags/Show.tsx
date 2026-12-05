@@ -137,6 +137,9 @@ function EnvironmentRules({ flag, environment, row }: { flag: Flag; environment:
                     </>
                 )}
             </div>
+            <Button outline className="mt-4" href={`/flags/${flag.key}/environments/${environment.key}/rules/create`}>
+                Add rule
+            </Button>
         </li>
     );
 }

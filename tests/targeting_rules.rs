@@ -240,3 +240,335 @@ async fn the_flags_seeder_alone_adds_no_rules(app: Application) -> laravel::Resu
 
     Ok(())
 }
+
+const RULE_FORM: &str = "/flags/checkout-redesign/environments/development/rules/create";
+const RULES: &str = "/flags/checkout-redesign/environments/development/rules";
+
+async fn checkout_and_development() -> laravel::Result<(Flag, Environment)> {
+    let flag = create!(Flag::factory() { key: "checkout-redesign" }).await?;
+    let development = create!(Environment::factory() { key: "development" }).await?;
+
+    Ok((flag, development))
+}
+
+fn condition(attribute: &str, operator: &str, values: &[&str]) -> serde_json::Value {
+    json!({ "attribute": attribute, "operator": operator, "values": values })
+}
+
+#[laravel::test]
+async fn the_rule_form_shows_the_flag_and_environment(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    checkout_and_development().await?;
+
+    app.get(RULE_FORM)
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Flags/Rules/Create")
+        .equals("flag.key", "checkout-redesign")
+        .equals("environment.key", "development");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_guest_is_sent_from_the_rule_form_to_sign_in(app: Application) -> laravel::Result<()> {
+    checkout_and_development().await?;
+
+    app.get(RULE_FORM).await.assert_redirect_to("/login");
+
+    // As Inertia's router sends it: a JSON body on an HTML visit.
+    app.post(RULES)
+        .json(json!({ "conditions": [], "value": "true" }))
+        .header("x-inertia", "true")
+        .header("accept", "text/html, application/xhtml+xml")
+        .await
+        .assert_redirect_to("/login")
+        .assert_guest();
+
+    app.assert_database_count("targeting_rules", 0).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn unknown_keys_on_the_rule_routes_are_not_found(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    checkout_and_development().await?;
+    let body = json!({ "conditions": [], "value": "true" });
+
+    app.get("/flags/nope/environments/development/rules/create")
+        .acting_as(&user)
+        .await
+        .assert_not_found();
+    app.get("/flags/checkout-redesign/environments/nope/rules/create")
+        .acting_as(&user)
+        .await
+        .assert_not_found();
+    app.post("/flags/nope/environments/development/rules")
+        .acting_as(&user)
+        .json(body.clone())
+        .await
+        .assert_not_found();
+    app.post("/flags/checkout-redesign/environments/nope/rules")
+        .acting_as(&user)
+        .json(body)
+        .await
+        .assert_not_found();
+
+    app.assert_database_count("targeting_rules", 0).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn saving_a_rule_adds_it_last(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let (flag, development) = checkout_and_development().await?;
+    let row = create!(FlagEnvironment::factory() { flag: &flag, environment: &development }).await?;
+    for position in [1, 3] {
+        create!(TargetingRule::factory() { flag_environment: &row, position }).await?;
+    }
+
+    app.post(RULES)
+        .acting_as(&user)
+        .json(json!({
+            "description": "Brazilian pro users",
+            "conditions": [condition("country", "in", &["BR", "PT"]), condition("plan", "equals", &["pro"])],
+            "value": "true",
+        }))
+        .await
+        .assert_redirect_to("/flags/checkout-redesign");
+
+    let rules = row
+        .targeting_rules()
+        .order_by(TargetingRule::position.asc())
+        .get()
+        .await?;
+    assert_eq!(rules.len(), 3);
+    assert_eq!(rules[2].position, 4);
+    assert_eq!(rules[2].description.as_deref(), Some("Brazilian pro users"));
+    assert_eq!(
+        rules[2].conditions.0,
+        vec![
+            Condition::new("country", Operator::In, &["BR", "PT"]),
+            Condition::new("plan", Operator::Equals, &["pro"]),
+        ]
+    );
+    assert_eq!(rules[2].value, json!(true));
+
+    app.assert_database_count("flag_environments", 1).await;
+    assert!(
+        FlagEnvironment::query().first_or_fail().await?.enabled,
+        "an on row stays on"
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn saving_where_the_flag_has_no_row_creates_it_off(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    checkout_and_development().await?;
+
+    app.post(RULES)
+        .acting_as(&user)
+        .json(json!({ "conditions": [condition("country", "equals", &["BR"])], "value": "true" }))
+        .await
+        .assert_redirect_to("/flags/checkout-redesign");
+
+    let row = FlagEnvironment::query().first_or_fail().await?;
+    assert!(!row.enabled);
+
+    let rule = TargetingRule::query().first_or_fail().await?;
+    assert_eq!(rule.flag_environment_id, row.id);
+    assert_eq!(rule.position, 1);
+    assert_eq!(rule.description, None);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_rule_may_have_no_conditions(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    checkout_and_development().await?;
+
+    app.post(RULES)
+        .acting_as(&user)
+        .json(json!({ "conditions": [], "value": "false" }))
+        .await
+        .assert_redirect_to("/flags/checkout-redesign");
+
+    let rule = TargetingRule::query().first_or_fail().await?;
+    assert!(rule.conditions.0.is_empty());
+    assert_eq!(rule.value, json!(false));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn attributes_and_values_are_trimmed(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    checkout_and_development().await?;
+
+    app.post(RULES)
+        .acting_as(&user)
+        .json(json!({ "conditions": [condition(" country ", "in", &[" BR ", "PT "])], "value": "true" }))
+        .await
+        .assert_redirect_to("/flags/checkout-redesign");
+
+    let rule = TargetingRule::query().first_or_fail().await?;
+    assert_eq!(
+        rule.conditions.0,
+        vec![Condition::new("country", Operator::In, &["BR", "PT"])]
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn every_invalid_field_reports_at_once(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    checkout_and_development().await?;
+
+    app.post(RULES)
+        .acting_as(&user)
+        .json(json!({
+            "description": "x".repeat(256),
+            "conditions": [
+                condition("country", "equals", &["BR"]),
+                condition("", "equals", &["BR"]),
+                condition("1st-visit", "equals", &["yes"]),
+                condition("country", "in", &[]),
+                condition("age", "greater_than", &["ten"]),
+                condition("plan", "equals", &["pro", "team"]),
+            ],
+            "value": "maybe",
+        }))
+        .await
+        .assert_invalid(&[
+            "description",
+            "conditions.1.attribute",
+            "conditions.2.attribute",
+            "conditions.3.values",
+            "conditions.4.values",
+            "conditions.5.values",
+            "value",
+        ])
+        .assert_valid(&["conditions.0.attribute", "conditions.0.operator", "conditions.0.values"])
+        .assert_invalid_messages(&[
+            ("conditions.1.attribute", "The attribute field is required."),
+            ("conditions.3.values", "Enter at least one value."),
+            ("conditions.4.values", "Enter a number."),
+            ("conditions.5.values", "Enter one value."),
+            ("value", "The value must be true or false."),
+        ]);
+
+    app.assert_database_count("targeting_rules", 0).await;
+    app.assert_database_count("flag_environments", 0).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_unknown_operator_is_rejected(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    checkout_and_development().await?;
+
+    app.post(RULES)
+        .acting_as(&user)
+        .json(json!({ "conditions": [condition("plan", "between", &["a"])], "value": "true" }))
+        .await
+        .assert_invalid(&["conditions.0.operator"])
+        .assert_invalid_messages(&[("conditions.0.operator", "The selected operator is invalid.")]);
+
+    app.assert_database_count("targeting_rules", 0).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_rule_has_at_most_20_conditions(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    checkout_and_development().await?;
+    let conditions = vec![condition("country", "equals", &["BR"]); 21];
+
+    app.post(RULES)
+        .acting_as(&user)
+        .json(json!({ "conditions": conditions, "value": "true" }))
+        .await
+        .assert_invalid(&["conditions"]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn in_takes_at_most_100_values(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    checkout_and_development().await?;
+    let values: Vec<String> = (1..=101).map(|n| n.to_string()).collect();
+
+    app.post(RULES)
+        .acting_as(&user)
+        .json(json!({ "conditions": [{ "attribute": "id", "operator": "in", "values": values }], "value": "true" }))
+        .await
+        .assert_invalid_messages(&[("conditions.0.values", "Enter at most 100 values.")]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn numeric_operators_take_numbers(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    checkout_and_development().await?;
+
+    app.post(RULES)
+        .acting_as(&user)
+        .json(json!({
+            "conditions": [
+                condition("score", "greater_than", &["2.5"]),
+                condition("balance", "less_than", &["-1"]),
+                condition("views", "greater_than_or_equal", &["1e3"]),
+            ],
+            "value": "true",
+        }))
+        .await
+        .assert_redirect_to("/flags/checkout-redesign");
+
+    app.assert_database_count("targeting_rules", 1).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_served_value_must_fit_the_flags_type(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    create!(Environment::factory() { key: "development" }).await?;
+    Flag::factory().number().create().key("max-upload-mb").await?;
+    Flag::factory().json().create().key("pricing-config").await?;
+    Flag::factory().string().create().key("welcome-message").await?;
+
+    for (key, value, message) in [
+        ("max-upload-mb", "abc", "The value must be a number."),
+        ("pricing-config", "{", "The value must be valid JSON."),
+    ] {
+        app.post(format!("/flags/{key}/environments/development/rules"))
+            .acting_as(&user)
+            .json(json!({ "conditions": [], "value": value }))
+            .await
+            .assert_invalid_messages(&[("value", message)]);
+    }
+
+    app.post("/flags/welcome-message/environments/development/rules")
+        .acting_as(&user)
+        .json(json!({ "conditions": [], "value": "Olá!" }))
+        .await
+        .assert_redirect_to("/flags/welcome-message");
+
+    let rule = TargetingRule::query().first_or_fail().await?;
+    assert_eq!(rule.value, json!("Olá!"));
+    app.assert_database_count("targeting_rules", 1).await;
+
+    Ok(())
+}
