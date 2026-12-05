@@ -93,13 +93,17 @@ in the same commit.
     at 838 px read cleanly. The production bundle has no "is not an app URL" string. The
     `Error` page stays white in dark mode (as-built note 4).
 
-- [ ] **6. Run every gate**
+- [x] **6. Run every gate**
   - `npm run types:check`, `npm run check`, `npm test`, `npm run build`, `cargo test`,
     `cargo clippy --all-targets` and `cargo fmt --check`.
   - Stop the dev server first, so `cargo` can rebuild the binary on Windows.
   - Done when: all pass, or a gate that can't run locally is recorded in `plan.md` with
     the reason.
   - Commit: `chore(CQR-200): run the quality gates`, only if this task changed a file.
+  - Result, 2026-12-05, with the dev server stopped: all seven pass. `types:check`
+    clean. `check`: 45 files formatted, no warnings in 37. `npm test`: 15 of 15.
+    `build`: done. `fmt --check` and `clippy --all-targets` clean. `cargo test`: 26, that
+    is 18 in `tests/auth.rs`, 7 in `tests/dashboard.rs` and `/api/version`.
 
 - [ ] **7. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`: the shell, the dashboard, the `/` redirect, the home page and
