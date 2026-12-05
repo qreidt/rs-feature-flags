@@ -1,4 +1,5 @@
 use app::models::Environment;
+use app::seeders;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 
@@ -22,6 +23,23 @@ async fn keys_are_unique(_app: Application) -> laravel::Result<()> {
     let duplicate = create!(Environment::factory() { key: "production" }).await;
 
     assert!(duplicate.is_err());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_seeder_adds_three_environments_in_order(app: Application) -> laravel::Result<()> {
+    app.seed(seeders::environments).await;
+
+    let keys: Vec<_> = Environment::query()
+        .order_by(Environment::id.asc())
+        .get()
+        .await?
+        .into_iter()
+        .map(|environment| environment.key)
+        .collect();
+
+    assert_eq!(keys, ["development", "staging", "production"]);
 
     Ok(())
 }

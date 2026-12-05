@@ -20,11 +20,17 @@ commit per task, with its checkbox update in the same commit.
     after a restart. `tests/environments.rs` has 2 tests. `cargo test` passes 56.
     `clippy` and `fmt --check` are clean.
 
-- [ ] **2. Seed development, staging and production**
+- [x] **2. Seed development, staging and production**
   - Add the `environments` seeder per approach 3 and call it from `database`.
   - Add the seeder row of approach 4.
   - Done when: `cargo test`, `cargo clippy --all-targets` and `cargo fmt --check` pass.
   - Commit: `feat(CQR-208): seed development, staging and production`.
+  - Result, 2026-12-05: as planned. `app.seed(seeders::environments)` works from a
+    test, and the ids come out in the listed order. On the local database,
+    `laravel migrate` ran all 5 migrations (it had none yet) and
+    `laravel db:seed environments` added `development`, `staging` and `production`, in
+    that order. `cargo test` passes 57, 3 of them in `tests/environments.rs`. `clippy`
+    and `fmt --check` are clean.
 
 - [ ] **3. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`: the `environments` table and `Environment` under Data, the
