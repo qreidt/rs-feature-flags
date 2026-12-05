@@ -77,3 +77,9 @@ After `laravel migrate:fresh --seed`, signed in as `test@example.com`:
    `enabledEnvironmentIds` in `resources/js/lib/flag-environments.ts`, used by both
    pages. A missing row and an off row both read as off. Its unit test has 5 rows,
    bringing `npm test` to 29.
+2. **Back shows the list from history.** Inertia restores a page's props from browser
+   history on Back without asking the server. So after turning a flag on from its
+   page, Back to `/flags` shows the badges as they were until the next visit. The
+   flag page's back link and the sidebar both make a fresh visit and show the new
+   state. This is how every Inertia page here behaves, so it goes in the known gaps
+   rather than into a fix for one page.

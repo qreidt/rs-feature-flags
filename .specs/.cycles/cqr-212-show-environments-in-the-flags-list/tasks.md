@@ -27,10 +27,20 @@ update in the same commit.
     seven gates pass: `cargo test` 86, `npm test` 29, and `clippy`, `fmt --check`,
     `types:check`, `check` and `build` clean.
 
-- [ ] **3. Check it in a browser**
+- [x] **3. Check it in a browser**
   - Walk through approach 4.
   - Record anything that differs from the plan as an as-built note in `plan.md`.
   - Commit: `docs(CQR-212): record the browser check`.
+  - Result, 2026-12-05, in the built-in browser on `http://localhost:8000`, as
+    `test@example.com`, after `laravel migrate:fresh --seed`: `/flags` shows the
+    Environments column after Type, `checkout-redesign` with a green `development` and
+    zinc `staging` and `production`, and the other three all zinc. At 1280 px the
+    badges sit in one line. In the 800 px pane they wrap into a stack, which is the
+    `flex-wrap` that lets the column take more environments (decision 1). Turning
+    `max-upload-mb` on in `production` saved, and a fresh visit to `/flags` shows its
+    green badge, with "on" and "off" in each badge's screen-reader text. The
+    browser's Back button showed the list as it was before the toggle (as-built note
+    2). Light and dark both read well. A reseed restored the data.
 
 - [ ] **4. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `features/admin-ui/README.md`, `product.md`, `roadmap.md`,
