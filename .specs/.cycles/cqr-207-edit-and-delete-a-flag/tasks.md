@@ -31,10 +31,17 @@ task, with its checkbox update in the same commit.
     gates pass: `cargo test` 53, `npm test` 24, and `clippy`, `fmt --check`,
     `types:check`, `check` and `build` clean.
 
-- [ ] **3. Check it in a browser**
+- [x] **3. Check it in a browser**
   - Walk through approach 6.
   - Record anything that differs from the plan as an as-built note in `plan.md`.
   - Commit: `docs(CQR-207): record the browser check`.
+  - Result, 2026-12-05, in the built-in browser on `http://localhost:8000`, as
+    `test@example.com`: `max-upload-mb`'s edit form opens with its description and
+    `25`, key and type disabled. An empty number shows "The default value must be a
+    number." Saving `50` and a new description lands on the flag page with both, and
+    Updated moves. `pricing-config`'s form starts from its JSON indented by 2. On
+    `rate-limit`, Delete opens the dialog naming the key, Cancel closes it, and "Delete
+    flag" removes the flag and lands on `/flags`, which lists the other five.
 
 - [ ] **4. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `features/admin-ui/README.md`, `roadmap.md`, `.specs/README.md`,

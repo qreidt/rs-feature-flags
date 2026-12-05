@@ -134,3 +134,18 @@ value. Delete `rate-limit` through the dialog, and cancel once first.
 - **`ValidatesRequest` with a fill struct.** CQR-206 used `#[validate(authenticated)]`.
   Here the trait carries `authorize` and `rules`. If the two can't combine, fall back to
   the handler's `invalid!` check alone.
+
+## As-built notes
+
+Recorded 2026-12-05.
+
+1. **Built as planned.** `ValidatesRequest` with `request.model("flag")` combines with
+   the fill struct, so the edit form checks the default value against the stored type
+   during validation. The handler's `invalid!` stays as the fallback. `authorize`
+   returns `request.authenticated().await` directly, after a `clippy` hint.
+2. **Key and type are disabled fields.** They show in the form but aren't submitted,
+   and `EditFlag` has no field for them, so a hand-made request can't change them
+   either.
+3. **The console only shows dev server restarts.** Its errors are all
+   `ERR_CONNECTION_REFUSED` and `ERR_CONNECTION_RESET` from the restarts after Rust
+   changes. The pages log nothing.
