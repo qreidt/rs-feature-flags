@@ -82,6 +82,9 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   badge, the default value as JSON and the last update, sorted by key, 50 per page.
   With no flags, the same empty state as the dashboard. "Create flag" waits for
   CQR-206.
+- **Each flag has a page at `/flags/{key}`** (CQR-205). The list rows link to it. It
+  shows the key with its type badge, then the description, type, default value and
+  dates, with a back link to the list. Environments and rules will join it.
 - **No public sign-up.** The first admin comes from the `database` seeder,
   `test@example.com`, for local development only. There is no console command, so there
   is no way to create a user in production yet (CQR-201, decision 1).
@@ -140,3 +143,4 @@ Installed versions, from `package-lock.json`:
 | CQR-201 | Add sign in and sign out, implemented      |
 | CQR-202 | Add the dashboard and remove Welcome, implemented in the CQR-200 cycle |
 | CQR-204 | List flags at `/flags`, implemented, in review |
+| CQR-205 | Show a flag at `/flags/{key}`, implemented, in review |

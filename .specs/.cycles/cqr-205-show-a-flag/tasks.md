@@ -31,10 +31,11 @@ checkbox update in the same commit.
     returns to `/flags`, and Flags stays the current sidebar item on the flag page.
     Dark and light both read cleanly. As-built note 2 covers the sign-in again.
 
-- [ ] **3. Update `.specs/` to as-built (mandatory)**
+- [x] **3. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `features/admin-ui/README.md`, `roadmap.md`, `.specs/README.md`
     and `.cycles/README.md`.
   - Commit: `docs(CQR-205): record the as-built flag page`.
+  - Result, 2026-12-05: all five updated.
 
 - [ ] **4. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/list-flags`.

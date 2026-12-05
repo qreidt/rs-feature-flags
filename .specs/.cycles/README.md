@@ -119,3 +119,12 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   flags. 4 more tests in `tests/flags.rs`, 33 in all. The browser check saw `motion` 15
   slide the sidebar's bar between Dashboard and Flags, closing that roadmap risk. All
   seven gates pass. Tasks in [tasks.md](./cqr-204-list-flags/tasks.md).
+- [CQR-205](https://linear.app/cqr/issue/CQR-205/show-a-flag-at-flagskey), folder
+  [cqr-205-show-a-flag/](./cqr-205-show-a-flag/). Show a flag at `/flags/{key}`, step 3
+  of 5 for feature 1. **Status: implemented** on 2026-12-05, branch `feat/show-a-flag`,
+  stacked on `feat/list-flags`, in review as a PR against it. Built as planned in
+  [plan.md](./cqr-205-show-a-flag/plan.md): `Flag` binds by key through
+  `#[model(route_key = "key")]`, `flags::show` renders `Flags/Show` with a description
+  list and indented JSON for json values, and the list rows link to it. 4 more tests in
+  `tests/flags.rs`, 37 in all. Checked in the built-in browser, light and dark. All
+  seven gates pass. Tasks in [tasks.md](./cqr-205-show-a-flag/tasks.md).
