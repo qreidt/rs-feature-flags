@@ -339,6 +339,7 @@ async fn a_default_value_must_match_its_type(app: Application) -> laravel::Resul
         ("number", "abc", "The default value must be a number."),
         ("boolean", "yes", "The default value must be true or false."),
         ("json", "{bad", "The default value must be valid JSON."),
+        ("number", "", "The default value must be a number."),
     ];
 
     for (value_type, input, message) in cases {
