@@ -298,7 +298,8 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   [cqr-218-reorder-targeting-rules/](./cqr-218-reorder-targeting-rules/). Reorder
   targeting rules, step 6 of 7 for feature 3. **Status: implemented** on 2026-12-05,
   branch `feat/reorder-targeting-rules`, stacked on
-  `feat/edit-and-delete-a-targeting-rule`. Built as planned in
+  `feat/edit-and-delete-a-targeting-rule`, in review as PR #16 against it. Built as
+  planned in
   [plan.md](./cqr-218-reorder-targeting-rules/plan.md): `rules::position::update` on
   `PUT .../rules/{targeting_rule}/position`, a `MoveRule` with a `Direction`, and a
   swap with the neighbor in one transaction over the row's rules, locked with

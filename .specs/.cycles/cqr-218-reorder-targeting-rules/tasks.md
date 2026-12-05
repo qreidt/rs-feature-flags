@@ -62,7 +62,11 @@ in the same commit.
     status to this branch. `.cycles/README.md` gains the entry, and
     `features/admin-ui/README.md` a design decision and the ticket row.
 
-- [ ] **5. Open the PR and update Linear**
+- [x] **5. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/edit-and-delete-a-targeting-rule`.
   - Move CQR-218 to In Review and link the PR.
   - Commit: `docs(CQR-218): hand off the cycle`.
+  - Result, 2026-12-05: PR #16,
+    https://github.com/qreidt/rs-feature-flags/pull/16, against
+    `feat/edit-and-delete-a-targeting-rule`, stacked on #15. CQR-218 is In Review with
+    the PR linked. `roadmap.md` and `.cycles/README.md` record the PR.

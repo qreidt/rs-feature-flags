@@ -85,7 +85,7 @@ models, the rule form and the flag page.
 | CQR-215 | Show each environment's rules on the flag page    | in review 2026-12-05, PR #13, cycle `cqr-215-show-each-environments-rules-on-the-flag-page` |
 | CQR-216 | Add a targeting rule                              | in review 2026-12-05, PR #14, cycle `cqr-216-add-a-targeting-rule` |
 | CQR-217 | Edit and delete a targeting rule                  | in review 2026-12-05, PR #15, cycle `cqr-217-edit-and-delete-a-targeting-rule` |
-| CQR-218 | Reorder targeting rules                           | implemented 2026-12-05, cycle `cqr-218-reorder-targeting-rules` |
+| CQR-218 | Reorder targeting rules                           | in review 2026-12-05, PR #16, cycle `cqr-218-reorder-targeting-rules` |
 | CQR-219 | Test attributes on the flag page                  | planned |
 
 ## Roadmap risks
