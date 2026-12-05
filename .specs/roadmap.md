@@ -46,7 +46,7 @@ from the one before it, so each PR targets the previous ticket's branch.
 | Ticket  | Step                               | Status                    |
 |---------|------------------------------------|---------------------------|
 | CQR-203 | Add the flags table and Flag model | in review 2026-12-05, cycle `cqr-203-add-the-flags-table-and-flag-model` |
-| CQR-204 | List flags at `/flags`             | todo                      |
+| CQR-204 | List flags at `/flags`             | in review 2026-12-05, cycle `cqr-204-list-flags` |
 | CQR-205 | Show a flag at `/flags/{key}`      | todo                      |
 | CQR-206 | Create a flag                      | todo                      |
 | CQR-207 | Edit and delete a flag             | todo                      |
@@ -55,9 +55,9 @@ from the one before it, so each PR targets the previous ticket's branch.
 
 - **Experimentation is the hardest phase.** The statistics and the event volume are why
   it waits until flags work end to end.
-- **`motion` 15 is only half tested with Catalyst at runtime.** The CQR-196 cycle
-  installed it the day it was released. CQR-200 showed the sidebar's indicator draws
-  with no errors, but it can't move until a second real page exists. Feature 1's Flags
-  page is the check, with `motion@^12` as the fallback.
 - **`laravel-rust` is at 0.2.0.** Framework APIs can change between minor releases. The
   repo's `upgrading-laravel-rust` skill covers upgrades.
+
+Closed: **`motion` 15 at runtime.** CQR-200 showed the sidebar's indicator draws, and
+CQR-204's browser check saw it slide between Dashboard and Flags with no errors. No
+fallback to `motion@^12` is needed.

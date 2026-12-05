@@ -1,7 +1,8 @@
 use laravel::db::seeder;
 use laravel::model::create;
+use serde_json::json;
 
-use crate::models::User;
+use crate::models::{Flag, User, ValueType};
 
 #[seeder(default, without_events)]
 pub async fn database() -> laravel::Result<()> {
@@ -11,6 +12,39 @@ pub async fn database() -> laravel::Result<()> {
         name: "Test User",
         email: "test@example.com",
     })
+    .await?;
+
+    flags().await
+}
+
+#[seeder(without_events)]
+pub async fn flags() -> laravel::Result<()> {
+    create!([
+        Flag::factory() {
+            key: "checkout-redesign",
+            description: "Serves the new checkout flow.",
+            value_type: ValueType::Boolean,
+            default_value: json!(false),
+        },
+        Flag::factory() {
+            key: "welcome-message",
+            description: "The greeting on the home page.",
+            value_type: ValueType::String,
+            default_value: json!("Welcome back!"),
+        },
+        Flag::factory() {
+            key: "max-upload-mb",
+            description: "The largest upload allowed, in megabytes.",
+            value_type: ValueType::Number,
+            default_value: json!(25),
+        },
+        Flag::factory() {
+            key: "pricing-config",
+            description: "Plans shown on the pricing page.",
+            value_type: ValueType::Json,
+            default_value: json!({ "plans": ["free", "pro"], "trial_days": 14 }),
+        },
+    ])
     .await?;
 
     Ok(())

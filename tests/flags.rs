@@ -1,4 +1,4 @@
-use app::models::{Flag, ValueType};
+use app::models::{Flag, User, ValueType};
 use laravel::model::create;
 use laravel::testing::prelude::*;
 
@@ -85,4 +85,101 @@ fn submitted_values_parse_by_type() {
     for (value_type, input) in rejected {
         assert_eq!(value_type.parse(input), None, "{value_type:?} {input:?}");
     }
+}
+
+async fn admin() -> laravel::Result<User> {
+    User::factory().create().await
+}
+
+#[laravel::test]
+async fn a_guest_is_sent_from_flags_to_sign_in(app: Application) {
+    app.get("/flags").await.assert_redirect_to("/login").assert_guest();
+}
+
+#[laravel::test]
+async fn flags_are_listed_newest_update_first(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let now = laravel::now();
+
+    for (key, hours_ago) in [
+        ("updated-yesterday", 24),
+        ("updated-now", 0),
+        ("updated-an-hour-ago", 1),
+    ] {
+        create!(Flag::factory() {
+            key,
+            updated_at: now.minus(hours_ago.hours()),
+        })
+        .await?;
+    }
+
+    app.get("/flags")
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Flags/Index")
+        .has_count("flags.data", 3)
+        .equals("flags.data.0.key", "updated-now")
+        .equals("flags.data.1.key", "updated-an-hour-ago")
+        .equals("flags.data.2.key", "updated-yesterday");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn flags_updated_together_list_newest_created_first(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let now = laravel::now();
+
+    for key in ["first", "second"] {
+        create!(Flag::factory() { key, updated_at: now.clone() }).await?;
+    }
+
+    app.get("/flags")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("flags.data.0.key", "second")
+        .equals("flags.data.1.key", "first");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_list_pages_at_fifty(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    Flag::factory().count(51).create().await?;
+
+    app.get("/flags")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .has_count("flags.data", 50)
+        .equals("flags.total", 51)
+        .equals("flags.last_page", 2);
+
+    app.get("/flags?page=2")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .has_count("flags.data", 1)
+        .equals("flags.current_page", 2);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_empty_list_has_no_flags(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+
+    app.get("/flags")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .component("Flags/Index")
+        .has_count("flags.data", 0)
+        .equals("flags.total", 0);
+
+    Ok(())
 }
