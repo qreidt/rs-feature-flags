@@ -51,8 +51,12 @@ checkbox update in the same commit.
   - Result, 2026-12-05: all five updated. The sidebar's Environments 404 leaves the
     known gaps in `architecture.md` and the admin UI spec.
 
-- [ ] **5. Open the PR and update Linear**
+- [x] **5. Open the PR and update Linear**
   - Push the branch and open a PR against
     `feat/add-the-environments-table-and-environment-model`.
   - Move CQR-209 to In Review and link the PR.
   - Commit: `docs(CQR-209): hand off the cycle`.
+  - Result, 2026-12-05: pushed and opened
+    [PR #7](https://github.com/qreidt/rs-feature-flags/pull/7) against
+    `feat/add-the-environments-table-and-environment-model`. CQR-209 is In Review in
+    Linear with the PR linked.
