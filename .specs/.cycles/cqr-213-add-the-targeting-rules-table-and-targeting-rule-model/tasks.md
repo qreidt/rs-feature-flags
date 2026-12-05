@@ -37,7 +37,11 @@ One commit per task, with its checkbox update in the same commit.
     "in review" lines across these files and `features/admin-ui/README.md` now say
     merged.
 
-- [ ] **3. Open the PR and update Linear**
+- [x] **3. Open the PR and update Linear**
   - Push the branch and open a PR against `main`.
   - Move CQR-213 to In Review and link the PR.
   - Commit: `docs(CQR-213): hand off the cycle`.
+  - Result, 2026-12-05: pushed and opened
+    [PR #11](https://github.com/qreidt/rs-feature-flags/pull/11) against `main`, the
+    base of the feature 3 stack. CQR-213 is In Review with the PR linked. CQR-214 cuts
+    its branch from this one.

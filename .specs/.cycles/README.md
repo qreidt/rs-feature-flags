@@ -222,7 +222,8 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   [cqr-213-add-the-targeting-rules-table-and-targeting-rule-model/](./cqr-213-add-the-targeting-rules-table-and-targeting-rule-model/).
   Add the targeting_rules table and TargetingRule model, step 1 of 7 for feature 3.
   **Status: implemented** on 2026-12-05, branch
-  `feat/add-the-targeting-rules-table-and-targeting-rule-model`, cut from `main`. No
+  `feat/add-the-targeting-rules-table-and-targeting-rule-model`, cut from `main`, in
+  review as PR #11 against `main`. No
   question round: the decisions were settled with the feature 3 tickets and the
   [Targeting Rules spec](https://claude.ai/artifact/TN2CLni1EsfjpWFw6fdqoo). Built as
   planned in

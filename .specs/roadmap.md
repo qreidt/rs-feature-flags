@@ -78,7 +78,7 @@ models, the rule form and the flag page.
 
 | Ticket  | Step                                              | Status                    |
 |---------|---------------------------------------------------|---------------------------|
-| CQR-213 | Add the targeting_rules table and TargetingRule model | implemented 2026-12-05, cycle `cqr-213-add-the-targeting-rules-table-and-targeting-rule-model` |
+| CQR-213 | Add the targeting_rules table and TargetingRule model | in review 2026-12-05, PR #11, cycle `cqr-213-add-the-targeting-rules-table-and-targeting-rule-model` |
 | CQR-214 | Evaluate a flag for a user's attributes           | planned |
 | CQR-215 | Show each environment's rules on the flag page    | planned |
 | CQR-216 | Add a targeting rule                              | planned |
