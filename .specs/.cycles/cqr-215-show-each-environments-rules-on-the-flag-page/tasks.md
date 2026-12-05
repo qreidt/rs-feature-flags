@@ -18,13 +18,19 @@ update in the same commit.
     `query(..).with(..)` works inside `load`, so the first risk didn't happen.
     `cargo test` passes 98. `clippy` and `fmt --check` are clean.
 
-- [ ] **2. Draw the rule blocks**
+- [x] **2. Draw the rule blocks**
   - Add the types per approach 2.
   - Add `describeCondition` and its 9-row test per approach 3.
   - Draw the blocks in `Flags/Show.tsx` per approach 4.
   - Done when: `npm run types:check`, `npm run check`, `npm test` and `npm run build`
     pass.
   - Commit: `feat(CQR-215): show each environment's rules on the flag page`.
+  - Result, 2026-12-05: the types, `describeCondition` with `operatorWords`, and the
+    blocks in `Flags/Show.tsx`, built as planned. `EnvironmentSwitches` became
+    `Environments` with one `EnvironmentRules` item per environment, and the page no
+    longer needs `enabledEnvironmentIds`, which the list still uses. The intro line now
+    also says rules run in order. `npm test` passes 38 in the repo (29 plus 9 rows).
+    `types:check`, `check` and `build` pass.
 
 - [ ] **3. Check it in the browser**
   - `laravel migrate:fresh --seed`, sign in as `test@example.com`, open
