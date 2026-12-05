@@ -7,11 +7,14 @@ Branch: `feat/show-environments-in-the-flags-list`, stacked on
 `feat/turn-a-flag-on-or-off-per-environment`. One commit per task, with its checkbox
 update in the same commit.
 
-- [ ] **1. Load each flag's environment states in the list**
+- [x] **1. Load each flag's environment states in the list**
   - Move CQR-212 to In Progress in Linear when this task starts.
   - Change `flags::index` per approach 1, and add the test of approach 3.
   - Done when: `cargo test`, `cargo clippy --all-targets` and `cargo fmt --check` pass.
   - Commit: `feat(CQR-212): load each flag's environment states in the list`.
+  - Result, 2026-12-05: CQR-212 moved to In Progress. `with` before `paginate` works,
+    so the plan's risk didn't happen. `tests/flags.rs` gains 1 test, 29 in all.
+    `cargo test` passes 86. `clippy` and `fmt --check` are clean.
 
 - [ ] **2. Show an environments column in the flags list**
   - Add the column to `Flags/Index.tsx`, per approach 2.
