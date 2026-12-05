@@ -312,7 +312,7 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   [cqr-219-test-attributes-on-the-flag-page/](./cqr-219-test-attributes-on-the-flag-page/).
   Test attributes on the flag page, step 7 of 7 for feature 3. **Status:
   implemented** on 2026-12-05, branch `feat/test-attributes-on-the-flag-page`, stacked
-  on `feat/reorder-targeting-rules`. Built per
+  on `feat/reorder-targeting-rules`, in review as PR #17 against it. Built per
   [plan.md](./cqr-219-test-attributes-on-the-flag-page/plan.md), with one as-built
   note: `flags::evaluations::store` on `POST /flags/{flag}/evaluations`, an
   `EvaluateFlag` checked by `JsonObject`, `evaluate` per environment, and the results
