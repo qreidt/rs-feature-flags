@@ -50,7 +50,11 @@ task, with its checkbox update in the same commit.
   - Result, 2026-12-05: all six updated. `product.md` marks feature 1 implemented, and
     the roadmap's v1 row reads "started, feature 1 in review".
 
-- [ ] **5. Open the PR and update Linear**
+- [x] **5. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/create-a-flag`.
   - Move CQR-207 to In Review and link the PR.
   - Commit: `docs(CQR-207): hand off the cycle`.
+  - Result, 2026-12-05: pushed and opened
+    [PR #5](https://github.com/qreidt/rs-feature-flags/pull/5) against
+    `feat/create-a-flag`. CQR-207 moved to In Review with the PR linked. The stack is
+    #1 to #5, merged in that order.
