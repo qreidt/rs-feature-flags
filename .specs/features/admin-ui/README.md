@@ -76,7 +76,12 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   and email, since users have no picture. It sits in the sidebar footer on desktop and
   behind the initials in the top bar on mobile.
 - **The dashboard is the home page** (CQR-202, folded into CQR-200). For now it says
-  there are no flags yet, with a button to Flags.
+  there are no flags yet, with a button to Flags, even when flags exist (CQR-204,
+  as-built note 3).
+- **Flags are listed at `/flags`** (CQR-204). A table with the key, a colored type
+  badge, the default value as JSON and the last update, sorted by key, 50 per page.
+  With no flags, the same empty state as the dashboard. "Create flag" waits for
+  CQR-206.
 - **No public sign-up.** The first admin comes from the `database` seeder,
   `test@example.com`, for local development only. There is no console command, so there
   is no way to create a user in production yet (CQR-201, decision 1).
@@ -101,7 +106,7 @@ Installed versions, from `package-lock.json`:
 |---------------------|-------------------------------------------|------------------|
 | `@headlessui/react` | 20 of the 27 components                   | 2.2.10           |
 | `clsx`              | 23 of the 27 components                   | 2.1.1            |
-| `motion`            | `navbar.tsx` and `sidebar.tsx`, as `motion/react` | 15.0.1, three majors past the kit's tested 12.x. The sidebar's `layoutId` indicator draws with no errors (CQR-200). Its move between items waits for a second real page |
+| `motion`            | `navbar.tsx` and `sidebar.tsx`, as `motion/react` | 15.0.1, three majors past the kit's tested 12.x. The sidebar's `layoutId` indicator draws with no errors (CQR-200) and slides between Dashboard and Flags in about 0.5 s (CQR-204) |
 | `@heroicons/react`  | The app shell's icons, from CQR-200       | 2.2.0            |
 
 ## Components for the v1 screens
@@ -134,3 +139,4 @@ Installed versions, from `package-lock.json`:
 | CQR-200 | Build the sidebar shell, implemented       |
 | CQR-201 | Add sign in and sign out, implemented      |
 | CQR-202 | Add the dashboard and remove Welcome, implemented in the CQR-200 cycle |
+| CQR-204 | List flags at `/flags`, implemented, in review |

@@ -42,10 +42,13 @@ commit per task, with its checkbox update in the same commit.
     table scrolls inside its container and the page is 375 px wide (note 5). The
     dashboard placeholder and the paginator are as-built notes 3 and 4.
 
-- [ ] **4. Update `.specs/` to as-built (mandatory)**
+- [x] **4. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `features/admin-ui/README.md`, `roadmap.md`, `.specs/README.md`
     and `.cycles/README.md`.
   - Commit: `docs(CQR-204): record the as-built flags list`.
+  - Result, 2026-12-05: all five updated. `architecture.md` drops the `motion` gap and
+    the Flags 404, and adds the dashboard placeholder gap. The roadmap closes the
+    `motion` risk.
 
 - [ ] **5. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/add-the-flags-table-and-flag-model`.

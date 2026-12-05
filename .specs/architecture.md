@@ -80,6 +80,22 @@ API routes live in `src/routes/api.rs` under `/api`. Today there is one, `GET
 Built 2026-12-05 in the cycle
 [`cqr-200-build-the-app-shell-layout`](./.cycles/cqr-200-build-the-app-shell-layout/plan.md).
 
+**Implemented (CQR-204),** built 2026-12-05 in the cycle
+[`cqr-204-list-flags`](./.cycles/cqr-204-list-flags/plan.md), in review:
+
+- `resources/js/pages/Flags/Index.tsx`: the flags list at `/flags`, a Catalyst table
+  with key, type, default value and last updated, 50 per page, and a "Create flag"
+  button.
+- `resources/js/components/`: `empty-state.tsx`, shared by the dashboard and the flags
+  list, `flag-type-badge.tsx`, a colored `Badge` per value type, and `paginator.tsx`,
+  which draws a Laravel paginator's `links` with the kit's `Pagination` and links pages
+  as `?page=n`.
+- `resources/js/types/index.ts` adds `ValueType`, `Flag` and `Paginator<T>`.
+- `src/http/handlers/flags.rs`: `index` serves `GET /flags`, behind `Authenticate`,
+  ordered by key with `paginate(50)`.
+- The `flags` seeder, called by `database`, adds four example flags, one per type.
+  `laravel db:seed flags` adds them to an existing database.
+
 ## Auth
 
 **Implemented:** `src/app.rs` configures a session guard for the `User` model.
@@ -141,7 +157,7 @@ in review:
 
 | Command               | What it checks                                                                                           |
 |-----------------------|----------------------------------------------------------------------------------------------------------|
-| `cargo test`          | Feature tests, 29 today: sign in, sign out, the throttle and the shared user in `tests/auth.rs` (18, CQR-201), the dashboard, the `/` redirects and history encryption in `tests/dashboard.rs` (7, CQR-200), the flag factory, unique keys and `ValueType::parse` in `tests/flags.rs` (3, CQR-203), and `/api/version` |
+| `cargo test`          | Feature tests, 33 today: sign in, sign out, the throttle and the shared user in `tests/auth.rs` (18, CQR-201), the dashboard, the `/` redirects and history encryption in `tests/dashboard.rs` (7, CQR-200), the flag factory, unique keys and `ValueType::parse` (3, CQR-203) and the flags list (4, CQR-204) in `tests/flags.rs`, and `/api/version` |
 | `cargo clippy --all-targets` | Rust lint                                                                                        |
 | `cargo fmt`           | Rust format                                                                                              |
 | `npm run types:check` | `tsc --noEmit` over `resources/js/**`, strict                                                            |
@@ -158,11 +174,12 @@ in review:
   password `password`, is for local development only (CQR-201, decision 1).
 - History encryption needs Web Crypto, which browsers offer on HTTPS and `localhost`
   only. A plain-HTTP deployment on another host would break page loads (CQR-200).
-- The sidebar's Flags, Environments, SDK connections and API keys 404 until their
-  features ship, and the starter's `Error` page they show is light only, with no way
-  back but the browser's Back (CQR-200, decision 2).
-- `motion` 15 draws the sidebar's current-item bar, but no one has seen it move between
-  items yet: Dashboard is the only real page (CQR-200).
+- The sidebar's Environments, SDK connections and API keys 404 until their features
+  ship, and the starter's `Error` page they show is light only, with no way back but
+  the browser's Back (CQR-200, decision 2). Flags works since CQR-204, but its "Create
+  flag" button 404s until CQR-206.
+- The dashboard says "No flags yet" even when flags exist. It is still the CQR-202
+  placeholder and doesn't read the flags (CQR-204, as-built note 3).
 - The local `.env` keeps sessions and the cache in memory, unlike `.env.example`, so a
   restart signs out anyone without a remember cookie and resets the sign-in throttle.
 - Tailwind's automatic source detection scans `.specs/`, so class names mentioned in the
