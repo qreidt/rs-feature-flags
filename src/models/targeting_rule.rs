@@ -1,0 +1,72 @@
+use laravel::db::Json;
+use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
+use laravel::time::Timestamp;
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+
+use crate::models::FlagEnvironment;
+
+/// One rule of a flag in one environment. Rules run in `position` order, and the first whose
+/// conditions all match serves its value.
+#[model]
+pub struct TargetingRule {
+    pub id: u64,
+    pub flag_environment_id: u64,
+    pub position: i32,
+    pub description: Option<String>,
+    pub conditions: Json<Vec<Condition>>,
+    pub value: Value,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
+
+    #[belongs_to]
+    pub flag_environment: BelongsTo<FlagEnvironment>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Condition {
+    pub attribute: String,
+    pub operator: Operator,
+    pub values: Vec<String>,
+}
+
+impl Condition {
+    pub fn new(attribute: &str, operator: Operator, values: &[&str]) -> Self {
+        Self {
+            attribute: attribute.to_owned(),
+            operator,
+            values: values.iter().map(|&value| value.to_owned()).collect(),
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Operator {
+    Equals,
+    NotEquals,
+    In,
+    NotIn,
+    Contains,
+    GreaterThan,
+    GreaterThanOrEqual,
+    LessThan,
+    LessThanOrEqual,
+}
+
+#[factory(TargetingRule)]
+pub struct TargetingRuleFactory;
+
+impl TargetingRuleFactory {
+    fn definition(fake: &mut Faker) -> impl IntoCreate<TargetingRule> {
+        let conditions = Json(vec![Condition::new("country", Operator::Equals, &["BR"])]);
+
+        create!(TargetingRule {
+            flag_environment: FlagEnvironment::factory(),
+            position: 1,
+            description: fake.sentence(),
+            conditions,
+            value: json!(true),
+        })
+    }
+}

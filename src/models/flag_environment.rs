@@ -1,7 +1,7 @@
-use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
+use laravel::model::{BelongsTo, Faker, HasMany, IntoCreate, create, factory, model};
 use laravel::time::Timestamp;
 
-use crate::models::{Environment, Flag};
+use crate::models::{Environment, Flag, TargetingRule};
 
 /// A flag's state in one environment. A missing row means the flag is off there.
 #[model]
@@ -18,6 +18,8 @@ pub struct FlagEnvironment {
     pub flag: BelongsTo<Flag>,
     #[belongs_to]
     pub environment: BelongsTo<Environment>,
+    #[has_many]
+    pub targeting_rules: HasMany<TargetingRule>,
 }
 
 #[factory(FlagEnvironment)]

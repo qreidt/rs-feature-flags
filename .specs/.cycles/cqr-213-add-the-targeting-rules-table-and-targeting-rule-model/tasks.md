@@ -6,7 +6,7 @@ done.
 Branch: `feat/add-the-targeting-rules-table-and-targeting-rule-model`, cut from `main`.
 One commit per task, with its checkbox update in the same commit.
 
-- [ ] **1. Add the targeting_rules table and the TargetingRule model**
+- [x] **1. Add the targeting_rules table and the TargetingRule model**
   - Move CQR-213 to In Progress in Linear when this task starts.
   - Generate the migration and fill it per approach 1. Add the model, `Condition`,
     `Operator`, the factory and `FlagEnvironment::targeting_rules` per approaches 2
@@ -15,6 +15,16 @@ One commit per task, with its checkbox update in the same commit.
   - Run `laravel migrate` on the local database.
   - Done when: `cargo test`, `cargo clippy --all-targets` and `cargo fmt --check` pass.
   - Commit: `feat(CQR-213): add the targeting_rules table and TargetingRule model`.
+  - Result, 2026-12-05: CQR-213 moved to In Progress. The migration is
+    `2026_12_05_174623_create_targeting_rules_table.rs`. The model, `Condition`,
+    `Operator`, the factory and `FlagEnvironment::targeting_rules` compiled as
+    sketched, so neither risk happened: `Json<Vec<Condition>>` works bound to a
+    variable in `create!`, and `integer` reads into `i32`. One addition:
+    `Condition::new(attribute, operator, &[values])`, which the factory and tests use
+    and the seeder will in CQR-215. `tests/targeting_rules.rs` has the 7 planned tests.
+    `cargo test` passes 93. `clippy` and `fmt --check` are clean. `laravel migrate` on
+    the local database made `targeting_rules_flag_environment_id_foreign` and
+    `targeting_rules_flag_environment_id_position_index`.
 
 - [ ] **2. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md` and
