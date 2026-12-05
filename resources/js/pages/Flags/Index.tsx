@@ -39,7 +39,7 @@ export default function Index({ flags }: { flags: PaginatorData<Flag> }) {
                         </TableHead>
                         <TableBody>
                             {flags.data.map((flag) => (
-                                <TableRow key={flag.id}>
+                                <TableRow key={flag.id} href={`/flags/${flag.key}`} title={flag.key}>
                                     <TableCell className="font-mono font-medium">{flag.key}</TableCell>
                                     <TableCell>
                                         <FlagTypeBadge type={flag.value_type} />

@@ -6,13 +6,19 @@ done.
 Branch: `feat/show-a-flag`, stacked on `feat/list-flags`. One commit per task, with its
 checkbox update in the same commit.
 
-- [ ] **1. Show a flag at /flags/{key}**
+- [x] **1. Show a flag at /flags/{key}**
   - Move CQR-205 to In Progress in Linear when this task starts.
   - Bind `Flag` by key and add `flags::show` and its route, per approach 1.
   - Add `Flags/Show.tsx`, per approach 2, and link the list rows, per approach 3.
   - Add the tests of approach 4.
   - Done when: all seven gates pass.
   - Commit: `feat(CQR-205): show a flag at /flags/{key}`.
+  - Result, 2026-12-05: CQR-205 moved to In Progress. `#[model(route_key = "key")]`
+    and `show(flag: Flag)` worked as sketched: an unknown key and a numeric id both
+    404 before the handler runs. `tests/flags.rs` gains 4 tests, 11 in all. All seven
+    gates pass: `cargo test` 37, `npm test` 15, and `clippy`, `fmt --check`,
+    `types:check`, `check` and `build` clean, after `vp check --fix` reflowed two lines
+    of `Show.tsx`.
 
 - [ ] **2. Check it in a browser**
   - Walk through approach 5.

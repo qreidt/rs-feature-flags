@@ -4,7 +4,7 @@ use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 use serde_json::{Number, Value, json};
 
-#[model]
+#[model(route_key = "key")]
 pub struct Flag {
     pub id: u64,
     pub key: String,
