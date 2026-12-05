@@ -167,3 +167,6 @@ In `tests/targeting_rules.rs`:
    so task 1 adds a heading-only page and task 2 adds the form.
 4. **Labels.** `attribute`, `operator` and `values` carry labels, so messages read "The
    attribute field is required.", not "The conditions.1.attribute field".
+5. **Condition rows aren't named inputs.** The rows are controlled state, so `transform`
+   builds `conditions` from state, not from the `<Form>`'s nested names. Only
+   `description` and `value` are named. With no rows, `conditions` is `[]`.

@@ -1,15 +1,30 @@
 import { Head } from '@inertiajs/react';
 import { BackLink } from '@/components/back-link';
 import { Heading } from '@/components/catalyst/heading';
+import { Code, Text } from '@/components/catalyst/text';
+import { TargetingRuleForm } from '@/components/targeting-rule-form';
 import AppLayout from '@/layouts/app-layout';
 import type { Environment, Flag } from '@/types';
 
 export default function Create({ flag, environment }: { flag: Flag; environment: Environment }) {
+    const flagPage = `/flags/${flag.key}`;
+
     return (
         <>
             <Head title={`Add rule · ${flag.key}`} />
-            <BackLink href={`/flags/${flag.key}`}>{flag.key}</BackLink>
-            <Heading className="mt-4">Add rule in {environment.key}</Heading>
+            <BackLink href={flagPage}>{flag.key}</BackLink>
+            <Heading className="mt-4">Add rule</Heading>
+            <Text className="mt-2">
+                For <Code>{flag.key}</Code> in <Code>{environment.key}</Code>. New rules run after the ones already
+                there.
+            </Text>
+            <TargetingRuleForm
+                flag={flag}
+                action={`/flags/${flag.key}/environments/${environment.key}/rules`}
+                method="post"
+                submitLabel="Add rule"
+                cancelHref={flagPage}
+            />
         </>
     );
 }

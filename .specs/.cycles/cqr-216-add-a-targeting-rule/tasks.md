@@ -24,13 +24,20 @@ checkbox update in the same commit.
     `Operator` gained `takes_a_list` and `is_numeric`. `cargo test` passes 111.
     `clippy`, `fmt --check`, `types:check` and `check` are clean.
 
-- [ ] **2. Build the rule form**
+- [x] **2. Build the rule form**
   - `DefaultValueInput` takes `name`, `label` and `when`.
   - `components/targeting-rule-form.tsx` and `pages/Flags/Rules/Create.tsx` per
     approach 4, and "Add rule" on `Flags/Show` per approach 5.
   - Done when: `npm run types:check`, `npm run check`, `npm test` and `npm run build`
     pass.
   - Commit: `feat(CQR-216): add a targeting rule from a form`.
+  - Result, 2026-12-05: built per approaches 4 and 5, with one simplification, as-built
+    note 5: the condition rows are not named inputs at all. They live in state, and
+    `transform` adds them as `conditions`, so the second risk can't happen.
+    `takesList`, `valuesText` and `valuesFromText` moved into
+    `lib/targeting-rules.ts` with 11 test rows, since the edit form needs the inverse.
+    Switching an operator converts the typed text between a list and one value.
+    `npm test` passes 49 in the repo. `types:check`, `check` and `build` pass.
 
 - [ ] **3. Check it in the browser**
   - On the seeded database, signed in as `test@example.com`: add and remove rows, add a
