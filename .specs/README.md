@@ -24,15 +24,16 @@ describes what the service is meant to be, what is implemented, and what is plan
   table and `Flag` model, the list at `/flags` with example flags in the seeder, the
   flag page at `/flags/{key}`, the create form, and edit and delete. Key and type are
   fixed once a flag exists
-- In progress: feature 2, Environments, CQR-208 to CQR-212. In review: the
+- In review: feature 2, Environments, as five stacked PRs, CQR-208 to CQR-212. The
   `environments` table and `Environment` model, with `development`, `staging` and
   `production` in the seeder (CQR-208), the list and create form at `/environments`
-  (CQR-209), edit and delete, with the key fixed once created (CQR-210), and a
-  switch per environment on each flag's page, stored in `flag_environments` (CQR-211)
+  (CQR-209), edit and delete, with the key fixed once created (CQR-210), a switch per
+  environment on each flag's page, stored in `flag_environments` (CQR-211), and an
+  Environments column of badges in the flags list (CQR-212)
 - Not implemented yet: the other 14 roadmap features
-- Build status, 2026-12-05, on `feat/turn-a-flag-on-or-off-per-environment`:
-  `npm run types:check`, `npm run check`, `npm test` (24 tests), `npm run build`,
-  `cargo fmt --check`, `cargo clippy --all-targets` and `cargo test` (85 tests) all pass
+- Build status, 2026-12-05, on `feat/show-environments-in-the-flags-list`:
+  `npm run types:check`, `npm run check`, `npm test` (29 tests), `npm run build`,
+  `cargo fmt --check`, `cargo clippy --all-targets` and `cargo test` (86 tests) all pass
 
 ## Document map
 

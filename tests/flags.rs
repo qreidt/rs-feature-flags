@@ -1,4 +1,4 @@
-use app::models::{Flag, User, ValueType};
+use app::models::{Environment, Flag, FlagEnvironment, User, ValueType};
 use laravel::model::create;
 use laravel::testing::prelude::*;
 
@@ -180,6 +180,44 @@ async fn an_empty_list_has_no_flags(app: Application) -> laravel::Result<()> {
         .component("Flags/Index")
         .has_count("flags.data", 0)
         .equals("flags.total", 0);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_list_carries_each_flags_environment_states(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let now = laravel::now();
+    let mut environments = Vec::new();
+    for key in ["development", "staging", "production"] {
+        environments.push(create!(Environment::factory() { key }).await?);
+    }
+    let checkout = create!(Flag::factory() { key: "checkout-redesign", updated_at: now.clone() }).await?;
+    create!(Flag::factory() { key: "untouched", updated_at: now.minus(1.hours()) }).await?;
+    create!(FlagEnvironment::factory() { flag: &checkout, environment: &environments[0] }).await?;
+    create!(FlagEnvironment::factory() {
+        flag: &checkout,
+        environment: &environments[1],
+        enabled: false,
+    })
+    .await?;
+
+    app.get("/flags")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .component("Flags/Index")
+        .has_count("environments", 3)
+        .equals("environments.0.key", "development")
+        .equals("environments.2.key", "production")
+        .equals("flags.data.0.key", "checkout-redesign")
+        .has_count("flags.data.0.flag_environments", 2)
+        .equals("flags.data.0.flag_environments.0.environment_id", environments[0].id)
+        .equals("flags.data.0.flag_environments.0.enabled", true)
+        .equals("flags.data.0.flag_environments.1.environment_id", environments[1].id)
+        .equals("flags.data.0.flag_environments.1.enabled", false)
+        // Present though empty: relationships are never lazy-loaded, so only `with` puts it here.
+        .has_count("flags.data.1.flag_environments", 0);
 
     Ok(())
 }

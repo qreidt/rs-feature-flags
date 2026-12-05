@@ -1,5 +1,6 @@
 import { FlagIcon } from '@heroicons/react/24/outline';
 import { Head } from '@inertiajs/react';
+import { Badge } from '@/components/catalyst/badge';
 import { Button } from '@/components/catalyst/button';
 import { Heading } from '@/components/catalyst/heading';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/catalyst/table';
@@ -7,11 +8,31 @@ import { EmptyState } from '@/components/empty-state';
 import { FlagTypeBadge } from '@/components/flag-type-badge';
 import { Paginator } from '@/components/paginator';
 import AppLayout from '@/layouts/app-layout';
-import type { Flag, Paginator as PaginatorData } from '@/types';
+import { enabledEnvironmentIds } from '@/lib/flag-environments';
+import type { Environment, Flag, Paginator as PaginatorData } from '@/types';
 
 const date = new Intl.DateTimeFormat('en', { dateStyle: 'medium' });
 
-export default function Index({ flags }: { flags: PaginatorData<Flag> }) {
+function EnvironmentBadges({ flag, environments }: { flag: Flag; environments: Environment[] }) {
+    const on = enabledEnvironmentIds(flag);
+
+    return (
+        <div className="flex flex-wrap gap-1">
+            {environments.map((environment) => {
+                const enabled = on.has(environment.id);
+
+                return (
+                    <Badge key={environment.id} color={enabled ? 'green' : 'zinc'} className="font-mono">
+                        {environment.key}
+                        <span className="sr-only">{enabled ? ' on' : ' off'}</span>
+                    </Badge>
+                );
+            })}
+        </div>
+    );
+}
+
+export default function Index({ flags, environments }: { flags: PaginatorData<Flag>; environments: Environment[] }) {
     return (
         <>
             <Head title="Flags" />
@@ -34,6 +55,7 @@ export default function Index({ flags }: { flags: PaginatorData<Flag> }) {
                             <TableRow>
                                 <TableHeader>Key</TableHeader>
                                 <TableHeader>Type</TableHeader>
+                                {environments.length > 0 && <TableHeader>Environments</TableHeader>}
                                 <TableHeader>Default value</TableHeader>
                                 <TableHeader>Updated</TableHeader>
                             </TableRow>
@@ -45,6 +67,11 @@ export default function Index({ flags }: { flags: PaginatorData<Flag> }) {
                                     <TableCell>
                                         <FlagTypeBadge type={flag.value_type} />
                                     </TableCell>
+                                    {environments.length > 0 && (
+                                        <TableCell>
+                                            <EnvironmentBadges flag={flag} environments={environments} />
+                                        </TableCell>
+                                    )}
                                     <TableCell className="max-w-xs truncate font-mono text-zinc-500 dark:text-zinc-400">
                                         {JSON.stringify(flag.default_value)}
                                     </TableCell>

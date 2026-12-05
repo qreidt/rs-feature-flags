@@ -203,3 +203,17 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   13 tests in `tests/flag_environments.rs`, 85 in all. Checked in the built-in
   browser. All seven gates pass. Tasks in
   [tasks.md](./cqr-211-turn-a-flag-on-or-off-per-environment/tasks.md).
+- [CQR-212](https://linear.app/cqr/issue/CQR-212/show-each-flags-environments-in-the-flags-list),
+  folder
+  [cqr-212-show-environments-in-the-flags-list/](./cqr-212-show-environments-in-the-flags-list/).
+  Show each flag's environments in the flags list, step 5 of 5 for feature 2.
+  **Status: implemented** on 2026-12-05, branch
+  `feat/show-environments-in-the-flags-list`, stacked on
+  `feat/turn-a-flag-on-or-off-per-environment`, in review as a PR against it. Built per
+  [plan.md](./cqr-212-show-environments-in-the-flags-list/plan.md): `flags::index`
+  eager-loads each flag's rows and passes the environments, and `Flags/Index` adds a
+  column of green or zinc badges. Two as-built notes: the shared
+  `enabledEnvironmentIds` helper with a 5-row unit test, and Back showing the list
+  from history. 1 more test in `tests/flags.rs`, 86 in all, and `npm test` 29. All
+  seven gates pass. Feature 2 is complete with this cycle, pending the five PRs.
+  Tasks in [tasks.md](./cqr-212-show-environments-in-the-flags-list/tasks.md).

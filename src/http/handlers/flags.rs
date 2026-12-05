@@ -77,12 +77,14 @@ impl ValidationRule for FitsValueType {
 
 pub async fn index() -> laravel::Result<Page> {
     let flags = Flag::query()
+        .with(Flag::flag_environments)
         .order_by(Flag::updated_at.desc())
         .order_by(Flag::id.desc())
         .paginate(50)
         .await?;
+    let environments = Environment::query().order_by(Environment::id.asc()).get().await?;
 
-    Ok(inertia::render("Flags/Index", props! { flags }))
+    Ok(inertia::render("Flags/Index", props! { flags, environments }))
 }
 
 pub async fn create() -> Page {
