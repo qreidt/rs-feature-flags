@@ -39,12 +39,31 @@ checkbox update in the same commit.
     Switching an operator converts the typed text between a list and one value.
     `npm test` passes 49 in the repo. `types:check`, `check` and `build` pass.
 
-- [ ] **3. Check it in the browser**
+- [x] **3. Check it in the browser**
   - On the seeded database, signed in as `test@example.com`: add and remove rows, add a
     rule with `in` lines and a numeric operator, see every error at once on a bad
     submit, add a rule in an environment with no row, and add one on a string, a
     number and a JSON flag. Light and dark.
   - Commit: `docs(CQR-216): record the browser check`.
+  - Result, 2026-12-05, in the built-in browser against `npm run dev`:
+    - A submit with a blank attribute, an `in` with no lines and `is greater than`
+      with `abc` showed "The attribute field is required.", "Enter at least one
+      value." and "Enter a number." at once, each under its own row.
+    - Switching a row to "is one of" swapped in the textarea and kept the text. A third
+      row added and removed cleanly.
+    - `new-checkout` in `staging`, which had no row: saved "If `country` is one of
+      `BR`, `PT` and `age` is greater than `17`, serve `true`". The row was created
+      off, so the rule shows dimmed under "Off".
+    - `max-upload-mb` in `production`, the only row removed: "No conditions. This rule
+      matches everyone." showed, and serving `100` saved as "1. Everyone gets `100`"
+      above "Everyone else gets `25`".
+    - `pricing-config` in `development`: `{"plans": ["pro"` failed with "The value
+      must be valid JSON." and kept the row. A valid object saved and shows compact.
+    - `welcome-message` in `staging`: `email` contains `@acme.com` serving a string
+      saved, with its description under the sentence.
+    - The boolean and number rules were checked in dark mode, the JSON and string ones
+      in light. The console had no errors from these pages, only refused connections
+      from earlier loads while a second dev server's Vite was down.
 
 - [ ] **4. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md`,
