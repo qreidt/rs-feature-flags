@@ -73,13 +73,25 @@ in the same commit.
     test` passes 26, 7 of them in `tests/dashboard.rs`. `clippy` and `fmt --check` are
     clean.
 
-- [ ] **5. Check it in a browser**
+- [x] **5. Check it in a browser**
   - Run the dev server and walk through approach 6: guest redirects, sign in to the
     dashboard, the sidebar and footer, the `motion` indicator, a 404 nav item, sign out
     and the back button, 375 px, light and dark at 1280 and 838 px, and the bundle grep.
   - Record anything that differs from the plan as an as-built note in `plan.md`.
   - Done when: every check in approach 6 holds, or the failure is fixed or recorded.
   - Commit: `docs(CQR-200): record the browser check`, only if this task changed a file.
+  - Result, 2026-12-05, in the built-in browser on `http://localhost:8000`, as
+    `test@example.com`: a guest's `/` and `/dashboard` land on `/login`. Signing in after
+    the `/dashboard` visit lands on `/dashboard`, tab titled "Dashboard", with Dashboard
+    marked current. The sidebar has "RS Feature Flags", the five items with the right
+    URLs, and the footer with "TU", "Test User" and `test@example.com`. `motion` 15 draws
+    the current-item bar beside Dashboard with no console errors (as-built note 2).
+    Flags shows the 404 `Error` page, and Back restores the dashboard. The footer menu's
+    Sign out lands on `/login`, and Back then can't show the dashboard (as-built note 3).
+    At 375 px the top bar has the menu button and "TU": the button opens the sidebar
+    with Dashboard marked, and "TU" opens Sign out. Light mode at 1280 px and both modes
+    at 838 px read cleanly. The production bundle has no "is not an app URL" string. The
+    `Error` page stays white in dark mode (as-built note 4).
 
 - [ ] **6. Run every gate**
   - `npm run types:check`, `npm run check`, `npm test`, `npm run build`, `cargo test`,

@@ -229,3 +229,19 @@ dashboard, signed in as `test@example.com`, for the user's own check.
 1. **`resources/images/` went with Welcome.** The starter's `laravel.svg` and
    `sky.webp` were imported by `Welcome.tsx` only, so task 3 removed them too. Nothing
    else in `resources/`, `src/` or the views referenced them.
+
+2. **`motion` 15 draws the indicator, but its move is still unchecked.** In the browser,
+   the current-item bar sits beside Dashboard, 20 px tall, and the console has no
+   errors. Dashboard is the only real page, so the bar has nowhere to move to. Watching
+   it slide between items waits for the first feature page, Flags. The `motion@^12`
+   fallback from CQR-196 stays on the table until then.
+
+3. **Back after signing out lands on `/login`, not on a blank page.** Pressing Back
+   after Sign out briefly shows the `/dashboard` URL, then Inertia can't decrypt the
+   stored page, reloads it from the server, and `Authenticate` sends the guest to
+   `/login`. The dashboard's content never shows.
+
+4. **The `Error` page is light only.** The starter's `Error.tsx` paints its own white
+   background, so a 404 from the nav (decision 2) shows a white page in dark mode, and
+   it has no link back. Accepted for now, since every 404 nav item goes away as its
+   feature ships. Recorded as a known gap in `architecture.md`.
