@@ -1,0 +1,950 @@
+[
+    {
+        "name": "off serves no value even when a rule matches",
+        "flag": {
+            "enabled": false,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "country", "operator": "equals", "values": ["BR"] }],
+                    "value": true
+                }
+            ]
+        },
+        "attributes": { "country": "BR" },
+        "expected": { "value": null, "reason": "off" }
+    },
+    {
+        "name": "off with no rules serves no value",
+        "flag": { "enabled": false, "default_value": "control", "rules": [] },
+        "attributes": {},
+        "expected": { "value": null, "reason": "off" }
+    },
+    {
+        "name": "no rules serves the default",
+        "flag": { "enabled": true, "default_value": "control", "rules": [] },
+        "attributes": { "country": "BR" },
+        "expected": { "value": "control", "reason": "default" }
+    },
+    {
+        "name": "no matching rule serves the default",
+        "flag": {
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "country", "operator": "equals", "values": ["BR"] }],
+                    "value": true
+                }
+            ]
+        },
+        "attributes": { "country": "PT" },
+        "expected": { "value": false, "reason": "default" }
+    },
+    {
+        "name": "a rule with no conditions matches everyone",
+        "flag": { "enabled": true, "default_value": false, "rules": [{ "id": 7, "conditions": [], "value": true }] },
+        "attributes": {},
+        "expected": { "value": true, "reason": "rule", "rule_id": 7 }
+    },
+    {
+        "name": "the first matching rule wins",
+        "flag": {
+            "enabled": true,
+            "default_value": "en",
+            "rules": [
+                {
+                    "id": 3,
+                    "conditions": [{ "attribute": "country", "operator": "equals", "values": ["BR"] }],
+                    "value": "pt-BR"
+                },
+                {
+                    "id": 5,
+                    "conditions": [{ "attribute": "country", "operator": "in", "values": ["BR", "PT"] }],
+                    "value": "pt"
+                }
+            ]
+        },
+        "attributes": { "country": "BR" },
+        "expected": { "value": "pt-BR", "reason": "rule", "rule_id": 3 }
+    },
+    {
+        "name": "a later rule matches when the first does not",
+        "flag": {
+            "enabled": true,
+            "default_value": "en",
+            "rules": [
+                {
+                    "id": 3,
+                    "conditions": [{ "attribute": "country", "operator": "equals", "values": ["BR"] }],
+                    "value": "pt-BR"
+                },
+                {
+                    "id": 5,
+                    "conditions": [{ "attribute": "country", "operator": "in", "values": ["BR", "PT"] }],
+                    "value": "pt"
+                }
+            ]
+        },
+        "attributes": { "country": "PT" },
+        "expected": { "value": "pt", "reason": "rule", "rule_id": 5 }
+    },
+    {
+        "name": "list order wins over rule ids",
+        "flag": {
+            "enabled": true,
+            "default_value": "none",
+            "rules": [
+                { "id": 9, "conditions": [], "value": "nine" },
+                { "id": 2, "conditions": [], "value": "two" }
+            ]
+        },
+        "attributes": {},
+        "expected": { "value": "nine", "reason": "rule", "rule_id": 9 }
+    },
+    {
+        "name": "every condition of a rule must match",
+        "flag": {
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [
+                        { "attribute": "country", "operator": "equals", "values": ["BR"] },
+                        { "attribute": "plan", "operator": "equals", "values": ["pro"] }
+                    ],
+                    "value": true
+                }
+            ]
+        },
+        "attributes": { "country": "BR", "plan": "free" },
+        "expected": { "value": false, "reason": "default" }
+    },
+    {
+        "name": "a rule matches when all its conditions do",
+        "flag": {
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [
+                        { "attribute": "country", "operator": "equals", "values": ["BR"] },
+                        { "attribute": "plan", "operator": "equals", "values": ["pro"] }
+                    ],
+                    "value": true
+                }
+            ]
+        },
+        "attributes": { "country": "BR", "plan": "pro" },
+        "expected": { "value": true, "reason": "rule", "rule_id": 1 }
+    },
+    {
+        "name": "equals matches the same text",
+        "flag": {
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "country", "operator": "equals", "values": ["BR"] }],
+                    "value": true
+                }
+            ]
+        },
+        "attributes": { "country": "BR" },
+        "expected": { "value": true, "reason": "rule", "rule_id": 1 }
+    },
+    {
+        "name": "equals is case-sensitive",
+        "flag": {
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "country", "operator": "equals", "values": ["BR"] }],
+                    "value": true
+                }
+            ]
+        },
+        "attributes": { "country": "br" },
+        "expected": { "value": false, "reason": "default" }
+    },
+    {
+        "name": "not_equals matches different text",
+        "flag": {
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "plan", "operator": "not_equals", "values": ["free"] }],
+                    "value": true
+                }
+            ]
+        },
+        "attributes": { "plan": "pro" },
+        "expected": { "value": true, "reason": "rule", "rule_id": 1 }
+    },
+    {
+        "name": "not_equals fails on the same text",
+        "flag": {
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "plan", "operator": "not_equals", "values": ["free"] }],
+                    "value": true
+                }
+            ]
+        },
+        "attributes": { "plan": "free" },
+        "expected": { "value": false, "reason": "default" }
+    },
+    {
+        "name": "in matches any listed value",
+        "flag": {
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "country", "operator": "in", "values": ["BR", "PT", "AO"] }],
+                    "value": true
+                }
+            ]
+        },
+        "attributes": { "country": "AO" },
+        "expected": { "value": true, "reason": "rule", "rule_id": 1 }
+    },
+    {
+        "name": "in fails on an unlisted value",
+        "flag": {
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "country", "operator": "in", "values": ["BR", "PT", "AO"] }],
+                    "value": true
+                }
+            ]
+        },
+        "attributes": { "country": "US" },
+        "expected": { "value": false, "reason": "default" }
+    },
+    {
+        "name": "not_in matches an unlisted value",
+        "flag": {
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "country", "operator": "not_in", "values": ["US", "CA"] }],
+                    "value": true
+                }
+            ]
+        },
+        "attributes": { "country": "BR" },
+        "expected": { "value": true, "reason": "rule", "rule_id": 1 }
+    },
+    {
+        "name": "not_in fails on a listed value",
+        "flag": {
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "country", "operator": "not_in", "values": ["US", "CA"] }],
+                    "value": true
+                }
+            ]
+        },
+        "attributes": { "country": "CA" },
+        "expected": { "value": false, "reason": "default" }
+    },
+    {
+        "name": "contains matches a substring",
+        "flag": {
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "email", "operator": "contains", "values": ["@acme.com"] }],
+                    "value": true
+                }
+            ]
+        },
+        "attributes": { "email": "ana@acme.com" },
+        "expected": { "value": true, "reason": "rule", "rule_id": 1 }
+    },
+    {
+        "name": "contains is case-sensitive",
+        "flag": {
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "email", "operator": "contains", "values": ["@acme.com"] }],
+                    "value": true
+                }
+            ]
+        },
+        "attributes": { "email": "ana@ACME.com" },
+        "expected": { "value": false, "reason": "default" }
+    },
+    {
+        "name": "greater_than matches a larger number",
+        "flag": {
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "age", "operator": "greater_than", "values": ["17"] }],
+                    "value": true
+                }
+            ]
+        },
+        "attributes": { "age": 18 },
+        "expected": { "value": true, "reason": "rule", "rule_id": 1 }
+    },
+    {
+        "name": "greater_than fails on an equal number",
+        "flag": {
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "age", "operator": "greater_than", "values": ["17"] }],
+                    "value": true
+                }
+            ]
+        },
+        "attributes": { "age": 17 },
+        "expected": { "value": false, "reason": "default" }
+    },
+    {
+        "name": "greater_than_or_equal matches an equal number",
+        "flag": {
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "seats", "operator": "greater_than_or_equal", "values": ["10"] }],
+                    "value": true
+                }
+            ]
+        },
+        "attributes": { "seats": 10 },
+        "expected": { "value": true, "reason": "rule", "rule_id": 1 }
+    },
+    {
+        "name": "greater_than_or_equal fails on a smaller number",
+        "flag": {
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "seats", "operator": "greater_than_or_equal", "values": ["10"] }],
+                    "value": true
+                }
+            ]
+        },
+        "attributes": { "seats": 9 },
+        "expected": { "value": false, "reason": "default" }
+    },
+    {
+        "name": "less_than matches a smaller number",
+        "flag": {
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "build", "operator": "less_than", "values": ["420"] }],
+                    "value": true
+                }
+            ]
+        },
+        "attributes": { "build": 419 },
+        "expected": { "value": true, "reason": "rule", "rule_id": 1 }
+    },
+    {
+        "name": "less_than fails on an equal number",
+        "flag": {
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "build", "operator": "less_than", "values": ["420"] }],
+                    "value": true
+                }
+            ]
+        },
+        "attributes": { "build": 420 },
+        "expected": { "value": false, "reason": "default" }
+    },
+    {
+        "name": "less_than_or_equal matches an equal decimal",
+        "flag": {
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "score", "operator": "less_than_or_equal", "values": ["2.5"] }],
+                    "value": true
+                }
+            ]
+        },
+        "attributes": { "score": 2.5 },
+        "expected": { "value": true, "reason": "rule", "rule_id": 1 }
+    },
+    {
+        "name": "less_than_or_equal fails on a larger decimal",
+        "flag": {
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "score", "operator": "less_than_or_equal", "values": ["2.5"] }],
+                    "value": true
+                }
+            ]
+        },
+        "attributes": { "score": 2.6 },
+        "expected": { "value": false, "reason": "default" }
+    },
+    {
+        "name": "numeric operators read numeric text",
+        "flag": {
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "age", "operator": "greater_than", "values": ["17"] }],
+                    "value": true
+                }
+            ]
+        },
+        "attributes": { "age": "18" },
+        "expected": { "value": true, "reason": "rule", "rule_id": 1 }
+    },
+    {
+        "name": "numeric operators compare numbers, not text",
+        "flag": {
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "build", "operator": "greater_than", "values": ["999"] }],
+                    "value": true
+                }
+            ]
+        },
+        "attributes": { "build": "1000" },
+        "expected": { "value": true, "reason": "rule", "rule_id": 1 }
+    },
+    {
+        "name": "numeric operators fail on a non-numeric attribute",
+        "flag": {
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "age", "operator": "less_than", "values": ["100"] }],
+                    "value": true
+                }
+            ]
+        },
+        "attributes": { "age": "eighteen" },
+        "expected": { "value": false, "reason": "default" }
+    },
+    {
+        "name": "numeric operators fail on a non-numeric condition value",
+        "flag": {
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "age", "operator": "greater_than", "values": ["seventeen"] }],
+                    "value": true
+                }
+            ]
+        },
+        "attributes": { "age": 18 },
+        "expected": { "value": false, "reason": "default" }
+    },
+    {
+        "name": "numeric text with spaces is not a number",
+        "flag": {
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "age", "operator": "greater_than", "values": ["17"] }],
+                    "value": true
+                }
+            ]
+        },
+        "attributes": { "age": " 18" },
+        "expected": { "value": false, "reason": "default" }
+    },
+    {
+        "name": "numeric text with a plus sign is not a number",
+        "flag": {
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "age", "operator": "greater_than", "values": ["17"] }],
+                    "value": true
+                }
+            ]
+        },
+        "attributes": { "age": "+18" },
+        "expected": { "value": false, "reason": "default" }
+    },
+    {
+        "name": "NaN and Infinity are not numbers",
+        "flag": {
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "score", "operator": "greater_than", "values": ["0"] }],
+                    "value": true
+                },
+                {
+                    "id": 2,
+                    "conditions": [{ "attribute": "score", "operator": "less_than", "values": ["Infinity"] }],
+                    "value": true
+                }
+            ]
+        },
+        "attributes": { "score": "NaN" },
+        "expected": { "value": false, "reason": "default" }
+    },
+    {
+        "name": "exponent notation is a number",
+        "flag": {
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "score", "operator": "greater_than", "values": ["999"] }],
+                    "value": true
+                }
+            ]
+        },
+        "attributes": { "score": "1e3" },
+        "expected": { "value": true, "reason": "rule", "rule_id": 1 }
+    },
+    {
+        "name": "a number attribute compares as its text",
+        "flag": {
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "seats", "operator": "equals", "values": ["10"] }],
+                    "value": true
+                }
+            ]
+        },
+        "attributes": { "seats": 10 },
+        "expected": { "value": true, "reason": "rule", "rule_id": 1 }
+    },
+    {
+        "name": "a whole float prints like an integer",
+        "flag": {
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "seats", "operator": "in", "values": ["10", "20"] }],
+                    "value": true
+                }
+            ]
+        },
+        "attributes": { "seats": 10.0 },
+        "expected": { "value": true, "reason": "rule", "rule_id": 1 }
+    },
+    {
+        "name": "a decimal prints as JSON prints it",
+        "flag": {
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "version", "operator": "contains", "values": ["2.5"] }],
+                    "value": true
+                }
+            ]
+        },
+        "attributes": { "version": 2.5 },
+        "expected": { "value": true, "reason": "rule", "rule_id": 1 }
+    },
+    {
+        "name": "a boolean attribute compares as true or false",
+        "flag": {
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "beta", "operator": "equals", "values": ["true"] }],
+                    "value": true
+                }
+            ]
+        },
+        "attributes": { "beta": true },
+        "expected": { "value": true, "reason": "rule", "rule_id": 1 }
+    },
+    {
+        "name": "a boolean is not a number",
+        "flag": {
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "beta", "operator": "greater_than_or_equal", "values": ["0"] }],
+                    "value": true
+                }
+            ]
+        },
+        "attributes": { "beta": false },
+        "expected": { "value": false, "reason": "default" }
+    },
+    {
+        "name": "a missing attribute fails every operator",
+        "flag": {
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "plan", "operator": "equals", "values": [""] }],
+                    "value": true
+                },
+                {
+                    "id": 2,
+                    "conditions": [{ "attribute": "plan", "operator": "not_equals", "values": ["free"] }],
+                    "value": true
+                },
+                {
+                    "id": 3,
+                    "conditions": [{ "attribute": "plan", "operator": "in", "values": ["", "free"] }],
+                    "value": true
+                },
+                {
+                    "id": 4,
+                    "conditions": [{ "attribute": "plan", "operator": "not_in", "values": ["free"] }],
+                    "value": true
+                },
+                {
+                    "id": 5,
+                    "conditions": [{ "attribute": "plan", "operator": "contains", "values": [""] }],
+                    "value": true
+                },
+                {
+                    "id": 6,
+                    "conditions": [{ "attribute": "plan", "operator": "greater_than", "values": ["-1"] }],
+                    "value": true
+                },
+                {
+                    "id": 7,
+                    "conditions": [{ "attribute": "plan", "operator": "greater_than_or_equal", "values": ["0"] }],
+                    "value": true
+                },
+                {
+                    "id": 8,
+                    "conditions": [{ "attribute": "plan", "operator": "less_than", "values": ["1"] }],
+                    "value": true
+                },
+                {
+                    "id": 9,
+                    "conditions": [{ "attribute": "plan", "operator": "less_than_or_equal", "values": ["0"] }],
+                    "value": true
+                }
+            ]
+        },
+        "attributes": { "country": "BR" },
+        "expected": { "value": false, "reason": "default" }
+    },
+    {
+        "name": "a null attribute fails every operator",
+        "flag": {
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "plan", "operator": "equals", "values": ["null"] }],
+                    "value": true
+                },
+                {
+                    "id": 2,
+                    "conditions": [{ "attribute": "plan", "operator": "not_equals", "values": ["free"] }],
+                    "value": true
+                },
+                {
+                    "id": 3,
+                    "conditions": [{ "attribute": "plan", "operator": "in", "values": ["null", ""] }],
+                    "value": true
+                },
+                {
+                    "id": 4,
+                    "conditions": [{ "attribute": "plan", "operator": "not_in", "values": ["free"] }],
+                    "value": true
+                },
+                {
+                    "id": 5,
+                    "conditions": [{ "attribute": "plan", "operator": "contains", "values": [""] }],
+                    "value": true
+                },
+                {
+                    "id": 6,
+                    "conditions": [{ "attribute": "plan", "operator": "greater_than", "values": ["-1"] }],
+                    "value": true
+                },
+                {
+                    "id": 7,
+                    "conditions": [{ "attribute": "plan", "operator": "greater_than_or_equal", "values": ["0"] }],
+                    "value": true
+                },
+                {
+                    "id": 8,
+                    "conditions": [{ "attribute": "plan", "operator": "less_than", "values": ["1"] }],
+                    "value": true
+                },
+                {
+                    "id": 9,
+                    "conditions": [{ "attribute": "plan", "operator": "less_than_or_equal", "values": ["0"] }],
+                    "value": true
+                }
+            ]
+        },
+        "attributes": { "plan": null },
+        "expected": { "value": false, "reason": "default" }
+    },
+    {
+        "name": "an array attribute fails every operator",
+        "flag": {
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "roles", "operator": "equals", "values": ["[\"admin\"]"] }],
+                    "value": true
+                },
+                {
+                    "id": 2,
+                    "conditions": [{ "attribute": "roles", "operator": "not_equals", "values": ["guest"] }],
+                    "value": true
+                },
+                {
+                    "id": 3,
+                    "conditions": [{ "attribute": "roles", "operator": "in", "values": ["admin"] }],
+                    "value": true
+                },
+                {
+                    "id": 4,
+                    "conditions": [{ "attribute": "roles", "operator": "not_in", "values": ["guest"] }],
+                    "value": true
+                },
+                {
+                    "id": 5,
+                    "conditions": [{ "attribute": "roles", "operator": "contains", "values": ["admin"] }],
+                    "value": true
+                },
+                {
+                    "id": 6,
+                    "conditions": [{ "attribute": "roles", "operator": "greater_than", "values": ["-1"] }],
+                    "value": true
+                },
+                {
+                    "id": 7,
+                    "conditions": [{ "attribute": "roles", "operator": "greater_than_or_equal", "values": ["0"] }],
+                    "value": true
+                },
+                {
+                    "id": 8,
+                    "conditions": [{ "attribute": "roles", "operator": "less_than", "values": ["1"] }],
+                    "value": true
+                },
+                {
+                    "id": 9,
+                    "conditions": [{ "attribute": "roles", "operator": "less_than_or_equal", "values": ["0"] }],
+                    "value": true
+                }
+            ]
+        },
+        "attributes": { "roles": ["admin"] },
+        "expected": { "value": false, "reason": "default" }
+    },
+    {
+        "name": "an object attribute fails every operator",
+        "flag": {
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "address", "operator": "equals", "values": ["[object Object]"] }],
+                    "value": true
+                },
+                {
+                    "id": 2,
+                    "conditions": [{ "attribute": "address", "operator": "not_equals", "values": ["BR"] }],
+                    "value": true
+                },
+                {
+                    "id": 3,
+                    "conditions": [{ "attribute": "address", "operator": "in", "values": ["BR"] }],
+                    "value": true
+                },
+                {
+                    "id": 4,
+                    "conditions": [{ "attribute": "address", "operator": "not_in", "values": ["BR"] }],
+                    "value": true
+                },
+                {
+                    "id": 5,
+                    "conditions": [{ "attribute": "address", "operator": "contains", "values": ["country"] }],
+                    "value": true
+                },
+                {
+                    "id": 6,
+                    "conditions": [{ "attribute": "address", "operator": "greater_than", "values": ["-1"] }],
+                    "value": true
+                },
+                {
+                    "id": 7,
+                    "conditions": [{ "attribute": "address", "operator": "greater_than_or_equal", "values": ["0"] }],
+                    "value": true
+                },
+                {
+                    "id": 8,
+                    "conditions": [{ "attribute": "address", "operator": "less_than", "values": ["1"] }],
+                    "value": true
+                },
+                {
+                    "id": 9,
+                    "conditions": [{ "attribute": "address", "operator": "less_than_or_equal", "values": ["0"] }],
+                    "value": true
+                }
+            ]
+        },
+        "attributes": { "address": { "country": "BR" } },
+        "expected": { "value": false, "reason": "default" }
+    },
+    {
+        "name": "a dotted name does not reach into an object",
+        "flag": {
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "address.country", "operator": "equals", "values": ["BR"] }],
+                    "value": true
+                }
+            ]
+        },
+        "attributes": { "address": { "country": "BR" } },
+        "expected": { "value": false, "reason": "default" }
+    },
+    {
+        "name": "a dot is part of the attribute name",
+        "flag": {
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "address.country", "operator": "equals", "values": ["BR"] }],
+                    "value": true
+                }
+            ]
+        },
+        "attributes": { "address.country": "BR" },
+        "expected": { "value": true, "reason": "rule", "rule_id": 1 }
+    },
+    {
+        "name": "a rule can serve a number",
+        "flag": {
+            "enabled": true,
+            "default_value": 10,
+            "rules": [
+                {
+                    "id": 4,
+                    "conditions": [{ "attribute": "plan", "operator": "equals", "values": ["pro"] }],
+                    "value": 50
+                }
+            ]
+        },
+        "attributes": { "plan": "pro" },
+        "expected": { "value": 50, "reason": "rule", "rule_id": 4 }
+    },
+    {
+        "name": "a rule can serve JSON",
+        "flag": {
+            "enabled": true,
+            "default_value": { "layout": "classic" },
+            "rules": [
+                {
+                    "id": 2,
+                    "conditions": [{ "attribute": "plan", "operator": "equals", "values": ["pro"] }],
+                    "value": { "layout": "grid", "columns": 3 }
+                }
+            ]
+        },
+        "attributes": { "plan": "pro" },
+        "expected": { "value": { "layout": "grid", "columns": 3 }, "reason": "rule", "rule_id": 2 }
+    },
+    {
+        "name": "the default can be JSON",
+        "flag": {
+            "enabled": true,
+            "default_value": { "layout": "classic" },
+            "rules": [
+                {
+                    "id": 2,
+                    "conditions": [{ "attribute": "plan", "operator": "equals", "values": ["pro"] }],
+                    "value": { "layout": "grid", "columns": 3 }
+                }
+            ]
+        },
+        "attributes": { "plan": "free" },
+        "expected": { "value": { "layout": "classic" }, "reason": "default" }
+    }
+]

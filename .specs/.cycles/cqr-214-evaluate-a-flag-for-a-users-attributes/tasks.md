@@ -7,7 +7,7 @@ Branch: `feat/evaluate-a-flag-for-a-users-attributes`, cut from
 `feat/add-the-targeting-rules-table-and-targeting-rule-model`. One commit per task, with
 its checkbox update in the same commit.
 
-- [ ] **1. Add `evaluate` and its fixture**
+- [x] **1. Add `evaluate` and its fixture**
   - Move CQR-214 to In Progress in Linear when this task starts.
   - Write `tests/fixtures/evaluation-cases.json` and `tests/evaluation.rs` per
     approach 4, and see them fail.
@@ -15,6 +15,12 @@ its checkbox update in the same commit.
   - Done when: every case passes, and `cargo test`, `cargo clippy --all-targets`,
     `cargo fmt --check` and `npm run check` pass.
   - Commit: `feat(CQR-214): evaluate a flag for a user's attributes`.
+  - Result, 2026-12-05: CQR-214 moved to In Progress. The fixture has 50 cases. Against
+    a stub that always served the default, 21 failed, which showed the runner reports
+    each failure by name. `src/evaluation.rs` is as planned, and neither risk happened:
+    `#[serde(flatten)]` with the tagged `Reason` serializes flat, and `vp fmt`
+    reformatted the fixture once, now 950 lines. `cargo test` passes 94. `clippy`,
+    `fmt --check` and `npm run check` are clean.
 
 - [ ] **2. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md` and
