@@ -22,10 +22,13 @@ checkbox update in the same commit.
     message names the 64 limit. `cargo test` passes 64. `clippy` and `fmt --check` are
     clean.
 
-- [ ] **2. Build the list and the create form**
+- [x] **2. Build the list and the create form**
   - Add the `Environment` type and finish both pages, per approach 3.
   - Done when: all seven gates pass.
   - Commit: `feat(CQR-209): build the environments list and create form`.
+  - Result, 2026-12-05: as planned. An empty description shows a dash in the list. All
+    seven gates pass: `cargo test` 64, `npm test` 24, and `clippy`, `fmt --check`,
+    `types:check`, `check` and `build` clean.
 
 - [ ] **3. Check it in a browser**
   - Walk through approach 5.
