@@ -21,14 +21,15 @@ describes what the service is meant to be, what is implemented, and what is plan
   packages and its 27 components, Catalyst links through Inertia, the Inter font, sign
   in and sign out, and the sidebar shell around the dashboard
 - In progress: feature 1, Feature flags, as five stacked tickets, CQR-203 to CQR-207.
-  CQR-203 to CQR-205 are implemented and in review: the `flags` table, the `Flag`
+  CQR-203 to CQR-206 are implemented and in review: the `flags` table, the `Flag`
   model, its factory and `ValueType::parse`, the flags list at `/flags` with example
-  flags in the seeder, and the flag page at `/flags/{key}`
-- Not implemented yet: the other 15 roadmap features, and creating, editing and
-  deleting flags
-- Build status, 2026-12-05, on `feat/show-a-flag`: `npm run types:check`,
+  flags in the seeder, the flag page at `/flags/{key}`, and the create form at
+  `/flags/create`
+- Not implemented yet: the other 15 roadmap features, and editing and deleting
+  flags
+- Build status, 2026-12-05, on `feat/create-a-flag`: `npm run types:check`,
   `npm run check`, `npm test` (15 tests), `npm run build`, `cargo fmt --check`,
-  `cargo clippy --all-targets` and `cargo test` (37 tests) all pass
+  `cargo clippy --all-targets` and `cargo test` (45 tests) all pass
 
 ## Document map
 

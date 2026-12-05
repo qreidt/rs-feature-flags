@@ -48,7 +48,7 @@ from the one before it, so each PR targets the previous ticket's branch.
 | CQR-203 | Add the flags table and Flag model | in review 2026-12-05, cycle `cqr-203-add-the-flags-table-and-flag-model` |
 | CQR-204 | List flags at `/flags`             | in review 2026-12-05, cycle `cqr-204-list-flags` |
 | CQR-205 | Show a flag at `/flags/{key}`      | in review 2026-12-05, cycle `cqr-205-show-a-flag` |
-| CQR-206 | Create a flag                      | todo                      |
+| CQR-206 | Create a flag                      | in review 2026-12-05, cycle `cqr-206-create-a-flag` |
 | CQR-207 | Edit and delete a flag             | todo                      |
 
 ## Roadmap risks

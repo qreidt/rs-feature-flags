@@ -47,10 +47,11 @@ its checkbox update in the same commit.
     (as-built note 1). After the fix, `Dark-Mode` with `{bad` JSON shows both errors at
     once. `cargo test` passes 45.
 
-- [ ] **4. Update `.specs/` to as-built (mandatory)**
+- [x] **4. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `features/admin-ui/README.md`, `roadmap.md`, `.specs/README.md`
     and `.cycles/README.md`.
   - Commit: `docs(CQR-206): record the as-built create form`.
+  - Result, 2026-12-05: all five updated. The "Create flag" 404 leaves the known gaps.
 
 - [ ] **5. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/show-a-flag`.
