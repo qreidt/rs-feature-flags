@@ -20,16 +20,14 @@ describes what the service is meant to be, what is implemented, and what is plan
 - Done: the admin UI foundation on the Catalyst kit, CQR-196 to CQR-202. The kit's
   packages and its 27 components, Catalyst links through Inertia, the Inter font, sign
   in and sign out, and the sidebar shell around the dashboard
-- In progress: feature 1, Feature flags, as five stacked tickets, CQR-203 to CQR-207.
-  CQR-203 to CQR-206 are implemented and in review: the `flags` table, the `Flag`
-  model, its factory and `ValueType::parse`, the flags list at `/flags` with example
-  flags in the seeder, the flag page at `/flags/{key}`, and the create form at
-  `/flags/create`
-- Not implemented yet: the other 15 roadmap features, and editing and deleting
-  flags
-- Build status, 2026-12-05, on `feat/create-a-flag`: `npm run types:check`,
-  `npm run check`, `npm test` (15 tests), `npm run build`, `cargo fmt --check`,
-  `cargo clippy --all-targets` and `cargo test` (46 tests) all pass
+- In review: feature 1, Feature flags, as five stacked PRs, CQR-203 to CQR-207. The
+  `flags` table and `Flag` model, the list at `/flags` with example flags in the
+  seeder, the flag page at `/flags/{key}`, the create form, and edit and delete. Key
+  and type are fixed once a flag exists
+- Not implemented yet: the other 15 roadmap features
+- Build status, 2026-12-05, on `feat/edit-and-delete-a-flag`:
+  `npm run types:check`, `npm run check`, `npm test` (24 tests), `npm run build`,
+  `cargo fmt --check`, `cargo clippy --all-targets` and `cargo test` (54 tests) all pass
 
 ## Document map
 

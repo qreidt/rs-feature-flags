@@ -1,7 +1,7 @@
 use laravel::inertia::{self, Page, props};
-use laravel::model::create;
+use laravel::model::{create, update};
 use laravel::prelude::*;
-use laravel::validation::{Field, RuleError, ValidationRule, invalid};
+use laravel::validation::{Field, Rule, RuleError, Rules, ValidatesRequest, ValidationRule, invalid};
 
 use crate::models::{Flag, ValueType};
 
@@ -26,6 +26,27 @@ pub struct NewFlag {
     #[fill(skip)]
     #[validate(FitsValueType(None))]
     pub default_value: Option<String>,
+}
+
+/// Key and type are fixed once a flag exists, so this input has no field that could write them.
+#[laravel::input(fills = Flag)]
+pub struct EditFlag {
+    #[validate(max_length(1000))]
+    pub description: Option<String>,
+    #[fill(skip)]
+    pub default_value: Option<String>,
+}
+
+impl ValidatesRequest for EditFlag {
+    async fn authorize(request: &Request) -> laravel::Result<bool> {
+        request.authenticated().await
+    }
+
+    async fn rules(&self, request: &Request, rules: Rules) -> laravel::Result<Rules> {
+        let flag: Flag = request.model("flag").await?;
+
+        Ok(rules.field("default_value", [Rule::custom(FitsValueType(Some(flag.value_type)))]))
+    }
 }
 
 /// Checks a default value against a flag type: the one given, or else the request's `value_type`.
@@ -84,4 +105,30 @@ pub async fn store(Valid(input): Valid<NewFlag>) -> laravel::Result<Redirect> {
 
 pub async fn show(flag: Flag) -> Page {
     inertia::render("Flags/Show", props! { flag })
+}
+
+pub async fn edit(flag: Flag) -> Page {
+    inertia::render("Flags/Edit", props! { flag })
+}
+
+pub async fn update(mut flag: Flag, Valid(input): Valid<EditFlag>) -> laravel::Result<Redirect> {
+    let text = input.default_value.as_deref().unwrap_or_default();
+
+    let Some(default_value) = flag.value_type.parse(text) else {
+        invalid!(default_value => format!("The default value must be {}.", flag.value_type.expected()));
+    };
+
+    update!(flag {
+        default_value,
+        ..&input
+    })
+    .await?;
+
+    Ok(redirect!(show, &flag))
+}
+
+pub async fn destroy(flag: Flag) -> laravel::Result<Redirect> {
+    flag.delete().await?;
+
+    Ok(redirect!(index))
 }
