@@ -235,3 +235,187 @@ async fn flags_are_found_by_key_not_id(app: Application) -> laravel::Result<()> 
 
     Ok(())
 }
+
+async fn find(key: &str) -> laravel::Result<Flag> {
+    Flag::query().filter(Flag::key.eq(key)).first_or_fail().await
+}
+
+#[laravel::test]
+async fn a_guest_is_sent_from_the_create_form_to_sign_in(app: Application) {
+    app.get("/flags/create")
+        .await
+        .assert_redirect_to("/login")
+        .assert_guest();
+}
+
+#[laravel::test]
+async fn the_create_form_renders(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+
+    app.get("/flags/create")
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Flags/Create");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn each_type_saves_its_typed_value(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+
+    let cases = [
+        ("new-checkout", "boolean", "true", serde_json::json!(true)),
+        ("greeting", "string", "Hello!", serde_json::json!("Hello!")),
+        ("max-upload-mb", "number", "25", serde_json::json!(25)),
+        (
+            "pricing",
+            "json",
+            r#"{"plans":["free"]}"#,
+            serde_json::json!({ "plans": ["free"] }),
+        ),
+    ];
+
+    for (key, value_type, input, expected) in cases {
+        app.post("/flags")
+            .acting_as(&user)
+            .form([
+                ("key", key),
+                ("value_type", value_type),
+                ("description", "A flag."),
+                ("default_value", input),
+            ])
+            .await
+            .assert_redirect_to(format!("/flags/{key}"));
+
+        let flag = find(key).await?;
+        assert_eq!(flag.default_value, expected, "{key}");
+        assert_eq!(flag.description.as_deref(), Some("A flag."));
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_empty_description_and_string_save(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+
+    app.post("/flags")
+        .acting_as(&user)
+        .form([
+            ("key", "empty"),
+            ("value_type", "string"),
+            ("description", ""),
+            ("default_value", ""),
+        ])
+        .await
+        .assert_redirect_to("/flags/empty");
+
+    let flag = find("empty").await?;
+    assert_eq!(flag.description, None);
+    assert_eq!(flag.default_value, serde_json::json!(""));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn bad_keys_are_rejected(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    create!(Flag::factory() { key: "taken" }).await?;
+
+    let cases = [
+        ("Checkout", "lowercase letters"),
+        ("1-flag", "start with a letter"),
+        ("has space", "lowercase letters"),
+        ("create", "The key create is reserved."),
+        ("taken", "already been taken"),
+        ("", "required"),
+    ];
+
+    for (key, message) in cases {
+        app.post("/flags")
+            .acting_as(&user)
+            .form([("key", key), ("value_type", "boolean"), ("default_value", "false")])
+            .await
+            .assert_invalid(&["key"])
+            .assert_invalid_messages(&[("key", message)]);
+    }
+
+    let long = "a".repeat(65);
+    app.post("/flags")
+        .acting_as(&user)
+        .form([
+            ("key", long.as_str()),
+            ("value_type", "boolean"),
+            ("default_value", "false"),
+        ])
+        .await
+        .assert_invalid(&["key"]);
+
+    app.assert_database_count("flags", 1).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_default_value_must_match_its_type(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+
+    let cases = [
+        ("number", "abc", "The default value must be a number."),
+        ("boolean", "yes", "The default value must be true or false."),
+        ("json", "{bad", "The default value must be valid JSON."),
+        ("number", "", "The default value must be a number."),
+    ];
+
+    for (value_type, input, message) in cases {
+        app.post("/flags")
+            .acting_as(&user)
+            .form([
+                ("key", "mismatch"),
+                ("value_type", value_type),
+                ("default_value", input),
+            ])
+            .await
+            .assert_invalid(&["default_value"])
+            .assert_invalid_messages(&[("default_value", message)]);
+    }
+
+    app.assert_database_count("flags", 0).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_unknown_type_is_rejected(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+
+    app.post("/flags")
+        .acting_as(&user)
+        .form([
+            ("key", "dated"),
+            ("value_type", "date"),
+            ("default_value", "2026-12-05"),
+        ])
+        .await
+        .assert_invalid(&["value_type"]);
+
+    app.assert_database_count("flags", 0).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn every_error_shows_at_once(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+
+    app.post("/flags")
+        .acting_as(&user)
+        .form([("key", "create"), ("value_type", "json"), ("default_value", "{bad")])
+        .await
+        .assert_invalid(&["key", "default_value"]);
+
+    Ok(())
+}

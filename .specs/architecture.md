@@ -98,6 +98,17 @@ Built 2026-12-05 in the cycle
   list of the description, type, default value (indented JSON for the json type) and
   dates. `Flag` is bound by key through `#[model(route_key = "key")]`, so an unknown
   key or a numeric id is a 404. List rows link to it.
+- `resources/js/pages/Flags/Create.tsx`, `flags::create` and `flags::store` (CQR-206, in
+  review): the create form at `/flags/create`, posting to `POST /flags`. The `NewFlag`
+  fill struct checks the key (required, at most 64 characters, `\A[a-z][a-z0-9_.-]*\z`,
+  not `create`, unique) and decodes `value_type` into `ValueType`. The `FitsValueType`
+  rule checks the default value against the type during validation, so every error
+  shows at once. The handler parses the value, saves the flag and redirects to its
+  page. `/flags/create` is registered before `/flags/{flag}` and wins.
+- `resources/js/components/default-value-input.tsx` draws the default value input for a
+  type: a switch with a hidden `true` or `false`, a text input, a number input or a
+  monospace textarea. `back-link.tsx` is the chevron link back to the list, on the
+  flag page and the form.
 - The `flags` seeder, called by `database`, adds four example flags, one per type.
   `laravel db:seed flags` adds them to an existing database.
 
@@ -162,7 +173,7 @@ in review:
 
 | Command               | What it checks                                                                                           |
 |-----------------------|----------------------------------------------------------------------------------------------------------|
-| `cargo test`          | Feature tests, 38 today: sign in, sign out, the throttle and the shared user in `tests/auth.rs` (18, CQR-201), the dashboard, the `/` redirects and history encryption in `tests/dashboard.rs` (7, CQR-200), the flag factory, unique keys and `ValueType::parse` (3, CQR-203), the flags list (5, CQR-204) and the flag page (4, CQR-205) in `tests/flags.rs`, and `/api/version` |
+| `cargo test`          | Feature tests, 46 today: sign in, sign out, the throttle and the shared user in `tests/auth.rs` (18, CQR-201), the dashboard, the `/` redirects and history encryption in `tests/dashboard.rs` (7, CQR-200), the flag factory, unique keys and `ValueType::parse` (3, CQR-203), the flags list (5, CQR-204), the flag page (4, CQR-205) and creating flags (8, CQR-206) in `tests/flags.rs`, and `/api/version` |
 | `cargo clippy --all-targets` | Rust lint                                                                                        |
 | `cargo fmt`           | Rust format                                                                                              |
 | `npm run types:check` | `tsc --noEmit` over `resources/js/**`, strict                                                            |
@@ -181,8 +192,7 @@ in review:
   only. A plain-HTTP deployment on another host would break page loads (CQR-200).
 - The sidebar's Environments, SDK connections and API keys 404 until their features
   ship, and the starter's `Error` page they show is light only, with no way back but
-  the browser's Back (CQR-200, decision 2). Flags works since CQR-204, but its "Create
-  flag" button 404s until CQR-206.
+  the browser's Back (CQR-200, decision 2). Flags works since CQR-204.
 - The dashboard says "No flags yet" even when flags exist. It is still the CQR-202
   placeholder and doesn't read the flags (CQR-204, as-built note 3).
 - The local `.env` keeps sessions and the cache in memory, unlike `.env.example`, so a

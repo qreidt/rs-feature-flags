@@ -128,3 +128,14 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   list and indented JSON for json values, and the list rows link to it. 4 more tests in
   `tests/flags.rs`, 38 in all. Checked in the built-in browser, light and dark. All
   seven gates pass. Tasks in [tasks.md](./cqr-205-show-a-flag/tasks.md).
+- [CQR-206](https://linear.app/cqr/issue/CQR-206/create-a-flag), folder
+  [cqr-206-create-a-flag/](./cqr-206-create-a-flag/). Create a flag, step 4 of 5 for
+  feature 1. **Status: implemented** on 2026-12-05, branch `feat/create-a-flag`,
+  stacked on `feat/show-a-flag`, in review as a PR against it. Built per
+  [plan.md](./cqr-206-create-a-flag/plan.md): `flags::create` and `flags::store`, the
+  `NewFlag` fill struct with the key rules and the reserved `create`, and
+  `Flags/Create` with a `DefaultValueInput` that follows the type. One delta: the
+  browser check showed errors in two rounds, so the default value check moved from the
+  handler into a `FitsValueType` rule (as-built note 1). 8 more tests in
+  `tests/flags.rs`, 46 in all. All seven gates pass. Tasks in
+  [tasks.md](./cqr-206-create-a-flag/tasks.md).

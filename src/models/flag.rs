@@ -38,6 +38,16 @@ impl ValueType {
             Self::Json => serde_json::from_str(input).ok(),
         }
     }
+
+    /// What `parse` accepts, worded to finish "The default value must be ...".
+    pub fn expected(self) -> &'static str {
+        match self {
+            Self::Boolean => "true or false",
+            Self::String => "text",
+            Self::Number => "a number",
+            Self::Json => "valid JSON",
+        }
+    }
 }
 
 #[factory(Flag)]
