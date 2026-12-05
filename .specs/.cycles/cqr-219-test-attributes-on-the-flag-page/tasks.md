@@ -18,16 +18,21 @@ same commit.
     `tests/evaluations.rs`, run before the `src` changes: 6 failed with 404s, and the
     unknown-flag one passed through the fallback route. Built per approaches 1 and 2,
     with `definition` building each environment's `FlagDefinition` from the loaded row.
-    Neither risk happened: `follow_redirects` carries the session, so
-    `assert_inertia().flash(...)` reads the list on `Flags/Show`. One addition, as-built
+    The first risk didn't happen: `follow_redirects` carries the session, so
+    `assert_inertia().flash(...)` reads the list on `Flags/Show`. The second is the
+    browser's to show, in task 3. One addition, as-built
     note 1: `dont_flash(["attributes"])`, with an 8th test that failed first.
     `cargo test` passes 134. `clippy` and `fmt --check` are clean.
 
-- [ ] **2. Build the Test attributes section**
+- [x] **2. Build the Test attributes section**
   - The types per approach 3 and the section per approach 4.
   - Done when: `npm run types:check`, `npm run check`, `npm test` and `npm run build`
     pass.
   - Commit: `feat(CQR-219): test attributes on the flag page`.
+  - Result, 2026-12-05: built per approaches 3 and 4. The "Rule N" wording moved into
+    `describeReason` in `lib/targeting-rules.ts`, with 5 test rows: off, default, two
+    rule places, and "A rule" when the id isn't on the page. `npm test` passes 54 in
+    the repo. `types:check`, `check` and `build` pass.
 
 - [ ] **3. Check it in the browser**
   - On `checkout-redesign`: `{"country": "BR"}` and `{"country": "US"}`, an off
