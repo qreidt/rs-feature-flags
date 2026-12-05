@@ -34,11 +34,22 @@ in the same commit.
     tests: the logic is two index checks. `npm test` passes 49 in the repo.
     `types:check`, `check` and `build` pass.
 
-- [ ] **3. Check it in the browser**
+- [x] **3. Check it in the browser**
   - On the flag page with three rules in one environment: no Move up on the first and
     no Move down on the last, moves in both directions, the scroll position kept, the
     order after a reload, and another environment's rules untouched. Light and dark.
   - Commit: `docs(CQR-218): record the browser check`.
+  - Result, 2026-12-05, in the built-in browser against `npm run dev`, signed in again
+    after the restart, on `checkout-redesign` in `development` with three rules:
+    - Computed styles: rule 1's Move up and rule 3's Move down are `hidden`, as are
+      both on `staging`'s only rule. The rest are visible, and the arrows line up in
+      columns before each "Edit".
+    - In dark mode, "`plan` is `team`", stuck behind an "Everyone gets `false`" rule
+      where it could never match, moved up to 2. Moving it down again put it back at 3,
+      with `scrollY` 372 before and after the click, so the scroll position holds.
+    - After a reload, in light mode, the order was the same and `staging`'s rule hadn't
+      moved. Moving rule 3 up again worked there too.
+    - The console had only refused connections from loads during the server restart.
 
 - [ ] **4. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md`,
