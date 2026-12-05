@@ -73,3 +73,13 @@ JSON for `pricing-config`, the back link, and light and dark.
 
 - **`route_key` and the `id` column.** The binding must use `key`. The id test row
   catches a binding that still uses `id`.
+
+## As-built notes
+
+Recorded 2026-12-05.
+
+1. **Built as planned.** `route_key = "key"` binds `{flag}` by key, so an unknown key
+   and a numeric id both 404 before the handler runs.
+2. **The dev server restarts on Rust changes,** and the local `.env` keeps sessions in
+   memory, so the browser check signed in again. The console's `ERR_CONNECTION_REFUSED`
+   lines come from that restart window, not from the pages.

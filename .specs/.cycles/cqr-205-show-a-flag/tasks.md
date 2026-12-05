@@ -20,10 +20,16 @@ checkbox update in the same commit.
     `types:check`, `check` and `build` clean, after `vp check --fix` reflowed two lines
     of `Show.tsx`.
 
-- [ ] **2. Check it in a browser**
+- [x] **2. Check it in a browser**
   - Walk through approach 5.
   - Record anything that differs from the plan as an as-built note in `plan.md`.
   - Commit: `docs(CQR-205): record the browser check`.
+  - Result, 2026-12-05, in the built-in browser on `http://localhost:8000`, as
+    `test@example.com`: the four list rows link to `/flags/<key>`. `pricing-config`
+    shows its description, type and default value as indented JSON, tab titled with
+    the key. `welcome-message` shows `"Welcome back!"` with its quotes. The back link
+    returns to `/flags`, and Flags stays the current sidebar item on the flag page.
+    Dark and light both read cleanly. As-built note 2 covers the sign-in again.
 
 - [ ] **3. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `features/admin-ui/README.md`, `roadmap.md`, `.specs/README.md`
