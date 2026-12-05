@@ -3,6 +3,8 @@ use laravel::prelude::*;
 
 use crate::models::{Environment, Flag, FlagEnvironment};
 
+pub mod rules;
+
 #[laravel::input]
 #[validate(authenticated)]
 pub struct ToggleEnvironment {

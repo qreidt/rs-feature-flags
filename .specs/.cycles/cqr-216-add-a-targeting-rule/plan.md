@@ -154,4 +154,16 @@ In `tests/targeting_rules.rs`:
 
 ## As-built notes
 
-None yet.
+1. **`attribute` is an `Option<String>`.** The third risk happened, wider than
+   planned. The framework skips the `rules` hook whenever any field fails to decode,
+   and a blank attribute, `null` after `ConvertEmptyStringsToNull`, fails to decode
+   into `String`. The served value's error then hid until the attribute was fixed. As
+   an `Option` with `required`, a blank attribute is a rule error and the hook still
+   runs. `From<NewCondition>` unwraps it, which validation has made safe.
+2. **An unknown operator has its own test.** It still fails to decode, so it hides the
+   value's error. The form's select can't send one, so the all-at-once test leaves it
+   out, and `an_unknown_operator_is_rejected` covers it.
+3. **The page file came early.** The page test needs `Flags/Rules/Create.tsx` to exist,
+   so task 1 adds a heading-only page and task 2 adds the form.
+4. **Labels.** `attribute`, `operator` and `values` carry labels, so messages read "The
+   attribute field is required.", not "The conditions.1.attribute field".

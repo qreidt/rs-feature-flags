@@ -70,7 +70,7 @@ impl ValidationRule for FitsValueType {
 
         match value_type.parse(text) {
             Some(_) => Ok(()),
-            None => Err(field.reject(format!("The default value must be {}.", value_type.expected()))),
+            None => Err(field.reject(format!("The :attribute must be {}.", value_type.expected()))),
         }
     }
 }

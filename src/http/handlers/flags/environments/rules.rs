@@ -1,0 +1,138 @@
+use laravel::db::Json;
+use laravel::inertia::{self, Page, props};
+use laravel::model::create;
+use laravel::prelude::*;
+use laravel::validation::{Field, Rule, RuleError, Rules, ValidatesRequest, ValidationRule, invalid};
+
+use crate::evaluation;
+use crate::http::handlers::flags::{self, FitsValueType};
+use crate::models::{Condition, Environment, Flag, FlagEnvironment, Operator, TargetingRule};
+
+#[laravel::input]
+pub struct NewTargetingRule {
+    #[validate(max_length(255))]
+    pub description: Option<String>,
+    #[validate(max_items(20))]
+    pub conditions: Vec<NewCondition>,
+    pub value: Option<String>,
+}
+
+#[laravel::input]
+pub struct NewCondition {
+    // An `Option`, so a blank attribute is a rule error rather than a decoding error. A decoding
+    // error would skip the `rules` hook, and with it the served value's error.
+    #[validate(
+        bail,
+        required,
+        label = "attribute",
+        max_length(64),
+        regex(r"\A[A-Za-z_][A-Za-z0-9_-]*\z").message(
+            "The attribute may only use letters, digits, dashes and underscores, and must not start with a digit or dash."
+        ),
+    )]
+    pub attribute: Option<String>,
+    #[validate(required, label = "operator")]
+    pub operator: Operator,
+    #[validate(
+        bail,
+        label = "values",
+        required.message("Enter at least one value."),
+        each(required, max_length(255)),
+        FitsOperator,
+    )]
+    pub values: Vec<String>,
+}
+
+impl ValidatesRequest for NewTargetingRule {
+    async fn authorize(request: &Request) -> laravel::Result<bool> {
+        request.authenticated().await
+    }
+
+    async fn rules(&self, request: &Request, rules: Rules) -> laravel::Result<Rules> {
+        let flag: Flag = request.model("flag").await?;
+
+        Ok(rules.field("value", [Rule::custom(FitsValueType(Some(flag.value_type)))]))
+    }
+}
+
+impl From<NewCondition> for Condition {
+    fn from(input: NewCondition) -> Self {
+        Self {
+            attribute: input.attribute.unwrap_or_default(),
+            operator: input.operator,
+            values: input.values,
+        }
+    }
+}
+
+/// Checks a condition's values against its operator, read from the same list item.
+pub struct FitsOperator;
+
+impl ValidationRule for FitsOperator {
+    async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
+        let operator = field
+            .get("operator")
+            .and_then(|value| value.as_str())
+            .and_then(|name| serde_json::from_value::<Operator>(name.into()).ok());
+
+        // An unknown operator is the operator field's own error.
+        let Some(operator) = operator else {
+            return Ok(());
+        };
+
+        let values = field.value.and_then(|value| value.as_array()).unwrap_or_default();
+
+        if operator.takes_a_list() && values.len() > 100 {
+            return Err(field.reject("Enter at most 100 values."));
+        }
+        if !operator.takes_a_list() && values.len() != 1 {
+            return Err(field.reject("Enter one value."));
+        }
+
+        let all_numbers = values
+            .iter()
+            .all(|value| value.as_str().and_then(evaluation::number).is_some());
+        if operator.is_numeric() && !all_numbers {
+            return Err(field.reject("Enter a number."));
+        }
+
+        Ok(())
+    }
+}
+
+pub async fn create(flag: Flag, environment: Environment) -> Page {
+    inertia::render("Flags/Rules/Create", props! { flag, environment })
+}
+
+pub async fn store(
+    flag: Flag,
+    environment: Environment,
+    Valid(input): Valid<NewTargetingRule>,
+) -> laravel::Result<Redirect> {
+    let text = input.value.as_deref().unwrap_or_default();
+
+    let Some(value) = flag.value_type.parse(text) else {
+        invalid!(value => format!("The value must be {}.", flag.value_type.expected()));
+    };
+
+    // Adding a rule never turns a flag on: a new row starts off, and an existing one keeps its state.
+    let row = FlagEnvironment::first_or_create(
+        FlagEnvironment::flag_id.eq(flag.id) & FlagEnvironment::environment_id.eq(environment.id),
+        create!(FlagEnvironment { enabled: false, .. }),
+    )
+    .await?;
+
+    let last = row.targeting_rules().max(TargetingRule::position).await?;
+    let conditions = Json(input.conditions.into_iter().map(Condition::from).collect::<Vec<_>>());
+
+    create!(TargetingRule {
+        flag_environment: &row,
+        position: last.unwrap_or(0) + 1,
+        description: input.description,
+        conditions,
+        value,
+    })
+    .await?;
+
+    Ok(redirect!(flags::show, &flag))
+}

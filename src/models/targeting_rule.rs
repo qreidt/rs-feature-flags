@@ -1,5 +1,6 @@
 use laravel::db::Json;
 use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
+use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -40,7 +41,7 @@ impl Condition {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
 pub enum Operator {
     Equals,
@@ -52,6 +53,20 @@ pub enum Operator {
     GreaterThanOrEqual,
     LessThan,
     LessThanOrEqual,
+}
+
+impl Operator {
+    /// Takes a list of values. Every other operator takes one.
+    pub fn takes_a_list(self) -> bool {
+        matches!(self, Self::In | Self::NotIn)
+    }
+
+    pub fn is_numeric(self) -> bool {
+        matches!(
+            self,
+            Self::GreaterThan | Self::GreaterThanOrEqual | Self::LessThan | Self::LessThanOrEqual
+        )
+    }
 }
 
 #[factory(TargetingRule)]

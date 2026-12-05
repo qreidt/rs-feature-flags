@@ -7,7 +7,7 @@ Branch: `feat/add-a-targeting-rule`, cut from
 `feat/show-each-environments-rules-on-the-flag-page`. One commit per task, with its
 checkbox update in the same commit.
 
-- [ ] **1. Store a rule from a validated request**
+- [x] **1. Store a rule from a validated request**
   - Move CQR-216 to In Progress in Linear when this task starts.
   - Write the tests of approach 6 and see them fail.
   - Add the routes, `rules::{create, store}`, `NewTargetingRule`, `NewCondition` and
@@ -16,6 +16,13 @@ checkbox update in the same commit.
     approach 3. `create` renders a page that task 2 writes.
   - Done when: `cargo test`, `cargo clippy --all-targets` and `cargo fmt --check` pass.
   - Commit: `feat(CQR-216): store a targeting rule`.
+  - Result, 2026-12-05: CQR-216 moved to In Progress. 13 tests, run against the code
+    without this task's `src` changes: 11 failed, and the 404 one passed through the
+    fallback route. Built per approaches 1 to 3, with three deltas, as-built notes 1 to
+    3: `attribute` is an `Option<String>`, an unknown operator has its own test, and a
+    one-line `Flags/Rules/Create.tsx` exists so the page test passes before task 2.
+    `Operator` gained `takes_a_list` and `is_numeric`. `cargo test` passes 111.
+    `clippy`, `fmt --check`, `types:check` and `check` are clean.
 
 - [ ] **2. Build the rule form**
   - `DefaultValueInput` takes `name`, `label` and `when`.
