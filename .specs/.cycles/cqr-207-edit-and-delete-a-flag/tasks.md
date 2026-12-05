@@ -43,10 +43,12 @@ task, with its checkbox update in the same commit.
     `rate-limit`, Delete opens the dialog naming the key, Cancel closes it, and "Delete
     flag" removes the flag and lands on `/flags`, which lists the other five.
 
-- [ ] **4. Update `.specs/` to as-built (mandatory)**
+- [x] **4. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `features/admin-ui/README.md`, `roadmap.md`, `.specs/README.md`,
     `product.md` (feature 1 implemented, in review) and `.cycles/README.md`.
   - Commit: `docs(CQR-207): record the as-built edit and delete`.
+  - Result, 2026-12-05: all six updated. `product.md` marks feature 1 implemented, and
+    the roadmap's v1 row reads "started, feature 1 in review".
 
 - [ ] **5. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/create-a-flag`.

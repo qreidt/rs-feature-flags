@@ -109,6 +109,15 @@ Built 2026-12-05 in the cycle
   type: a switch with a hidden `true` or `false`, a text input, a number input or a
   monospace textarea. `back-link.tsx` is the chevron link back to the list, on the
   flag page and the form.
+- `resources/js/pages/Flags/Edit.tsx`, `flags::edit`, `flags::update` and
+  `flags::destroy` (CQR-207, in review): `GET /flags/{flag}/edit`, `PUT /flags/{flag}`
+  and `DELETE /flags/{flag}`. The `EditFlag` fill struct has only `description` and the
+  default value, so key and type can't change. Its `ValidatesRequest::rules` loads the
+  flag with `request.model("flag")` and checks the default value against the stored
+  type with `FitsValueType`. Delete is permanent and returns to `/flags`. The flag page
+  has Edit and Delete buttons, and Delete asks first in a Catalyst `Dialog`.
+- `resources/js/lib/default-value.ts`: `defaultValueText`, a flag's value as the text
+  its input starts from, the inverse of `ValueType::parse`.
 - The `flags` seeder, called by `database`, adds four example flags, one per type.
   `laravel db:seed flags` adds them to an existing database.
 
@@ -173,13 +182,13 @@ in review:
 
 | Command               | What it checks                                                                                           |
 |-----------------------|----------------------------------------------------------------------------------------------------------|
-| `cargo test`          | Feature tests, 45 today: sign in, sign out, the throttle and the shared user in `tests/auth.rs` (18, CQR-201), the dashboard, the `/` redirects and history encryption in `tests/dashboard.rs` (7, CQR-200), the flag factory, unique keys and `ValueType::parse` (3, CQR-203), the flags list (4, CQR-204), the flag page (4, CQR-205) and creating flags (8, CQR-206) in `tests/flags.rs`, and `/api/version` |
+| `cargo test`          | Feature tests, 53 today: sign in, sign out, the throttle and the shared user in `tests/auth.rs` (18, CQR-201), the dashboard, the `/` redirects and history encryption in `tests/dashboard.rs` (7, CQR-200), the flag factory, unique keys and `ValueType::parse` (3, CQR-203), the flags list (4, CQR-204), the flag page (4, CQR-205), creating flags (8, CQR-206) and editing and deleting them (8, CQR-207) in `tests/flags.rs`, and `/api/version` |
 | `cargo clippy --all-targets` | Rust lint                                                                                        |
 | `cargo fmt`           | Rust format                                                                                              |
 | `npm run types:check` | `tsc --noEmit` over `resources/js/**`, strict                                                            |
 | `npm run check`       | `vp check`. Lint with `denyWarnings`, `typeAware` and `typeCheck`. Format with 4-space indent, single quotes, print width 120. Markdown and `resources/views/` are not formatted |
 | `npm run build`       | Production frontend build                                                                                |
-| `npm test`            | `vp test`, the Vitest 5.1 bundled with Vite+, run once over `resources/js/**/*.test.ts`. Unit tests only, no DOM. Today: the 15-row `isAppHref` table (CQR-198) |
+| `npm test`            | `vp test`, the Vitest 5.1 bundled with Vite+, run once over `resources/js/**/*.test.ts`. Unit tests only, no DOM. Today: the 15-row `isAppHref` table (CQR-198) and the 9-row `defaultValueText` table (CQR-207), 24 in all |
 
 ## Known technical gaps
 

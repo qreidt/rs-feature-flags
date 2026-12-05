@@ -10,14 +10,14 @@ that phase starts.
 The framework starter, plus the Catalyst kit's packages and components, Inertia links
 for the kit, the Inter font, sign in and sign out, and the sidebar shell around a
 dashboard behind auth. All seven foundation tickets are done and on `main`. Feature 1,
-Feature flags, is in progress as five tickets, each on a branch stacked on the one
-before it.
+Feature flags, is implemented in five tickets, each on a branch stacked on the one
+before it, and all five are in review.
 
 ## Milestones
 
 | Milestone               | Features                                                                                                   | Status  |
 |-------------------------|------------------------------------------------------------------------------------------------------------|---------|
-| v1 · Core               | 1 Feature flags, 2 Environments, 3 Targeting rules, 4 Percentage rollouts, 5 SDK connections, 6 Server-side evaluation API | started, foundation only |
+| v1 · Core               | 1 Feature flags, 2 Environments, 3 Targeting rules, 4 Percentage rollouts, 5 SDK connections, 6 Server-side evaluation API | started, feature 1 in review |
 | v2 · Team features      | 7 Projects and roles, 8 Revisions and audit log, 9 Saved groups, 10 Attribute schema, 11 Live updates      | planned |
 | Later · Experimentation | 12 A/B experiments, 13 Event ingestion, 14 Stats engine, 15 Scheduled and prerequisite rules, 16 Management API and stale flags | planned |
 
@@ -49,7 +49,7 @@ from the one before it, so each PR targets the previous ticket's branch.
 | CQR-204 | List flags at `/flags`             | in review 2026-12-05, cycle `cqr-204-list-flags` |
 | CQR-205 | Show a flag at `/flags/{key}`      | in review 2026-12-05, cycle `cqr-205-show-a-flag` |
 | CQR-206 | Create a flag                      | in review 2026-12-05, cycle `cqr-206-create-a-flag` |
-| CQR-207 | Edit and delete a flag             | todo                      |
+| CQR-207 | Edit and delete a flag             | in review 2026-12-05, cycle `cqr-207-edit-and-delete-a-flag` |
 
 ## Roadmap risks
 

@@ -26,13 +26,15 @@ server-side API. A later phase adds A/B experiments with results computed in-hou
 
 ## Feature set
 
-All 16 features are **planned**. They are grouped into the milestones of the Linear
+Feature 1 is **implemented**, in review as five stacked PRs (CQR-203 to CQR-207). The
+other 15 are **planned**. They are grouped into the milestones of the Linear
 project, and [roadmap.md](./roadmap.md) tracks their status.
 
 ### v1 · Core
 
 1. **Feature flags.** Each flag has a type (boolean, string, number or JSON), a key, a
-   description and a default value.
+   description and a default value. Admins list, create, read, edit and delete flags
+   at `/flags`. Key and type are fixed once a flag exists, and delete is permanent.
 2. **Environments.** Each flag has its own on/off state and rules in every environment.
 3. **Targeting rules.** Ordered rules return a specific value when user attributes match
    conditions like `country = "BR"`.

@@ -89,6 +89,9 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   description and a default value whose input follows the type. Key and type can't
   change later, and the form says so. Errors show under each field, all at once.
   Saving opens the new flag's page.
+- **Flags are edited at `/flags/{key}/edit` and deleted from their page** (CQR-207).
+  The form changes the description and default value, and shows key and type as
+  disabled fields. Delete asks in a dialog that names the key, and can't be undone.
 - **No public sign-up.** The first admin comes from the `database` seeder,
   `test@example.com`, for local development only. There is no console command, so there
   is no way to create a user in production yet (CQR-201, decision 1).
@@ -149,3 +152,4 @@ Installed versions, from `package-lock.json`:
 | CQR-204 | List flags at `/flags`, implemented, in review |
 | CQR-205 | Show a flag at `/flags/{key}`, implemented, in review |
 | CQR-206 | Create a flag, implemented, in review |
+| CQR-207 | Edit and delete a flag, implemented, in review |

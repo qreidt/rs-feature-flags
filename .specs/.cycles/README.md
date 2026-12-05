@@ -139,3 +139,14 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   handler into a `FitsValueType` rule (as-built note 1). 8 more tests in
   `tests/flags.rs`, 45 in all. All seven gates pass. Tasks in
   [tasks.md](./cqr-206-create-a-flag/tasks.md).
+- [CQR-207](https://linear.app/cqr/issue/CQR-207/edit-and-delete-a-flag), folder
+  [cqr-207-edit-and-delete-a-flag/](./cqr-207-edit-and-delete-a-flag/). Edit and delete
+  a flag, step 5 of 5 for feature 1. **Status: implemented** on 2026-12-05, branch
+  `feat/edit-and-delete-a-flag`, stacked on `feat/create-a-flag`, in review as a PR
+  against it. Built as planned in [plan.md](./cqr-207-edit-and-delete-a-flag/plan.md):
+  `flags::edit`, `update` and `destroy`, the `EditFlag` fill struct with no key or type
+  field and a `rules` hook that checks the default value against the stored type,
+  `Flags/Edit` with key and type disabled, and a confirmation `Dialog` on the flag
+  page. 8 more tests in `tests/flags.rs`, 53 in all, and a 9-row `defaultValueText`
+  unit test, 24 in all. All seven gates pass. Feature 1 is complete with this cycle,
+  pending the five PRs. Tasks in [tasks.md](./cqr-207-edit-and-delete-a-flag/tasks.md).
