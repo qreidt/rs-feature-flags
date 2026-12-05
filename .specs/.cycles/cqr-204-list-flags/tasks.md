@@ -6,12 +6,16 @@ done.
 Branch: `feat/list-flags`, stacked on `feat/add-the-flags-table-and-flag-model`. One
 commit per task, with its checkbox update in the same commit.
 
-- [ ] **1. Seed example flags**
+- [x] **1. Seed example flags**
   - Move CQR-204 to In Progress in Linear when this task starts.
   - Add the `flags` seeder and call it from `database`, per approach 1.
   - Done when: `cargo clippy --all-targets` and `cargo fmt --check` pass, and
     `laravel db:seed flags` adds the four flags locally.
   - Commit: `feat(CQR-204): seed example flags`.
+  - Result, 2026-12-05: CQR-204 moved to In Progress. The `flags` seeder creates the
+    four flags with one `create!([..])` over factories. `laravel migrate` ran the
+    CQR-203 migration locally, then `laravel db:seed flags` added the four flags in
+    6 ms. `clippy` and `fmt --check` are clean.
 
 - [ ] **2. List flags at /flags**
   - Add `flags::index` and the route, per approach 2.
