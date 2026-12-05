@@ -16,6 +16,14 @@ export type Flag = {
     updated_at: string;
 };
 
+export type Environment = {
+    id: number;
+    key: string;
+    description: string | null;
+    created_at: string;
+    updated_at: string;
+};
+
 export type PaginatorLink = {
     url: string | null;
     label: string;

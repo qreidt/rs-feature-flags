@@ -121,6 +121,20 @@ Built 2026-12-05 in the cycle
 - The `flags` seeder, called by `database`, adds four example flags, one per type.
   `laravel db:seed flags` adds them to an existing database.
 
+**Implemented (CQR-209),** built 2026-12-05 in the cycle
+[`cqr-209-list-and-create-environments`](./.cycles/cqr-209-list-and-create-environments/plan.md),
+in review:
+
+- `src/http/handlers/environments.rs`: `index` serves `GET /environments`, every
+  environment by `id` ascending, not paginated. `create` serves
+  `GET /environments/create` and `store` takes `POST /environments`, all behind
+  `Authenticate`. The `NewEnvironment` fill struct repeats `NewFlag`'s key rules,
+  unique on `Environment::key`, plus an optional description of at most 1000
+  characters. Saving returns to the list.
+- `resources/js/pages/Environments/Index.tsx` and `Create.tsx`: the list, with an
+  `EmptyState` when there are none, and the form with key and description.
+- `resources/js/types/index.ts` adds `Environment`.
+
 ## Auth
 
 **Implemented:** `src/app.rs` configures a session guard for the `User` model.
@@ -200,7 +214,7 @@ and on each push to `main`.
 
 | Command               | What it checks                                                                                           |
 |-----------------------|----------------------------------------------------------------------------------------------------------|
-| `cargo test`          | Feature tests, 57 today: sign in, sign out, the throttle and the shared user in `tests/auth.rs` (18, CQR-201), the dashboard, the `/` redirects and history encryption in `tests/dashboard.rs` (7, CQR-200), the flag factory, unique keys and `ValueType::parse` (3, CQR-203), the flags list (5, CQR-204), the flag page (4, CQR-205), creating flags (8, CQR-206) and editing and deleting them (8, CQR-207) in `tests/flags.rs`, the environment factory, unique keys and the seeder's order in `tests/environments.rs` (3, CQR-208), and `/api/version`. They need PostgreSQL on port 5432: locally the `postgres` container in the Podman machine `podman-machine-default` |
+| `cargo test`          | Feature tests, 64 today: sign in, sign out, the throttle and the shared user in `tests/auth.rs` (18, CQR-201), the dashboard, the `/` redirects and history encryption in `tests/dashboard.rs` (7, CQR-200), the flag factory, unique keys and `ValueType::parse` (3, CQR-203), the flags list (5, CQR-204), the flag page (4, CQR-205), creating flags (8, CQR-206) and editing and deleting them (8, CQR-207) in `tests/flags.rs`, the environment factory, unique keys and the seeder's order (3, CQR-208) and listing and creating environments (7, CQR-209) in `tests/environments.rs`, and `/api/version`. They need PostgreSQL on port 5432: locally the `postgres` container in the Podman machine `podman-machine-default` |
 | `cargo clippy --all-targets` | Rust lint                                                                                        |
 | `cargo fmt`           | Rust format                                                                                              |
 | `npm run types:check` | `tsc --noEmit` over `resources/js/**`, strict                                                            |
@@ -216,9 +230,9 @@ and on each push to `main`.
   password `password`, is for local development only (CQR-201, decision 1).
 - History encryption needs Web Crypto, which browsers offer on HTTPS and `localhost`
   only. A plain-HTTP deployment on another host would break page loads (CQR-200).
-- The sidebar's Environments, SDK connections and API keys 404 until their features
-  ship, and the starter's `Error` page they show is light only, with no way back but
-  the browser's Back (CQR-200, decision 2). Flags works since CQR-204.
+- The sidebar's SDK connections and API keys 404 until their features ship, and the
+  starter's `Error` page they show is light only, with no way back but the browser's
+  Back (CQR-200, decision 2). Flags works since CQR-204 and Environments since CQR-209.
 - The dashboard says "No flags yet" even when flags exist. It is still the CQR-202
   placeholder and doesn't read the flags (CQR-204, as-built note 3).
 - The local `.env` keeps sessions and the cache in memory, unlike `.env.example`, so a

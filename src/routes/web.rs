@@ -2,7 +2,7 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::http::middleware::PreventRequestForgery;
 use laravel::prelude::*;
 
-use crate::http::handlers::{dashboard, flags, session};
+use crate::http::handlers::{dashboard, environments, flags, session};
 
 pub fn routes(route: &mut Router) {
     route.middleware(RedirectIfAuthenticated).group(|route| {
@@ -20,6 +20,9 @@ pub fn routes(route: &mut Router) {
         route.get("/flags/{flag}/edit", flags::edit);
         route.put("/flags/{flag}", flags::update);
         route.delete("/flags/{flag}", flags::destroy);
+        route.get("/environments", environments::index);
+        route.post("/environments", environments::store);
+        route.get("/environments/create", environments::create);
         route.post("/logout", session::destroy);
     });
 

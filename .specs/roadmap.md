@@ -11,8 +11,9 @@ The framework starter, plus the Catalyst kit's packages and components, Inertia 
 for the kit, the Inter font, sign in and sign out, and the sidebar shell around a
 dashboard behind auth. All seven foundation tickets are done and on `main`. Feature 1,
 Feature flags, is done: its five stacked PRs are merged into `main`. Feature 2,
-Environments, has started: CQR-208 adds the `environments` table and is in review, with
-four more tickets stacked after it.
+Environments, has started: CQR-208 adds the `environments` table and CQR-209 the list
+and create form at `/environments`. Both are in review, with three more tickets stacked
+after them.
 
 ## Milestones
 
@@ -60,7 +61,7 @@ Linear, and each PR targets the previous ticket's branch.
 | Ticket  | Step                                              | Status                    |
 |---------|---------------------------------------------------|---------------------------|
 | CQR-208 | Add the environments table and Environment model  | in review 2026-12-05, cycle `cqr-208-add-the-environments-table-and-environment-model` |
-| CQR-209 | List and create environments at `/environments`   | todo |
+| CQR-209 | List and create environments at `/environments`   | in review 2026-12-05, cycle `cqr-209-list-and-create-environments` |
 | CQR-210 | Edit and delete an environment                    | todo |
 | CQR-211 | Turn a flag on or off per environment             | todo |
 | CQR-212 | Show each flag's environments in the flags list   | todo |

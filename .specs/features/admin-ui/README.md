@@ -70,8 +70,9 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   SDK connections and API keys. An item is current when the path is its URL or sits
   under it. The demo's team switcher returns with projects in v2.
 - **Nav items lead somewhere only once their feature ships** (CQR-200, decision 2).
-  Until then, Flags, Environments, SDK connections and API keys are links that 404 and
-  show the starter's `Error` page, outside the shell. That page is light only.
+  Until then, SDK connections and API keys are links that 404 and show the starter's
+  `Error` page, outside the shell. That page is light only. Flags works since CQR-204
+  and Environments since CQR-209.
 - **The user menu holds Sign out only** (CQR-200). It shows the admin's initials, name
   and email, since users have no picture. It sits in the sidebar footer on desktop and
   behind the initials in the top bar on mobile.
@@ -92,6 +93,11 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
 - **Flags are edited at `/flags/{key}/edit` and deleted from their page** (CQR-207).
   The form changes the description and default value, and shows key and type as
   disabled fields. Delete asks in a dialog that names the key, and can't be undone.
+- **Environments are listed at `/environments` and created at `/environments/create`**
+  (CQR-209). A table with the key in monospace, the description (a dash when empty)
+  and the created date, oldest first, not paginated. With none, an empty state with
+  the sidebar's stack icon. The form has key and description, says the key can't
+  change later, and returns to the list. Rows don't link anywhere until CQR-210.
 - **No public sign-up.** The first admin comes from the `database` seeder,
   `test@example.com`, for local development only. There is no console command, so there
   is no way to create a user in production yet (CQR-201, decision 1).
@@ -153,3 +159,4 @@ Installed versions, from `package-lock.json`:
 | CQR-205 | Show a flag at `/flags/{key}`, implemented |
 | CQR-206 | Create a flag, implemented |
 | CQR-207 | Edit and delete a flag, implemented |
+| CQR-209 | List and create environments, implemented, in review |
