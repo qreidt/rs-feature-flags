@@ -6,7 +6,7 @@ done.
 Branch: `feat/create-a-flag`, stacked on `feat/show-a-flag`. One commit per task, with
 its checkbox update in the same commit.
 
-- [ ] **1. Store new flags**
+- [x] **1. Store new flags**
   - Move CQR-206 to In Progress in Linear when this task starts.
   - Add `ValueType::expected`, `NewFlag`, `flags::create`, `flags::store` and the
     routes, per approaches 1 and 2.
@@ -14,6 +14,13 @@ its checkbox update in the same commit.
     check needs the file, then the tests of approach 4.
   - Done when: `cargo test`, `cargo clippy --all-targets` and `cargo fmt --check` pass.
   - Commit: `feat(CQR-206): store new flags`.
+  - Result, 2026-12-05: CQR-206 moved to In Progress. The sketches compiled as written,
+    `create!(Flag { default_value, ..&input })` included. `/flags/create` wins over
+    `/flags/{flag}` with no extra work, and empty inputs arrive as `null`, so an empty
+    description saves as `NULL` and an empty string default saves as `""`. The
+    duplicate-key message is the framework's "has already been taken".
+    `tests/flags.rs` gains 7 tests, 18 in all. `cargo test` passes 44. `clippy` and
+    `fmt --check` are clean.
 
 - [ ] **2. Build the create form**
   - Finish `Flags/Create.tsx` and `DefaultValueInput`, per approach 3, and add the
