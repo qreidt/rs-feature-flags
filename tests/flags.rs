@@ -391,3 +391,142 @@ async fn every_error_shows_at_once(app: Application) -> laravel::Result<()> {
 
     Ok(())
 }
+
+#[laravel::test]
+async fn a_guest_is_sent_from_the_edit_form_to_sign_in(app: Application) -> laravel::Result<()> {
+    create!(Flag::factory() { key: "checkout-redesign" }).await?;
+
+    app.get("/flags/checkout-redesign/edit")
+        .await
+        .assert_redirect_to("/login")
+        .assert_guest();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_edit_form_renders(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    create!(Flag::factory() { key: "checkout-redesign" }).await?;
+
+    app.get("/flags/checkout-redesign/edit")
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Flags/Edit")
+        .equals("flag.key", "checkout-redesign");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_update_saves_the_description_and_default_value(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    Flag::factory().number().create().key("max-upload-mb").await?;
+
+    app.put("/flags/max-upload-mb")
+        .acting_as(&user)
+        .form([("description", "The largest upload."), ("default_value", "50")])
+        .await
+        .assert_redirect_to("/flags/max-upload-mb");
+
+    let flag = find("max-upload-mb").await?;
+    assert_eq!(flag.description.as_deref(), Some("The largest upload."));
+    assert_eq!(flag.default_value, serde_json::json!(50));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_empty_description_clears_it(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    create!(Flag::factory() { key: "checkout-redesign" }).await?;
+
+    app.put("/flags/checkout-redesign")
+        .acting_as(&user)
+        .form([("description", ""), ("default_value", "true")])
+        .await
+        .assert_redirect_to("/flags/checkout-redesign");
+
+    let flag = find("checkout-redesign").await?;
+    assert_eq!(flag.description, None);
+    assert_eq!(flag.default_value, serde_json::json!(true));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_stored_type_decides_the_default_value(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let flag = Flag::factory().number().create().key("max-upload-mb").await?;
+
+    app.put("/flags/max-upload-mb")
+        .acting_as(&user)
+        .form([("value_type", "string"), ("default_value", "abc")])
+        .await
+        .assert_invalid(&["default_value"])
+        .assert_invalid_messages(&[("default_value", "The default value must be a number.")]);
+
+    assert_eq!(find("max-upload-mb").await?.default_value, flag.default_value);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn key_and_type_cannot_change(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    create!(Flag::factory() { key: "checkout-redesign" }).await?;
+
+    app.put("/flags/checkout-redesign")
+        .acting_as(&user)
+        .form([
+            ("key", "renamed"),
+            ("value_type", "string"),
+            ("description", "Still a boolean."),
+            ("default_value", "true"),
+        ])
+        .await
+        .assert_redirect_to("/flags/checkout-redesign");
+
+    let flag = find("checkout-redesign").await?;
+    assert_eq!(flag.value_type, ValueType::Boolean);
+    assert_eq!(flag.description.as_deref(), Some("Still a boolean."));
+    app.assert_database_missing("flags", serde_json::json!({ "key": "renamed" }))
+        .await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn delete_removes_the_flag(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    create!(Flag::factory() { key: "checkout-redesign" }).await?;
+    create!(Flag::factory() { key: "keep-me" }).await?;
+
+    app.delete("/flags/checkout-redesign")
+        .acting_as(&user)
+        .await
+        .assert_redirect_to("/flags");
+
+    app.assert_database_missing("flags", serde_json::json!({ "key": "checkout-redesign" }))
+        .await;
+    app.assert_database_count("flags", 1).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn unknown_keys_are_not_found_on_edit_update_and_delete(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+
+    app.get("/flags/nope/edit").acting_as(&user).await.assert_not_found();
+    app.put("/flags/nope")
+        .acting_as(&user)
+        .form([("default_value", "true")])
+        .await
+        .assert_not_found();
+    app.delete("/flags/nope").acting_as(&user).await.assert_not_found();
+
+    Ok(())
+}

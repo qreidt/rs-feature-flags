@@ -6,13 +6,19 @@ done.
 Branch: `feat/edit-and-delete-a-flag`, stacked on `feat/create-a-flag`. One commit per
 task, with its checkbox update in the same commit.
 
-- [ ] **1. Update and delete flags**
+- [x] **1. Update and delete flags**
   - Move CQR-207 to In Progress in Linear when this task starts.
   - Add `EditFlag`, `edit`, `update`, `destroy` and the routes, per approaches 1 and 2.
   - Add `Flags/Edit.tsx` with its heading only, for the tests' `component(..)` check.
   - Add the tests of approach 5.
   - Done when: `cargo test`, `cargo clippy --all-targets` and `cargo fmt --check` pass.
   - Commit: `feat(CQR-207): update and delete flags`.
+  - Result, 2026-12-05: CQR-207 moved to In Progress. `ValidatesRequest` combines with
+    a fill struct as sketched, `authorize` returning `request.authenticated()` directly
+    after a `clippy` hint. `update!(flag { default_value, ..&input })` and
+    `flag.delete()` worked as written. A request that sends `key` and `value_type`
+    saves the rest and leaves both alone. `tests/flags.rs` gains 8 tests, 27 in all.
+    `cargo test` passes 53. `clippy` and `fmt --check` are clean.
 
 - [ ] **2. Build the edit form and the delete dialog**
   - Add `defaultValueText` and its unit test, finish `Flags/Edit.tsx`, and add Edit,
