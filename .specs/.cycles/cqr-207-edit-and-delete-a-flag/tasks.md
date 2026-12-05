@@ -1,0 +1,36 @@
+# Tasks: Edit and delete a flag
+
+CQR-207. See [`plan.md`](./plan.md). Markers: `[ ]` to do, `[-]` in progress, `[x]`
+done.
+
+Branch: `feat/edit-and-delete-a-flag`, stacked on `feat/create-a-flag`. One commit per
+task, with its checkbox update in the same commit.
+
+- [ ] **1. Update and delete flags**
+  - Move CQR-207 to In Progress in Linear when this task starts.
+  - Add `EditFlag`, `edit`, `update`, `destroy` and the routes, per approaches 1 and 2.
+  - Add `Flags/Edit.tsx` with its heading only, for the tests' `component(..)` check.
+  - Add the tests of approach 5.
+  - Done when: `cargo test`, `cargo clippy --all-targets` and `cargo fmt --check` pass.
+  - Commit: `feat(CQR-207): update and delete flags`.
+
+- [ ] **2. Build the edit form and the delete dialog**
+  - Add `defaultValueText` and its unit test, finish `Flags/Edit.tsx`, and add Edit,
+    Delete and the dialog to `Flags/Show.tsx`, per approaches 3 and 4.
+  - Done when: all seven gates pass.
+  - Commit: `feat(CQR-207): build the edit form and the delete dialog`.
+
+- [ ] **3. Check it in a browser**
+  - Walk through approach 6.
+  - Record anything that differs from the plan as an as-built note in `plan.md`.
+  - Commit: `docs(CQR-207): record the browser check`.
+
+- [ ] **4. Update `.specs/` to as-built (mandatory)**
+  - `architecture.md`, `features/admin-ui/README.md`, `roadmap.md`, `.specs/README.md`,
+    `product.md` (feature 1 implemented, in review) and `.cycles/README.md`.
+  - Commit: `docs(CQR-207): record the as-built edit and delete`.
+
+- [ ] **5. Open the PR and update Linear**
+  - Push the branch and open a PR against `feat/create-a-flag`.
+  - Move CQR-207 to In Review and link the PR.
+  - Commit: `docs(CQR-207): hand off the cycle`.
