@@ -1,0 +1,35 @@
+# Tasks: Show each flag's environments in the flags list
+
+CQR-212. See [`plan.md`](./plan.md). Markers: `[ ]` to do, `[-]` in progress, `[x]`
+done.
+
+Branch: `feat/show-environments-in-the-flags-list`, stacked on
+`feat/turn-a-flag-on-or-off-per-environment`. One commit per task, with its checkbox
+update in the same commit.
+
+- [ ] **1. Load each flag's environment states in the list**
+  - Move CQR-212 to In Progress in Linear when this task starts.
+  - Change `flags::index` per approach 1, and add the test of approach 3.
+  - Done when: `cargo test`, `cargo clippy --all-targets` and `cargo fmt --check` pass.
+  - Commit: `feat(CQR-212): load each flag's environment states in the list`.
+
+- [ ] **2. Show an environments column in the flags list**
+  - Add the column to `Flags/Index.tsx`, per approach 2.
+  - Done when: all seven gates pass.
+  - Commit: `feat(CQR-212): show an environments column in the flags list`.
+
+- [ ] **3. Check it in a browser**
+  - Walk through approach 4.
+  - Record anything that differs from the plan as an as-built note in `plan.md`.
+  - Commit: `docs(CQR-212): record the browser check`.
+
+- [ ] **4. Update `.specs/` to as-built (mandatory)**
+  - `architecture.md`, `features/admin-ui/README.md`, `product.md`, `roadmap.md`,
+    `.specs/README.md` and `.cycles/README.md`. Feature 2 is complete with this cycle,
+    pending the five PRs.
+  - Commit: `docs(CQR-212): record the as-built environments column`.
+
+- [ ] **5. Open the PR and update Linear**
+  - Push the branch and open a PR against `feat/turn-a-flag-on-or-off-per-environment`.
+  - Move CQR-212 to In Review and link the PR.
+  - Commit: `docs(CQR-212): hand off the cycle`.
