@@ -377,3 +377,16 @@ async fn an_unknown_type_is_rejected(app: Application) -> laravel::Result<()> {
 
     Ok(())
 }
+
+#[laravel::test]
+async fn every_error_shows_at_once(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+
+    app.post("/flags")
+        .acting_as(&user)
+        .form([("key", "create"), ("value_type", "json"), ("default_value", "{bad")])
+        .await
+        .assert_invalid(&["key", "default_value"]);
+
+    Ok(())
+}
