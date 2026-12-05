@@ -38,11 +38,13 @@ describes what the service is meant to be, what is implemented, and what is plan
   rules on the flag page, numbered sentences under its switch, with an example rule
   for `checkout-redesign` in the seeder (CQR-215), and a form to add a rule to a flag
   in one environment, with conditions validated against their operator and the served
-  value against the flag's type (CQR-216)
+  value against the flag's type (CQR-216), and editing and deleting a rule from its
+  own page, reached from an "Edit" link on each rule (CQR-217)
 - Not implemented yet: the other 13 roadmap features
-- Build status, 2026-12-05, on `feat/add-a-targeting-rule`: `npm run types:check`,
-  `npm run check`, `npm test` (49 tests), `npm run build`, `cargo fmt --check`,
-  `cargo clippy --all-targets` and `cargo test` (111 tests) all pass
+- Build status, 2026-12-05, on `feat/edit-and-delete-a-targeting-rule`:
+  `npm run types:check`, `npm run check`, `npm test` (49 tests), `npm run build`,
+  `cargo fmt --check`, `cargo clippy --all-targets` and `cargo test` (118 tests) all
+  pass
 
 ## Document map
 

@@ -58,10 +58,17 @@ One commit per task, with its checkbox update in the same commit.
       `checkout-redesign` rule under another flag, is a 404.
     - The console had only refused connections from loads during the server restart.
 
-- [ ] **4. Update `.specs/` to as-built (mandatory)**
+- [x] **4. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md`,
     `.cycles/README.md` and `features/admin-ui/README.md`.
   - Commit: `docs(CQR-217): record the as-built rule editing`.
+  - Result, 2026-12-05: `architecture.md` has a CQR-217 block under Frontend
+    structure, with the routes, why the parameter is `{targeting_rule}`, the ownership
+    check and why `scope_bindings` can't do it, and the edit page. The gates table
+    reads 118. `product.md` adds editing to feature 3. `roadmap.md` marks CQR-217
+    implemented. `README.md` adds it to the status and moves the build status to this
+    branch. `.cycles/README.md` gains the entry, and `features/admin-ui/README.md` a
+    design decision and the ticket row.
 
 - [ ] **5. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/add-a-targeting-rule`.
