@@ -43,8 +43,12 @@ checkbox update in the same commit.
     table. The frontend gates pass too, unchanged: `types:check`, `check`, `npm test`
     (15) and `build`.
 
-- [ ] **4. Open the PR and update Linear**
+- [x] **4. Open the PR and update Linear**
   - Push the branch and open a PR against `main`.
   - Move CQR-203 to In Review and link the PR.
   - Record the PR here.
   - Commit: `docs(CQR-203): hand off the cycle`.
+  - Result, 2026-12-05: pushed and opened
+    [PR #1](https://github.com/qreidt/rs-feature-flags/pull/1) against `main`. CQR-203
+    moved to In Review with the PR linked. Merging is the user's call. CQR-204's branch
+    is cut from this one.
