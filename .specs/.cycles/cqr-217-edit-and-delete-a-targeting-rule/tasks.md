@@ -35,12 +35,28 @@ One commit per task, with its checkbox update in the same commit.
     into rows with the tested `valuesText`. `npm test` passes 49 in the repo.
     `types:check`, `check` and `build` pass.
 
-- [ ] **3. Check it in the browser**
+- [x] **3. Check it in the browser**
   - On the seeded database, signed in as `test@example.com`: open a rule from the flag
     page, see its rows, description and serve value filled in, change an operator and a
     value and save, see an error on a bad submit, cancel and confirm the delete dialog,
     and check the other rules keep their order. Light and dark.
   - Commit: `docs(CQR-217): record the browser check`.
+  - Result, 2026-12-05, in the built-in browser against `npm run dev`, after signing in
+    again, since the `src` changes restarted the server:
+    - Two rules added to `checkout-redesign` in `development`, after the seeded one:
+      `plan` is `pro`, and a catch-all serving `false`. Each line ends with an "Edit"
+      link, dimmed with the rules in the off `staging` block.
+    - Rule 1's form came back filled in: the description, the `in` textarea with `BR`
+      and `PT`, and Serve on.
+    - An added `age` "is at least" `abc` row showed "Enter a number." under it and kept
+      every row. With `18`, and `AO` added to the list, it saved as "If `country` is
+      one of `BR`, `PT`, `AO` and `age` is at least `18`, serve `true`", still first.
+    - In dark mode, rule 2's Delete opened "Delete this rule?". Cancel closed it and
+      kept the rule. Confirming deleted it and returned to the flag page, with the
+      edited rule first and the catch-all second.
+    - `/flags/welcome-message/environments/development/rules/1/edit`, a
+      `checkout-redesign` rule under another flag, is a 404.
+    - The console had only refused connections from loads during the server restart.
 
 - [ ] **4. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md`,
