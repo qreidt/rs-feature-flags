@@ -132,8 +132,14 @@ in the same commit.
     CQR-202 one lists what was removed. Moving both to Done waits for the merge into
     `main`, so this task stays in progress.
 
-- [ ] **9. Hand off in the browser**
+- [x] **9. Hand off in the browser**
   - The repo has no git remote, so there is no PR. Report the branch, the commits and the
     as-built notes, and leave the merge into `main` to the user.
   - Start the dev server again and leave the built-in browser on the dashboard, signed in
     as `test@example.com`, for the user's check.
+  - Result, 2026-12-05: handed off on `feat/build-the-app-shell-layout`, 11 commits ahead
+    of `main` with this one. Code changes: 21 files, 277 lines added and 486 removed,
+    most of the removals from Welcome's terrain and the lockfile. The merge is the
+    user's call. The dev server runs again, and the built-in browser is on
+    `/dashboard`, signed in as `test@example.com`. The untracked `.claude/launch.json`
+    stays out of the branch.
