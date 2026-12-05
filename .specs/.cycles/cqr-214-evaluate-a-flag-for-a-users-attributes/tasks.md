@@ -22,10 +22,14 @@ its checkbox update in the same commit.
     reformatted the fixture once, now 950 lines. `cargo test` passes 94. `clippy`,
     `fmt --check` and `npm run check` are clean.
 
-- [ ] **2. Update `.specs/` to as-built (mandatory)**
+- [x] **2. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md` and
     `.cycles/README.md`.
   - Commit: `docs(CQR-214): record the as-built evaluation`.
+  - Result, 2026-12-05: `architecture.md` gains `src/evaluation.rs` in the layout, an
+    Evaluation section and the 94-test count. `product.md` describes evaluation under
+    feature 3 and adds Evaluation to the glossary. `roadmap.md`, `.specs/README.md` and
+    `.cycles/README.md` record the cycle.
 
 - [ ] **3. Open the PR and update Linear**
   - Push the branch and open a PR against
