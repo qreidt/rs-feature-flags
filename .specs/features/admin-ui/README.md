@@ -81,6 +81,10 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   as-built note 3).
 - **Flags are listed at `/flags`** (CQR-204). A table with the key, a colored type
   badge, the default value as JSON and the last update, newest update first, 50 per page.
+  An Environments column after the type (CQR-212) has a badge per environment, oldest
+  first, green when the flag is on there and zinc when off, with the state in
+  screen-reader text too. The badges wrap on a narrow table, and the column is left out
+  when there are no environments. Switching stays on the flag page.
   With no flags, the same empty state as the dashboard. Its "Create flag" button opens
   the form.
 - **Each flag has a page at `/flags/{key}`** (CQR-205). The list rows link to it. It
@@ -172,3 +176,4 @@ Installed versions, from `package-lock.json`:
 | CQR-209 | List and create environments, implemented, in review |
 | CQR-210 | Edit and delete an environment, implemented, in review |
 | CQR-211 | Turn a flag on or off per environment, implemented, in review |
+| CQR-212 | Show each flag's environments in the flags list, implemented, in review |

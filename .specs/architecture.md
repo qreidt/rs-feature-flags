@@ -157,6 +157,12 @@ in review:
   `router.put` with `preserveScroll`.
 - `resources/js/types/index.ts` adds `FlagEnvironment`, and `Flag` gains an optional
   `flag_environments`, present when loaded.
+- `flags::index` (CQR-212, in review) loads every listed flag's rows with
+  `.with(Flag::flag_environments)`, one query for the page, and passes every
+  environment, oldest first. `Flags/Index.tsx` adds an Environments column of badges.
+- `resources/js/lib/flag-environments.ts` (CQR-212): `enabledEnvironmentIds`, the ids of
+  the environments a flag is on in, shared by the list and the flag page, with its unit
+  test beside it.
 
 ## Auth
 
@@ -252,13 +258,13 @@ and on each push to `main`.
 
 | Command               | What it checks                                                                                           |
 |-----------------------|----------------------------------------------------------------------------------------------------------|
-| `cargo test`          | Feature tests, 85 today: sign in, sign out, the throttle and the shared user in `tests/auth.rs` (18, CQR-201), the dashboard, the `/` redirects and history encryption in `tests/dashboard.rs` (7, CQR-200), the flag factory, unique keys and `ValueType::parse` (3, CQR-203), the flags list (5, CQR-204), the flag page (4, CQR-205), creating flags (8, CQR-206) and editing and deleting them (8, CQR-207) in `tests/flags.rs`, the environment factory, unique keys and the seeder's order (3, CQR-208) and listing and creating environments (7, CQR-209) and editing and deleting them (8, CQR-210) in `tests/environments.rs`, the per-environment state, its cascades, the seeder and the toggle in `tests/flag_environments.rs` (13, CQR-211), and `/api/version`. They need PostgreSQL on port 5432: locally the `postgres` container in the Podman machine `podman-machine-default` |
+| `cargo test`          | Feature tests, 86 today: sign in, sign out, the throttle and the shared user in `tests/auth.rs` (18, CQR-201), the dashboard, the `/` redirects and history encryption in `tests/dashboard.rs` (7, CQR-200), the flag factory, unique keys and `ValueType::parse` (3, CQR-203), the flags list (5, CQR-204), the flag page (4, CQR-205), creating flags (8, CQR-206) and editing and deleting them (8, CQR-207) and the list's environment states (1, CQR-212) in `tests/flags.rs`, the environment factory, unique keys and the seeder's order (3, CQR-208) and listing and creating environments (7, CQR-209) and editing and deleting them (8, CQR-210) in `tests/environments.rs`, the per-environment state, its cascades, the seeder and the toggle in `tests/flag_environments.rs` (13, CQR-211), and `/api/version`. They need PostgreSQL on port 5432: locally the `postgres` container in the Podman machine `podman-machine-default` |
 | `cargo clippy --all-targets` | Rust lint                                                                                        |
 | `cargo fmt`           | Rust format                                                                                              |
 | `npm run types:check` | `tsc --noEmit` over `resources/js/**`, strict                                                            |
 | `npm run check`       | `vp check`. Lint with `denyWarnings`, `typeAware` and `typeCheck`. Format with 4-space indent, single quotes, print width 120. Markdown and `resources/views/` are not formatted |
 | `npm run build`       | Production frontend build                                                                                |
-| `npm test`            | `vp test`, the Vitest 5.1 bundled with Vite+, run once over `resources/js/**/*.test.ts`. Unit tests only, no DOM. Today: the 15-row `isAppHref` table (CQR-198) and the 9-row `defaultValueText` table (CQR-207), 24 in all |
+| `npm test`            | `vp test`, the Vitest 5.1 bundled with Vite+, run once over `resources/js/**/*.test.ts`. Unit tests only, no DOM. Today: the 15-row `isAppHref` table (CQR-198), the 9-row `defaultValueText` table (CQR-207) and the 5-row `enabledEnvironmentIds` table (CQR-212), 29 in all. A `.claude/worktrees/` copy of the repo on disk adds its own tests to the run, so the local count can read higher |
 
 ## Known technical gaps
 
@@ -271,6 +277,10 @@ and on each push to `main`.
 - The sidebar's SDK connections and API keys 404 until their features ship, and the
   starter's `Error` page they show is light only, with no way back but the browser's
   Back (CQR-200, decision 2). Flags works since CQR-204 and Environments since CQR-209.
+- Browser Back restores an Inertia page from history without asking the server. After
+  turning a flag on from its page, Back to `/flags` shows the old badges until the
+  next visit. The back link and the sidebar make fresh visits (CQR-212, as-built
+  note 2).
 - The dashboard says "No flags yet" even when flags exist. It is still the CQR-202
   placeholder and doesn't read the flags (CQR-204, as-built note 3).
 - The local `.env` keeps sessions and the cache in memory, unlike `.env.example`, so a

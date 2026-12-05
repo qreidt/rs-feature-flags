@@ -42,11 +42,14 @@ update in the same commit.
     browser's Back button showed the list as it was before the toggle (as-built note
     2). Light and dark both read well. A reseed restored the data.
 
-- [ ] **4. Update `.specs/` to as-built (mandatory)**
+- [x] **4. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `features/admin-ui/README.md`, `product.md`, `roadmap.md`,
     `.specs/README.md` and `.cycles/README.md`. Feature 2 is complete with this cycle,
     pending the five PRs.
   - Commit: `docs(CQR-212): record the as-built environments column`.
+  - Result, 2026-12-05: all six updated. The Back behavior joins the known gaps in
+    `architecture.md`, and the `npm test` row notes that a local `.claude/worktrees/`
+    copy inflates the count on this machine.
 
 - [ ] **5. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/turn-a-flag-on-or-off-per-environment`.

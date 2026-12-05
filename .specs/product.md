@@ -26,9 +26,9 @@ server-side API. A later phase adds A/B experiments with results computed in-hou
 
 ## Feature set
 
-Feature 1 is **implemented** and merged (CQR-203 to CQR-207). Feature 2 is **intended**:
-its first ticket, CQR-208, is in review, and CQR-209 to CQR-212 follow. The other 14
-are **planned**. They are grouped into the milestones of the Linear
+Feature 1 is **implemented** and merged (CQR-203 to CQR-207). Feature 2 is
+**implemented**, in review as five stacked PRs (CQR-208 to CQR-212). The other 14 are
+**planned**. They are grouped into the milestones of the Linear
 project, and [roadmap.md](./roadmap.md) tracks their status.
 
 ### v1 · Core
@@ -38,8 +38,8 @@ project, and [roadmap.md](./roadmap.md) tracks their status.
    at `/flags`. Key and type are fixed once a flag exists, and delete is permanent.
 2. **Environments.** Each flag has its own on/off state and rules in every environment.
    Admins list, create, edit and delete environments at `/environments` (CQR-209 and
-   CQR-210), and flip a flag on or off per environment on its page (CQR-211). A flag
-   starts off everywhere. Off means apps get no value for it there and use their own
+   CQR-210), and flip a flag on or off per environment on its page (CQR-211). The flags
+   list shows where each flag is on (CQR-212). A flag starts off everywhere. Off means apps get no value for it there and use their own
    default. Rules per environment come with feature 3.
 3. **Targeting rules.** Ordered rules return a specific value when user attributes match
    conditions like `country = "BR"`.
