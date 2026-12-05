@@ -32,13 +32,21 @@ update in the same commit.
     also says rules run in order. `npm test` passes 38 in the repo (29 plus 9 rows).
     `types:check`, `check` and `build` pass.
 
-- [ ] **3. Check it in the browser**
+- [x] **3. Check it in the browser**
   - `laravel migrate:fresh --seed`, sign in as `test@example.com`, open
     `/flags/checkout-redesign`.
   - See the development rule, the "Everyone else gets" line, the empty staging and
     production blocks, and an off environment's dimmed rules after turning
     development off. Light and dark.
   - Commit: `docs(CQR-215): record the browser check`.
+  - Result, 2026-12-05: after `laravel migrate:fresh --seed`, signed in as
+    `test@example.com` on the dev server at `localhost:8000`. `development` showed
+    "1. If `country` is one of `BR`, `PT`, serve `true`" with the seeded description
+    under it, then "Everyone else gets `false`". `staging` and `production` showed the
+    off line and "No rules. Everyone gets the default value." Turning `development` off
+    kept its rule, dimmed, under the off line, and turning it back on restored it.
+    Checked in dark and light. No console errors from the page. A second `npm run dev`
+    found the ports taken by one already running, so the check used that one.
 
 - [ ] **4. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md`,
