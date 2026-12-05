@@ -1,0 +1,30 @@
+# Tasks: The flag page
+
+CQR-205. See [`plan.md`](./plan.md). Markers: `[ ]` to do, `[-]` in progress, `[x]`
+done.
+
+Branch: `feat/show-a-flag`, stacked on `feat/list-flags`. One commit per task, with its
+checkbox update in the same commit.
+
+- [ ] **1. Show a flag at /flags/{key}**
+  - Move CQR-205 to In Progress in Linear when this task starts.
+  - Bind `Flag` by key and add `flags::show` and its route, per approach 1.
+  - Add `Flags/Show.tsx`, per approach 2, and link the list rows, per approach 3.
+  - Add the tests of approach 4.
+  - Done when: all seven gates pass.
+  - Commit: `feat(CQR-205): show a flag at /flags/{key}`.
+
+- [ ] **2. Check it in a browser**
+  - Walk through approach 5.
+  - Record anything that differs from the plan as an as-built note in `plan.md`.
+  - Commit: `docs(CQR-205): record the browser check`.
+
+- [ ] **3. Update `.specs/` to as-built (mandatory)**
+  - `architecture.md`, `features/admin-ui/README.md`, `roadmap.md`, `.specs/README.md`
+    and `.cycles/README.md`.
+  - Commit: `docs(CQR-205): record the as-built flag page`.
+
+- [ ] **4. Open the PR and update Linear**
+  - Push the branch and open a PR against `feat/list-flags`.
+  - Move CQR-205 to In Review and link the PR.
+  - Commit: `docs(CQR-205): hand off the cycle`.
