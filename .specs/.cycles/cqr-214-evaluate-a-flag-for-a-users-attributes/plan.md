@@ -139,4 +139,9 @@ Cases, about 45:
 
 ## As-built notes
 
-None yet.
+1. **The fixture is formatted by `vp fmt`.** The second risk happened: `vp check`
+   flagged the hand-written fixture, and `vp fmt` rewrote it to 950 lines. Add cases
+   by hand, then run `vp fmt tests/fixtures/evaluation-cases.json`.
+2. **50 cases, not about 45.** Two more for numeric text (`+18`, `NaN` and
+   `Infinity`), and one each for a dotted name that doesn't reach into an object and
+   a JSON default.
