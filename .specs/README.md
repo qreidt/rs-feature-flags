@@ -36,11 +36,13 @@ describes what the service is meant to be, what is implemented, and what is plan
   `evaluate`, which decides what a user gets for a flag from its rules and the user's
   attributes, checked against a 50-case fixture (CQR-214), and each environment's
   rules on the flag page, numbered sentences under its switch, with an example rule
-  for `checkout-redesign` in the seeder (CQR-215)
+  for `checkout-redesign` in the seeder (CQR-215), and a form to add a rule to a flag
+  in one environment, with conditions validated against their operator and the served
+  value against the flag's type (CQR-216)
 - Not implemented yet: the other 13 roadmap features
-- Build status, 2026-12-05, on `feat/show-each-environments-rules-on-the-flag-page`:
-  `npm run types:check`, `npm run check`, `npm test` (38 tests), `npm run build`,
-  `cargo fmt --check`, `cargo clippy --all-targets` and `cargo test` (98 tests) all pass
+- Build status, 2026-12-05, on `feat/add-a-targeting-rule`: `npm run types:check`,
+  `npm run check`, `npm test` (49 tests), `npm run build`, `cargo fmt --check`,
+  `cargo clippy --all-targets` and `cargo test` (111 tests) all pass
 
 ## Document map
 

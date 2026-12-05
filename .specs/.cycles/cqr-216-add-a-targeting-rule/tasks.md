@@ -65,10 +65,18 @@ checkbox update in the same commit.
       in light. The console had no errors from these pages, only refused connections
       from earlier loads while a second dev server's Vite was down.
 
-- [ ] **4. Update `.specs/` to as-built (mandatory)**
+- [x] **4. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md`,
     `.cycles/README.md` and `features/admin-ui/README.md`.
   - Commit: `docs(CQR-216): record the as-built rule form`.
+  - Result, 2026-12-05: `architecture.md` has a CQR-216 block under Frontend structure,
+    with the routes, the input, why `attribute` is an `Option`, `FitsValueType`'s
+    message and the form. Its Data and Evaluation sections note `Operator`'s `Enum`
+    derive and the public `evaluation::number`, and the gates table reads 111 and 49.
+    `product.md` adds the form to feature 3. `roadmap.md` marks CQR-216 implemented.
+    `README.md` adds it to the status and moves the build status to this branch.
+    `.cycles/README.md` gains the entry, and `features/admin-ui/README.md` a design
+    decision and the ticket row.
 
 - [ ] **5. Open the PR and update Linear**
   - Push the branch and open a PR against

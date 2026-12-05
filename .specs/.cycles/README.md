@@ -264,3 +264,18 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   in all, and a 9-row `describeCondition` test, 38 in all. Checked in the built-in
   browser, light and dark. All seven gates pass. Tasks in
   [tasks.md](./cqr-215-show-each-environments-rules-on-the-flag-page/tasks.md).
+- [CQR-216](https://linear.app/cqr/issue/CQR-216/add-a-targeting-rule), folder
+  [cqr-216-add-a-targeting-rule/](./cqr-216-add-a-targeting-rule/). Add a targeting
+  rule, step 4 of 7 for feature 3. **Status: implemented** on 2026-12-05, branch
+  `feat/add-a-targeting-rule`, stacked on
+  `feat/show-each-environments-rules-on-the-flag-page`. Built per
+  [plan.md](./cqr-216-add-a-targeting-rule/plan.md), with five as-built notes:
+  `rules::{create, store}` two levels deep, `NewTargetingRule` with a list of
+  `NewCondition`s, `FitsOperator` checking values against the sibling operator, a new
+  row created off, the rule added last, and a shared `TargetingRuleForm` whose rows
+  live in state and reach the request through `transform`. `attribute` became an
+  `Option` so a blank one doesn't hide the served value's error. 13 more tests in
+  `tests/targeting_rules.rs`, 111 in all, and 11 more frontend test rows, 49 in all.
+  Checked in the built-in browser on boolean, number, JSON and string flags, light and
+  dark. All seven gates pass. Tasks in
+  [tasks.md](./cqr-216-add-a-targeting-rule/tasks.md).

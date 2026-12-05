@@ -118,6 +118,14 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   description under it. Then "Everyone else gets" the default value. An off
   environment says apps get no value there and dims its rules. An environment with no
   rules says everyone gets the default value.
+- **Rules are added at `/flags/{key}/environments/{key}/rules/create`** (CQR-216).
+  Each environment's block ends with an outline "Add rule" button. The form has an
+  optional description, then condition rows reading "If" and "And": attribute,
+  operator in words, and a value, or a textarea of one value per line for "is one of"
+  and "is none of". Rows add up to 20 and each has a remove button. With none, the
+  form says the rule matches everyone. The serve input is the flag's default value
+  input for its type, labeled "Serve". A bad submit shows every error at once, under
+  its row. A new rule goes last, and adding one never turns the flag on.
 - **No public sign-up.** The first admin comes from the `database` seeder,
   `test@example.com`, for local development only. There is no console command, so there
   is no way to create a user in production yet (CQR-201, decision 1).
@@ -184,3 +192,4 @@ Installed versions, from `package-lock.json`:
 | CQR-211 | Turn a flag on or off per environment, implemented |
 | CQR-212 | Show each flag's environments in the flags list, implemented |
 | CQR-215 | Show each environment's rules on the flag page, implemented |
+| CQR-216 | Add a targeting rule, implemented |

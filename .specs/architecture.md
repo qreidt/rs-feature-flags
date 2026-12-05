@@ -184,6 +184,46 @@ merged as PR #9:
 - The `flags` seeder adds one rule to `checkout-redesign` in `development`: `country`
   is one of `BR`, `PT`, serve `true`.
 
+**Implemented (CQR-216),** built 2026-12-05 in the cycle
+[`cqr-216-add-a-targeting-rule`](./.cycles/cqr-216-add-a-targeting-rule/plan.md):
+
+- `src/http/handlers/flags/environments/rules.rs`, the app's second level of nesting,
+  declared with `pub mod rules;` in `flags/environments.rs`. `create` serves
+  `GET /flags/{flag}/environments/{environment}/rules/create` and `store` takes
+  `POST /flags/{flag}/environments/{environment}/rules`, behind `Authenticate`.
+- `store` finds the `flag_environments` row with `first_or_create`, creating it off,
+  so adding a rule never turns a flag on, and an existing row keeps its state. The new
+  rule goes last, at the row's `max(position)` plus 1. It returns to the flag page.
+- `NewTargetingRule` is the app's first nested input: an optional `description` of at
+  most 255 characters, at most 20 `NewCondition`s and the served `value`. Its `rules`
+  hook adds `FitsValueType` for the flag's type to `value`, as `EditFlag` does.
+- `NewCondition`: the `attribute` is required, at most 64 characters, a letter or `_`
+  then letters, digits, `-` or `_`. The `operator` decodes into `Operator`. The
+  `values` need at least one, each at most 255 characters, and `FitsOperator` reads the
+  sibling operator: at most 100 for `in` and `not_in`, exactly one for the rest, and a
+  number by `evaluation::number` for the numeric four. Labels make the messages read
+  "The attribute field is required.", not the list path.
+- `attribute` is an `Option<String>` on purpose. The framework skips a `rules` hook when
+  any field fails to decode, and a blank attribute arrives as `null`. As an `Option`
+  with `required`, it is a rule error, so the served value's error still shows beside
+  it. An unknown operator still fails to decode and hides that error, but the form's
+  select can't send one.
+- `FitsValueType` says "The :attribute must be ...", so it names the field it checks:
+  "The default value must be a number." on flags, "The value must be a number." on
+  rules.
+- `resources/js/components/targeting-rule-form.tsx`, `TargetingRuleForm`, shared with
+  the edit form to come. The condition rows live in state, not named inputs, and
+  `<Form>`'s `transform` adds them as `conditions`. Each row has an attribute, an
+  operator select in `operatorWords`' words, and a value input, or a "one per line"
+  textarea for `in` and `not_in`. Errors show under their row. "Add condition" stops at
+  20. The serve input is `DefaultValueInput`, which now takes an optional `name`,
+  `label` and `when`.
+- `resources/js/lib/targeting-rules.ts` adds `takesList`, `valuesText` and
+  `valuesFromText`, the text a values input shows and its inverse, with 11 test rows.
+  Switching a row's operator converts its text.
+- `resources/js/pages/Flags/Rules/Create.tsx`, and an outline "Add rule" button at the
+  end of each environment's block on `Flags/Show`.
+
 ## Auth
 
 **Implemented:** `src/app.rs` configures a session guard for the `User` model.
@@ -283,6 +323,8 @@ merged as PR #9:
   take several, the other operators one. `Operator` stores snake_case: `equals`,
   `not_equals`, `in`, `not_in`, `contains`, `greater_than`, `greater_than_or_equal`,
   `less_than`, `less_than_or_equal`. `Condition::new` builds one from string slices.
+  `Operator` also derives `Enum` (CQR-216), so an input field accepts only those
+  names, and `takes_a_list` and `is_numeric` group them.
   `TargetingRuleFactory` makes a rule at position 1 matching `country equals BR` and
   serving `true`.
 - `FlagEnvironment` has `#[has_many] targeting_rules`. Callers order by `position`, then
@@ -313,6 +355,8 @@ merged as PR #9:
   object fails every operator, `not_equals` and `not_in` included. `in` and `not_in`
   use every value, and the other operators the first. The four numeric operators need
   both sides to be exactly a JSON number, with no spaces, `+`, `NaN` or `Infinity`.
+  `evaluation::number` decides that, and is public since CQR-216, so rule validation
+  accepts exactly the numbers evaluation compares.
 - `tests/fixtures/evaluation-cases.json`: 50 cases with input and expected output.
   Feature 5's TypeScript SDK will run the same file.
 
@@ -323,13 +367,13 @@ and on each push to `main`.
 
 | Command               | What it checks                                                                                           |
 |-----------------------|----------------------------------------------------------------------------------------------------------|
-| `cargo test`          | Tests, 98 today: sign in, sign out, the throttle and the shared user in `tests/auth.rs` (18, CQR-201), the dashboard, the `/` redirects and history encryption in `tests/dashboard.rs` (7, CQR-200), the flag factory, unique keys and `ValueType::parse` (3, CQR-203), the flags list (5, CQR-204), the flag page (4, CQR-205), creating flags (8, CQR-206) and editing and deleting them (8, CQR-207) and the list's environment states (1, CQR-212) in `tests/flags.rs`, the environment factory, unique keys and the seeder's order (3, CQR-208) and listing and creating environments (7, CQR-209) and editing and deleting them (8, CQR-210) in `tests/environments.rs`, the per-environment state, its cascades, the seeder and the toggle in `tests/flag_environments.rs` (13, CQR-211), the targeting rules table, its cascades and serialization in `tests/targeting_rules.rs` (7, CQR-213) and the flag page's rules and the seeded rule there (4, CQR-215), every case of `tests/fixtures/evaluation-cases.json` in `tests/evaluation.rs` (1, CQR-214, no database), and `/api/version`. The rest need PostgreSQL on port 5432: locally the `postgres` container in the Podman machine `podman-machine-default` |
+| `cargo test`          | Tests, 111 today: sign in, sign out, the throttle and the shared user in `tests/auth.rs` (18, CQR-201), the dashboard, the `/` redirects and history encryption in `tests/dashboard.rs` (7, CQR-200), the flag factory, unique keys and `ValueType::parse` (3, CQR-203), the flags list (5, CQR-204), the flag page (4, CQR-205), creating flags (8, CQR-206) and editing and deleting them (8, CQR-207) and the list's environment states (1, CQR-212) in `tests/flags.rs`, the environment factory, unique keys and the seeder's order (3, CQR-208) and listing and creating environments (7, CQR-209) and editing and deleting them (8, CQR-210) in `tests/environments.rs`, the per-environment state, its cascades, the seeder and the toggle in `tests/flag_environments.rs` (13, CQR-211), the targeting rules table, its cascades and serialization in `tests/targeting_rules.rs` (7, CQR-213), the flag page's rules and the seeded rule there (4, CQR-215) and adding a rule, its validation and where it lands (13, CQR-216), every case of `tests/fixtures/evaluation-cases.json` in `tests/evaluation.rs` (1, CQR-214, no database), and `/api/version`. The rest need PostgreSQL on port 5432: locally the `postgres` container in the Podman machine `podman-machine-default` |
 | `cargo clippy --all-targets` | Rust lint                                                                                        |
 | `cargo fmt`           | Rust format                                                                                              |
 | `npm run types:check` | `tsc --noEmit` over `resources/js/**`, strict                                                            |
 | `npm run check`       | `vp check`. Lint with `denyWarnings`, `typeAware` and `typeCheck`. Format with 4-space indent, single quotes, print width 120. Markdown and `resources/views/` are not formatted |
 | `npm run build`       | Production frontend build                                                                                |
-| `npm test`            | `vp test`, the Vitest 5.1 bundled with Vite+, run once over `resources/js/**/*.test.ts`. Unit tests only, no DOM. Today: the 15-row `isAppHref` table (CQR-198), the 9-row `defaultValueText` table (CQR-207), the 5-row `enabledEnvironmentIds` table (CQR-212) and the 9-row `describeCondition` table (CQR-215), 38 in all. A `.claude/worktrees/` copy of the repo on disk adds its own tests to the run, so the local count can read higher |
+| `npm test`            | `vp test`, the Vitest 5.1 bundled with Vite+, run once over `resources/js/**/*.test.ts`. Unit tests only, no DOM. Today: the 15-row `isAppHref` table (CQR-198), the 9-row `defaultValueText` table (CQR-207), the 5-row `enabledEnvironmentIds` table (CQR-212), the 9-row `describeCondition` table (CQR-215) and the 7-row `valuesFromText` and 4-row `valuesText` tables (CQR-216), 49 in all. A `.claude/worktrees/` copy of the repo on disk adds its own tests to the run, so the local count can read higher |
 
 ## Known technical gaps
 
