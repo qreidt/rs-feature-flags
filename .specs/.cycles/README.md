@@ -294,3 +294,15 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   `tests/targeting_rules.rs`, 118 in all. Checked in the built-in browser, light and
   dark. All seven gates pass. Tasks in
   [tasks.md](./cqr-217-edit-and-delete-a-targeting-rule/tasks.md).
+- [CQR-218](https://linear.app/cqr/issue/CQR-218/reorder-targeting-rules), folder
+  [cqr-218-reorder-targeting-rules/](./cqr-218-reorder-targeting-rules/). Reorder
+  targeting rules, step 6 of 7 for feature 3. **Status: implemented** on 2026-12-05,
+  branch `feat/reorder-targeting-rules`, stacked on
+  `feat/edit-and-delete-a-targeting-rule`. Built as planned in
+  [plan.md](./cqr-218-reorder-targeting-rules/plan.md): `rules::position::update` on
+  `PUT .../rules/{targeting_rule}/position`, a `MoveRule` with a `Direction`, and a
+  swap with the neighbor in one transaction over the row's rules, locked with
+  `lock_for_update`. Up and down arrows per rule on `Flags/Show`, the ends hidden with
+  `invisible`. 8 more tests in `tests/targeting_rules.rs`, 126 in all. Checked in the
+  built-in browser, light and dark. All seven gates pass. Tasks in
+  [tasks.md](./cqr-218-reorder-targeting-rules/tasks.md).

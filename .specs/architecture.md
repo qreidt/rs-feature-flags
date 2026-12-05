@@ -246,6 +246,26 @@ merged as PR #9:
   `DeleteFlag` does. Each rule's line on `Flags/Show` ends with a plain "Edit" link,
   named "Edit rule N" for screen readers.
 
+**Implemented (CQR-218),** built 2026-12-05 in the cycle
+[`cqr-218-reorder-targeting-rules`](./.cycles/cqr-218-reorder-targeting-rules/plan.md):
+
+- `src/http/handlers/flags/environments/rules/position.rs`, the app's third level of
+  nesting and its first sub-resource for a verb outside CRUD: `position::update` takes
+  `PUT .../rules/{targeting_rule}/position`. The `MoveRule` input has one required
+  `direction`, a `Direction` of `up` or `down`, both declared in that file.
+- It calls `rules.rs`'s private `ensure_rule_of`, which a child module may, so a rule
+  of another flag or environment is a 404.
+- In one `db::transaction`, it reads every rule of the row by `position`, then `id`,
+  with `lock_for_update`, so moves on one list wait for each other. It finds the rule's
+  neighbor in that list and swaps their positions with `update!`. At either end it
+  changes nothing. Reading the list, rather than looking for `position - 1`, steps over
+  the gaps a delete leaves.
+- `Flags/Show`: each rule's line ends with Move up and Move down, arrow icons named
+  "Move rule N up" and "Move rule N down", before "Edit". The first rule's Move up and
+  the last one's Move down are `invisible`, which hides them from sight, clicks, the
+  tab order and screen readers, and keeps the columns lined up. A click sends
+  `router.put` with `preserveScroll`.
+
 ## Auth
 
 **Implemented:** `src/app.rs` configures a session guard for the `User` model.
@@ -389,7 +409,7 @@ and on each push to `main`.
 
 | Command               | What it checks                                                                                           |
 |-----------------------|----------------------------------------------------------------------------------------------------------|
-| `cargo test`          | Tests, 118 today: sign in, sign out, the throttle and the shared user in `tests/auth.rs` (18, CQR-201), the dashboard, the `/` redirects and history encryption in `tests/dashboard.rs` (7, CQR-200), the flag factory, unique keys and `ValueType::parse` (3, CQR-203), the flags list (5, CQR-204), the flag page (4, CQR-205), creating flags (8, CQR-206) and editing and deleting them (8, CQR-207) and the list's environment states (1, CQR-212) in `tests/flags.rs`, the environment factory, unique keys and the seeder's order (3, CQR-208) and listing and creating environments (7, CQR-209) and editing and deleting them (8, CQR-210) in `tests/environments.rs`, the per-environment state, its cascades, the seeder and the toggle in `tests/flag_environments.rs` (13, CQR-211), the targeting rules table, its cascades and serialization in `tests/targeting_rules.rs` (7, CQR-213), the flag page's rules and the seeded rule there (4, CQR-215) and adding a rule, its validation and where it lands (13, CQR-216) and editing and deleting one, and the 404 for another flag's or environment's rule (7, CQR-217), every case of `tests/fixtures/evaluation-cases.json` in `tests/evaluation.rs` (1, CQR-214, no database), and `/api/version`. The rest need PostgreSQL on port 5432: locally the `postgres` container in the Podman machine `podman-machine-default` |
+| `cargo test`          | Tests, 126 today: sign in, sign out, the throttle and the shared user in `tests/auth.rs` (18, CQR-201), the dashboard, the `/` redirects and history encryption in `tests/dashboard.rs` (7, CQR-200), the flag factory, unique keys and `ValueType::parse` (3, CQR-203), the flags list (5, CQR-204), the flag page (4, CQR-205), creating flags (8, CQR-206) and editing and deleting them (8, CQR-207) and the list's environment states (1, CQR-212) in `tests/flags.rs`, the environment factory, unique keys and the seeder's order (3, CQR-208) and listing and creating environments (7, CQR-209) and editing and deleting them (8, CQR-210) in `tests/environments.rs`, the per-environment state, its cascades, the seeder and the toggle in `tests/flag_environments.rs` (13, CQR-211), the targeting rules table, its cascades and serialization in `tests/targeting_rules.rs` (7, CQR-213), the flag page's rules and the seeded rule there (4, CQR-215) and adding a rule, its validation and where it lands (13, CQR-216) and editing and deleting one, and the 404 for another flag's or environment's rule (7, CQR-217) and moving one up and down, at the ends, past a gap and across environments (8, CQR-218), every case of `tests/fixtures/evaluation-cases.json` in `tests/evaluation.rs` (1, CQR-214, no database), and `/api/version`. The rest need PostgreSQL on port 5432: locally the `postgres` container in the Podman machine `podman-machine-default` |
 | `cargo clippy --all-targets` | Rust lint                                                                                        |
 | `cargo fmt`           | Rust format                                                                                              |
 | `npm run types:check` | `tsc --noEmit` over `resources/js/**`, strict                                                            |
