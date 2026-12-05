@@ -16,10 +16,16 @@ update in the same commit.
     so the plan's risk didn't happen. `tests/flags.rs` gains 1 test, 29 in all.
     `cargo test` passes 86. `clippy` and `fmt --check` are clean.
 
-- [ ] **2. Show an environments column in the flags list**
+- [x] **2. Show an environments column in the flags list**
   - Add the column to `Flags/Index.tsx`, per approach 2.
   - Done when: all seven gates pass.
   - Commit: `feat(CQR-212): show an environments column in the flags list`.
+  - Result, 2026-12-05: the column as planned. One addition: the "on in this
+    environment" check now had a second copy, so it moved into
+    `resources/js/lib/flag-environments.ts` as `enabledEnvironmentIds`, used by the
+    list and the flag page, with a 5-row unit test beside it (as-built note 1). All
+    seven gates pass: `cargo test` 86, `npm test` 29, and `clippy`, `fmt --check`,
+    `types:check`, `check` and `build` clean.
 
 - [ ] **3. Check it in a browser**
   - Walk through approach 4.

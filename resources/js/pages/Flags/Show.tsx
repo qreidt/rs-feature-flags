@@ -10,6 +10,7 @@ import { Switch, SwitchField, SwitchGroup } from '@/components/catalyst/switch';
 import { Text, TextLink } from '@/components/catalyst/text';
 import { FlagTypeBadge } from '@/components/flag-type-badge';
 import AppLayout from '@/layouts/app-layout';
+import { enabledEnvironmentIds } from '@/lib/flag-environments';
 import type { Environment, Flag } from '@/types';
 
 const dateTime = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' });
@@ -58,7 +59,7 @@ function DeleteFlag({ flag }: { flag: Flag }) {
 }
 
 function EnvironmentSwitches({ flag, environments }: { flag: Flag; environments: Environment[] }) {
-    const on = new Set((flag.flag_environments ?? []).filter((row) => row.enabled).map((row) => row.environment_id));
+    const on = enabledEnvironmentIds(flag);
 
     const toggle = (environment: Environment, enabled: boolean) =>
         router.put(`/flags/${flag.key}/environments/${environment.key}`, { enabled }, { preserveScroll: true });

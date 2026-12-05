@@ -72,4 +72,8 @@ After `laravel migrate:fresh --seed`, signed in as `test@example.com`:
 
 ## As-built notes
 
-None yet.
+1. **A shared helper for the on check.** The badges needed the same "which environments
+   is this flag on in" set as CQR-211's switches. Rather than a second copy, it is
+   `enabledEnvironmentIds` in `resources/js/lib/flag-environments.ts`, used by both
+   pages. A missing row and an off row both read as off. Its unit test has 5 rows,
+   bringing `npm test` to 29.
