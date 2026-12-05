@@ -1,8 +1,10 @@
-use laravel::model::{Faker, IntoCreate, create, factory, model};
+use laravel::model::{Faker, HasMany, IntoCreate, create, factory, model};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 use serde_json::{Number, Value, json};
+
+use crate::models::FlagEnvironment;
 
 #[model(route_key = "key")]
 pub struct Flag {
@@ -13,6 +15,9 @@ pub struct Flag {
     pub default_value: Value,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
+
+    #[has_many]
+    pub flag_environments: HasMany<FlagEnvironment>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]

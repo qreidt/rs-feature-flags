@@ -7,7 +7,7 @@ Branch: `feat/turn-a-flag-on-or-off-per-environment`, stacked on
 `feat/edit-and-delete-an-environment`. One commit per task, with its checkbox update in
 the same commit.
 
-- [ ] **1. Add the flag_environments table and the FlagEnvironment model**
+- [x] **1. Add the flag_environments table and the FlagEnvironment model**
   - Move CQR-211 to In Progress in Linear when this task starts.
   - Generate the migration and fill it per approach 1. Add the model, its factory and
     `Flag::flag_environments` per approach 2, and the seeder change per approach 5.
@@ -15,6 +15,15 @@ the same commit.
     seeder rows of approach 6.
   - Done when: `cargo test`, `cargo clippy --all-targets` and `cargo fmt --check` pass.
   - Commit: `feat(CQR-211): add the flag_environments table and FlagEnvironment model`.
+  - Result, 2026-12-05: CQR-211 moved to In Progress. The migration is
+    `2026_12_05_154952_create_flag_environments_table.rs`. The model, the factory with
+    parent factories, `Flag::flag_environments` and the seeder compiled as sketched.
+    The factory's `for_` attaches rows to one flag or environment in the cascade
+    tests. `tests/flag_environments.rs` has 6 tests: the 5 planned rows plus one that
+    `db:seed flags` alone writes no row. `cargo test` passes 78. `clippy` and
+    `fmt --check` are clean. `laravel migrate` on the local database made
+    `flag_environments_flag_id_foreign`, `flag_environments_environment_id_foreign` and
+    `flag_environments_flag_id_environment_id_unique`.
 
 - [ ] **2. Toggle a flag per environment**
   - Add `flags::environments::update`, `ToggleEnvironment` and the route per approach 3,

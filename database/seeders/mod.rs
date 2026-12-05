@@ -2,7 +2,7 @@ use laravel::db::seeder;
 use laravel::model::create;
 use serde_json::json;
 
-use crate::models::{Environment, Flag, User, ValueType};
+use crate::models::{Environment, Flag, FlagEnvironment, User, ValueType};
 
 #[seeder(default, without_events)]
 pub async fn database() -> laravel::Result<()> {
@@ -34,7 +34,7 @@ pub async fn environments() -> laravel::Result<()> {
 
 #[seeder(without_events)]
 pub async fn flags() -> laravel::Result<()> {
-    create!([
+    let flags = create!([
         Flag::factory() {
             key: "checkout-redesign",
             description: "Serves the new checkout flow.",
@@ -61,6 +61,20 @@ pub async fn flags() -> laravel::Result<()> {
         },
     ])
     .await?;
+
+    // Only when the environments seeder ran, so `db:seed flags` still works without it.
+    if let Some(development) = Environment::query()
+        .filter(Environment::key.eq("development"))
+        .first()
+        .await?
+    {
+        create!(FlagEnvironment {
+            flag: &flags[0],
+            environment: &development,
+            enabled: true,
+        })
+        .await?;
+    }
 
     Ok(())
 }
