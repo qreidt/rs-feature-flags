@@ -27,11 +27,12 @@ describes what the service is meant to be, what is implemented, and what is plan
 - In progress: feature 2, Environments, CQR-208 to CQR-212. In review: the
   `environments` table and `Environment` model, with `development`, `staging` and
   `production` in the seeder (CQR-208), the list and create form at `/environments`
-  (CQR-209), and edit and delete, with the key fixed once created (CQR-210)
+  (CQR-209), edit and delete, with the key fixed once created (CQR-210), and a
+  switch per environment on each flag's page, stored in `flag_environments` (CQR-211)
 - Not implemented yet: the other 14 roadmap features
-- Build status, 2026-12-05, on `feat/edit-and-delete-an-environment`:
+- Build status, 2026-12-05, on `feat/turn-a-flag-on-or-off-per-environment`:
   `npm run types:check`, `npm run check`, `npm test` (24 tests), `npm run build`,
-  `cargo fmt --check`, `cargo clippy --all-targets` and `cargo test` (72 tests) all pass
+  `cargo fmt --check`, `cargo clippy --all-targets` and `cargo test` (85 tests) all pass
 
 ## Document map
 

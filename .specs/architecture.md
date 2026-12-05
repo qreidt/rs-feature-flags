@@ -141,6 +141,23 @@ in review:
   Saving and deleting both return to the list. Delete is permanent, and the form's
   dialog asks first. List rows link to the form.
 
+**Implemented (CQR-211),** built 2026-12-05 in the cycle
+[`cqr-211-turn-a-flag-on-or-off-per-environment`](./.cycles/cqr-211-turn-a-flag-on-or-off-per-environment/plan.md),
+in review:
+
+- `src/http/handlers/flags/environments.rs`: `flags::environments::update` takes
+  `PUT /flags/{flag}/environments/{environment}`, behind `Authenticate`. It is the
+  app's first nested handler module, declared with `pub mod environments;` in
+  `flags.rs`, as `routing.md` nests a sub-resource. The `ToggleEnvironment` input has
+  one required `enabled: bool`. The handler upserts the row on the unique pair in one
+  statement and returns to the flag page. Both models bind by key, unscoped, since no
+  relationship joins them directly.
+- `flags::show` loads `flag.flag_environments` and passes every environment, oldest
+  first. `Flags/Show.tsx` adds the Environments section, a `SwitchField` each, sending
+  `router.put` with `preserveScroll`.
+- `resources/js/types/index.ts` adds `FlagEnvironment`, and `Flag` gains an optional
+  `flag_environments`, present when loaded.
+
 ## Auth
 
 **Implemented:** `src/app.rs` configures a session guard for the `User` model.
@@ -210,8 +227,23 @@ in review:
   `database` calls it before `flags`. `laravel db:seed environments` adds them to an
   existing database, once: the unique key rejects a second run.
 
-**Planned:** the per-flag environment state arrives with CQR-211, and the rule and key
-tables with features 3 to 6.
+**Implemented (CQR-211),** built 2026-12-05 in the cycle
+[`cqr-211-turn-a-flag-on-or-off-per-environment`](./.cycles/cqr-211-turn-a-flag-on-or-off-per-environment/plan.md),
+in review:
+
+- The `flag_environments` table: `id`, `flag_id` and `environment_id`, each a foreign
+  key with `cascade_on_delete`, `enabled` (boolean, default false), timestamps, and a
+  unique index on the pair. A missing row means off. Deleting a flag or an environment
+  deletes its rows.
+- `src/models/flag_environment.rs`: `FlagEnvironment`, the app's first relationships,
+  `#[belongs_to]` flag and environment, and `FlagEnvironmentFactory`, an on row with a
+  new flag and environment. `Flag` has `#[has_many] flag_environments`. Unloaded, it
+  stays out of the JSON.
+- The `flags` seeder turns `checkout-redesign` on in `development` when that
+  environment exists, so `laravel db:seed flags` alone still works.
+
+**Planned:** the rule and key tables arrive with features 3 to 6. Feature 3's rules will
+belong to a `flag_environments` row.
 
 ## Quality gates
 
@@ -220,7 +252,7 @@ and on each push to `main`.
 
 | Command               | What it checks                                                                                           |
 |-----------------------|----------------------------------------------------------------------------------------------------------|
-| `cargo test`          | Feature tests, 72 today: sign in, sign out, the throttle and the shared user in `tests/auth.rs` (18, CQR-201), the dashboard, the `/` redirects and history encryption in `tests/dashboard.rs` (7, CQR-200), the flag factory, unique keys and `ValueType::parse` (3, CQR-203), the flags list (5, CQR-204), the flag page (4, CQR-205), creating flags (8, CQR-206) and editing and deleting them (8, CQR-207) in `tests/flags.rs`, the environment factory, unique keys and the seeder's order (3, CQR-208) and listing and creating environments (7, CQR-209) and editing and deleting them (8, CQR-210) in `tests/environments.rs`, and `/api/version`. They need PostgreSQL on port 5432: locally the `postgres` container in the Podman machine `podman-machine-default` |
+| `cargo test`          | Feature tests, 85 today: sign in, sign out, the throttle and the shared user in `tests/auth.rs` (18, CQR-201), the dashboard, the `/` redirects and history encryption in `tests/dashboard.rs` (7, CQR-200), the flag factory, unique keys and `ValueType::parse` (3, CQR-203), the flags list (5, CQR-204), the flag page (4, CQR-205), creating flags (8, CQR-206) and editing and deleting them (8, CQR-207) in `tests/flags.rs`, the environment factory, unique keys and the seeder's order (3, CQR-208) and listing and creating environments (7, CQR-209) and editing and deleting them (8, CQR-210) in `tests/environments.rs`, the per-environment state, its cascades, the seeder and the toggle in `tests/flag_environments.rs` (13, CQR-211), and `/api/version`. They need PostgreSQL on port 5432: locally the `postgres` container in the Podman machine `podman-machine-default` |
 | `cargo clippy --all-targets` | Rust lint                                                                                        |
 | `cargo fmt`           | Rust format                                                                                              |
 | `npm run types:check` | `tsc --noEmit` over `resources/js/**`, strict                                                            |

@@ -12,8 +12,8 @@ for the kit, the Inter font, sign in and sign out, and the sidebar shell around 
 dashboard behind auth. All seven foundation tickets are done and on `main`. Feature 1,
 Feature flags, is done: its five stacked PRs are merged into `main`. Feature 2,
 Environments, has started: CQR-208 adds the `environments` table, CQR-209 the list and
-create form at `/environments`, and CQR-210 edit and delete. All three are in review,
-with two more tickets stacked after them.
+create form at `/environments`, CQR-210 edit and delete, and CQR-211 a switch per
+environment on each flag's page. All four are in review, with CQR-212 stacked last.
 
 ## Milestones
 
@@ -63,7 +63,7 @@ Linear, and each PR targets the previous ticket's branch.
 | CQR-208 | Add the environments table and Environment model  | in review 2026-12-05, cycle `cqr-208-add-the-environments-table-and-environment-model` |
 | CQR-209 | List and create environments at `/environments`   | in review 2026-12-05, cycle `cqr-209-list-and-create-environments` |
 | CQR-210 | Edit and delete an environment                    | in review 2026-12-05, cycle `cqr-210-edit-and-delete-an-environment` |
-| CQR-211 | Turn a flag on or off per environment             | todo |
+| CQR-211 | Turn a flag on or off per environment             | in review 2026-12-05, cycle `cqr-211-turn-a-flag-on-or-off-per-environment` |
 | CQR-212 | Show each flag's environments in the flags list   | todo |
 
 ## Roadmap risks

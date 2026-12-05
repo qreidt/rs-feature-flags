@@ -85,7 +85,7 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   the form.
 - **Each flag has a page at `/flags/{key}`** (CQR-205). The list rows link to it. It
   shows the key with its type badge, then the description, type, default value and
-  dates, with a back link to the list. Environments and rules will join it.
+  dates, with a back link to the list. Rules will join it with feature 3.
 - **Flags are created at `/flags/create`** (CQR-206). Key, type, an optional
   description and a default value whose input follows the type. Key and type can't
   change later, and the form says so. Errors show under each field, all at once.
@@ -103,6 +103,11 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   the key as a disabled field. Delete asks in a dialog that names the key and warns
   that every flag's state in the environment goes with it. It can't be undone and
   returns to the list.
+- **A flag's page has a switch per environment** (CQR-211). Below the description list,
+  an Environments section explains that off means apps get no value, then one green
+  `Switch` per environment, oldest first, labeled with the key and its description.
+  Flipping one saves at once and keeps the scroll position. With no environments, a
+  line links to `/environments`.
 - **No public sign-up.** The first admin comes from the `database` seeder,
   `test@example.com`, for local development only. There is no console command, so there
   is no way to create a user in production yet (CQR-201, decision 1).
@@ -166,3 +171,4 @@ Installed versions, from `package-lock.json`:
 | CQR-207 | Edit and delete a flag, implemented |
 | CQR-209 | List and create environments, implemented, in review |
 | CQR-210 | Edit and delete an environment, implemented, in review |
+| CQR-211 | Turn a flag on or off per environment, implemented, in review |

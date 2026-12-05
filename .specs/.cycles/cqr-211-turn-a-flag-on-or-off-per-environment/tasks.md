@@ -63,10 +63,12 @@ the same commit.
     only console errors came from the dev server restarting after Rust changes. No
     other as-built delta.
 
-- [ ] **5. Update `.specs/` to as-built (mandatory)**
+- [x] **5. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `features/admin-ui/README.md`, `product.md`, `roadmap.md`,
     `.specs/README.md` and `.cycles/README.md`.
   - Commit: `docs(CQR-211): record the as-built environment switches`.
+  - Result, 2026-12-05: all six updated. `product.md` now describes feature 2 as built
+    so far.
 
 - [ ] **6. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/edit-and-delete-an-environment`.
