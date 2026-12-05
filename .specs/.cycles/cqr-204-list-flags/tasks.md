@@ -17,13 +17,18 @@ commit per task, with its checkbox update in the same commit.
     CQR-203 migration locally, then `laravel db:seed flags` added the four flags in
     6 ms. `clippy` and `fmt --check` are clean.
 
-- [ ] **2. List flags at /flags**
+- [x] **2. List flags at /flags**
   - Add `flags::index` and the route, per approach 2.
   - Add the page and the shared pieces, per approach 3, and move the dashboard onto
     `EmptyState`.
   - Add the tests of approach 4.
   - Done when: all seven gates pass.
   - Commit: `feat(CQR-204): list flags at /flags`.
+  - Result, 2026-12-05: the handler compiled once `props` came from
+    `laravel::inertia`, not the prelude. The paginator serializes as planned, and
+    `?page=2` works with no extra code. `tests/flags.rs` gains 4 tests, 7 in all.
+    All seven gates pass: `cargo test` 33, `npm test` 15, and `clippy`, `fmt --check`,
+    `types:check`, `check` and `build` clean.
 
 - [ ] **3. Check it in a browser**
   - Walk through approach 5.

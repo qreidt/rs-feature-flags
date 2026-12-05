@@ -2,7 +2,7 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::http::middleware::PreventRequestForgery;
 use laravel::prelude::*;
 
-use crate::http::handlers::{dashboard, session};
+use crate::http::handlers::{dashboard, flags, session};
 
 pub fn routes(route: &mut Router) {
     route.middleware(RedirectIfAuthenticated).group(|route| {
@@ -13,6 +13,7 @@ pub fn routes(route: &mut Router) {
     route.middleware(Authenticate).group(|route| {
         route.get("/", async || redirect!(dashboard::show));
         route.get("/dashboard", dashboard::show);
+        route.get("/flags", flags::index);
         route.post("/logout", session::destroy);
     });
 
