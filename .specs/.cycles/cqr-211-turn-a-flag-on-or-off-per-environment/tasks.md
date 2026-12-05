@@ -70,7 +70,11 @@ the same commit.
   - Result, 2026-12-05: all six updated. `product.md` now describes feature 2 as built
     so far.
 
-- [ ] **6. Open the PR and update Linear**
+- [x] **6. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/edit-and-delete-an-environment`.
   - Move CQR-211 to In Review and link the PR.
   - Commit: `docs(CQR-211): hand off the cycle`.
+  - Result, 2026-12-05: pushed and opened
+    [PR #9](https://github.com/qreidt/rs-feature-flags/pull/9) against
+    `feat/edit-and-delete-an-environment`. CQR-211 is In Review in Linear with the PR
+    linked.
