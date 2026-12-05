@@ -29,6 +29,18 @@ pub fn routes(route: &mut Router) {
             "/flags/{flag}/environments/{environment}/rules",
             flags::environments::rules::store,
         );
+        route.get(
+            "/flags/{flag}/environments/{environment}/rules/{targeting_rule}/edit",
+            flags::environments::rules::edit,
+        );
+        route.put(
+            "/flags/{flag}/environments/{environment}/rules/{targeting_rule}",
+            flags::environments::rules::update,
+        );
+        route.delete(
+            "/flags/{flag}/environments/{environment}/rules/{targeting_rule}",
+            flags::environments::rules::destroy,
+        );
         route.get("/environments", environments::index);
         route.post("/environments", environments::store);
         route.get("/environments/create", environments::create);

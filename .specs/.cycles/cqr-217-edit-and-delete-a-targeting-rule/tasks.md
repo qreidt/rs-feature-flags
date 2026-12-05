@@ -6,13 +6,21 @@ done.
 Branch: `feat/edit-and-delete-a-targeting-rule`, cut from `feat/add-a-targeting-rule`.
 One commit per task, with its checkbox update in the same commit.
 
-- [ ] **1. Update and delete a rule it owns**
+- [x] **1. Update and delete a rule it owns**
   - Move CQR-217 to In Progress in Linear when this task starts.
   - Write the tests of approach 6 and see them fail.
   - Add the routes, `rules::{edit, update, destroy}` and `ensure_rule_of` per
     approaches 1 to 3. `edit` renders a page that task 2 writes.
   - Done when: `cargo test`, `cargo clippy --all-targets` and `cargo fmt --check` pass.
   - Commit: `feat(CQR-217): update and delete a targeting rule`.
+  - Result, 2026-12-05: CQR-217 moved to In Progress. 7 tests, run before the `src`
+    changes: 6 failed, and the 404 one passed through the fallback route. Built per
+    approaches 1 to 3. `served_value` holds the parsing `store` and `update` share. A
+    heading-only `Flags/Rules/Edit.tsx` lets the page test pass before task 2. Neither
+    risk happened: `abort_unless` returns `laravel::Result<()>`, and `update!` takes the
+    `Json` as `create!` does. With the check replaced by `Ok(())`, the 404 test fails,
+    so it tests the check. `cargo test` passes 118. `clippy` and `fmt --check` are
+    clean.
 
 - [ ] **2. Build the edit page**
   - `pages/Flags/Rules/Edit.tsx` with the delete dialog per approach 4, and the "Edit"
