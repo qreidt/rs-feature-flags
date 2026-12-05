@@ -1,3 +1,4 @@
+import { ArrowDownIcon, ArrowUpIcon } from '@heroicons/react/16/solid';
 import { Head, router } from '@inertiajs/react';
 import clsx from 'clsx';
 import { Fragment, useState } from 'react';
@@ -99,9 +100,12 @@ function RuleSentence({ rule }: { rule: TargetingRule }) {
 function EnvironmentRules({ flag, environment, row }: { flag: Flag; environment: Environment; row?: FlagEnvironment }) {
     const enabled = row?.enabled ?? false;
     const rules = row?.targeting_rules ?? [];
+    const rulesUrl = `/flags/${flag.key}/environments/${environment.key}/rules`;
 
     const toggle = (enabled: boolean) =>
         router.put(`/flags/${flag.key}/environments/${environment.key}`, { enabled }, { preserveScroll: true });
+    const move = (rule: TargetingRule, direction: 'up' | 'down') =>
+        router.put(`${rulesUrl}/${rule.id}/position`, { direction }, { preserveScroll: true });
 
     return (
         <li className="py-6">
@@ -128,14 +132,32 @@ function EnvironmentRules({ flag, environment, row }: { flag: Flag; environment:
                                         </p>
                                         {rule.description && <Text>{rule.description}</Text>}
                                     </div>
-                                    <Button
-                                        plain
-                                        className="-my-1.5 shrink-0"
-                                        href={`/flags/${flag.key}/environments/${environment.key}/rules/${rule.id}/edit`}
-                                        aria-label={`Edit rule ${index + 1}`}
-                                    >
-                                        Edit
-                                    </Button>
+                                    {/* `invisible` rather than left out, so the buttons line up from rule to rule. */}
+                                    <div className="-my-1.5 flex shrink-0">
+                                        <Button
+                                            plain
+                                            className={clsx(index === 0 && 'invisible')}
+                                            aria-label={`Move rule ${index + 1} up`}
+                                            onClick={() => move(rule, 'up')}
+                                        >
+                                            <ArrowUpIcon />
+                                        </Button>
+                                        <Button
+                                            plain
+                                            className={clsx(index === rules.length - 1 && 'invisible')}
+                                            aria-label={`Move rule ${index + 1} down`}
+                                            onClick={() => move(rule, 'down')}
+                                        >
+                                            <ArrowDownIcon />
+                                        </Button>
+                                        <Button
+                                            plain
+                                            href={`${rulesUrl}/${rule.id}/edit`}
+                                            aria-label={`Edit rule ${index + 1}`}
+                                        >
+                                            Edit
+                                        </Button>
+                                    </div>
                                 </li>
                             ))}
                         </ol>
@@ -145,7 +167,7 @@ function EnvironmentRules({ flag, environment, row }: { flag: Flag; environment:
                     </>
                 )}
             </div>
-            <Button outline className="mt-4" href={`/flags/${flag.key}/environments/${environment.key}/rules/create`}>
+            <Button outline className="mt-4" href={`${rulesUrl}/create`}>
                 Add rule
             </Button>
         </li>

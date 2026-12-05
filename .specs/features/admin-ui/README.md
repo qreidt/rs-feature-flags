@@ -132,6 +132,10 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   place. A Delete button beside the heading asks in a dialog, "Delete this rule?",
   warning that users it matches fall through to the next rule or the default. The
   other rules keep their order.
+- **Rules move one step at a time** (CQR-218). Each rule's line ends with up and down
+  arrows before "Edit". The first rule has no up arrow and the last no down arrow,
+  hidden rather than removed so the columns line up. A move saves at once and keeps
+  the scroll position. No drag and drop in v1.
 - **No public sign-up.** The first admin comes from the `database` seeder,
   `test@example.com`, for local development only. There is no console command, so there
   is no way to create a user in production yet (CQR-201, decision 1).
@@ -200,3 +204,4 @@ Installed versions, from `package-lock.json`:
 | CQR-215 | Show each environment's rules on the flag page, implemented |
 | CQR-216 | Add a targeting rule, implemented |
 | CQR-217 | Edit and delete a targeting rule, implemented |
+| CQR-218 | Reorder targeting rules, implemented |

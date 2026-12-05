@@ -50,7 +50,9 @@ project, and [roadmap.md](./roadmap.md) tracks their status.
    lists each environment's rules as sentences under its switch (CQR-215), and "Add
    rule" opens a form that adds one at the end of that environment's list (CQR-216).
    Adding a rule never turns a flag on. Each rule's "Edit" opens the same form filled
-   in, where it can be changed in place or deleted (CQR-217). Conditions compare
+   in, where it can be changed in place or deleted (CQR-217). Move up and Move down
+   swap a rule with its neighbor, so a narrow rule can run before a broad one
+   (CQR-218). Conditions compare
    text, and the four numeric operators compare numbers. A missing attribute fails
    every condition, so a rule never targets a user the app didn't describe.
 4. **Percentage rollouts.** A hash of the user ID and flag key puts each user in a stable
