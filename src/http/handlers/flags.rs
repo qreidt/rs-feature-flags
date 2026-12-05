@@ -3,7 +3,7 @@ use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::validation::{Field, Rule, RuleError, Rules, ValidatesRequest, ValidationRule, invalid};
 
-use crate::models::{Environment, Flag, ValueType};
+use crate::models::{Environment, Flag, FlagEnvironment, TargetingRule, ValueType};
 
 pub mod environments;
 
@@ -108,7 +108,16 @@ pub async fn store(Valid(input): Valid<NewFlag>) -> laravel::Result<Redirect> {
 }
 
 pub async fn show(mut flag: Flag) -> laravel::Result<Page> {
-    flag.load(Flag::flag_environments).await?;
+    flag.load(
+        Flag::flag_environments
+            .query(|rows| rows.order_by(FlagEnvironment::id.asc()))
+            .with(FlagEnvironment::targeting_rules.query(|rules| {
+                rules
+                    .order_by(TargetingRule::position.asc())
+                    .order_by(TargetingRule::id.asc())
+            })),
+    )
+    .await?;
     let environments = Environment::query().order_by(Environment::id.asc()).get().await?;
 
     Ok(inertia::render("Flags/Show", props! { flag, environments }))

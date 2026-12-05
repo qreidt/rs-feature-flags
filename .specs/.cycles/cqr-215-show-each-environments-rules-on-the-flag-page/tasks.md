@@ -7,12 +7,16 @@ Branch: `feat/show-each-environments-rules-on-the-flag-page`, cut from
 `feat/evaluate-a-flag-for-a-users-attributes`. One commit per task, with its checkbox
 update in the same commit.
 
-- [ ] **1. Load the rules on the flag page and seed one**
+- [x] **1. Load the rules on the flag page and seed one**
   - Move CQR-215 to In Progress in Linear when this task starts.
   - Write the four tests of approach 6 and see the page-props and seeder ones fail.
   - Change `flags::show` per approach 1 and the seeder per approach 5.
   - Done when: `cargo test`, `cargo clippy --all-targets` and `cargo fmt --check` pass.
   - Commit: `feat(CQR-215): load each environment's rules on the flag page`.
+  - Result, 2026-12-05: CQR-215 moved to In Progress. The page-props and seeder tests
+    failed first, 3 of 4: the seeder-alone test passes before and after, as a guard.
+    `query(..).with(..)` works inside `load`, so the first risk didn't happen.
+    `cargo test` passes 98. `clippy` and `fmt --check` are clean.
 
 - [ ] **2. Draw the rule blocks**
   - Add the types per approach 2.

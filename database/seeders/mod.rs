@@ -1,8 +1,8 @@
-use laravel::db::seeder;
+use laravel::db::{Json, seeder};
 use laravel::model::create;
 use serde_json::json;
 
-use crate::models::{Environment, Flag, FlagEnvironment, User, ValueType};
+use crate::models::{Condition, Environment, Flag, FlagEnvironment, Operator, TargetingRule, User, ValueType};
 
 #[seeder(default, without_events)]
 pub async fn database() -> laravel::Result<()> {
@@ -68,10 +68,20 @@ pub async fn flags() -> laravel::Result<()> {
         .first()
         .await?
     {
-        create!(FlagEnvironment {
+        let row = create!(FlagEnvironment {
             flag: &flags[0],
             environment: &development,
             enabled: true,
+        })
+        .await?;
+
+        let conditions = Json(vec![Condition::new("country", Operator::In, &["BR", "PT"])]);
+        create!(TargetingRule {
+            flag_environment: &row,
+            position: 1,
+            description: "Launch markets get the new checkout first.",
+            conditions,
+            value: json!(true),
         })
         .await?;
     }

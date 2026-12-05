@@ -1,4 +1,5 @@
 use app::models::{Condition, Environment, Flag, FlagEnvironment, Operator, TargetingRule, User};
+use app::seeders;
 use laravel::db::Json;
 use laravel::model::create;
 use laravel::testing::prelude::*;
@@ -150,6 +151,92 @@ async fn deleting_a_row_removes_its_rules(app: Application) -> laravel::Result<(
     row.delete().await?;
 
     app.assert_database_count("targeting_rules", 1).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_flag_page_sends_each_rows_rules_in_order(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let flag = create!(Flag::factory() { key: "checkout-redesign" }).await?;
+    let development = create!(FlagEnvironment::factory() { flag: &flag }).await?;
+    let staging = create!(FlagEnvironment::factory() { flag: &flag }).await?;
+
+    let conditions = Json(vec![
+        Condition::new("country", Operator::In, &["BR", "PT"]),
+        Condition::new("plan", Operator::Equals, &["pro"]),
+    ]);
+    create!(TargetingRule::factory() { flag_environment: &development, position: 2, value: json!(false) }).await?;
+    create!(TargetingRule::factory() { flag_environment: &development, position: 1, conditions }).await?;
+    create!(TargetingRule::factory() { flag_environment: &staging, position: 1 }).await?;
+
+    app.get("/flags/checkout-redesign")
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Flags/Show")
+        .has_count("flag.flag_environments", 2)
+        .equals("flag.flag_environments.0.id", development.id)
+        .has_count("flag.flag_environments.0.targeting_rules", 2)
+        .equals("flag.flag_environments.0.targeting_rules.0.position", 1)
+        .equals("flag.flag_environments.0.targeting_rules.0.conditions.0.operator", "in")
+        .equals("flag.flag_environments.0.targeting_rules.0.conditions.0.values.1", "PT")
+        .equals(
+            "flag.flag_environments.0.targeting_rules.0.conditions.1.attribute",
+            "plan",
+        )
+        .equals("flag.flag_environments.0.targeting_rules.0.value", true)
+        .equals("flag.flag_environments.0.targeting_rules.1.position", 2)
+        .equals("flag.flag_environments.0.targeting_rules.1.value", false)
+        .has_count("flag.flag_environments.1.targeting_rules", 1);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_off_row_still_sends_its_rules(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let flag = create!(Flag::factory() { key: "checkout-redesign" }).await?;
+    let row = create!(FlagEnvironment::factory() { flag: &flag, enabled: false }).await?;
+    create!(TargetingRule::factory() { flag_environment: &row }).await?;
+
+    app.get("/flags/checkout-redesign")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("flag.flag_environments.0.enabled", false)
+        .has_count("flag.flag_environments.0.targeting_rules", 1);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_seeder_adds_a_rule_in_development(app: Application) -> laravel::Result<()> {
+    app.seed(seeders::database).await;
+
+    let rules = TargetingRule::query()
+        .with(TargetingRule::flag_environment.with((FlagEnvironment::flag, FlagEnvironment::environment)))
+        .get()
+        .await?;
+
+    assert_eq!(rules.len(), 1);
+    assert_eq!(rules[0].flag_environment.flag.key, "checkout-redesign");
+    assert_eq!(rules[0].flag_environment.environment.key, "development");
+    assert_eq!(
+        rules[0].conditions.0,
+        vec![Condition::new("country", Operator::In, &["BR", "PT"])]
+    );
+    assert_eq!(rules[0].value, json!(true));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_flags_seeder_alone_adds_no_rules(app: Application) -> laravel::Result<()> {
+    app.seed(seeders::flags).await;
+
+    app.assert_database_count("targeting_rules", 0).await;
 
     Ok(())
 }
