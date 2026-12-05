@@ -4,10 +4,13 @@ import { BackLink } from '@/components/back-link';
 import { Button } from '@/components/catalyst/button';
 import { DescriptionDetails, DescriptionList, DescriptionTerm } from '@/components/catalyst/description-list';
 import { Dialog, DialogActions, DialogDescription, DialogTitle } from '@/components/catalyst/dialog';
-import { Heading } from '@/components/catalyst/heading';
+import { Description, Label } from '@/components/catalyst/fieldset';
+import { Heading, Subheading } from '@/components/catalyst/heading';
+import { Switch, SwitchField, SwitchGroup } from '@/components/catalyst/switch';
+import { Text, TextLink } from '@/components/catalyst/text';
 import { FlagTypeBadge } from '@/components/flag-type-badge';
 import AppLayout from '@/layouts/app-layout';
-import type { Flag } from '@/types';
+import type { Environment, Flag } from '@/types';
 
 const dateTime = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -54,7 +57,41 @@ function DeleteFlag({ flag }: { flag: Flag }) {
     );
 }
 
-export default function Show({ flag }: { flag: Flag }) {
+function EnvironmentSwitches({ flag, environments }: { flag: Flag; environments: Environment[] }) {
+    const on = new Set((flag.flag_environments ?? []).filter((row) => row.enabled).map((row) => row.environment_id));
+
+    const toggle = (environment: Environment, enabled: boolean) =>
+        router.put(`/flags/${flag.key}/environments/${environment.key}`, { enabled }, { preserveScroll: true });
+
+    return (
+        <section className="mt-12">
+            <Subheading>Environments</Subheading>
+            <Text>Where this flag is off, apps get no value for it and fall back to their own default.</Text>
+            {environments.length === 0 ? (
+                <Text className="mt-6">
+                    No environments yet. <TextLink href="/environments">Create one</TextLink> to turn this flag on
+                    somewhere.
+                </Text>
+            ) : (
+                <SwitchGroup className="mt-6 max-w-xl">
+                    {environments.map((environment) => (
+                        <SwitchField key={environment.id}>
+                            <Label className="font-mono">{environment.key}</Label>
+                            {environment.description && <Description>{environment.description}</Description>}
+                            <Switch
+                                color="green"
+                                checked={on.has(environment.id)}
+                                onChange={(enabled) => toggle(environment, enabled)}
+                            />
+                        </SwitchField>
+                    ))}
+                </SwitchGroup>
+            )}
+        </section>
+    );
+}
+
+export default function Show({ flag, environments }: { flag: Flag; environments: Environment[] }) {
     return (
         <>
             <Head title={flag.key} />
@@ -87,6 +124,7 @@ export default function Show({ flag }: { flag: Flag }) {
                 <DescriptionTerm>Updated</DescriptionTerm>
                 <DescriptionDetails>{dateTime.format(new Date(flag.updated_at))}</DescriptionDetails>
             </DescriptionList>
+            <EnvironmentSwitches flag={flag} environments={environments} />
         </>
     );
 }

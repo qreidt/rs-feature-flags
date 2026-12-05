@@ -37,6 +37,10 @@ project, and [roadmap.md](./roadmap.md) tracks their status.
    description and a default value. Admins list, create, read, edit and delete flags
    at `/flags`. Key and type are fixed once a flag exists, and delete is permanent.
 2. **Environments.** Each flag has its own on/off state and rules in every environment.
+   Admins list, create, edit and delete environments at `/environments` (CQR-209 and
+   CQR-210), and flip a flag on or off per environment on its page (CQR-211). A flag
+   starts off everywhere. Off means apps get no value for it there and use their own
+   default. Rules per environment come with feature 3.
 3. **Targeting rules.** Ordered rules return a specific value when user attributes match
    conditions like `country = "BR"`.
 4. **Percentage rollouts.** A hash of the user ID and flag key puts each user in a stable

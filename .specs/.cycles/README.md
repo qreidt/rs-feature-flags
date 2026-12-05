@@ -187,3 +187,19 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   to it. 8 more tests in `tests/environments.rs`, 72 in all. Checked in the built-in
   browser, the empty list included. All seven gates pass. Tasks in
   [tasks.md](./cqr-210-edit-and-delete-an-environment/tasks.md).
+- [CQR-211](https://linear.app/cqr/issue/CQR-211/turn-a-flag-on-or-off-per-environment),
+  folder
+  [cqr-211-turn-a-flag-on-or-off-per-environment/](./cqr-211-turn-a-flag-on-or-off-per-environment/).
+  Turn a flag on or off per environment, step 4 of 5 for feature 2. **Status:
+  implemented** on 2026-12-05, branch `feat/turn-a-flag-on-or-off-per-environment`,
+  stacked on `feat/edit-and-delete-an-environment`, in review as a PR against it. Built
+  per [plan.md](./cqr-211-turn-a-flag-on-or-off-per-environment/plan.md): the
+  `flag_environments` table with cascading foreign keys and a unique pair, the
+  `FlagEnvironment` model, the app's first relationships, an upserting
+  `flags::environments::update`, and a switch per environment on `Flags/Show`. One
+  planned difference from the ticket: the handler is nested in the flags module, as
+  `routing.md` nests sub-resources, not a top-level `flag_environments.rs`. One test
+  delta: the guest test sends Inertia's headers to get the redirect (as-built note 1).
+  13 tests in `tests/flag_environments.rs`, 85 in all. Checked in the built-in
+  browser. All seven gates pass. Tasks in
+  [tasks.md](./cqr-211-turn-a-flag-on-or-off-per-environment/tasks.md).

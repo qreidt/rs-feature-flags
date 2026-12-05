@@ -20,6 +20,7 @@ pub fn routes(route: &mut Router) {
         route.get("/flags/{flag}/edit", flags::edit);
         route.put("/flags/{flag}", flags::update);
         route.delete("/flags/{flag}", flags::destroy);
+        route.put("/flags/{flag}/environments/{environment}", flags::environments::update);
         route.get("/environments", environments::index);
         route.post("/environments", environments::store);
         route.get("/environments/create", environments::create);

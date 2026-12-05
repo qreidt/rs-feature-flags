@@ -3,7 +3,9 @@ use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::validation::{Field, Rule, RuleError, Rules, ValidatesRequest, ValidationRule, invalid};
 
-use crate::models::{Flag, ValueType};
+use crate::models::{Environment, Flag, ValueType};
+
+pub mod environments;
 
 #[laravel::input(fills = Flag)]
 #[validate(authenticated)]
@@ -103,8 +105,11 @@ pub async fn store(Valid(input): Valid<NewFlag>) -> laravel::Result<Redirect> {
     Ok(redirect!(show, &flag))
 }
 
-pub async fn show(flag: Flag) -> Page {
-    inertia::render("Flags/Show", props! { flag })
+pub async fn show(mut flag: Flag) -> laravel::Result<Page> {
+    flag.load(Flag::flag_environments).await?;
+    let environments = Environment::query().order_by(Environment::id.asc()).get().await?;
+
+    Ok(inertia::render("Flags/Show", props! { flag, environments }))
 }
 
 pub async fn edit(flag: Flag) -> Page {
