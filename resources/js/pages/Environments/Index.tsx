@@ -36,7 +36,11 @@ export default function Index({ environments }: { environments: Environment[] })
                     </TableHead>
                     <TableBody>
                         {environments.map((environment) => (
-                            <TableRow key={environment.id}>
+                            <TableRow
+                                key={environment.id}
+                                href={`/environments/${environment.key}/edit`}
+                                title={environment.key}
+                            >
                                 <TableCell className="font-mono font-medium">{environment.key}</TableCell>
                                 <TableCell className="max-w-md truncate text-zinc-500 dark:text-zinc-400">
                                     {environment.description ?? '—'}

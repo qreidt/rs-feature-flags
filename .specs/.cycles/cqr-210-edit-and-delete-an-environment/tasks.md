@@ -19,10 +19,13 @@ the same commit.
     risk didn't happen. `tests/environments.rs` gains 8 tests, 18 in all. `cargo test`
     passes 72. `clippy` and `fmt --check` are clean.
 
-- [ ] **2. Build the edit form and the delete dialog**
+- [x] **2. Build the edit form and the delete dialog**
   - Finish `Environments/Edit.tsx` and link the list rows, per approach 3.
   - Done when: all seven gates pass.
   - Commit: `feat(CQR-210): build the environment edit form`.
+  - Result, 2026-12-05: as planned. `DeleteEnvironment` follows `Flags/Show`'s
+    `DeleteFlag`. All seven gates pass: `cargo test` 72, `npm test` 24, and `clippy`,
+    `fmt --check`, `types:check`, `check` and `build` clean.
 
 - [ ] **3. Check it in a browser**
   - Walk through approach 5.
