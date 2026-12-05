@@ -785,3 +785,182 @@ async fn deleting_removes_only_that_rule(app: Application) -> laravel::Result<()
 
     Ok(())
 }
+
+fn position_url(rule: &TargetingRule) -> String {
+    format!("{}/position", rule_url(rule))
+}
+
+async fn positions(rules: &[TargetingRule]) -> laravel::Result<Vec<i32>> {
+    let mut positions = Vec::new();
+    for rule in rules {
+        positions.push(rule.fresh().await?.expect("the rule stays").position);
+    }
+
+    Ok(positions)
+}
+
+#[laravel::test]
+async fn moving_up_swaps_with_the_rule_above(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let (_, rules) = three_rules().await?;
+
+    app.put(position_url(&rules[2]))
+        .acting_as(&user)
+        .json(json!({ "direction": "up" }))
+        .await
+        .assert_redirect_to("/flags/checkout-redesign");
+
+    assert_eq!(positions(&rules).await?, [1, 3, 2]);
+
+    app.get("/flags/checkout-redesign")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("flag.flag_environments.0.targeting_rules.0.id", rules[0].id)
+        .equals("flag.flag_environments.0.targeting_rules.1.id", rules[2].id)
+        .equals("flag.flag_environments.0.targeting_rules.2.id", rules[1].id);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn moving_down_swaps_with_the_rule_below(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let (_, rules) = three_rules().await?;
+
+    app.put(position_url(&rules[0]))
+        .acting_as(&user)
+        .json(json!({ "direction": "down" }))
+        .await
+        .assert_redirect_to("/flags/checkout-redesign");
+
+    assert_eq!(positions(&rules).await?, [2, 1, 3]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn moving_past_either_end_changes_nothing(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let (_, rules) = three_rules().await?;
+
+    for (rule, direction) in [(&rules[0], "up"), (&rules[2], "down")] {
+        app.put(position_url(rule))
+            .acting_as(&user)
+            .json(json!({ "direction": direction }))
+            .await
+            .assert_redirect_to("/flags/checkout-redesign");
+    }
+
+    assert_eq!(positions(&rules).await?, [1, 2, 3]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn moving_skips_a_gap(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let (flag, development) = checkout_and_development().await?;
+    let row = create!(FlagEnvironment::factory() { flag: &flag, environment: &development }).await?;
+    let first = create!(TargetingRule::factory() { flag_environment: &row, position: 1 }).await?;
+    let second = create!(TargetingRule::factory() { flag_environment: &row, position: 4 }).await?;
+
+    app.put(position_url(&second))
+        .acting_as(&user)
+        .json(json!({ "direction": "up" }))
+        .await
+        .assert_redirect_to("/flags/checkout-redesign");
+
+    assert_eq!(positions(&[first, second]).await?, [4, 1]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn other_environments_rules_do_not_move(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let (row, rules) = three_rules().await?;
+    let staging = create!(Environment::factory() { key: "staging" }).await?;
+    let in_staging = create!(FlagEnvironment::factory() { flag_id: row.flag_id, environment: &staging }).await?;
+    let staging_rule = create!(TargetingRule::factory() { flag_environment: &in_staging, position: 2 }).await?;
+
+    app.put(position_url(&rules[2]))
+        .acting_as(&user)
+        .json(json!({ "direction": "up" }))
+        .await
+        .assert_redirect_to("/flags/checkout-redesign");
+
+    assert_eq!(positions(&rules).await?, [1, 3, 2]);
+    assert_eq!(positions(&[staging_rule]).await?, [2]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn moving_another_flags_or_environments_rule_is_not_found(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let (row, rules) = three_rules().await?;
+    let staging = create!(Environment::factory() { key: "staging" }).await?;
+    let other_flag = create!(Flag::factory() { key: "other-flag" }).await?;
+    let development = Environment::query()
+        .filter(Environment::key.eq("development"))
+        .first_or_fail()
+        .await?;
+
+    let in_staging = create!(FlagEnvironment::factory() { flag_id: row.flag_id, environment: &staging }).await?;
+    let of_other_flag = create!(FlagEnvironment::factory() { flag: &other_flag, environment: &development }).await?;
+    let staging_rule = create!(TargetingRule::factory() { flag_environment: &in_staging, position: 2 }).await?;
+    let other_flags_rule = create!(TargetingRule::factory() { flag_environment: &of_other_flag, position: 2 }).await?;
+
+    let urls = [
+        position_url(&staging_rule),
+        position_url(&other_flags_rule),
+        format!("{RULES}/{}/position", other_flags_rule.id + 1000),
+    ];
+    for url in urls {
+        app.put(url.as_str())
+            .acting_as(&user)
+            .json(json!({ "direction": "up" }))
+            .await
+            .assert_not_found();
+    }
+
+    assert_eq!(positions(&rules).await?, [1, 2, 3]);
+    assert_eq!(positions(&[staging_rule, other_flags_rule]).await?, [2, 2]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_direction_must_be_up_or_down(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let (_, rules) = three_rules().await?;
+
+    for body in [json!({ "direction": "sideways" }), json!({})] {
+        app.put(position_url(&rules[1]))
+            .acting_as(&user)
+            .json(body)
+            .await
+            .assert_invalid(&["direction"]);
+    }
+
+    assert_eq!(positions(&rules).await?, [1, 2, 3]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_guest_cannot_move_a_rule(app: Application) -> laravel::Result<()> {
+    let (_, rules) = three_rules().await?;
+
+    app.put(position_url(&rules[1]))
+        .json(json!({ "direction": "up" }))
+        .header("x-inertia", "true")
+        .header("accept", "text/html, application/xhtml+xml")
+        .await
+        .assert_redirect_to("/login");
+
+    assert_eq!(positions(&rules).await?, [1, 2, 3]);
+
+    Ok(())
+}

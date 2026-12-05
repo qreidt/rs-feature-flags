@@ -7,13 +7,21 @@ Branch: `feat/reorder-targeting-rules`, cut from
 `feat/edit-and-delete-a-targeting-rule`. One commit per task, with its checkbox update
 in the same commit.
 
-- [ ] **1. Move a rule up or down**
+- [x] **1. Move a rule up or down**
   - Move CQR-218 to In Progress in Linear when this task starts.
   - Write the tests of approach 5 and see them fail.
   - Add the route, `rules::position::update`, `MoveRule` and `Direction` per
     approaches 1 to 3.
   - Done when: `cargo test`, `cargo clippy --all-targets` and `cargo fmt --check` pass.
   - Commit: `feat(CQR-218): move a targeting rule up or down`.
+  - Result, 2026-12-05: CQR-218 moved to In Progress. 8 tests, run before the `src`
+    changes: 7 failed with 404s, and the not-found one passed through the fallback
+    route. Built per approaches 1 to 3. `Direction` derives `Serialize` too, which
+    `Enum` needs. Neither risk happened: the model builder has `lock_for_update`, and
+    the two rules come out of the list with `swap_remove`, the lower index first, so
+    `update!` gets plain bindings. With the ownership call removed, the not-found test
+    fails, so it tests the check. `cargo test` passes 126. `clippy` and `fmt --check`
+    are clean.
 
 - [ ] **2. Add the move buttons**
   - Move up and Move down on each rule of `Flags/Show` per approach 4.
