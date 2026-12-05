@@ -113,10 +113,10 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   [cqr-204-list-flags/](./cqr-204-list-flags/). List flags at `/flags`, step 2 of 5 for
   feature 1. **Status: implemented** on 2026-12-05, branch `feat/list-flags`, stacked on
   CQR-203's branch, in review as a PR against it. Built as planned in
-  [plan.md](./cqr-204-list-flags/plan.md): `flags::index` with `paginate(50)` by key,
+  [plan.md](./cqr-204-list-flags/plan.md): `flags::index` with `paginate(50)`, newest update first,
   the `Flags/Index` page with a type badge per row, a shared `EmptyState` and a
   `Paginator` over the kit's `Pagination`, and a `flags` seeder with four example
-  flags. 4 more tests in `tests/flags.rs`, 33 in all. The browser check saw `motion` 15
+  flags. 5 more tests in `tests/flags.rs`, 34 in all. The browser check saw `motion` 15
   slide the sidebar's bar between Dashboard and Flags, closing that roadmap risk. All
   seven gates pass. Tasks in [tasks.md](./cqr-204-list-flags/tasks.md).
 - [CQR-205](https://linear.app/cqr/issue/CQR-205/show-a-flag-at-flagskey), folder
@@ -126,7 +126,7 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   [plan.md](./cqr-205-show-a-flag/plan.md): `Flag` binds by key through
   `#[model(route_key = "key")]`, `flags::show` renders `Flags/Show` with a description
   list and indented JSON for json values, and the list rows link to it. 4 more tests in
-  `tests/flags.rs`, 37 in all. Checked in the built-in browser, light and dark. All
+  `tests/flags.rs`, 38 in all. Checked in the built-in browser, light and dark. All
   seven gates pass. Tasks in [tasks.md](./cqr-205-show-a-flag/tasks.md).
 - [CQR-206](https://linear.app/cqr/issue/CQR-206/create-a-flag), folder
   [cqr-206-create-a-flag/](./cqr-206-create-a-flag/). Create a flag, step 4 of 5 for
@@ -137,7 +137,7 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   `Flags/Create` with a `DefaultValueInput` that follows the type. One delta: the
   browser check showed errors in two rounds, so the default value check moved from the
   handler into a `FitsValueType` rule (as-built note 1). 8 more tests in
-  `tests/flags.rs`, 45 in all. All seven gates pass. Tasks in
+  `tests/flags.rs`, 46 in all. All seven gates pass. Tasks in
   [tasks.md](./cqr-206-create-a-flag/tasks.md).
 - [CQR-207](https://linear.app/cqr/issue/CQR-207/edit-and-delete-a-flag), folder
   [cqr-207-edit-and-delete-a-flag/](./cqr-207-edit-and-delete-a-flag/). Edit and delete
@@ -147,6 +147,6 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   `flags::edit`, `update` and `destroy`, the `EditFlag` fill struct with no key or type
   field and a `rules` hook that checks the default value against the stored type,
   `Flags/Edit` with key and type disabled, and a confirmation `Dialog` on the flag
-  page. 8 more tests in `tests/flags.rs`, 53 in all, and a 9-row `defaultValueText`
+  page. 8 more tests in `tests/flags.rs`, 54 in all, and a 9-row `defaultValueText`
   unit test, 24 in all. All seven gates pass. Feature 1 is complete with this cycle,
   pending the five PRs. Tasks in [tasks.md](./cqr-207-edit-and-delete-a-flag/tasks.md).
