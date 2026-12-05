@@ -149,7 +149,7 @@ Installed versions, from `package-lock.json`:
 | CQR-200 | Build the sidebar shell, implemented       |
 | CQR-201 | Add sign in and sign out, implemented      |
 | CQR-202 | Add the dashboard and remove Welcome, implemented in the CQR-200 cycle |
-| CQR-204 | List flags at `/flags`, implemented, in review |
-| CQR-205 | Show a flag at `/flags/{key}`, implemented, in review |
-| CQR-206 | Create a flag, implemented, in review |
-| CQR-207 | Edit and delete a flag, implemented, in review |
+| CQR-204 | List flags at `/flags`, implemented |
+| CQR-205 | Show a flag at `/flags/{key}`, implemented |
+| CQR-206 | Create a flag, implemented |
+| CQR-207 | Edit and delete a flag, implemented |

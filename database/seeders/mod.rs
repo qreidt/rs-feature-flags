@@ -2,7 +2,7 @@ use laravel::db::seeder;
 use laravel::model::create;
 use serde_json::json;
 
-use crate::models::{Flag, User, ValueType};
+use crate::models::{Environment, Flag, User, ValueType};
 
 #[seeder(default, without_events)]
 pub async fn database() -> laravel::Result<()> {
@@ -14,7 +14,22 @@ pub async fn database() -> laravel::Result<()> {
     })
     .await?;
 
+    environments().await?;
     flags().await
+}
+
+#[seeder(without_events)]
+pub async fn environments() -> laravel::Result<()> {
+    // One insert each, so the ids follow this order, which is the order the admin lists them in.
+    for (key, description) in [
+        ("development", "Local machines and preview builds."),
+        ("staging", "Pre-release checks."),
+        ("production", "Live traffic."),
+    ] {
+        create!(Environment::factory() { key, description }).await?;
+    }
+
+    Ok(())
 }
 
 #[seeder(without_events)]

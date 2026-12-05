@@ -26,8 +26,9 @@ server-side API. A later phase adds A/B experiments with results computed in-hou
 
 ## Feature set
 
-Feature 1 is **implemented**, in review as five stacked PRs (CQR-203 to CQR-207). The
-other 15 are **planned**. They are grouped into the milestones of the Linear
+Feature 1 is **implemented** and merged (CQR-203 to CQR-207). Feature 2 is **intended**:
+its first ticket, CQR-208, is in review, and CQR-209 to CQR-212 follow. The other 14
+are **planned**. They are grouped into the milestones of the Linear
 project, and [roadmap.md](./roadmap.md) tracks their status.
 
 ### v1 · Core
