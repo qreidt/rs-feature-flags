@@ -30,10 +30,19 @@ checkbox update in the same commit.
     seven gates pass: `cargo test` 64, `npm test` 24, and `clippy`, `fmt --check`,
     `types:check`, `check` and `build` clean.
 
-- [ ] **3. Check it in a browser**
+- [x] **3. Check it in a browser**
   - Walk through approach 5.
   - Record anything that differs from the plan as an as-built note in `plan.md`.
   - Commit: `docs(CQR-209): record the browser check`.
+  - Result, 2026-12-05, in the built-in browser on `http://localhost:8000`, as
+    `test@example.com`, after `laravel migrate:fresh --seed`: the sidebar's Environments
+    opens the list with `development`, `staging` and `production` in that order, and
+    the item is current there and on the form. `QA` shows the format message under the
+    key and `create` the reserved one. `qa` with a description saves and lands on the
+    list as the last row. Both pages read well in dark and light mode, and the console
+    shows no errors. The empty state wasn't seen in the browser, since the seeded
+    database has environments. A test covers its prop, and CQR-210's delete check can
+    show it. No as-built delta.
 
 - [ ] **4. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `features/admin-ui/README.md`, `roadmap.md`, `.specs/README.md`

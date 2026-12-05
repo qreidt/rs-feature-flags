@@ -123,4 +123,5 @@ Run `laravel migrate:fresh --seed` (the local database holds only seed data), si
 
 ## As-built notes
 
-None yet.
+Built as planned. `create!(Environment { ..input })` compiled with no explicit field, so
+the risk above didn't happen, and the browser check matched the plan.
