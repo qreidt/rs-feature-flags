@@ -94,3 +94,21 @@ With the dev server and the seeded flags, signed in as `test@example.com`:
   `motion@^12` and record it.
 - **Paginator hrefs.** `?page=n` relies on the kit's `link.tsx` accepting queries as app
   URLs, which `isAppHref` does.
+
+## As-built notes
+
+Recorded 2026-12-05.
+
+1. **`props!` comes from `laravel::inertia`.** The prelude doesn't export it, so the
+   handler imports `laravel::inertia::{self, Page, props}`.
+2. **`motion` 15 animates the sidebar.** Clicking Dashboard from Flags moved the
+   current-item bar from 131 px to 93 px over about 520 ms, through a `translate`
+   transform, with no console errors. The roadmap's `motion` risk is closed, and no
+   fallback to `motion@^12` is needed.
+3. **The dashboard still says "No flags yet".** The CQR-202 placeholder doesn't read
+   the flags, so it shows its empty state even with four flags. It now uses
+   `EmptyState`, unchanged in wording. Recorded as a known gap.
+4. **The paginator is checked by tests only.** The four seeded flags fit one page, so
+   the browser never drew `Paginator`. The `?page=2` test covers the server side.
+5. **Narrow screens.** At 375 px the table scrolls sideways inside its own container,
+   as Catalyst tables do, and the page itself doesn't.

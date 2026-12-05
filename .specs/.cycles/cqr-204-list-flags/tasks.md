@@ -30,10 +30,17 @@ commit per task, with its checkbox update in the same commit.
     All seven gates pass: `cargo test` 33, `npm test` 15, and `clippy`, `fmt --check`,
     `types:check`, `check` and `build` clean.
 
-- [ ] **3. Check it in a browser**
+- [x] **3. Check it in a browser**
   - Walk through approach 5.
   - Record anything that differs from the plan as an as-built note in `plan.md`.
   - Commit: `docs(CQR-204): record the browser check`.
+  - Result, 2026-12-05, in the built-in browser on `http://localhost:8000`, signed in as
+    `test@example.com`: the sidebar's Flags item opens the list with the four seeded
+    flags sorted by key, each with its badge and value, and the JSON value truncated.
+    The current-item bar slides between Flags and Dashboard with no console errors
+    (as-built note 2). Light and dark read cleanly at desktop width. At 375 px the
+    table scrolls inside its container and the page is 375 px wide (note 5). The
+    dashboard placeholder and the paginator are as-built notes 3 and 4.
 
 - [ ] **4. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `features/admin-ui/README.md`, `roadmap.md`, `.specs/README.md`
