@@ -137,3 +137,23 @@ default value input change.
   would 404 as an unknown flag. The "form renders" test catches it.
 - **Empty strings.** If an empty input arrived as `""` rather than `null`, the
   description would save as `""`. The test for it catches that.
+
+## As-built notes
+
+Recorded 2026-12-05.
+
+1. **The type check is a validation rule.** The plan, like the ticket, checked the
+   default value in the handler with `invalid!`. That runs only after every rule
+   passes, so in the browser a bad key hid a bad default value until the next submit.
+   `FitsValueType` in `flags.rs` now runs with the other rules and reads the
+   request's `value_type`. It takes an optional fixed type, so CQR-207's edit form can
+   check against the stored type. The handler keeps its `parse` and `invalid!` as a
+   fallback, and the "every error shows at once" test covers the change. Commits
+   `fix(CQR-206): report a bad default value with the other errors` and
+   `test(CQR-206): cover an empty number default`.
+2. **Catalyst's `Switch` has no `invalid` prop.** A boolean default can't fail anyway,
+   since the switch always sends `true` or `false`.
+3. **An error outlives a type switch.** After a failed submit, switching types keeps
+   the old message under the new input until the next submit. Left as is.
+4. **The dev server restarts on each Rust change,** and sessions live in memory
+   locally, so the browser check signed in again after each restart.

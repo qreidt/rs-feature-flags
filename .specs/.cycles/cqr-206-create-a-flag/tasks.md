@@ -34,10 +34,18 @@ its checkbox update in the same commit.
     "Create flag" action. All seven gates pass: `cargo test` 44, `npm test` 15, and
     `clippy`, `fmt --check`, `types:check`, `check` and `build` clean.
 
-- [ ] **3. Check it in a browser**
+- [x] **3. Check it in a browser**
   - Walk through approach 5.
   - Record anything that differs from the plan as an as-built note in `plan.md`.
   - Commit: `docs(CQR-206): record the browser check`.
+  - Result, 2026-12-05, in the built-in browser on `http://localhost:8000`, as
+    `test@example.com`: a boolean `dark-mode` with the switch on saved as `true` and
+    landed on `/flags/dark-mode`. A number `rate-limit` of `120` with no description
+    saved and shows "No description". Switching the type swaps the input: the switch,
+    a number input, a monospace textarea. The reserved key `create` shows its message.
+    The first run showed errors in two rounds, fixed in two commits before this one
+    (as-built note 1). After the fix, `Dark-Mode` with `{bad` JSON shows both errors at
+    once. `cargo test` passes 45.
 
 - [ ] **4. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `features/admin-ui/README.md`, `roadmap.md`, `.specs/README.md`
