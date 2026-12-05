@@ -27,10 +27,19 @@ the same commit.
     `DeleteFlag`. All seven gates pass: `cargo test` 72, `npm test` 24, and `clippy`,
     `fmt --check`, `types:check`, `check` and `build` clean.
 
-- [ ] **3. Check it in a browser**
+- [x] **3. Check it in a browser**
   - Walk through approach 5.
   - Record anything that differs from the plan as an as-built note in `plan.md`.
   - Commit: `docs(CQR-210): record the browser check`.
+  - Result, 2026-12-05, in the built-in browser on `http://localhost:8000`, as
+    `test@example.com`: the `staging` row opens its form with the key disabled and the
+    description filled in. A new description saves and shows in the list. On `qa`, from
+    CQR-209's check, Delete opens a dialog naming the key and the lost flag states.
+    Cancel closes it, and confirming removes `qa` and returns to the list. With the
+    table emptied by hand, the list shows its empty state, CQR-209's open item.
+    `laravel migrate:fresh --seed` then restored the seed data. Light and dark both read
+    well. The only console errors came from the dev server restarting after the Rust
+    change. No as-built delta.
 
 - [ ] **4. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `features/admin-ui/README.md`, `roadmap.md`, `.specs/README.md`

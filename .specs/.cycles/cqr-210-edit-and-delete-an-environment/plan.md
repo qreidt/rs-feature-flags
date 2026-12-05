@@ -107,4 +107,5 @@ Signed in as `test@example.com`:
 
 ## As-built notes
 
-None yet.
+Built as planned. `update!(environment { ..input })` compiled with no explicit field, so
+the risk above didn't happen, and the browser check matched the plan.
