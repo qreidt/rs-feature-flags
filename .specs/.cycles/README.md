@@ -176,3 +176,14 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   Environments item works now. 7 more tests in `tests/environments.rs`, 64 in all.
   Checked in the built-in browser, light and dark. All seven gates pass. Tasks in
   [tasks.md](./cqr-209-list-and-create-environments/tasks.md).
+- [CQR-210](https://linear.app/cqr/issue/CQR-210/edit-and-delete-an-environment), folder
+  [cqr-210-edit-and-delete-an-environment/](./cqr-210-edit-and-delete-an-environment/).
+  Edit and delete an environment, step 3 of 5 for feature 2. **Status: implemented** on
+  2026-12-05, branch `feat/edit-and-delete-an-environment`, stacked on
+  `feat/list-and-create-environments`, in review as a PR against it. Built as planned in
+  [plan.md](./cqr-210-edit-and-delete-an-environment/plan.md): `environments::edit`,
+  `update` and `destroy`, the `EditEnvironment` fill struct with only `description`,
+  and `Environments/Edit` with the key disabled and a delete `Dialog`. List rows link
+  to it. 8 more tests in `tests/environments.rs`, 72 in all. Checked in the built-in
+  browser, the empty list included. All seven gates pass. Tasks in
+  [tasks.md](./cqr-210-edit-and-delete-an-environment/tasks.md).

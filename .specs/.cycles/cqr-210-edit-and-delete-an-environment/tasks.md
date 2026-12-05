@@ -41,10 +41,11 @@ the same commit.
     well. The only console errors came from the dev server restarting after the Rust
     change. No as-built delta.
 
-- [ ] **4. Update `.specs/` to as-built (mandatory)**
+- [x] **4. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `features/admin-ui/README.md`, `roadmap.md`, `.specs/README.md`
     and `.cycles/README.md`.
   - Commit: `docs(CQR-210): record the as-built environment edit form`.
+  - Result, 2026-12-05: all five updated.
 
 - [ ] **5. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/list-and-create-environments`.

@@ -97,7 +97,12 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   (CQR-209). A table with the key in monospace, the description (a dash when empty)
   and the created date, oldest first, not paginated. With none, an empty state with
   the sidebar's stack icon. The form has key and description, says the key can't
-  change later, and returns to the list. Rows don't link anywhere until CQR-210.
+  change later, and returns to the list.
+- **Environments are edited at `/environments/{key}/edit`, and deleted from there**
+  (CQR-210). List rows link to the form. It changes the description only and shows
+  the key as a disabled field. Delete asks in a dialog that names the key and warns
+  that every flag's state in the environment goes with it. It can't be undone and
+  returns to the list.
 - **No public sign-up.** The first admin comes from the `database` seeder,
   `test@example.com`, for local development only. There is no console command, so there
   is no way to create a user in production yet (CQR-201, decision 1).
@@ -160,3 +165,4 @@ Installed versions, from `package-lock.json`:
 | CQR-206 | Create a flag, implemented |
 | CQR-207 | Edit and delete a flag, implemented |
 | CQR-209 | List and create environments, implemented, in review |
+| CQR-210 | Edit and delete an environment, implemented, in review |
