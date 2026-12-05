@@ -48,10 +48,14 @@ update in the same commit.
     Checked in dark and light. No console errors from the page. A second `npm run dev`
     found the ports taken by one already running, so the check used that one.
 
-- [ ] **4. Update `.specs/` to as-built (mandatory)**
+- [x] **4. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md`,
     `.cycles/README.md` and `features/admin-ui/README.md`.
   - Commit: `docs(CQR-215): record the as-built rule blocks`.
+  - Result, 2026-12-05: `architecture.md` gains a CQR-215 block under Frontend
+    structure and the 98 and 38 test counts. `features/admin-ui/README.md` describes the
+    rule blocks and lists the ticket. `product.md`, `roadmap.md`, `.specs/README.md` and
+    `.cycles/README.md` record the cycle.
 
 - [ ] **5. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/evaluate-a-flag-for-a-users-attributes`.

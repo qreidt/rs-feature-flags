@@ -112,6 +112,12 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   `Switch` per environment, oldest first, labeled with the key and its description.
   Flipping one saves at once and keeps the scroll position. With no environments, a
   line links to `/environments`.
+- **Each environment lists its rules under its switch** (CQR-215). Rules read as
+  numbered sentences in position order, "1. If `country` is one of `BR`, `PT`, serve
+  `true`", with the attribute and values in Catalyst's `Code` and the rule's
+  description under it. Then "Everyone else gets" the default value. An off
+  environment says apps get no value there and dims its rules. An environment with no
+  rules says everyone gets the default value.
 - **No public sign-up.** The first admin comes from the `database` seeder,
   `test@example.com`, for local development only. There is no console command, so there
   is no way to create a user in production yet (CQR-201, decision 1).
@@ -177,3 +183,4 @@ Installed versions, from `package-lock.json`:
 | CQR-210 | Edit and delete an environment, implemented |
 | CQR-211 | Turn a flag on or off per environment, implemented |
 | CQR-212 | Show each flag's environments in the flags list, implemented |
+| CQR-215 | Show each environment's rules on the flag page, implemented |
