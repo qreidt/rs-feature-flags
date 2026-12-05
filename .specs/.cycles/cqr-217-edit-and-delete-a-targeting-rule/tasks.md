@@ -1,0 +1,39 @@
+# Tasks: Edit and delete a targeting rule
+
+CQR-217. See [`plan.md`](./plan.md). Markers: `[ ]` to do, `[-]` in progress, `[x]`
+done.
+
+Branch: `feat/edit-and-delete-a-targeting-rule`, cut from `feat/add-a-targeting-rule`.
+One commit per task, with its checkbox update in the same commit.
+
+- [ ] **1. Update and delete a rule it owns**
+  - Move CQR-217 to In Progress in Linear when this task starts.
+  - Write the tests of approach 6 and see them fail.
+  - Add the routes, `rules::{edit, update, destroy}` and `ensure_rule_of` per
+    approaches 1 to 3. `edit` renders a page that task 2 writes.
+  - Done when: `cargo test`, `cargo clippy --all-targets` and `cargo fmt --check` pass.
+  - Commit: `feat(CQR-217): update and delete a targeting rule`.
+
+- [ ] **2. Build the edit page**
+  - `pages/Flags/Rules/Edit.tsx` with the delete dialog per approach 4, and the "Edit"
+    links on `Flags/Show` per approach 5.
+  - Done when: `npm run types:check`, `npm run check`, `npm test` and `npm run build`
+    pass.
+  - Commit: `feat(CQR-217): edit and delete a rule from its page`.
+
+- [ ] **3. Check it in the browser**
+  - On the seeded database, signed in as `test@example.com`: open a rule from the flag
+    page, see its rows, description and serve value filled in, change an operator and a
+    value and save, see an error on a bad submit, cancel and confirm the delete dialog,
+    and check the other rules keep their order. Light and dark.
+  - Commit: `docs(CQR-217): record the browser check`.
+
+- [ ] **4. Update `.specs/` to as-built (mandatory)**
+  - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md`,
+    `.cycles/README.md` and `features/admin-ui/README.md`.
+  - Commit: `docs(CQR-217): record the as-built rule editing`.
+
+- [ ] **5. Open the PR and update Linear**
+  - Push the branch and open a PR against `feat/add-a-targeting-rule`.
+  - Move CQR-217 to In Review and link the PR.
+  - Commit: `docs(CQR-217): hand off the cycle`.
