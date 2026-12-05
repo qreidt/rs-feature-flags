@@ -121,4 +121,7 @@ markets get the new checkout first."
 
 ## As-built notes
 
-None yet.
+1. **The intro line says more.** Besides off meaning no value, it now says that where
+   the flag is on, rules run in order and the first match serves its value.
+2. **Neither risk happened.** `query(..).with(..)` works inside `load`, and the seeded
+   rule's value is short. Long JSON values still wait for a JSON flag with rules.

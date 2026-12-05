@@ -57,7 +57,11 @@ update in the same commit.
     rule blocks and lists the ticket. `product.md`, `roadmap.md`, `.specs/README.md` and
     `.cycles/README.md` record the cycle.
 
-- [ ] **5. Open the PR and update Linear**
+- [x] **5. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/evaluate-a-flag-for-a-users-attributes`.
   - Move CQR-215 to In Review and link the PR.
   - Commit: `docs(CQR-215): hand off the cycle`.
+  - Result, 2026-12-05: pushed and opened
+    [PR #13](https://github.com/qreidt/rs-feature-flags/pull/13) against the CQR-214
+    branch. CQR-215 is In Review with the PR linked. CQR-216 cuts its branch from this
+    one.

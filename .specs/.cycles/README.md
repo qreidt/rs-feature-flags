@@ -255,8 +255,8 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   Show each environment's rules on the flag page, step 3 of 7 for feature 3.
   **Status: implemented** on 2026-12-05, branch
   `feat/show-each-environments-rules-on-the-flag-page`, stacked on
-  `feat/evaluate-a-flag-for-a-users-attributes`. Built as planned in
-  [plan.md](./cqr-215-show-each-environments-rules-on-the-flag-page/plan.md): one
+  `feat/evaluate-a-flag-for-a-users-attributes`, in review as PR #13 against it. Built
+  as planned in [plan.md](./cqr-215-show-each-environments-rules-on-the-flag-page/plan.md): one
   nested, constrained eager load in `flags::show`, `describeCondition` returning
   sentence parts, a block per environment on `Flags/Show` with numbered rules, an
   "Everyone else gets" line, and dimmed rules when off, and a seeded `country` rule on
