@@ -19,14 +19,20 @@ its checkbox update in the same commit.
     `/flags/{flag}` with no extra work, and empty inputs arrive as `null`, so an empty
     description saves as `NULL` and an empty string default saves as `""`. The
     duplicate-key message is the framework's "has already been taken".
-    `tests/flags.rs` gains 7 tests, 18 in all. `cargo test` passes 44. `clippy` and
-    `fmt --check` are clean.
+    `tests/flags.rs` gains 7 tests, 18 in all. `cargo test` passes 44 and
+    `fmt --check` is clean. `clippy` flagged one needless borrow in the new tests, fixed
+    in task 2's commit.
 
-- [ ] **2. Build the create form**
+- [x] **2. Build the create form**
   - Finish `Flags/Create.tsx` and `DefaultValueInput`, per approach 3, and add the
     empty state's action.
   - Done when: all seven gates pass.
   - Commit: `feat(CQR-206): build the create form`.
+  - Result, 2026-12-05: `Flags/Create.tsx` and `DefaultValueInput` as planned. Catalyst's
+    `Switch` has no `invalid` prop, so a boolean error shows only as the message. The
+    flag page and the form share a new `BackLink`, and the list's empty state gets a
+    "Create flag" action. All seven gates pass: `cargo test` 44, `npm test` 15, and
+    `clippy`, `fmt --check`, `types:check`, `check` and `build` clean.
 
 - [ ] **3. Check it in a browser**
   - Walk through approach 5.

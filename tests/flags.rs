@@ -260,7 +260,7 @@ async fn each_type_saves_its_typed_value(app: Application) -> laravel::Result<()
                 ("default_value", input),
             ])
             .await
-            .assert_redirect_to(&format!("/flags/{key}"));
+            .assert_redirect_to(format!("/flags/{key}"));
 
         let flag = find(key).await?;
         assert_eq!(flag.default_value, expected, "{key}");

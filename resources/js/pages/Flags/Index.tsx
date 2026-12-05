@@ -25,6 +25,7 @@ export default function Index({ flags }: { flags: PaginatorData<Flag> }) {
                     icon={FlagIcon}
                     title="No flags yet"
                     description="Create a flag to turn a feature on or off without a deploy."
+                    action={<Button href="/flags/create">Create flag</Button>}
                 />
             ) : (
                 <>
