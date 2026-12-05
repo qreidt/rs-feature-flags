@@ -34,11 +34,30 @@ same commit.
     rule places, and "A rule" when the id isn't on the page. `npm test` passes 54 in
     the repo. `types:check`, `check` and `build` pass.
 
-- [ ] **3. Check it in the browser**
+- [x] **3. Check it in the browser**
   - On `checkout-redesign`: `{"country": "BR"}` and `{"country": "US"}`, an off
     environment with a matching rule, a bad JSON error, the textarea keeping its text,
     and the rule number matching the list after a reorder. Light and dark.
   - Commit: `docs(CQR-219): record the browser check`.
+  - Result, 2026-12-05, in the built-in browser against `npm run dev`, signed in again
+    after the restart. The local data isn't the seed's any more, so the seeded
+    `BR`/`US` case is left to `the_seeded_rule_serves_brazil_and_not_the_us`:
+    - Light mode, `checkout-redesign`, `{"country": "BR", "age": 30}`: `development`
+      `true` by Rule 1, and `staging` and `production` "No value", Off. `staging` is
+      off with a rule that matches those attributes, so off wins as it should.
+    - The textarea kept its text and `scrollY` stayed at 1011, so the second risk
+      didn't happen: `preserveState` keeps the uncontrolled textarea.
+    - `{"country": "US", "plan": "team"}`: `false` by Rule 2. After moving rule 1 down,
+      the results cleared and the same text gave Rule 1, the number the list shows.
+      The order was moved back after.
+    - Dark mode, `{"country": "BR"` unclosed: "Enter a JSON object, such as
+      {"country": "BR"}." under the red textarea, the text kept.
+    - Dark mode, `welcome-message` with `staging` turned on for the check:
+      `{"email": "ana@other.com"}` got `"Welcome back!"`, Default value, and
+      `{"email": "ana@acme.com"}` got `"Welcome, Acme team!"`, Rule 1. `staging` was
+      turned back off after.
+    - The label is tied to the textarea through `aria-labelledby`. The console had
+      only refused connections from loads during the server restart.
 
 - [ ] **4. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md`,
