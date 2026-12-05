@@ -1,0 +1,41 @@
+# Tasks: Show each environment's rules on the flag page
+
+CQR-215. See [`plan.md`](./plan.md). Markers: `[ ]` to do, `[-]` in progress, `[x]`
+done.
+
+Branch: `feat/show-each-environments-rules-on-the-flag-page`, cut from
+`feat/evaluate-a-flag-for-a-users-attributes`. One commit per task, with its checkbox
+update in the same commit.
+
+- [ ] **1. Load the rules on the flag page and seed one**
+  - Move CQR-215 to In Progress in Linear when this task starts.
+  - Write the four tests of approach 6 and see the page-props and seeder ones fail.
+  - Change `flags::show` per approach 1 and the seeder per approach 5.
+  - Done when: `cargo test`, `cargo clippy --all-targets` and `cargo fmt --check` pass.
+  - Commit: `feat(CQR-215): load each environment's rules on the flag page`.
+
+- [ ] **2. Draw the rule blocks**
+  - Add the types per approach 2.
+  - Add `describeCondition` and its 9-row test per approach 3.
+  - Draw the blocks in `Flags/Show.tsx` per approach 4.
+  - Done when: `npm run types:check`, `npm run check`, `npm test` and `npm run build`
+    pass.
+  - Commit: `feat(CQR-215): show each environment's rules on the flag page`.
+
+- [ ] **3. Check it in the browser**
+  - `laravel migrate:fresh --seed`, sign in as `test@example.com`, open
+    `/flags/checkout-redesign`.
+  - See the development rule, the "Everyone else gets" line, the empty staging and
+    production blocks, and an off environment's dimmed rules after turning
+    development off. Light and dark.
+  - Commit: `docs(CQR-215): record the browser check`.
+
+- [ ] **4. Update `.specs/` to as-built (mandatory)**
+  - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md`,
+    `.cycles/README.md` and `features/admin-ui/README.md`.
+  - Commit: `docs(CQR-215): record the as-built rule blocks`.
+
+- [ ] **5. Open the PR and update Linear**
+  - Push the branch and open a PR against `feat/evaluate-a-flag-for-a-users-attributes`.
+  - Move CQR-215 to In Review and link the PR.
+  - Commit: `docs(CQR-215): hand off the cycle`.
