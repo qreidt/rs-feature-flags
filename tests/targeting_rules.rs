@@ -572,3 +572,216 @@ async fn the_served_value_must_fit_the_flags_type(app: Application) -> laravel::
 
     Ok(())
 }
+
+fn rule_url(rule: &TargetingRule) -> String {
+    format!("{RULES}/{}", rule.id)
+}
+
+/// Rules at positions 1, 2 and 3 for `checkout-redesign` in `development`.
+async fn three_rules() -> laravel::Result<(FlagEnvironment, Vec<TargetingRule>)> {
+    let (flag, development) = checkout_and_development().await?;
+    let row = create!(FlagEnvironment::factory() { flag: &flag, environment: &development }).await?;
+    let mut rules = Vec::new();
+    for position in [1, 2, 3] {
+        rules.push(create!(TargetingRule::factory() { flag_environment: &row, position }).await?);
+    }
+
+    Ok((row, rules))
+}
+
+#[laravel::test]
+async fn the_edit_form_shows_the_rule(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let (_, rules) = three_rules().await?;
+
+    app.get(format!("{}/edit", rule_url(&rules[1])))
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Flags/Rules/Edit")
+        .equals("flag.key", "checkout-redesign")
+        .equals("environment.key", "development")
+        .equals("rule.id", rules[1].id)
+        .equals("rule.conditions.0.attribute", "country")
+        .equals("rule.value", true);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_guest_cannot_edit_or_delete_a_rule(app: Application) -> laravel::Result<()> {
+    let (_, rules) = three_rules().await?;
+    let url = rule_url(&rules[0]);
+
+    app.get(format!("{url}/edit")).await.assert_redirect_to("/login");
+    app.put(url.as_str())
+        .json(json!({ "conditions": [], "value": "false" }))
+        .header("x-inertia", "true")
+        .header("accept", "text/html, application/xhtml+xml")
+        .await
+        .assert_redirect_to("/login");
+    app.delete(url.as_str())
+        .header("x-inertia", "true")
+        .header("accept", "text/html, application/xhtml+xml")
+        .await
+        .assert_redirect_to("/login");
+
+    let rule = rules[0].fresh().await?.expect("the rule stays");
+    assert_eq!(rule.value, json!(true));
+    assert_eq!(rule.conditions.0.len(), 1);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn another_flags_or_environments_rule_is_not_found(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let (flag, development) = checkout_and_development().await?;
+    let staging = create!(Environment::factory() { key: "staging" }).await?;
+    let other_flag = create!(Flag::factory() { key: "other-flag" }).await?;
+
+    let in_staging = create!(FlagEnvironment::factory() { flag: &flag, environment: &staging }).await?;
+    let of_other_flag = create!(FlagEnvironment::factory() { flag: &other_flag, environment: &development }).await?;
+    let staging_rule = create!(TargetingRule::factory() { flag_environment: &in_staging }).await?;
+    let other_flags_rule = create!(TargetingRule::factory() { flag_environment: &of_other_flag }).await?;
+
+    let body = json!({ "conditions": [], "value": "false" });
+    let urls = [
+        rule_url(&staging_rule),
+        rule_url(&other_flags_rule),
+        format!("{RULES}/{}", other_flags_rule.id + 1000),
+    ];
+
+    for url in urls {
+        app.get(format!("{url}/edit")).acting_as(&user).await.assert_not_found();
+        app.put(url.as_str())
+            .acting_as(&user)
+            .json(body.clone())
+            .await
+            .assert_not_found();
+        app.delete(url.as_str()).acting_as(&user).await.assert_not_found();
+    }
+
+    app.assert_database_count("targeting_rules", 2).await;
+    for rule in [staging_rule, other_flags_rule] {
+        assert_eq!(rule.fresh().await?.expect("the rule stays").value, json!(true));
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn saving_changes_keeps_the_position(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let (_, rules) = three_rules().await?;
+
+    app.put(rule_url(&rules[1]))
+        .acting_as(&user)
+        .json(json!({
+            "description": "Big teams",
+            "conditions": [condition("seats", "greater_than_or_equal", &["50"])],
+            "value": "false",
+        }))
+        .await
+        .assert_redirect_to("/flags/checkout-redesign");
+
+    let rule = rules[1].fresh().await?.expect("the rule stays");
+    assert_eq!(rule.position, 2);
+    assert_eq!(rule.description.as_deref(), Some("Big teams"));
+    assert_eq!(
+        rule.conditions.0,
+        vec![Condition::new("seats", Operator::GreaterThanOrEqual, &["50"])]
+    );
+    assert_eq!(rule.value, json!(false));
+
+    for other in [&rules[0], &rules[2]] {
+        assert_eq!(other.fresh().await?.expect("the rule stays").value, json!(true));
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn saving_a_blank_description_clears_it(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let (flag, development) = checkout_and_development().await?;
+    let row = create!(FlagEnvironment::factory() { flag: &flag, environment: &development }).await?;
+    let rule = create!(TargetingRule::factory() { flag_environment: &row, description: "Brazil" }).await?;
+
+    app.put(rule_url(&rule))
+        .acting_as(&user)
+        .json(json!({ "description": "", "conditions": [], "value": "true" }))
+        .await
+        .assert_redirect_to("/flags/checkout-redesign");
+
+    let rule = rule.fresh().await?.expect("the rule stays");
+    assert_eq!(rule.description, None);
+    assert!(rule.conditions.0.is_empty());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn editing_validates_like_adding(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let (_, rules) = three_rules().await?;
+
+    app.put(rule_url(&rules[0]))
+        .acting_as(&user)
+        .json(json!({
+            "conditions": [
+                condition("", "equals", &["BR"]),
+                condition("country", "in", &[]),
+                condition("age", "less_than", &["old"]),
+            ],
+            "value": "yes",
+        }))
+        .await
+        .assert_invalid(&[
+            "conditions.0.attribute",
+            "conditions.1.values",
+            "conditions.2.values",
+            "value",
+        ])
+        .assert_invalid_messages(&[
+            ("conditions.0.attribute", "The attribute field is required."),
+            ("conditions.1.values", "Enter at least one value."),
+            ("conditions.2.values", "Enter a number."),
+            ("value", "The value must be true or false."),
+        ]);
+
+    let rule = rules[0].fresh().await?.expect("the rule stays");
+    assert_eq!(
+        rule.conditions.0,
+        vec![Condition::new("country", Operator::Equals, &["BR"])]
+    );
+    assert_eq!(rule.value, json!(true));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn deleting_removes_only_that_rule(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let (row, rules) = three_rules().await?;
+    let elsewhere = TargetingRule::factory().create().await?;
+
+    app.delete(rule_url(&rules[1]))
+        .acting_as(&user)
+        .await
+        .assert_redirect_to("/flags/checkout-redesign");
+
+    let positions: Vec<_> = row
+        .targeting_rules()
+        .order_by(TargetingRule::position.asc())
+        .get()
+        .await?
+        .into_iter()
+        .map(|rule| rule.position)
+        .collect();
+    assert_eq!(positions, [1, 3]);
+    assert!(elsewhere.fresh().await?.is_some(), "another row's rule stays");
+
+    Ok(())
+}

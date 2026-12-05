@@ -126,6 +126,12 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   form says the rule matches everyone. The serve input is the flag's default value
   input for its type, labeled "Serve". A bad submit shows every error at once, under
   its row. A new rule goes last, and adding one never turns the flag on.
+- **A rule is edited at `/flags/{key}/environments/{key}/rules/{id}/edit`, and deleted
+  from there** (CQR-217). Each rule's line on the flag page ends with a plain "Edit".
+  The form is the add form, filled in, with "Save changes", and saving keeps the rule's
+  place. A Delete button beside the heading asks in a dialog, "Delete this rule?",
+  warning that users it matches fall through to the next rule or the default. The
+  other rules keep their order.
 - **No public sign-up.** The first admin comes from the `database` seeder,
   `test@example.com`, for local development only. There is no console command, so there
   is no way to create a user in production yet (CQR-201, decision 1).
@@ -193,3 +199,4 @@ Installed versions, from `package-lock.json`:
 | CQR-212 | Show each flag's environments in the flags list, implemented |
 | CQR-215 | Show each environment's rules on the flag page, implemented |
 | CQR-216 | Add a targeting rule, implemented |
+| CQR-217 | Edit and delete a targeting rule, implemented |

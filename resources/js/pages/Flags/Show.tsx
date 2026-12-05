@@ -122,12 +122,20 @@ function EnvironmentRules({ flag, environment, row }: { flag: Flag; environment:
                                     <span className="text-base/6 text-zinc-500 tabular-nums sm:text-sm/6 dark:text-zinc-400">
                                         {index + 1}.
                                     </span>
-                                    <div>
+                                    <div className="min-w-0 flex-1">
                                         <p className="text-base/6 text-zinc-950 sm:text-sm/6 dark:text-white">
                                             <RuleSentence rule={rule} />
                                         </p>
                                         {rule.description && <Text>{rule.description}</Text>}
                                     </div>
+                                    <Button
+                                        plain
+                                        className="-my-1.5 shrink-0"
+                                        href={`/flags/${flag.key}/environments/${environment.key}/rules/${rule.id}/edit`}
+                                        aria-label={`Edit rule ${index + 1}`}
+                                    >
+                                        Edit
+                                    </Button>
                                 </li>
                             ))}
                         </ol>

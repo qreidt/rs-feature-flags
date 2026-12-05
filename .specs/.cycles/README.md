@@ -280,3 +280,17 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   Checked in the built-in browser on boolean, number, JSON and string flags, light and
   dark. All seven gates pass. Tasks in
   [tasks.md](./cqr-216-add-a-targeting-rule/tasks.md).
+- [CQR-217](https://linear.app/cqr/issue/CQR-217/edit-and-delete-a-targeting-rule),
+  folder
+  [cqr-217-edit-and-delete-a-targeting-rule/](./cqr-217-edit-and-delete-a-targeting-rule/).
+  Edit and delete a targeting rule, step 5 of 7 for feature 3. **Status: implemented**
+  on 2026-12-05, branch `feat/edit-and-delete-a-targeting-rule`, stacked on
+  `feat/add-a-targeting-rule`, in review as PR #15 against it. Built as planned in
+  [plan.md](./cqr-217-edit-and-delete-a-targeting-rule/plan.md): `rules::{edit,
+  update, destroy}` on `{targeting_rule}`, `ensure_rule_of` returning 404 for a rule
+  of another flag or environment, `update` reusing `NewTargetingRule` and keeping the
+  position, and `Flags/Rules/Edit` with `TargetingRuleForm` filled in and a delete
+  dialog, reached from an "Edit" link per rule. 7 more tests in
+  `tests/targeting_rules.rs`, 118 in all. Checked in the built-in browser, light and
+  dark. All seven gates pass. Tasks in
+  [tasks.md](./cqr-217-edit-and-delete-a-targeting-rule/tasks.md).

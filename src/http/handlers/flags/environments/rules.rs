@@ -1,8 +1,9 @@
 use laravel::db::Json;
 use laravel::inertia::{self, Page, props};
-use laravel::model::create;
+use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::validation::{Field, Rule, RuleError, Rules, ValidatesRequest, ValidationRule, invalid};
+use serde_json::Value;
 
 use crate::evaluation;
 use crate::http::handlers::flags::{self, FitsValueType};
@@ -109,11 +110,7 @@ pub async fn store(
     environment: Environment,
     Valid(input): Valid<NewTargetingRule>,
 ) -> laravel::Result<Redirect> {
-    let text = input.value.as_deref().unwrap_or_default();
-
-    let Some(value) = flag.value_type.parse(text) else {
-        invalid!(value => format!("The value must be {}.", flag.value_type.expected()));
-    };
+    let value = served_value(&flag, &input)?;
 
     // Adding a rule never turns a flag on: a new row starts off, and an existing one keeps its state.
     let row = FlagEnvironment::first_or_create(
@@ -135,4 +132,62 @@ pub async fn store(
     .await?;
 
     Ok(redirect!(flags::show, &flag))
+}
+
+pub async fn edit(flag: Flag, environment: Environment, rule: TargetingRule) -> laravel::Result<Page> {
+    ensure_rule_of(&flag, &environment, &rule).await?;
+
+    Ok(inertia::render("Flags/Rules/Edit", props! { flag, environment, rule }))
+}
+
+pub async fn update(
+    flag: Flag,
+    environment: Environment,
+    mut rule: TargetingRule,
+    Valid(input): Valid<NewTargetingRule>,
+) -> laravel::Result<Redirect> {
+    ensure_rule_of(&flag, &environment, &rule).await?;
+    let value = served_value(&flag, &input)?;
+    let conditions = Json(input.conditions.into_iter().map(Condition::from).collect::<Vec<_>>());
+
+    update!(rule {
+        description: input.description,
+        conditions,
+        value,
+    })
+    .await?;
+
+    Ok(redirect!(flags::show, &flag))
+}
+
+pub async fn destroy(flag: Flag, environment: Environment, rule: TargetingRule) -> laravel::Result<Redirect> {
+    ensure_rule_of(&flag, &environment, &rule).await?;
+    rule.delete().await?;
+
+    Ok(redirect!(flags::show, &flag))
+}
+
+/// The rules hook already checked the value against the flag's type, so this only guards a race.
+fn served_value(flag: &Flag, input: &NewTargetingRule) -> laravel::Result<Value> {
+    let text = input.value.as_deref().unwrap_or_default();
+
+    let Some(value) = flag.value_type.parse(text) else {
+        invalid!(value => format!("The value must be {}.", flag.value_type.expected()));
+    };
+
+    Ok(value)
+}
+
+/// A rule binds by id alone, so the URL's flag and environment are checked against it here.
+async fn ensure_rule_of(flag: &Flag, environment: &Environment, rule: &TargetingRule) -> laravel::Result<()> {
+    let owned = FlagEnvironment::query()
+        .filter(
+            FlagEnvironment::id.eq(rule.flag_environment_id)
+                & FlagEnvironment::flag_id.eq(flag.id)
+                & FlagEnvironment::environment_id.eq(environment.id),
+        )
+        .exists()
+        .await?;
+
+    laravel::abort_unless(owned, 404)
 }
