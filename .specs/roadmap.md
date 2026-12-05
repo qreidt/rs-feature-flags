@@ -15,8 +15,9 @@ Environments, is done too, merged as PRs #6 to #10: the `environments` table (CQ
 the list and create form at `/environments` (CQR-209), edit and delete (CQR-210), a
 switch per environment on each flag's page (CQR-211), and an Environments column in the
 flags list (CQR-212). Feature 3, Targeting rules, is in progress in seven stacked
-tickets, CQR-213 to CQR-219. The first, the `targeting_rules` table and `TargetingRule`
-model, is implemented.
+tickets, CQR-213 to CQR-219. The first two are implemented: the `targeting_rules`
+table and `TargetingRule` model (CQR-213), and `evaluate`, which decides what a user
+gets (CQR-214).
 
 ## Milestones
 
@@ -79,7 +80,7 @@ models, the rule form and the flag page.
 | Ticket  | Step                                              | Status                    |
 |---------|---------------------------------------------------|---------------------------|
 | CQR-213 | Add the targeting_rules table and TargetingRule model | in review 2026-12-05, PR #11, cycle `cqr-213-add-the-targeting-rules-table-and-targeting-rule-model` |
-| CQR-214 | Evaluate a flag for a user's attributes           | planned |
+| CQR-214 | Evaluate a flag for a user's attributes           | in review 2026-12-05, PR #12, cycle `cqr-214-evaluate-a-flag-for-a-users-attributes` |
 | CQR-215 | Show each environment's rules on the flag page    | planned |
 | CQR-216 | Add a targeting rule                              | planned |
 | CQR-217 | Edit and delete a targeting rule                  | planned |

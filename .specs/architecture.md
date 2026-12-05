@@ -25,6 +25,7 @@ From `AGENTS.md`:
 - `src/http/middleware/`: middleware, including `HandleInertiaRequests`.
 - `src/models/`: models, with each model's factory and policy in the same file.
 - `src/config/`, `src/console/`, `src/events/`, `src/listeners/`.
+- `src/evaluation.rs`: what a user gets for a flag, plain values in and out (CQR-214).
 - `database/migrations/`: forward-only SQL migrations.
 - `resources/js/pages/`: Inertia page components.
 - `tests/`: feature tests with `#[laravel::test]`.
@@ -270,6 +271,32 @@ merged as PR #9:
 
 **Planned:** the key tables arrive with features 5 and 6.
 
+## Evaluation
+
+**Implemented (CQR-214),** built 2026-12-05 in the cycle
+[`cqr-214-evaluate-a-flag-for-a-users-attributes`](./.cycles/cqr-214-evaluate-a-flag-for-a-users-attributes/plan.md):
+
+- `src/evaluation.rs`: `evaluate(&FlagDefinition, &Map<String, Value>) -> Evaluation`.
+  No database and no async. Callers build the input from loaded rows.
+- `FlagDefinition` holds `enabled`, `default_value` and `rules`, in position order.
+  `RuleDefinition` holds a rule's `id`, `conditions` and `value`. A flag with no
+  `flag_environments` row in an environment is `enabled: false` there. Both serialize,
+  so feature 5's payload can reuse the shape.
+- Order: off serves no value. Otherwise the first rule whose conditions all match
+  serves its value, and a rule with no conditions matches everyone. Otherwise the
+  default value.
+- `Evaluation` serializes flat: `{"value": null, "reason": "off"}`,
+  `{"value": true, "reason": "rule", "rule_id": 4}` or
+  `{"value": false, "reason": "default"}`.
+- Conditions compare text. Attributes are top-level keys, a dot included in the name.
+  A string is used as is, a boolean as `true` or `false`, and a number as JavaScript's
+  `String(value)` prints it, so `10.0` is `10`. A missing key, `null`, an array or an
+  object fails every operator, `not_equals` and `not_in` included. `in` and `not_in`
+  use every value, and the other operators the first. The four numeric operators need
+  both sides to be exactly a JSON number, with no spaces, `+`, `NaN` or `Infinity`.
+- `tests/fixtures/evaluation-cases.json`: 50 cases with input and expected output.
+  Feature 5's TypeScript SDK will run the same file.
+
 ## Quality gates
 
 CI, `.github/workflows/ci.yml`, runs them in a Rust job and a Frontend job on every PR
@@ -277,7 +304,7 @@ and on each push to `main`.
 
 | Command               | What it checks                                                                                           |
 |-----------------------|----------------------------------------------------------------------------------------------------------|
-| `cargo test`          | Feature tests, 93 today: sign in, sign out, the throttle and the shared user in `tests/auth.rs` (18, CQR-201), the dashboard, the `/` redirects and history encryption in `tests/dashboard.rs` (7, CQR-200), the flag factory, unique keys and `ValueType::parse` (3, CQR-203), the flags list (5, CQR-204), the flag page (4, CQR-205), creating flags (8, CQR-206) and editing and deleting them (8, CQR-207) and the list's environment states (1, CQR-212) in `tests/flags.rs`, the environment factory, unique keys and the seeder's order (3, CQR-208) and listing and creating environments (7, CQR-209) and editing and deleting them (8, CQR-210) in `tests/environments.rs`, the per-environment state, its cascades, the seeder and the toggle in `tests/flag_environments.rs` (13, CQR-211), the targeting rules table, its cascades and serialization in `tests/targeting_rules.rs` (7, CQR-213), and `/api/version`. They need PostgreSQL on port 5432: locally the `postgres` container in the Podman machine `podman-machine-default` |
+| `cargo test`          | Tests, 94 today: sign in, sign out, the throttle and the shared user in `tests/auth.rs` (18, CQR-201), the dashboard, the `/` redirects and history encryption in `tests/dashboard.rs` (7, CQR-200), the flag factory, unique keys and `ValueType::parse` (3, CQR-203), the flags list (5, CQR-204), the flag page (4, CQR-205), creating flags (8, CQR-206) and editing and deleting them (8, CQR-207) and the list's environment states (1, CQR-212) in `tests/flags.rs`, the environment factory, unique keys and the seeder's order (3, CQR-208) and listing and creating environments (7, CQR-209) and editing and deleting them (8, CQR-210) in `tests/environments.rs`, the per-environment state, its cascades, the seeder and the toggle in `tests/flag_environments.rs` (13, CQR-211), the targeting rules table, its cascades and serialization in `tests/targeting_rules.rs` (7, CQR-213), every case of `tests/fixtures/evaluation-cases.json` in `tests/evaluation.rs` (1, CQR-214, no database), and `/api/version`. The rest need PostgreSQL on port 5432: locally the `postgres` container in the Podman machine `podman-machine-default` |
 | `cargo clippy --all-targets` | Rust lint                                                                                        |
 | `cargo fmt`           | Rust format                                                                                              |
 | `npm run types:check` | `tsc --noEmit` over `resources/js/**`, strict                                                            |

@@ -235,3 +235,17 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   `tests/targeting_rules.rs`, 93 in all. The Rust gates pass, and the frontend is
   unchanged. Tasks in
   [tasks.md](./cqr-213-add-the-targeting-rules-table-and-targeting-rule-model/tasks.md).
+- [CQR-214](https://linear.app/cqr/issue/CQR-214/evaluate-a-flag-for-a-users-attributes),
+  folder
+  [cqr-214-evaluate-a-flag-for-a-users-attributes/](./cqr-214-evaluate-a-flag-for-a-users-attributes/).
+  Evaluate a flag for a user's attributes, step 2 of 7 for feature 3. **Status:
+  implemented** on 2026-12-05, branch `feat/evaluate-a-flag-for-a-users-attributes`,
+  stacked on `feat/add-the-targeting-rules-table-and-targeting-rule-model`, in review
+  as PR #12 against it. Built as planned in [plan.md](./cqr-214-evaluate-a-flag-for-a-users-attributes/plan.md):
+  `src/evaluation.rs` with `evaluate`, `FlagDefinition`, `RuleDefinition`,
+  `Evaluation` and a flat-serializing `Reason`, and a 50-case
+  `tests/fixtures/evaluation-cases.json` that feature 5's SDK will share. Numbers print
+  as JavaScript prints them, so `10.0` compares as `10`. 1 test in `tests/evaluation.rs`
+  runs every case with no database, 94 in all. The Rust gates and `npm run check`
+  pass. Tasks in
+  [tasks.md](./cqr-214-evaluate-a-flag-for-a-users-attributes/tasks.md).

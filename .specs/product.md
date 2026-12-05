@@ -45,7 +45,10 @@ project, and [roadmap.md](./roadmap.md) tracks their status.
    conditions like `country = "BR"`. Each rule belongs to one flag in one environment and
    holds a list of conditions, all of which must match, and the value to serve (CQR-213).
    Rules run in position order and the first match wins. A flag that is off in an
-   environment serves nothing there, whatever its rules say.
+   environment serves nothing there, whatever its rules say. One function, `evaluate`,
+   makes that decision for the admin, the SDK and the API (CQR-214). Conditions compare
+   text, and the four numeric operators compare numbers. A missing attribute fails
+   every condition, so a rule never targets a user the app didn't describe.
 4. **Percentage rollouts.** A hash of the user ID and flag key puts each user in a stable
    bucket.
 5. **SDK connections.** A client key per environment returns a cached JSON payload of all
@@ -86,7 +89,10 @@ project, and [roadmap.md](./roadmap.md) tracks their status.
   staging or production.
 - **Attribute:** a fact about the user that the app sends for evaluation, such as `id`,
   `country` or `plan`.
-- **Rule:** an ordered condition on attributes, with the value to return when it matches.
+- **Rule:** an ordered list of conditions on attributes, all of which must match, with
+  the value to return when they do. Also called a **targeting rule**.
+- **Evaluation:** the value a user gets for a flag in one environment, and why: the flag
+  is off, a rule matched, or the default applied.
 - **Rollout:** a rule that serves a value to a percentage of users.
 - **Bucket:** the stable number from 0 to 99 that a user's hash falls into for a flag.
 - **Client key:** the public key an SDK uses to fetch one environment's payload.

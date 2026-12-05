@@ -32,12 +32,14 @@ describes what the service is meant to be, what is implemented, and what is plan
   Environments column of badges in the flags list (CQR-212)
 - In progress: feature 3, Targeting rules, as seven stacked PRs, CQR-213 to CQR-219.
   Done so far: the `targeting_rules` table and `TargetingRule` model, each rule owned by
-  a `flag_environments` row, with its conditions in a `jsonb` list (CQR-213)
+  a `flag_environments` row, with its conditions in a `jsonb` list (CQR-213), and
+  `evaluate`, which decides what a user gets for a flag from its rules and the user's
+  attributes, checked against a 50-case fixture (CQR-214)
 - Not implemented yet: the other 13 roadmap features
-- Build status, 2026-12-05, on
-  `feat/add-the-targeting-rules-table-and-targeting-rule-model`: `cargo fmt --check`,
-  `cargo clippy --all-targets` and `cargo test` (93 tests) pass. The frontend is
-  unchanged since `npm test` (29 tests) last passed
+- Build status, 2026-12-05, on `feat/evaluate-a-flag-for-a-users-attributes`:
+  `cargo fmt --check`, `cargo clippy --all-targets`, `cargo test` (94 tests) and
+  `npm run check` pass. The frontend is unchanged since `npm test` (29 tests) last
+  passed
 
 ## Document map
 
