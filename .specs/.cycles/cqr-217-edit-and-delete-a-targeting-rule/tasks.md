@@ -22,12 +22,18 @@ One commit per task, with its checkbox update in the same commit.
     so it tests the check. `cargo test` passes 118. `clippy` and `fmt --check` are
     clean.
 
-- [ ] **2. Build the edit page**
+- [x] **2. Build the edit page**
   - `pages/Flags/Rules/Edit.tsx` with the delete dialog per approach 4, and the "Edit"
     links on `Flags/Show` per approach 5.
   - Done when: `npm run types:check`, `npm run check`, `npm test` and `npm run build`
     pass.
   - Commit: `feat(CQR-217): edit and delete a rule from its page`.
+  - Result, 2026-12-05: built per approaches 4 and 5. `DeleteRule` follows
+    `DeleteFlag`. The line under the heading says saving keeps the rule's place. On
+    the flag page, each rule's text takes the free width and a plain "Edit" sits at the
+    end of its line. No new frontend tests: `TargetingRuleForm` already turns a rule
+    into rows with the tested `valuesText`. `npm test` passes 49 in the repo.
+    `types:check`, `check` and `build` pass.
 
 - [ ] **3. Check it in the browser**
   - On the seeded database, signed in as `test@example.com`: open a rule from the flag
