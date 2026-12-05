@@ -47,16 +47,15 @@ API routes live in `src/routes/api.rs` under `/api`. Today there is one, `GET
 
 - `resources/js/app.tsx`: `createInertiaApp` with `serverHead`, and a progress bar in
   zinc 500, `#71717a` (CQR-199).
-- `resources/js/pages/Welcome.tsx`, the starter's landing page, with a WebGPU terrain
-  from `resources/js/welcome/` and the `vgpu` packages.
-- `resources/js/pages/Error.tsx`, the Inertia error page.
+- `resources/js/pages/Error.tsx`, the Inertia error page, the starter's, light only.
 - Font: `InterVariable` from `https://rsms.me/inter/inter.css`, loaded in `app.html`, with
   the `cv11` feature set in the `@theme` block of `app.css` (CQR-199).
 - The `@/*` import alias points at `resources/js/`.
 - `resources/js/components/catalyst/`: the kit's 27 components (CQR-196 and CQR-197),
   formatted to the repo's style, with two type-only lint fixes in `input.tsx` and
-  `pagination.tsx`. The sign-in page is the first to import them (CQR-201). The
-  production bundle carries no development link warning. `link.tsx` renders Inertia's `Link`, with
+  `pagination.tsx`. The sign-in page was the first to import them (CQR-201), and the
+  shell is the first to render Catalyst links (CQR-200). The production bundle carries
+  no development link warning. `link.tsx` renders Inertia's `Link`, with
   props typed `InertiaLinkProps`, and warns in development about non-app URLs (CQR-198).
 - `resources/js/lib/app-href.ts`: `isAppHref`, the pure check behind that warning, with
   its unit test `app-href.test.ts` beside it (CQR-198).
@@ -71,15 +70,15 @@ API routes live in `src/routes/api.rs` under `/api`. Today there is one, `GET
   `@inertiajs/core`'s `InertiaConfig`, so `usePage().props` is typed everywhere
   (CQR-201).
 
-**Intended,** in the cycle
-[`cqr-200-build-the-app-shell-layout`](./.cycles/cqr-200-build-the-app-shell-layout/plan.md),
-CQR-200 with CQR-202 folded in:
+- `resources/js/layouts/app-layout.tsx`: the sidebar shell (CQR-200), attached as
+  `Page.layout = AppLayout`. The header is the shared `name`, the nav has Dashboard,
+  Flags, Environments, SDK connections and API keys, and the user menu holds Sign out.
+- `resources/js/pages/Dashboard.tsx`: the home page, an empty state for now (CQR-202).
+- The starter's Welcome page, its WebGPU terrain, `resources/images/`, the `vgpu`
+  packages and the WGSL Vite plugin are gone (CQR-202).
 
-- `resources/js/layouts/app-layout.tsx`, the sidebar shell, attached as
-  `Page.layout = AppLayout`.
-- `resources/js/pages/Dashboard.tsx`, the home page.
-- The Welcome page, `resources/js/welcome/`, the `vgpu` packages and the WGSL Vite plugin
-  removed.
+Built 2026-12-05 in the cycle
+[`cqr-200-build-the-app-shell-layout`](./.cycles/cqr-200-build-the-app-shell-layout/plan.md).
 
 ## Auth
 
@@ -102,15 +101,12 @@ CQR-200 with CQR-202 folded in:
   lockout is a validation error on `email` with the seconds to wait, not a `429`. A
   successful sign-in resets the count.
 - `HandleInertiaRequests` shares `auth.user`: `id`, `name` and `email`, or `null`.
-- After signing in, `Redirect::intended` falls back to `/`. After signing out, the user
-  lands on `/login`.
+- After signing in, `Redirect::intended` falls back to the dashboard (CQR-202). After
+  signing out, the user lands on `/login`.
 - Users come from the `database` seeder only: `test@example.com`, password `password`,
   for local development. There is no public sign-up and no way to create a user in
   production yet.
-- No Inertia history encryption yet. After signing out, the back button can still show
-  pages from the browser's history.
-
-**Intended (CQR-200 and CQR-202),** in the cycle
+**Implemented (CQR-200 and CQR-202),** built 2026-12-05 in the cycle
 [`cqr-200-build-the-app-shell-layout`](./.cycles/cqr-200-build-the-app-shell-layout/plan.md):
 
 - `src/http/handlers/dashboard.rs`: `show` renders `Dashboard` and is marked
@@ -118,9 +114,9 @@ CQR-200 with CQR-202 folded in:
 - `GET /` redirects to `/dashboard`, and `GET /dashboard` renders it, both behind
   `Authenticate`. Guests go to `/login`, and signed-in visits to `/login` go to the
   dashboard.
-- The sign-in fallback becomes the dashboard.
 - `HandleInertiaRequests::configure` encrypts every page's history, and signing out
-  clears it. It needs Web Crypto, so HTTPS or `localhost`.
+  calls `inertia::clear_history()`. After signing out, Back can't show admin pages. It
+  needs Web Crypto, so HTTPS or `localhost`.
 
 ## Data
 
@@ -132,7 +128,7 @@ CQR-200 with CQR-202 folded in:
 
 | Command               | What it checks                                                                                           |
 |-----------------------|----------------------------------------------------------------------------------------------------------|
-| `cargo test`          | Feature tests, 20 today: sign in, sign out, the throttle and the shared user in `tests/auth.rs` (18, CQR-201), the Welcome page, and `/api/version` |
+| `cargo test`          | Feature tests, 26 today: sign in, sign out, the throttle and the shared user in `tests/auth.rs` (18, CQR-201), the dashboard, the `/` redirects and history encryption in `tests/dashboard.rs` (7, CQR-200), and `/api/version` |
 | `cargo clippy --all-targets` | Rust lint                                                                                        |
 | `cargo fmt`           | Rust format                                                                                              |
 | `npm run types:check` | `tsc --noEmit` over `resources/js/**`, strict                                                            |
@@ -145,17 +141,17 @@ CQR-200 with CQR-202 folded in:
 - No git remote and no CI. The quality gates run locally only.
 - The development machine runs Node 22.14.0, below the `^22.18.0` that `package.json`
   and `vite-plus` require. npm warns on install. `vp check` and `vp build` still pass.
-- `npm audit` reports 2 high findings, both from `vgpu` through
-  `@modelcontextprotocol/server` below 2.3.0. CQR-202 removes `vgpu`.
-- No page is behind auth yet. CQR-202 puts the dashboard there.
 - No way to create a user in production. The `database` seeder's `test@example.com`,
   password `password`, is for local development only (CQR-201, decision 1).
-- No Inertia history encryption. After signing out, the back button can still show
-  pages from the browser's history. To decide once pages sit behind auth (CQR-202).
+- History encryption needs Web Crypto, which browsers offer on HTTPS and `localhost`
+  only. A plain-HTTP deployment on another host would break page loads (CQR-200).
+- The sidebar's Flags, Environments, SDK connections and API keys 404 until their
+  features ship, and the starter's `Error` page they show is light only, with no way
+  back but the browser's Back (CQR-200, decision 2).
+- `motion` 15 draws the sidebar's current-item bar, but no one has seen it move between
+  items yet: Dashboard is the only real page (CQR-200).
 - The local `.env` keeps sessions and the cache in memory, unlike `.env.example`, so a
   restart signs out anyone without a remember cookie and resets the sign-in throttle.
-- `APP_NAME` is still `Laravel` in `.env.example`.
 - Tailwind's automatic source detection scans `.specs/`, so class names mentioned in the
   docs end up in `app.css`. Today that's one unused `.font-serif` rule.
   `@source not '../../.specs';` in `app.css` would stop it.
-- The Welcome page and its WebGPU terrain are starter placeholders.

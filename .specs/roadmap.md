@@ -8,9 +8,10 @@ that phase starts.
 ## Current maturity
 
 The framework starter, plus the Catalyst kit's packages and components, Inertia links
-for the kit, the Inter font, and sign in and sign out on a Catalyst page. No roadmap
-feature is implemented. The current work is the admin UI foundation
-in the v1 · Core milestone.
+for the kit, the Inter font, sign in and sign out, and the sidebar shell around a
+dashboard behind auth. All seven foundation tickets are implemented, and CQR-200's cycle
+waits to be merged. No roadmap feature is implemented yet. Feature 1, Flags, is next in
+the v1 · Core milestone.
 
 ## Milestones
 
@@ -33,16 +34,17 @@ blockers in Linear.
 | CQR-197 | Copy the components into `resources/js/components/catalyst` | done 2026-12-04, in the CQR-196 cycle |
 | CQR-198 | Route Catalyst links through Inertia                        | done 2026-12-04, cycle `cqr-198-route-catalyst-links-through-inertia` |
 | CQR-199 | Switch the app font to Inter                                | done 2026-12-04, in the CQR-198 cycle |
-| CQR-200 | Build the app shell layout with the Catalyst sidebar        | in progress, cycle `cqr-200-build-the-app-shell-layout` |
+| CQR-200 | Build the app shell layout with the Catalyst sidebar        | implemented 2026-12-05, cycle `cqr-200-build-the-app-shell-layout`, not merged yet |
 | CQR-201 | Add sign in and sign out                                    | done 2026-12-04, cycle `cqr-201-add-sign-in-and-sign-out` |
-| CQR-202 | Add a dashboard placeholder behind auth                     | in progress, folded into the CQR-200 cycle |
+| CQR-202 | Add a dashboard placeholder behind auth                     | implemented 2026-12-05, in the CQR-200 cycle, not merged yet |
 
 ## Roadmap risks
 
 - **Experimentation is the hardest phase.** The statistics and the event volume are why
   it waits until flags work end to end.
-- **`motion` 15 is untested with Catalyst at runtime.** The CQR-196 cycle installed it
-  the day it was released, and its imports type-check. CQR-200 is the first ticket that
-  renders the animations, with `motion@^12` as the fallback.
+- **`motion` 15 is only half tested with Catalyst at runtime.** The CQR-196 cycle
+  installed it the day it was released. CQR-200 showed the sidebar's indicator draws
+  with no errors, but it can't move until a second real page exists. Feature 1's Flags
+  page is the check, with `motion@^12` as the fallback.
 - **`laravel-rust` is at 0.2.0.** Framework APIs can change between minor releases. The
   repo's `upgrading-laravel-rust` skill covers upgrades.

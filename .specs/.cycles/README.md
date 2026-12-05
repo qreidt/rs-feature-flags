@@ -83,9 +83,17 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   Build the app shell layout with the Catalyst sidebar, step 5 of the Catalyst
   integration plan, with [CQR-202](https://linear.app/cqr/issue/CQR-202) folded in: the
   dashboard behind auth, and the Welcome page removed.
-  **Status: in progress** since 2026-12-04, branch `feat/build-the-app-shell-layout`.
-  One round of three questions, eleven decisions, folded into
-  [request.md](./cqr-200-build-the-app-shell-layout/request.md). Nav items for features
-  not built yet are links that 404, and history encryption is on. Plan in
-  [plan.md](./cqr-200-build-the-app-shell-layout/plan.md), 9 tasks in
+  **Status: implemented** on 2026-12-05, branch `feat/build-the-app-shell-layout`, not
+  merged into `main` yet. One round of three questions, eleven decisions, folded into
+  [request.md](./cqr-200-build-the-app-shell-layout/request.md). Built as planned in
+  [plan.md](./cqr-200-build-the-app-shell-layout/plan.md): `layouts/app-layout.tsx`
+  with the app name, five nav items, and a Sign out menu in the sidebar footer and the
+  mobile top bar. The dashboard at `/dashboard` is the home page, `/` redirects there or
+  to `/login`, and signing in falls back to it. Nav items for features not built yet are
+  links that 404. History encryption is on, and signing out clears it. Welcome, its
+  images and `vgpu` are gone, and `npm audit` is clean. 7 tests in `tests/dashboard.rs`
+  cover [scenarios.feature](./cqr-200-build-the-app-shell-layout/scenarios.feature).
+  Checked in the built-in browser at 375, 838 and 1280 px, light and dark. `motion` 15
+  draws the current-item bar, but its move between items waits for a second page. All
+  seven gates pass. Tasks 1 to 7 complete in
   [tasks.md](./cqr-200-build-the-app-shell-layout/tasks.md).

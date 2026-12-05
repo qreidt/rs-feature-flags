@@ -11,20 +11,23 @@ describes what the service is meant to be, what is implemented, and what is plan
   GrowthBook
 - Backend: Laravel for Rust, crate `laravel-rust` 0.2.0, on PostgreSQL
 - Frontend: Inertia v3, React 19, TypeScript and Tailwind CSS v4, built with Vite Plus
-- Implemented: the framework starter, with a Welcome page at `/`, an Inertia error page,
-  `GET /api/version` and a `users` table. On top of it, sign in at `/login` and sign out
-  at `POST /logout`, with Remember me, a throttle on failed attempts and the signed-in
-  user shared with every page (CQR-201)
+- Implemented: the framework starter, with an Inertia error page, `GET /api/version`
+  and a `users` table. On top of it, sign in at `/login` and sign out at
+  `POST /logout`, with Remember me, a throttle on failed attempts and the signed-in user
+  shared with every page (CQR-201). Then the sidebar shell around a dashboard at
+  `/dashboard`, behind auth, with `/` redirecting there and history encryption on
+  (CQR-200 and CQR-202, not merged yet)
 - In progress: the admin UI foundation on the Catalyst kit, CQR-196 to CQR-202. CQR-196
   and CQR-197 are done: the kit's packages and its 27 components, first rendered by the
   sign-in page. CQR-198 and CQR-199 are done: Catalyst links go through Inertia with a
   development warning for non-app URLs, and the app renders in Inter. CQR-201 is done:
-  sign in and sign out. CQR-200 is in progress, with CQR-202 folded in: the sidebar
-  shell, the dashboard and history encryption
+  sign in and sign out. CQR-200 is implemented with CQR-202 folded in, on
+  `feat/build-the-app-shell-layout`, waiting to merge: the sidebar shell, the dashboard,
+  the Welcome page removed and history encryption
 - Not implemented yet: all 16 roadmap features
-- Build status, 2026-12-04, on `main`: `npm run types:check`,
+- Build status, 2026-12-05, on `feat/build-the-app-shell-layout`: `npm run types:check`,
   `npm run check`, `npm test` (15 tests), `npm run build`, `cargo fmt --check`,
-  `cargo clippy --all-targets` and `cargo test` (20 tests) all pass
+  `cargo clippy --all-targets` and `cargo test` (26 tests) all pass
 
 ## Document map
 

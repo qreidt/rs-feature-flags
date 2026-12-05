@@ -105,7 +105,7 @@ in the same commit.
     `build`: done. `fmt --check` and `clippy --all-targets` clean. `cargo test`: 26, that
     is 18 in `tests/auth.rs`, 7 in `tests/dashboard.rs` and `/api/version`.
 
-- [ ] **7. Update `.specs/` to as-built (mandatory)**
+- [x] **7. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`: the shell, the dashboard, the `/` redirect, the home page and
     history encryption move to implemented. Welcome and `vgpu` leave. Update the test
     count and the known gaps.
@@ -115,6 +115,13 @@ in the same commit.
   - `.cycles/README.md`: set this cycle's status to implemented, with a short summary.
   - `plan.md`: record each as-built delta.
   - Commit: `docs(CQR-200): record the as-built shell and dashboard`.
+  - Result, 2026-12-05: all six updated, marked implemented but not merged.
+    `architecture.md` drops four known gaps (`vgpu`'s audit findings, no page behind
+    auth, no history encryption, `APP_NAME`) and the Welcome placeholder, and gains
+    three: history encryption needs HTTPS or `localhost`, the 404 nav items land on a
+    light-only `Error` page, and `motion` 15's move is unchecked. The roadmap's `motion`
+    risk now names feature 1's Flags page as the check. `plan.md` holds as-built notes
+    1 to 4.
 
 - [ ] **8. Update Linear**
   - Comment on CQR-200 and CQR-202 with the decisions that changed them: CQR-202 folded
