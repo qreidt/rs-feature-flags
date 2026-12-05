@@ -6,7 +6,7 @@ done.
 Branch: `feat/add-the-flags-table-and-flag-model`. One commit per task, with its
 checkbox update in the same commit.
 
-- [ ] **1. Add the flags table and the Flag model**
+- [x] **1. Add the flags table and the Flag model**
   - Move CQR-203 to In Progress in Linear when this task starts.
   - Generate the migration and fill it per approach 1.
   - Add `src/models/flag.rs` with `Flag`, `ValueType` and `FlagFactory`, per approaches
@@ -14,6 +14,11 @@ checkbox update in the same commit.
   - Add `tests/flags.rs` with the factory and unique-key rows of approach 5.
   - Done when: `cargo test`, `cargo clippy --all-targets` and `cargo fmt --check` pass.
   - Commit: `feat(CQR-203): add the flags table and Flag model`.
+  - Result, 2026-12-05: CQR-203 moved to In Progress. The migration is
+    `2026_12_05_035317_create_flags_table.rs`. The model and enum compiled as sketched.
+    A factory with states is created with `Flag::factory().string().create()`, not
+    `create!(..)`, which takes only a factory followed by column overrides. `cargo test`
+    passes 28, 2 of them in `tests/flags.rs`. `clippy` and `fmt` are clean.
 
 - [ ] **2. Parse submitted values by type**
   - Add `ValueType::parse`, per approach 3.
