@@ -122,13 +122,26 @@ Built 2026-12-05 in the cycle
 
 **Implemented:** migrations for `users`, `cache` and `jobs`. One model, `User`.
 
-**Planned:** the flag, environment, rule and key tables arrive with features 1 to 6.
+**Implemented (CQR-203),** built 2026-12-05 in the cycle
+[`cqr-203-add-the-flags-table-and-flag-model`](./.cycles/cqr-203-add-the-flags-table-and-flag-model/plan.md),
+in review:
+
+- The `flags` table: `id`, `key` (unique, at most 64 characters), `value_type`,
+  `description` (nullable text), `default_value` (`jsonb`) and timestamps.
+- `src/models/flag.rs`: the `Flag` model, the `ValueType` enum column (`boolean`,
+  `string`, `number`, `json`) and `FlagFactory`, a boolean flag with `string()`,
+  `number()` and `json()` states.
+- `ValueType::parse` turns the text a form submits into a value of the type, or
+  rejects it. Booleans take only `true` and `false`, numbers go through
+  `serde_json::Number`, so `3` stays an integer, and json takes any valid JSON.
+
+**Planned:** the environment, rule and key tables arrive with features 2 to 6.
 
 ## Quality gates
 
 | Command               | What it checks                                                                                           |
 |-----------------------|----------------------------------------------------------------------------------------------------------|
-| `cargo test`          | Feature tests, 26 today: sign in, sign out, the throttle and the shared user in `tests/auth.rs` (18, CQR-201), the dashboard, the `/` redirects and history encryption in `tests/dashboard.rs` (7, CQR-200), and `/api/version` |
+| `cargo test`          | Feature tests, 29 today: sign in, sign out, the throttle and the shared user in `tests/auth.rs` (18, CQR-201), the dashboard, the `/` redirects and history encryption in `tests/dashboard.rs` (7, CQR-200), the flag factory, unique keys and `ValueType::parse` in `tests/flags.rs` (3, CQR-203), and `/api/version` |
 | `cargo clippy --all-targets` | Rust lint                                                                                        |
 | `cargo fmt`           | Rust format                                                                                              |
 | `npm run types:check` | `tsc --noEmit` over `resources/js/**`, strict                                                            |
