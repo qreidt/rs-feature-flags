@@ -112,3 +112,8 @@ Recorded 2026-12-05.
    the browser never drew `Paginator`. The `?page=2` test covers the server side.
 5. **Narrow screens.** At 375 px the table scrolls sideways inside its own container,
    as Catalyst tables do, and the page itself doesn't.
+6. **The list is newest update first, not by key.** Changed on request after review,
+   2026-12-05, replacing the ticket's decision 1. `flags::index` orders by
+   `updated_at` descending, then `id` descending, so flags saved in the same instant
+   still page in a stable order. The "listed by key" test became two: newest update
+   first, and newest created first on a tie.

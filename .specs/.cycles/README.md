@@ -113,9 +113,9 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   [cqr-204-list-flags/](./cqr-204-list-flags/). List flags at `/flags`, step 2 of 5 for
   feature 1. **Status: implemented** on 2026-12-05, branch `feat/list-flags`, stacked on
   CQR-203's branch, in review as a PR against it. Built as planned in
-  [plan.md](./cqr-204-list-flags/plan.md): `flags::index` with `paginate(50)` by key,
+  [plan.md](./cqr-204-list-flags/plan.md): `flags::index` with `paginate(50)`, newest update first,
   the `Flags/Index` page with a type badge per row, a shared `EmptyState` and a
   `Paginator` over the kit's `Pagination`, and a `flags` seeder with four example
-  flags. 4 more tests in `tests/flags.rs`, 33 in all. The browser check saw `motion` 15
+  flags. 5 more tests in `tests/flags.rs`, 34 in all. The browser check saw `motion` 15
   slide the sidebar's bar between Dashboard and Flags, closing that roadmap risk. All
   seven gates pass. Tasks in [tasks.md](./cqr-204-list-flags/tasks.md).

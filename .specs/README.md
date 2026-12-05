@@ -28,7 +28,7 @@ describes what the service is meant to be, what is implemented, and what is plan
   and delete
 - Build status, 2026-12-05, on `feat/list-flags`: `npm run types:check`,
   `npm run check`, `npm test` (15 tests), `npm run build`, `cargo fmt --check`,
-  `cargo clippy --all-targets` and `cargo test` (33 tests) all pass
+  `cargo clippy --all-targets` and `cargo test` (34 tests) all pass
 
 ## Document map
 

@@ -58,3 +58,14 @@ commit per task, with its checkbox update in the same commit.
     [PR #2](https://github.com/qreidt/rs-feature-flags/pull/2) against
     `feat/add-the-flags-table-and-flag-model`. CQR-204 moved to In Review with the PR
     linked. CQR-205's branch is cut from this one.
+
+- [x] **6. List flags newest update first**
+  - Requested after review, 2026-12-05: list flags from the latest `updated_at` to the
+    oldest, in place of decision 1's key order.
+  - Order `flags::index` by `updated_at` then `id`, both descending, and replace the
+    key-order test.
+  - Done when: all seven gates pass.
+  - Commit: `fix(CQR-204): list flags newest update first`.
+  - Result, 2026-12-05: as planned. All seven gates pass: `cargo test` 34, `npm test`
+    15, and `clippy`, `fmt --check`, `types:check`, `check` and `build` clean. Merged
+    forward into CQR-205, CQR-206 and CQR-207's branches.
