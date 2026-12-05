@@ -7,7 +7,7 @@ Branch: `feat/list-and-create-environments`, stacked on
 `feat/add-the-environments-table-and-environment-model`. One commit per task, with its
 checkbox update in the same commit.
 
-- [ ] **1. List and store environments**
+- [x] **1. List and store environments**
   - Move CQR-209 to In Progress in Linear when this task starts.
   - Add `environments::index`, `create` and `store`, `NewEnvironment` and the routes,
     per approaches 1 and 2.
@@ -16,6 +16,11 @@ checkbox update in the same commit.
     approach 4.
   - Done when: `cargo test`, `cargo clippy --all-targets` and `cargo fmt --check` pass.
   - Commit: `feat(CQR-209): list and store environments`.
+  - Result, 2026-12-05: CQR-209 moved to In Progress. The sketches compiled as written:
+    `create!(Environment { ..input })` needs no explicit field, so the plan's risk didn't
+    happen. `tests/environments.rs` gains 7 tests, 10 in all. The 65-character key's
+    message names the 64 limit. `cargo test` passes 64. `clippy` and `fmt --check` are
+    clean.
 
 - [ ] **2. Build the list and the create form**
   - Add the `Environment` type and finish both pages, per approach 3.
