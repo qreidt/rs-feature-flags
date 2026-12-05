@@ -37,7 +37,11 @@ checkbox update in the same commit.
   - Commit: `docs(CQR-205): record the as-built flag page`.
   - Result, 2026-12-05: all five updated.
 
-- [ ] **4. Open the PR and update Linear**
+- [x] **4. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/list-flags`.
   - Move CQR-205 to In Review and link the PR.
   - Commit: `docs(CQR-205): hand off the cycle`.
+  - Result, 2026-12-05: pushed and opened
+    [PR #3](https://github.com/qreidt/rs-feature-flags/pull/3) against
+    `feat/list-flags`. CQR-205 moved to In Review with the PR linked. CQR-206's branch
+    is cut from this one.
