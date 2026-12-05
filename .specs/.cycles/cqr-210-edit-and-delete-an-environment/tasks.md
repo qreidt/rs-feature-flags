@@ -47,7 +47,11 @@ the same commit.
   - Commit: `docs(CQR-210): record the as-built environment edit form`.
   - Result, 2026-12-05: all five updated.
 
-- [ ] **5. Open the PR and update Linear**
+- [x] **5. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/list-and-create-environments`.
   - Move CQR-210 to In Review and link the PR.
   - Commit: `docs(CQR-210): hand off the cycle`.
+  - Result, 2026-12-05: pushed and opened
+    [PR #8](https://github.com/qreidt/rs-feature-flags/pull/8) against
+    `feat/list-and-create-environments`. CQR-210 is In Review in Linear with the PR
+    linked.
