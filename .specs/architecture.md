@@ -123,7 +123,7 @@ Built 2026-12-05 in the cycle
 
 **Implemented (CQR-209),** built 2026-12-05 in the cycle
 [`cqr-209-list-and-create-environments`](./.cycles/cqr-209-list-and-create-environments/plan.md),
-in review:
+merged as PR #7:
 
 - `src/http/handlers/environments.rs`: `index` serves `GET /environments`, every
   environment by `id` ascending, not paginated. `create` serves
@@ -135,7 +135,7 @@ in review:
   `EmptyState` when there are none, and the form with key and description.
 - `resources/js/types/index.ts` adds `Environment`.
 - `resources/js/pages/Environments/Edit.tsx`, `environments::edit`, `update` and
-  `destroy` (CQR-210, in review): `GET /environments/{environment}/edit`,
+  `destroy` (CQR-210, merged as PR #8): `GET /environments/{environment}/edit`,
   `PUT /environments/{environment}` and `DELETE /environments/{environment}`. The
   `EditEnvironment` fill struct has only `description`, so the key can't change.
   Saving and deleting both return to the list. Delete is permanent, and the form's
@@ -143,7 +143,7 @@ in review:
 
 **Implemented (CQR-211),** built 2026-12-05 in the cycle
 [`cqr-211-turn-a-flag-on-or-off-per-environment`](./.cycles/cqr-211-turn-a-flag-on-or-off-per-environment/plan.md),
-in review:
+merged as PR #9:
 
 - `src/http/handlers/flags/environments.rs`: `flags::environments::update` takes
   `PUT /flags/{flag}/environments/{environment}`, behind `Authenticate`. It is the
@@ -157,7 +157,7 @@ in review:
   `router.put` with `preserveScroll`.
 - `resources/js/types/index.ts` adds `FlagEnvironment`, and `Flag` gains an optional
   `flag_environments`, present when loaded.
-- `flags::index` (CQR-212, in review) loads every listed flag's rows with
+- `flags::index` (CQR-212, merged as PR #10) loads every listed flag's rows with
   `.with(Flag::flag_environments)`, one query for the page, and passes every
   environment, oldest first. `Flags/Index.tsx` adds an Environments column of badges.
 - `resources/js/lib/flag-environments.ts` (CQR-212): `enabledEnvironmentIds`, the ids of
@@ -221,7 +221,7 @@ merged:
 
 **Implemented (CQR-208),** built 2026-12-05 in the cycle
 [`cqr-208-add-the-environments-table-and-environment-model`](./.cycles/cqr-208-add-the-environments-table-and-environment-model/plan.md),
-in review:
+merged as PR #6:
 
 - The `environments` table: `id`, `key` (unique, at most 64 characters), `description`
   (nullable text) and timestamps. The migration leaves it empty.
@@ -235,7 +235,7 @@ in review:
 
 **Implemented (CQR-211),** built 2026-12-05 in the cycle
 [`cqr-211-turn-a-flag-on-or-off-per-environment`](./.cycles/cqr-211-turn-a-flag-on-or-off-per-environment/plan.md),
-in review:
+merged as PR #9:
 
 - The `flag_environments` table: `id`, `flag_id` and `environment_id`, each a foreign
   key with `cascade_on_delete`, `enabled` (boolean, default false), timestamps, and a
@@ -248,8 +248,27 @@ in review:
 - The `flags` seeder turns `checkout-redesign` on in `development` when that
   environment exists, so `laravel db:seed flags` alone still works.
 
-**Planned:** the rule and key tables arrive with features 3 to 6. Feature 3's rules will
-belong to a `flag_environments` row.
+**Implemented (CQR-213),** built 2026-12-05 in the cycle
+[`cqr-213-add-the-targeting-rules-table-and-targeting-rule-model`](./.cycles/cqr-213-add-the-targeting-rules-table-and-targeting-rule-model/plan.md):
+
+- The `targeting_rules` table: `id`, `flag_environment_id` (foreign key with
+  `cascade_on_delete`), `position` (integer), `description` (nullable text),
+  `conditions` (`jsonb`), `value` (`jsonb`) and timestamps, with a plain index on
+  `(flag_environment_id, position)`. The index is not unique, so swapping two rules'
+  positions needs no temporary value. Deleting a flag, an environment or a
+  `flag_environments` row deletes its rules.
+- `src/models/targeting_rule.rs`: `TargetingRule`, `#[belongs_to] flag_environment`.
+  `conditions` is `Json<Vec<Condition>>` and serializes as a plain list. A `Condition`
+  has an `attribute`, an `Operator` and `values`, a list of strings: `in` and `not_in`
+  take several, the other operators one. `Operator` stores snake_case: `equals`,
+  `not_equals`, `in`, `not_in`, `contains`, `greater_than`, `greater_than_or_equal`,
+  `less_than`, `less_than_or_equal`. `Condition::new` builds one from string slices.
+  `TargetingRuleFactory` makes a rule at position 1 matching `country equals BR` and
+  serving `true`.
+- `FlagEnvironment` has `#[has_many] targeting_rules`. Callers order by `position`, then
+  `id`.
+
+**Planned:** the key tables arrive with features 5 and 6.
 
 ## Quality gates
 
@@ -258,7 +277,7 @@ and on each push to `main`.
 
 | Command               | What it checks                                                                                           |
 |-----------------------|----------------------------------------------------------------------------------------------------------|
-| `cargo test`          | Feature tests, 86 today: sign in, sign out, the throttle and the shared user in `tests/auth.rs` (18, CQR-201), the dashboard, the `/` redirects and history encryption in `tests/dashboard.rs` (7, CQR-200), the flag factory, unique keys and `ValueType::parse` (3, CQR-203), the flags list (5, CQR-204), the flag page (4, CQR-205), creating flags (8, CQR-206) and editing and deleting them (8, CQR-207) and the list's environment states (1, CQR-212) in `tests/flags.rs`, the environment factory, unique keys and the seeder's order (3, CQR-208) and listing and creating environments (7, CQR-209) and editing and deleting them (8, CQR-210) in `tests/environments.rs`, the per-environment state, its cascades, the seeder and the toggle in `tests/flag_environments.rs` (13, CQR-211), and `/api/version`. They need PostgreSQL on port 5432: locally the `postgres` container in the Podman machine `podman-machine-default` |
+| `cargo test`          | Feature tests, 93 today: sign in, sign out, the throttle and the shared user in `tests/auth.rs` (18, CQR-201), the dashboard, the `/` redirects and history encryption in `tests/dashboard.rs` (7, CQR-200), the flag factory, unique keys and `ValueType::parse` (3, CQR-203), the flags list (5, CQR-204), the flag page (4, CQR-205), creating flags (8, CQR-206) and editing and deleting them (8, CQR-207) and the list's environment states (1, CQR-212) in `tests/flags.rs`, the environment factory, unique keys and the seeder's order (3, CQR-208) and listing and creating environments (7, CQR-209) and editing and deleting them (8, CQR-210) in `tests/environments.rs`, the per-environment state, its cascades, the seeder and the toggle in `tests/flag_environments.rs` (13, CQR-211), the targeting rules table, its cascades and serialization in `tests/targeting_rules.rs` (7, CQR-213), and `/api/version`. They need PostgreSQL on port 5432: locally the `postgres` container in the Podman machine `podman-machine-default` |
 | `cargo clippy --all-targets` | Rust lint                                                                                        |
 | `cargo fmt`           | Rust format                                                                                              |
 | `npm run types:check` | `tsc --noEmit` over `resources/js/**`, strict                                                            |

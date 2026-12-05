@@ -173,7 +173,7 @@ Installed versions, from `package-lock.json`:
 | CQR-205 | Show a flag at `/flags/{key}`, implemented |
 | CQR-206 | Create a flag, implemented |
 | CQR-207 | Edit and delete a flag, implemented |
-| CQR-209 | List and create environments, implemented, in review |
-| CQR-210 | Edit and delete an environment, implemented, in review |
-| CQR-211 | Turn a flag on or off per environment, implemented, in review |
-| CQR-212 | Show each flag's environments in the flags list, implemented, in review |
+| CQR-209 | List and create environments, implemented |
+| CQR-210 | Edit and delete an environment, implemented |
+| CQR-211 | Turn a flag on or off per environment, implemented |
+| CQR-212 | Show each flag's environments in the flags list, implemented |

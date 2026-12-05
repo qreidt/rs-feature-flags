@@ -155,8 +155,8 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   [cqr-208-add-the-environments-table-and-environment-model/](./cqr-208-add-the-environments-table-and-environment-model/).
   Add the environments table and Environment model, step 1 of 5 for feature 2.
   **Status: implemented** on 2026-12-05, branch
-  `feat/add-the-environments-table-and-environment-model`, cut from `main`, in review
-  as a PR against `main`. No question round: the ticket's decisions were settled when
+  `feat/add-the-environments-table-and-environment-model`, cut from `main`, merged
+  as PR #6. No question round: the ticket's decisions were settled when
   the feature 2 tickets were written. Built as planned in
   [plan.md](./cqr-208-add-the-environments-table-and-environment-model/plan.md): the
   `environments` table, the `Environment` model bound by key, `EnvironmentFactory`, and
@@ -168,8 +168,8 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   folder [cqr-209-list-and-create-environments/](./cqr-209-list-and-create-environments/).
   List and create environments at `/environments`, step 2 of 5 for feature 2.
   **Status: implemented** on 2026-12-05, branch `feat/list-and-create-environments`,
-  stacked on `feat/add-the-environments-table-and-environment-model`, in review as a PR
-  against it. Built as planned in
+  stacked on `feat/add-the-environments-table-and-environment-model`, merged as PR #7
+  into `main`. Built as planned in
   [plan.md](./cqr-209-list-and-create-environments/plan.md): `environments::index`,
   `create` and `store`, the `NewEnvironment` fill struct with `NewFlag`'s key rules,
   and the `Environments/Index` and `Environments/Create` pages. The sidebar's
@@ -180,7 +180,7 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   [cqr-210-edit-and-delete-an-environment/](./cqr-210-edit-and-delete-an-environment/).
   Edit and delete an environment, step 3 of 5 for feature 2. **Status: implemented** on
   2026-12-05, branch `feat/edit-and-delete-an-environment`, stacked on
-  `feat/list-and-create-environments`, in review as a PR against it. Built as planned in
+  `feat/list-and-create-environments`, merged as PR #8. Built as planned in
   [plan.md](./cqr-210-edit-and-delete-an-environment/plan.md): `environments::edit`,
   `update` and `destroy`, the `EditEnvironment` fill struct with only `description`,
   and `Environments/Edit` with the key disabled and a delete `Dialog`. List rows link
@@ -192,7 +192,7 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   [cqr-211-turn-a-flag-on-or-off-per-environment/](./cqr-211-turn-a-flag-on-or-off-per-environment/).
   Turn a flag on or off per environment, step 4 of 5 for feature 2. **Status:
   implemented** on 2026-12-05, branch `feat/turn-a-flag-on-or-off-per-environment`,
-  stacked on `feat/edit-and-delete-an-environment`, in review as a PR against it. Built
+  stacked on `feat/edit-and-delete-an-environment`, merged as PR #9. Built
   per [plan.md](./cqr-211-turn-a-flag-on-or-off-per-environment/plan.md): the
   `flag_environments` table with cascading foreign keys and a unique pair, the
   `FlagEnvironment` model, the app's first relationships, an upserting
@@ -209,11 +209,29 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   Show each flag's environments in the flags list, step 5 of 5 for feature 2.
   **Status: implemented** on 2026-12-05, branch
   `feat/show-environments-in-the-flags-list`, stacked on
-  `feat/turn-a-flag-on-or-off-per-environment`, in review as a PR against it. Built per
+  `feat/turn-a-flag-on-or-off-per-environment`, merged as PR #10. Built per
   [plan.md](./cqr-212-show-environments-in-the-flags-list/plan.md): `flags::index`
   eager-loads each flag's rows and passes the environments, and `Flags/Index` adds a
   column of green or zinc badges. Two as-built notes: the shared
   `enabledEnvironmentIds` helper with a 5-row unit test, and Back showing the list
   from history. 1 more test in `tests/flags.rs`, 86 in all, and `npm test` 29. All
-  seven gates pass. Feature 2 is complete with this cycle, pending the five PRs.
+  seven gates pass. Feature 2 is complete with this cycle, merged into `main` on 2026-12-05.
   Tasks in [tasks.md](./cqr-212-show-environments-in-the-flags-list/tasks.md).
+- [CQR-213](https://linear.app/cqr/issue/CQR-213/add-the-targeting-rules-table-and-targetingrule-model),
+  folder
+  [cqr-213-add-the-targeting-rules-table-and-targeting-rule-model/](./cqr-213-add-the-targeting-rules-table-and-targeting-rule-model/).
+  Add the targeting_rules table and TargetingRule model, step 1 of 7 for feature 3.
+  **Status: implemented** on 2026-12-05, branch
+  `feat/add-the-targeting-rules-table-and-targeting-rule-model`, cut from `main`, in
+  review as PR #11 against `main`. No
+  question round: the decisions were settled with the feature 3 tickets and the
+  [Targeting Rules spec](https://claude.ai/artifact/TN2CLni1EsfjpWFw6fdqoo). Built as
+  planned in
+  [plan.md](./cqr-213-add-the-targeting-rules-table-and-targeting-rule-model/plan.md):
+  the `targeting_rules` table with a cascading foreign key to `flag_environments` and a
+  plain `(flag_environment_id, position)` index, the `TargetingRule` model with
+  `Json<Vec<Condition>>` conditions and a nine-value `Operator`, `TargetingRuleFactory`,
+  and `FlagEnvironment::targeting_rules`. One addition: `Condition::new`. 7 tests in
+  `tests/targeting_rules.rs`, 93 in all. The Rust gates pass, and the frontend is
+  unchanged. Tasks in
+  [tasks.md](./cqr-213-add-the-targeting-rules-table-and-targeting-rule-model/tasks.md).

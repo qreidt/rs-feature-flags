@@ -11,17 +11,18 @@ The framework starter, plus the Catalyst kit's packages and components, Inertia 
 for the kit, the Inter font, sign in and sign out, and the sidebar shell around a
 dashboard behind auth. All seven foundation tickets are done and on `main`. Feature 1,
 Feature flags, is done: its five stacked PRs are merged into `main`. Feature 2,
-Environments, is implemented in five tickets, each on a branch stacked on the one
-before it, and all five are in review: the `environments` table (CQR-208), the list and
-create form at `/environments` (CQR-209), edit and delete (CQR-210), a switch per
-environment on each flag's page (CQR-211), and an Environments column in the flags list
-(CQR-212).
+Environments, is done too, merged as PRs #6 to #10: the `environments` table (CQR-208),
+the list and create form at `/environments` (CQR-209), edit and delete (CQR-210), a
+switch per environment on each flag's page (CQR-211), and an Environments column in the
+flags list (CQR-212). Feature 3, Targeting rules, is in progress in seven stacked
+tickets, CQR-213 to CQR-219. The first, the `targeting_rules` table and `TargetingRule`
+model, is implemented.
 
 ## Milestones
 
 | Milestone               | Features                                                                                                   | Status  |
 |-------------------------|------------------------------------------------------------------------------------------------------------|---------|
-| v1 · Core               | 1 Feature flags, 2 Environments, 3 Targeting rules, 4 Percentage rollouts, 5 SDK connections, 6 Server-side evaluation API | started, feature 1 done, feature 2 in review |
+| v1 · Core               | 1 Feature flags, 2 Environments, 3 Targeting rules, 4 Percentage rollouts, 5 SDK connections, 6 Server-side evaluation API | started, features 1 and 2 done, feature 3 in progress |
 | v2 · Team features      | 7 Projects and roles, 8 Revisions and audit log, 9 Saved groups, 10 Attribute schema, 11 Live updates      | planned |
 | Later · Experimentation | 12 A/B experiments, 13 Event ingestion, 14 Stats engine, 15 Scheduled and prerequisite rules, 16 Management API and stale flags | planned |
 
@@ -62,11 +63,28 @@ Linear, and each PR targets the previous ticket's branch.
 
 | Ticket  | Step                                              | Status                    |
 |---------|---------------------------------------------------|---------------------------|
-| CQR-208 | Add the environments table and Environment model  | in review 2026-12-05, cycle `cqr-208-add-the-environments-table-and-environment-model` |
-| CQR-209 | List and create environments at `/environments`   | in review 2026-12-05, cycle `cqr-209-list-and-create-environments` |
-| CQR-210 | Edit and delete an environment                    | in review 2026-12-05, cycle `cqr-210-edit-and-delete-an-environment` |
-| CQR-211 | Turn a flag on or off per environment             | in review 2026-12-05, cycle `cqr-211-turn-a-flag-on-or-off-per-environment` |
-| CQR-212 | Show each flag's environments in the flags list   | in review 2026-12-05, cycle `cqr-212-show-environments-in-the-flags-list` |
+| CQR-208 | Add the environments table and Environment model  | done 2026-12-05, merged as PR #6, cycle `cqr-208-add-the-environments-table-and-environment-model` |
+| CQR-209 | List and create environments at `/environments`   | done 2026-12-05, merged as PR #7, cycle `cqr-209-list-and-create-environments` |
+| CQR-210 | Edit and delete an environment                    | done 2026-12-05, merged as PR #8, cycle `cqr-210-edit-and-delete-an-environment` |
+| CQR-211 | Turn a flag on or off per environment             | done 2026-12-05, merged as PR #9, cycle `cqr-211-turn-a-flag-on-or-off-per-environment` |
+| CQR-212 | Show each flag's environments in the flags list   | done 2026-12-05, merged as PR #10, cycle `cqr-212-show-environments-in-the-flags-list` |
+
+## Feature 3 in v1 · Core
+
+Feature 3, Targeting rules. The same chain again: each ticket blocks the next in Linear,
+and each PR targets the previous ticket's branch, the first one `main`. The
+[Targeting Rules spec](https://claude.ai/artifact/TN2CLni1EsfjpWFw6fdqoo) sketches the
+models, the rule form and the flag page.
+
+| Ticket  | Step                                              | Status                    |
+|---------|---------------------------------------------------|---------------------------|
+| CQR-213 | Add the targeting_rules table and TargetingRule model | in review 2026-12-05, PR #11, cycle `cqr-213-add-the-targeting-rules-table-and-targeting-rule-model` |
+| CQR-214 | Evaluate a flag for a user's attributes           | planned |
+| CQR-215 | Show each environment's rules on the flag page    | planned |
+| CQR-216 | Add a targeting rule                              | planned |
+| CQR-217 | Edit and delete a targeting rule                  | planned |
+| CQR-218 | Reorder targeting rules                           | planned |
+| CQR-219 | Test attributes on the flag page                  | planned |
 
 ## Roadmap risks
 
