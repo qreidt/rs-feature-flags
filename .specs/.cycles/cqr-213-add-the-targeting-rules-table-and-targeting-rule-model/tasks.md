@@ -26,10 +26,16 @@ One commit per task, with its checkbox update in the same commit.
     the local database made `targeting_rules_flag_environment_id_foreign` and
     `targeting_rules_flag_environment_id_position_index`.
 
-- [ ] **2. Update `.specs/` to as-built (mandatory)**
+- [x] **2. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md` and
     `.cycles/README.md`.
   - Commit: `docs(CQR-213): record the as-built targeting_rules table`.
+  - Result, 2026-12-05: `architecture.md` replaces the Planned line with the
+    `targeting_rules` data block and counts 93 tests. `product.md` describes rule
+    storage under feature 3. `roadmap.md` gains a Feature 3 table. `.cycles/README.md`
+    gains this cycle. Feature 2's PRs #6 to #10 merged since its cycles closed, so the
+    "in review" lines across these files and `features/admin-ui/README.md` now say
+    merged.
 
 - [ ] **3. Open the PR and update Linear**
   - Push the branch and open a PR against `main`.

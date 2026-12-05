@@ -24,16 +24,20 @@ describes what the service is meant to be, what is implemented, and what is plan
   table and `Flag` model, the list at `/flags` with example flags in the seeder, the
   flag page at `/flags/{key}`, the create form, and edit and delete. Key and type are
   fixed once a flag exists
-- In review: feature 2, Environments, as five stacked PRs, CQR-208 to CQR-212. The
-  `environments` table and `Environment` model, with `development`, `staging` and
-  `production` in the seeder (CQR-208), the list and create form at `/environments`
+- Done: feature 2, Environments, CQR-208 to CQR-212, merged into `main` as PRs #6 to
+  #10. The `environments` table and `Environment` model, with `development`, `staging`
+  and `production` in the seeder (CQR-208), the list and create form at `/environments`
   (CQR-209), edit and delete, with the key fixed once created (CQR-210), a switch per
   environment on each flag's page, stored in `flag_environments` (CQR-211), and an
   Environments column of badges in the flags list (CQR-212)
-- Not implemented yet: the other 14 roadmap features
-- Build status, 2026-12-05, on `feat/show-environments-in-the-flags-list`:
-  `npm run types:check`, `npm run check`, `npm test` (29 tests), `npm run build`,
-  `cargo fmt --check`, `cargo clippy --all-targets` and `cargo test` (86 tests) all pass
+- In progress: feature 3, Targeting rules, as seven stacked PRs, CQR-213 to CQR-219.
+  Done so far: the `targeting_rules` table and `TargetingRule` model, each rule owned by
+  a `flag_environments` row, with its conditions in a `jsonb` list (CQR-213)
+- Not implemented yet: the other 13 roadmap features
+- Build status, 2026-12-05, on
+  `feat/add-the-targeting-rules-table-and-targeting-rule-model`: `cargo fmt --check`,
+  `cargo clippy --all-targets` and `cargo test` (93 tests) pass. The frontend is
+  unchanged since `npm test` (29 tests) last passed
 
 ## Document map
 
@@ -55,6 +59,8 @@ describes what the service is meant to be, what is implemented, and what is plan
   features with an API sketch for each. It is private to the project owner.
 - The [Catalyst integration plan](https://claude.ai/artifact/FRkUkSYTw1faLVqmVawSME)
   holds the seven-step UI setup behind CQR-196 to CQR-202.
+- The [Targeting Rules spec](https://claude.ai/artifact/TN2CLni1EsfjpWFw6fdqoo) holds the
+  models, the rule list and form, and the flag page view behind CQR-213 to CQR-219.
 
 ## Source of truth rules
 

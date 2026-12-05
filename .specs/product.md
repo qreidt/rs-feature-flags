@@ -27,8 +27,8 @@ server-side API. A later phase adds A/B experiments with results computed in-hou
 ## Feature set
 
 Feature 1 is **implemented** and merged (CQR-203 to CQR-207). Feature 2 is
-**implemented**, in review as five stacked PRs (CQR-208 to CQR-212). The other 14 are
-**planned**. They are grouped into the milestones of the Linear
+**implemented** and merged (CQR-208 to CQR-212). Feature 3 is **in progress** (CQR-213
+to CQR-219). The other 13 are **planned**. They are grouped into the milestones of the Linear
 project, and [roadmap.md](./roadmap.md) tracks their status.
 
 ### v1 · Core
@@ -42,7 +42,10 @@ project, and [roadmap.md](./roadmap.md) tracks their status.
    list shows where each flag is on (CQR-212). A flag starts off everywhere. Off means apps get no value for it there and use their own
    default. Rules per environment come with feature 3.
 3. **Targeting rules.** Ordered rules return a specific value when user attributes match
-   conditions like `country = "BR"`.
+   conditions like `country = "BR"`. Each rule belongs to one flag in one environment and
+   holds a list of conditions, all of which must match, and the value to serve (CQR-213).
+   Rules run in position order and the first match wins. A flag that is off in an
+   environment serves nothing there, whatever its rules say.
 4. **Percentage rollouts.** A hash of the user ID and flag key puts each user in a stable
    bucket.
 5. **SDK connections.** A client key per environment returns a cached JSON payload of all
