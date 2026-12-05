@@ -1,6 +1,6 @@
 # rs-feature-flags canonical spec
 
-Snapshot date: 2026-12-04. First snapshot, seeded by the CQR-196 cycle.
+Snapshot date: 2026-12-05. First snapshot 2026-12-04, seeded by the CQR-196 cycle.
 
 This directory is the canonical product and architecture spec for `rs-feature-flags`. It
 describes what the service is meant to be, what is implemented, and what is planned.
@@ -20,14 +20,17 @@ describes what the service is meant to be, what is implemented, and what is plan
 - Done: the admin UI foundation on the Catalyst kit, CQR-196 to CQR-202. The kit's
   packages and its 27 components, Catalyst links through Inertia, the Inter font, sign
   in and sign out, and the sidebar shell around the dashboard
-- In review: feature 1, Feature flags, as five stacked PRs, CQR-203 to CQR-207. The
-  `flags` table and `Flag` model, the list at `/flags` with example flags in the
-  seeder, the flag page at `/flags/{key}`, the create form, and edit and delete. Key
-  and type are fixed once a flag exists
-- Not implemented yet: the other 15 roadmap features
-- Build status, 2026-12-05, on `feat/edit-and-delete-a-flag`:
+- Done: feature 1, Feature flags, CQR-203 to CQR-207, merged into `main`. The `flags`
+  table and `Flag` model, the list at `/flags` with example flags in the seeder, the
+  flag page at `/flags/{key}`, the create form, and edit and delete. Key and type are
+  fixed once a flag exists
+- In progress: feature 2, Environments, CQR-208 to CQR-212. In review: the
+  `environments` table and `Environment` model, with `development`, `staging` and
+  `production` in the seeder (CQR-208)
+- Not implemented yet: the other 14 roadmap features
+- Build status, 2026-12-05, on `feat/add-the-environments-table-and-environment-model`:
   `npm run types:check`, `npm run check`, `npm test` (24 tests), `npm run build`,
-  `cargo fmt --check`, `cargo clippy --all-targets` and `cargo test` (54 tests) all pass
+  `cargo fmt --check`, `cargo clippy --all-targets` and `cargo test` (57 tests) all pass
 
 ## Document map
 

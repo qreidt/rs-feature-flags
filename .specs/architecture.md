@@ -81,7 +81,7 @@ Built 2026-12-05 in the cycle
 [`cqr-200-build-the-app-shell-layout`](./.cycles/cqr-200-build-the-app-shell-layout/plan.md).
 
 **Implemented (CQR-204),** built 2026-12-05 in the cycle
-[`cqr-204-list-flags`](./.cycles/cqr-204-list-flags/plan.md), in review:
+[`cqr-204-list-flags`](./.cycles/cqr-204-list-flags/plan.md), merged:
 
 - `resources/js/pages/Flags/Index.tsx`: the flags list at `/flags`, a Catalyst table
   with key, type, default value and last updated, 50 per page, and a "Create flag"
@@ -93,13 +93,13 @@ Built 2026-12-05 in the cycle
 - `resources/js/types/index.ts` adds `ValueType`, `Flag` and `Paginator<T>`.
 - `src/http/handlers/flags.rs`: `index` serves `GET /flags`, behind `Authenticate`,
   newest update first, by `updated_at` then `id` descending, with `paginate(50)`.
-- `resources/js/pages/Flags/Show.tsx` and `flags::show` (CQR-205, in review): the flag
+- `resources/js/pages/Flags/Show.tsx` and `flags::show` (CQR-205, merged): the flag
   page at `/flags/{key}`, with a back link, the key and type badge, and a description
   list of the description, type, default value (indented JSON for the json type) and
   dates. `Flag` is bound by key through `#[model(route_key = "key")]`, so an unknown
   key or a numeric id is a 404. List rows link to it.
-- `resources/js/pages/Flags/Create.tsx`, `flags::create` and `flags::store` (CQR-206, in
-  review): the create form at `/flags/create`, posting to `POST /flags`. The `NewFlag`
+- `resources/js/pages/Flags/Create.tsx`, `flags::create` and `flags::store` (CQR-206,
+  merged): the create form at `/flags/create`, posting to `POST /flags`. The `NewFlag`
   fill struct checks the key (required, at most 64 characters, `\A[a-z][a-z0-9_.-]*\z`,
   not `create`, unique) and decodes `value_type` into `ValueType`. The `FitsValueType`
   rule checks the default value against the type during validation, so every error
@@ -110,7 +110,7 @@ Built 2026-12-05 in the cycle
   monospace textarea. `back-link.tsx` is the chevron link back to the list, on the
   flag page and the form.
 - `resources/js/pages/Flags/Edit.tsx`, `flags::edit`, `flags::update` and
-  `flags::destroy` (CQR-207, in review): `GET /flags/{flag}/edit`, `PUT /flags/{flag}`
+  `flags::destroy` (CQR-207, merged): `GET /flags/{flag}/edit`, `PUT /flags/{flag}`
   and `DELETE /flags/{flag}`. The `EditFlag` fill struct has only `description` and the
   default value, so key and type can't change. Its `ValidatesRequest::rules` loads the
   flag with `request.model("flag")` and checks the default value against the stored
@@ -165,7 +165,7 @@ Built 2026-12-05 in the cycle
 
 **Implemented (CQR-203),** built 2026-12-05 in the cycle
 [`cqr-203-add-the-flags-table-and-flag-model`](./.cycles/cqr-203-add-the-flags-table-and-flag-model/plan.md),
-in review:
+merged:
 
 - The `flags` table: `id`, `key` (unique, at most 64 characters), `value_type`,
   `description` (nullable text), `default_value` (`jsonb`) and timestamps.
@@ -176,13 +176,31 @@ in review:
   rejects it. Booleans take only `true` and `false`, numbers go through
   `serde_json::Number`, so `3` stays an integer, and json takes any valid JSON.
 
-**Planned:** the environment, rule and key tables arrive with features 2 to 6.
+**Implemented (CQR-208),** built 2026-12-05 in the cycle
+[`cqr-208-add-the-environments-table-and-environment-model`](./.cycles/cqr-208-add-the-environments-table-and-environment-model/plan.md),
+in review:
+
+- The `environments` table: `id`, `key` (unique, at most 64 characters), `description`
+  (nullable text) and timestamps. The migration leaves it empty.
+- `src/models/environment.rs`: the `Environment` model, bound by key through
+  `#[model(route_key = "key")]`, and `EnvironmentFactory`, a unique slug key with a
+  sentence for a description.
+- The `environments` seeder adds `development`, `staging` and `production`, one insert
+  each, so their ids follow that order, which is the order the admin lists them in.
+  `database` calls it before `flags`. `laravel db:seed environments` adds them to an
+  existing database, once: the unique key rejects a second run.
+
+**Planned:** the per-flag environment state arrives with CQR-211, and the rule and key
+tables with features 3 to 6.
 
 ## Quality gates
 
+CI, `.github/workflows/ci.yml`, runs them in a Rust job and a Frontend job on every PR
+and on each push to `main`.
+
 | Command               | What it checks                                                                                           |
 |-----------------------|----------------------------------------------------------------------------------------------------------|
-| `cargo test`          | Feature tests, 54 today: sign in, sign out, the throttle and the shared user in `tests/auth.rs` (18, CQR-201), the dashboard, the `/` redirects and history encryption in `tests/dashboard.rs` (7, CQR-200), the flag factory, unique keys and `ValueType::parse` (3, CQR-203), the flags list (5, CQR-204), the flag page (4, CQR-205), creating flags (8, CQR-206) and editing and deleting them (8, CQR-207) in `tests/flags.rs`, and `/api/version` |
+| `cargo test`          | Feature tests, 57 today: sign in, sign out, the throttle and the shared user in `tests/auth.rs` (18, CQR-201), the dashboard, the `/` redirects and history encryption in `tests/dashboard.rs` (7, CQR-200), the flag factory, unique keys and `ValueType::parse` (3, CQR-203), the flags list (5, CQR-204), the flag page (4, CQR-205), creating flags (8, CQR-206) and editing and deleting them (8, CQR-207) in `tests/flags.rs`, the environment factory, unique keys and the seeder's order in `tests/environments.rs` (3, CQR-208), and `/api/version`. They need PostgreSQL on port 5432: locally the `postgres` container in the Podman machine `podman-machine-default` |
 | `cargo clippy --all-targets` | Rust lint                                                                                        |
 | `cargo fmt`           | Rust format                                                                                              |
 | `npm run types:check` | `tsc --noEmit` over `resources/js/**`, strict                                                            |
@@ -192,7 +210,6 @@ in review:
 
 ## Known technical gaps
 
-- No git remote and no CI. The quality gates run locally only.
 - The development machine runs Node 22.14.0, below the `^22.18.0` that `package.json`
   and `vite-plus` require. npm warns on install. `vp check` and `vp build` still pass.
 - No way to create a user in production. The `database` seeder's `test@example.com`,

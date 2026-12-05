@@ -105,4 +105,14 @@ pub async fn environments() -> laravel::Result<()> {
 
 ## As-built notes
 
-None yet.
+Built as planned. No code deviated from the sketches above.
+
+1. **Seeders from tests work.** `app.seed(seeders::environments)` runs the seeder in a
+   test, so the risk above didn't happen and the order test calls it as planned.
+2. **PostgreSQL runs in Podman.** The first test run timed out on the pool: the database
+   is the `postgres` container in the Podman machine `podman-machine-default`, not
+   Docker Desktop. It came back once the machine was running. `architecture.md` now
+   says so beside `cargo test`.
+3. **The local database had no migrations.** `laravel migrate` ran all 5, then
+   `laravel db:seed environments` added the three environments. A second `db:seed`
+   would fail on the unique key, so a full reseed is `laravel migrate:fresh --seed`.

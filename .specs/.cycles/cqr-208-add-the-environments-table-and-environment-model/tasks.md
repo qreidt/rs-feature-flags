@@ -32,7 +32,7 @@ commit per task, with its checkbox update in the same commit.
     that order. `cargo test` passes 57, 3 of them in `tests/environments.rs`. `clippy`
     and `fmt --check` are clean.
 
-- [ ] **3. Update `.specs/` to as-built (mandatory)**
+- [x] **3. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`: the `environments` table and `Environment` under Data, the
     seeder, and the test count.
   - `roadmap.md`: list the five feature 2 tickets, CQR-208 to CQR-212, and mark CQR-208
@@ -41,6 +41,11 @@ commit per task, with its checkbox update in the same commit.
   - `.cycles/README.md`: add this cycle.
   - `plan.md`: record each as-built delta.
   - Commit: `docs(CQR-208): record the as-built environments table`.
+  - Result, 2026-12-05: done. Feature 1's five PRs were merged into `main` before this
+    cycle, so the docs now mark CQR-203 to CQR-207 done or merged, and
+    `architecture.md` swaps the stale "no git remote and no CI" gap for a note that
+    `.github/workflows/ci.yml` runs the gates on every PR. `product.md` and the admin UI
+    ticket table follow. plan.md has 3 as-built notes.
 
 - [ ] **4. Open the PR and update Linear**
   - Push the branch and open a PR against `main`.

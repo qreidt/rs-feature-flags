@@ -101,7 +101,7 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   folder [cqr-203-add-the-flags-table-and-flag-model/](./cqr-203-add-the-flags-table-and-flag-model/).
   Add the flags table and Flag model, step 1 of 5 for feature 1, Feature flags.
   **Status: implemented** on 2026-12-05, branch `feat/add-the-flags-table-and-flag-model`,
-  in review as a PR against `main`. No question round: the ticket's decisions were
+  merged into `main` as PR #1. No question round: the ticket's decisions were
   confirmed when the feature 1 tickets were drafted. Built as planned in
   [plan.md](./cqr-203-add-the-flags-table-and-flag-model/plan.md): the `flags` table
   with a unique 64-character `key`, a `value_type` enum column and a `jsonb`
@@ -112,7 +112,7 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
 - [CQR-204](https://linear.app/cqr/issue/CQR-204/list-flags-at-flags), folder
   [cqr-204-list-flags/](./cqr-204-list-flags/). List flags at `/flags`, step 2 of 5 for
   feature 1. **Status: implemented** on 2026-12-05, branch `feat/list-flags`, stacked on
-  CQR-203's branch, in review as a PR against it. Built as planned in
+  CQR-203's branch, merged as PR #2. Built as planned in
   [plan.md](./cqr-204-list-flags/plan.md): `flags::index` with `paginate(50)`, newest update first,
   the `Flags/Index` page with a type badge per row, a shared `EmptyState` and a
   `Paginator` over the kit's `Pagination`, and a `flags` seeder with four example
@@ -122,7 +122,7 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
 - [CQR-205](https://linear.app/cqr/issue/CQR-205/show-a-flag-at-flagskey), folder
   [cqr-205-show-a-flag/](./cqr-205-show-a-flag/). Show a flag at `/flags/{key}`, step 3
   of 5 for feature 1. **Status: implemented** on 2026-12-05, branch `feat/show-a-flag`,
-  stacked on `feat/list-flags`, in review as a PR against it. Built as planned in
+  stacked on `feat/list-flags`, merged as PR #3. Built as planned in
   [plan.md](./cqr-205-show-a-flag/plan.md): `Flag` binds by key through
   `#[model(route_key = "key")]`, `flags::show` renders `Flags/Show` with a description
   list and indented JSON for json values, and the list rows link to it. 4 more tests in
@@ -131,7 +131,7 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
 - [CQR-206](https://linear.app/cqr/issue/CQR-206/create-a-flag), folder
   [cqr-206-create-a-flag/](./cqr-206-create-a-flag/). Create a flag, step 4 of 5 for
   feature 1. **Status: implemented** on 2026-12-05, branch `feat/create-a-flag`,
-  stacked on `feat/show-a-flag`, in review as a PR against it. Built per
+  stacked on `feat/show-a-flag`, merged as PR #4. Built per
   [plan.md](./cqr-206-create-a-flag/plan.md): `flags::create` and `flags::store`, the
   `NewFlag` fill struct with the key rules and the reserved `create`, and
   `Flags/Create` with a `DefaultValueInput` that follows the type. One delta: the
@@ -142,11 +142,25 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
 - [CQR-207](https://linear.app/cqr/issue/CQR-207/edit-and-delete-a-flag), folder
   [cqr-207-edit-and-delete-a-flag/](./cqr-207-edit-and-delete-a-flag/). Edit and delete
   a flag, step 5 of 5 for feature 1. **Status: implemented** on 2026-12-05, branch
-  `feat/edit-and-delete-a-flag`, stacked on `feat/create-a-flag`, in review as a PR
-  against it. Built as planned in [plan.md](./cqr-207-edit-and-delete-a-flag/plan.md):
+  `feat/edit-and-delete-a-flag`, stacked on `feat/create-a-flag`, merged as PR
+  #5. Built as planned in [plan.md](./cqr-207-edit-and-delete-a-flag/plan.md):
   `flags::edit`, `update` and `destroy`, the `EditFlag` fill struct with no key or type
   field and a `rules` hook that checks the default value against the stored type,
   `Flags/Edit` with key and type disabled, and a confirmation `Dialog` on the flag
   page. 8 more tests in `tests/flags.rs`, 54 in all, and a 9-row `defaultValueText`
   unit test, 24 in all. All seven gates pass. Feature 1 is complete with this cycle,
-  pending the five PRs. Tasks in [tasks.md](./cqr-207-edit-and-delete-a-flag/tasks.md).
+  merged into `main` on 2026-12-05. Tasks in [tasks.md](./cqr-207-edit-and-delete-a-flag/tasks.md).
+- [CQR-208](https://linear.app/cqr/issue/CQR-208/add-the-environments-table-and-environment-model),
+  folder
+  [cqr-208-add-the-environments-table-and-environment-model/](./cqr-208-add-the-environments-table-and-environment-model/).
+  Add the environments table and Environment model, step 1 of 5 for feature 2.
+  **Status: implemented** on 2026-12-05, branch
+  `feat/add-the-environments-table-and-environment-model`, cut from `main`, in review
+  as a PR against `main`. No question round: the ticket's decisions were settled when
+  the feature 2 tickets were written. Built as planned in
+  [plan.md](./cqr-208-add-the-environments-table-and-environment-model/plan.md): the
+  `environments` table, the `Environment` model bound by key, `EnvironmentFactory`, and
+  an `environments` seeder that adds `development`, `staging` and `production` in that
+  order, called by `database` before `flags`. 3 tests in `tests/environments.rs`, 57 in
+  all. All seven gates pass. Tasks in
+  [tasks.md](./cqr-208-add-the-environments-table-and-environment-model/tasks.md).
