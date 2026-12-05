@@ -48,10 +48,20 @@ the same commit.
     pass: `cargo test` 85, `npm test` 24, and `clippy`, `fmt --check`, `types:check`,
     `check` and `build` clean.
 
-- [ ] **4. Check it in a browser**
+- [x] **4. Check it in a browser**
   - Walk through approach 7.
   - Record anything that differs from the plan as an as-built note in `plan.md`.
   - Commit: `docs(CQR-211): record the browser check`.
+  - Result, 2026-12-05, in the built-in browser on `http://localhost:8000`, as
+    `test@example.com`, after `laravel migrate:fresh --seed`: `checkout-redesign` shows
+    three switches with `development` on. Turning `staging` on and `development` off
+    kept the scroll position, and after a reload the switches read the same. The
+    database then held two rows for the flag, `development` off and `staging` on.
+    `welcome-message` shows all three off. Emptying `environments` by hand removed both
+    rows through the cascade, and the page showed the line with its "Create one" link
+    to `/environments`. A reseed restored the data. Light and dark both read well. The
+    only console errors came from the dev server restarting after Rust changes. No
+    other as-built delta.
 
 - [ ] **5. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `features/admin-ui/README.md`, `product.md`, `roadmap.md`,
