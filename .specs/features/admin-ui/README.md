@@ -79,7 +79,7 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   there are no flags yet, with a button to Flags, even when flags exist (CQR-204,
   as-built note 3).
 - **Flags are listed at `/flags`** (CQR-204). A table with the key, a colored type
-  badge, the default value as JSON and the last update, sorted by key, 50 per page.
+  badge, the default value as JSON and the last update, newest update first, 50 per page.
   With no flags, the same empty state as the dashboard. Its "Create flag" button opens
   the form.
 - **Each flag has a page at `/flags/{key}`** (CQR-205). The list rows link to it. It

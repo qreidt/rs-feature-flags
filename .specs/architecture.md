@@ -92,7 +92,7 @@ Built 2026-12-05 in the cycle
   as `?page=n`.
 - `resources/js/types/index.ts` adds `ValueType`, `Flag` and `Paginator<T>`.
 - `src/http/handlers/flags.rs`: `index` serves `GET /flags`, behind `Authenticate`,
-  ordered by key with `paginate(50)`.
+  newest update first, by `updated_at` then `id` descending, with `paginate(50)`.
 - `resources/js/pages/Flags/Show.tsx` and `flags::show` (CQR-205, in review): the flag
   page at `/flags/{key}`, with a back link, the key and type badge, and a description
   list of the description, type, default value (indented JSON for the json type) and
@@ -173,7 +173,7 @@ in review:
 
 | Command               | What it checks                                                                                           |
 |-----------------------|----------------------------------------------------------------------------------------------------------|
-| `cargo test`          | Feature tests, 45 today: sign in, sign out, the throttle and the shared user in `tests/auth.rs` (18, CQR-201), the dashboard, the `/` redirects and history encryption in `tests/dashboard.rs` (7, CQR-200), the flag factory, unique keys and `ValueType::parse` (3, CQR-203), the flags list (4, CQR-204), the flag page (4, CQR-205) and creating flags (8, CQR-206) in `tests/flags.rs`, and `/api/version` |
+| `cargo test`          | Feature tests, 46 today: sign in, sign out, the throttle and the shared user in `tests/auth.rs` (18, CQR-201), the dashboard, the `/` redirects and history encryption in `tests/dashboard.rs` (7, CQR-200), the flag factory, unique keys and `ValueType::parse` (3, CQR-203), the flags list (5, CQR-204), the flag page (4, CQR-205) and creating flags (8, CQR-206) in `tests/flags.rs`, and `/api/version` |
 | `cargo clippy --all-targets` | Rust lint                                                                                        |
 | `cargo fmt`           | Rust format                                                                                              |
 | `npm run types:check` | `tsc --noEmit` over `resources/js/**`, strict                                                            |

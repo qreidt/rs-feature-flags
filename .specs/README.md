@@ -29,7 +29,7 @@ describes what the service is meant to be, what is implemented, and what is plan
   flags
 - Build status, 2026-12-05, on `feat/create-a-flag`: `npm run types:check`,
   `npm run check`, `npm test` (15 tests), `npm run build`, `cargo fmt --check`,
-  `cargo clippy --all-targets` and `cargo test` (45 tests) all pass
+  `cargo clippy --all-targets` and `cargo test` (46 tests) all pass
 
 ## Document map
 

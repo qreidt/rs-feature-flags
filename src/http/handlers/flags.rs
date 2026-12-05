@@ -53,7 +53,11 @@ impl ValidationRule for FitsValueType {
 }
 
 pub async fn index() -> laravel::Result<Page> {
-    let flags = Flag::query().order_by(Flag::key.asc()).paginate(50).await?;
+    let flags = Flag::query()
+        .order_by(Flag::updated_at.desc())
+        .order_by(Flag::id.desc())
+        .paginate(50)
+        .await?;
 
     Ok(inertia::render("Flags/Index", props! { flags }))
 }

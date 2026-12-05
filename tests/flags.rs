@@ -97,11 +97,20 @@ async fn a_guest_is_sent_from_flags_to_sign_in(app: Application) {
 }
 
 #[laravel::test]
-async fn flags_are_listed_by_key(app: Application) -> laravel::Result<()> {
+async fn flags_are_listed_newest_update_first(app: Application) -> laravel::Result<()> {
     let user = admin().await?;
+    let now = laravel::now();
 
-    for key in ["charlie", "alpha", "bravo"] {
-        create!(Flag::factory() { key }).await?;
+    for (key, hours_ago) in [
+        ("updated-yesterday", 24),
+        ("updated-now", 0),
+        ("updated-an-hour-ago", 1),
+    ] {
+        create!(Flag::factory() {
+            key,
+            updated_at: now.minus(hours_ago.hours()),
+        })
+        .await?;
     }
 
     app.get("/flags")
@@ -111,9 +120,28 @@ async fn flags_are_listed_by_key(app: Application) -> laravel::Result<()> {
         .assert_inertia()
         .component("Flags/Index")
         .has_count("flags.data", 3)
-        .equals("flags.data.0.key", "alpha")
-        .equals("flags.data.1.key", "bravo")
-        .equals("flags.data.2.key", "charlie");
+        .equals("flags.data.0.key", "updated-now")
+        .equals("flags.data.1.key", "updated-an-hour-ago")
+        .equals("flags.data.2.key", "updated-yesterday");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn flags_updated_together_list_newest_created_first(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let now = laravel::now();
+
+    for key in ["first", "second"] {
+        create!(Flag::factory() { key, updated_at: now.clone() }).await?;
+    }
+
+    app.get("/flags")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("flags.data.0.key", "second")
+        .equals("flags.data.1.key", "first");
 
     Ok(())
 }
