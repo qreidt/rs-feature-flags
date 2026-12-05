@@ -164,3 +164,15 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   order, called by `database` before `flags`. 3 tests in `tests/environments.rs`, 57 in
   all. All seven gates pass. Tasks in
   [tasks.md](./cqr-208-add-the-environments-table-and-environment-model/tasks.md).
+- [CQR-209](https://linear.app/cqr/issue/CQR-209/list-and-create-environments-at-environments),
+  folder [cqr-209-list-and-create-environments/](./cqr-209-list-and-create-environments/).
+  List and create environments at `/environments`, step 2 of 5 for feature 2.
+  **Status: implemented** on 2026-12-05, branch `feat/list-and-create-environments`,
+  stacked on `feat/add-the-environments-table-and-environment-model`, in review as a PR
+  against it. Built as planned in
+  [plan.md](./cqr-209-list-and-create-environments/plan.md): `environments::index`,
+  `create` and `store`, the `NewEnvironment` fill struct with `NewFlag`'s key rules,
+  and the `Environments/Index` and `Environments/Create` pages. The sidebar's
+  Environments item works now. 7 more tests in `tests/environments.rs`, 64 in all.
+  Checked in the built-in browser, light and dark. All seven gates pass. Tasks in
+  [tasks.md](./cqr-209-list-and-create-environments/tasks.md).

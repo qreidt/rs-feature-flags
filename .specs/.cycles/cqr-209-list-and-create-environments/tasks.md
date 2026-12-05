@@ -44,10 +44,12 @@ checkbox update in the same commit.
     database has environments. A test covers its prop, and CQR-210's delete check can
     show it. No as-built delta.
 
-- [ ] **4. Update `.specs/` to as-built (mandatory)**
+- [x] **4. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `features/admin-ui/README.md`, `roadmap.md`, `.specs/README.md`
     and `.cycles/README.md`. The sidebar's Environments item leaves the known gaps.
   - Commit: `docs(CQR-209): record the as-built environments pages`.
+  - Result, 2026-12-05: all five updated. The sidebar's Environments 404 leaves the
+    known gaps in `architecture.md` and the admin UI spec.
 
 - [ ] **5. Open the PR and update Linear**
   - Push the branch and open a PR against
