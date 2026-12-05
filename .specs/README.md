@@ -34,12 +34,13 @@ describes what the service is meant to be, what is implemented, and what is plan
   Done so far: the `targeting_rules` table and `TargetingRule` model, each rule owned by
   a `flag_environments` row, with its conditions in a `jsonb` list (CQR-213), and
   `evaluate`, which decides what a user gets for a flag from its rules and the user's
-  attributes, checked against a 50-case fixture (CQR-214)
+  attributes, checked against a 50-case fixture (CQR-214), and each environment's
+  rules on the flag page, numbered sentences under its switch, with an example rule
+  for `checkout-redesign` in the seeder (CQR-215)
 - Not implemented yet: the other 13 roadmap features
-- Build status, 2026-12-05, on `feat/evaluate-a-flag-for-a-users-attributes`:
-  `cargo fmt --check`, `cargo clippy --all-targets`, `cargo test` (94 tests) and
-  `npm run check` pass. The frontend is unchanged since `npm test` (29 tests) last
-  passed
+- Build status, 2026-12-05, on `feat/show-each-environments-rules-on-the-flag-page`:
+  `npm run types:check`, `npm run check`, `npm test` (38 tests), `npm run build`,
+  `cargo fmt --check`, `cargo clippy --all-targets` and `cargo test` (98 tests) all pass
 
 ## Document map
 

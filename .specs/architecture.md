@@ -165,6 +165,25 @@ merged as PR #9:
   the environments a flag is on in, shared by the list and the flag page, with its unit
   test beside it.
 
+**Implemented (CQR-215),** built 2026-12-05 in the cycle
+[`cqr-215-show-each-environments-rules-on-the-flag-page`](./.cycles/cqr-215-show-each-environments-rules-on-the-flag-page/plan.md):
+
+- `flags::show` loads the flag's rows by `id`, each with its `targeting_rules` by
+  `position`, then `id`, in one nested, constrained eager load: two queries, whatever
+  the number of environments.
+- `Flags/Show.tsx`: the Environments section is a list with one block per environment:
+  its switch, then its rules as numbered sentences, then "Everyone else gets" the
+  default. An off environment shows a line saying apps get no value there, and its
+  rules at half opacity. No rules reads "No rules. Everyone gets the default value."
+  The page no longer uses `enabledEnvironmentIds`.
+- `resources/js/lib/targeting-rules.ts`: `describeCondition` returns sentence parts,
+  with the attribute and each value marked as code, and `operatorWords` holds the words
+  per operator, such as "is one of" for `in`. Its 9-row test sits beside it.
+- `resources/js/types/index.ts` adds `Operator`, `Condition` and `TargetingRule`, and
+  `FlagEnvironment` gains an optional `targeting_rules`.
+- The `flags` seeder adds one rule to `checkout-redesign` in `development`: `country`
+  is one of `BR`, `PT`, serve `true`.
+
 ## Auth
 
 **Implemented:** `src/app.rs` configures a session guard for the `User` model.
@@ -304,13 +323,13 @@ and on each push to `main`.
 
 | Command               | What it checks                                                                                           |
 |-----------------------|----------------------------------------------------------------------------------------------------------|
-| `cargo test`          | Tests, 94 today: sign in, sign out, the throttle and the shared user in `tests/auth.rs` (18, CQR-201), the dashboard, the `/` redirects and history encryption in `tests/dashboard.rs` (7, CQR-200), the flag factory, unique keys and `ValueType::parse` (3, CQR-203), the flags list (5, CQR-204), the flag page (4, CQR-205), creating flags (8, CQR-206) and editing and deleting them (8, CQR-207) and the list's environment states (1, CQR-212) in `tests/flags.rs`, the environment factory, unique keys and the seeder's order (3, CQR-208) and listing and creating environments (7, CQR-209) and editing and deleting them (8, CQR-210) in `tests/environments.rs`, the per-environment state, its cascades, the seeder and the toggle in `tests/flag_environments.rs` (13, CQR-211), the targeting rules table, its cascades and serialization in `tests/targeting_rules.rs` (7, CQR-213), every case of `tests/fixtures/evaluation-cases.json` in `tests/evaluation.rs` (1, CQR-214, no database), and `/api/version`. The rest need PostgreSQL on port 5432: locally the `postgres` container in the Podman machine `podman-machine-default` |
+| `cargo test`          | Tests, 98 today: sign in, sign out, the throttle and the shared user in `tests/auth.rs` (18, CQR-201), the dashboard, the `/` redirects and history encryption in `tests/dashboard.rs` (7, CQR-200), the flag factory, unique keys and `ValueType::parse` (3, CQR-203), the flags list (5, CQR-204), the flag page (4, CQR-205), creating flags (8, CQR-206) and editing and deleting them (8, CQR-207) and the list's environment states (1, CQR-212) in `tests/flags.rs`, the environment factory, unique keys and the seeder's order (3, CQR-208) and listing and creating environments (7, CQR-209) and editing and deleting them (8, CQR-210) in `tests/environments.rs`, the per-environment state, its cascades, the seeder and the toggle in `tests/flag_environments.rs` (13, CQR-211), the targeting rules table, its cascades and serialization in `tests/targeting_rules.rs` (7, CQR-213) and the flag page's rules and the seeded rule there (4, CQR-215), every case of `tests/fixtures/evaluation-cases.json` in `tests/evaluation.rs` (1, CQR-214, no database), and `/api/version`. The rest need PostgreSQL on port 5432: locally the `postgres` container in the Podman machine `podman-machine-default` |
 | `cargo clippy --all-targets` | Rust lint                                                                                        |
 | `cargo fmt`           | Rust format                                                                                              |
 | `npm run types:check` | `tsc --noEmit` over `resources/js/**`, strict                                                            |
 | `npm run check`       | `vp check`. Lint with `denyWarnings`, `typeAware` and `typeCheck`. Format with 4-space indent, single quotes, print width 120. Markdown and `resources/views/` are not formatted |
 | `npm run build`       | Production frontend build                                                                                |
-| `npm test`            | `vp test`, the Vitest 5.1 bundled with Vite+, run once over `resources/js/**/*.test.ts`. Unit tests only, no DOM. Today: the 15-row `isAppHref` table (CQR-198), the 9-row `defaultValueText` table (CQR-207) and the 5-row `enabledEnvironmentIds` table (CQR-212), 29 in all. A `.claude/worktrees/` copy of the repo on disk adds its own tests to the run, so the local count can read higher |
+| `npm test`            | `vp test`, the Vitest 5.1 bundled with Vite+, run once over `resources/js/**/*.test.ts`. Unit tests only, no DOM. Today: the 15-row `isAppHref` table (CQR-198), the 9-row `defaultValueText` table (CQR-207), the 5-row `enabledEnvironmentIds` table (CQR-212) and the 9-row `describeCondition` table (CQR-215), 38 in all. A `.claude/worktrees/` copy of the repo on disk adds its own tests to the run, so the local count can read higher |
 
 ## Known technical gaps
 

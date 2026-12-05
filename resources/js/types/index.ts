@@ -33,6 +33,36 @@ export type FlagEnvironment = {
     enabled: boolean;
     created_at: string;
     updated_at: string;
+    targeting_rules?: TargetingRule[];
+};
+
+export type Operator =
+    | 'equals'
+    | 'not_equals'
+    | 'in'
+    | 'not_in'
+    | 'contains'
+    | 'greater_than'
+    | 'greater_than_or_equal'
+    | 'less_than'
+    | 'less_than_or_equal';
+
+export type Condition = {
+    attribute: string;
+    operator: Operator;
+    values: string[];
+};
+
+/** One rule of a flag in one environment. The first whose conditions all match serves its value. */
+export type TargetingRule = {
+    id: number;
+    flag_environment_id: number;
+    position: number;
+    description: string | null;
+    conditions: Condition[];
+    value: unknown;
+    created_at: string;
+    updated_at: string;
 };
 
 export type PaginatorLink = {

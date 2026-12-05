@@ -1,17 +1,18 @@
 import { Head, router } from '@inertiajs/react';
-import { useState } from 'react';
+import clsx from 'clsx';
+import { Fragment, useState } from 'react';
 import { BackLink } from '@/components/back-link';
 import { Button } from '@/components/catalyst/button';
 import { DescriptionDetails, DescriptionList, DescriptionTerm } from '@/components/catalyst/description-list';
 import { Dialog, DialogActions, DialogDescription, DialogTitle } from '@/components/catalyst/dialog';
 import { Description, Label } from '@/components/catalyst/fieldset';
 import { Heading, Subheading } from '@/components/catalyst/heading';
-import { Switch, SwitchField, SwitchGroup } from '@/components/catalyst/switch';
-import { Text, TextLink } from '@/components/catalyst/text';
+import { Switch, SwitchField } from '@/components/catalyst/switch';
+import { Code, Text, TextLink } from '@/components/catalyst/text';
 import { FlagTypeBadge } from '@/components/flag-type-badge';
 import AppLayout from '@/layouts/app-layout';
-import { enabledEnvironmentIds } from '@/lib/flag-environments';
-import type { Environment, Flag } from '@/types';
+import { describeCondition } from '@/lib/targeting-rules';
+import type { Condition, Environment, Flag, FlagEnvironment, TargetingRule } from '@/types';
 
 const dateTime = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -58,35 +59,114 @@ function DeleteFlag({ flag }: { flag: Flag }) {
     );
 }
 
-function EnvironmentSwitches({ flag, environments }: { flag: Flag; environments: Environment[] }) {
-    const on = enabledEnvironmentIds(flag);
+function ServedValue({ value }: { value: unknown }) {
+    return <Code className="break-all">{JSON.stringify(value)}</Code>;
+}
 
-    const toggle = (environment: Environment, enabled: boolean) =>
+function ConditionText({ condition }: { condition: Condition }) {
+    return (
+        <>
+            {describeCondition(condition).map((part, index) =>
+                part.code ? <Code key={index}>{part.text}</Code> : <Fragment key={index}>{part.text}</Fragment>,
+            )}
+        </>
+    );
+}
+
+function RuleSentence({ rule }: { rule: TargetingRule }) {
+    if (rule.conditions.length === 0) {
+        return (
+            <>
+                Everyone gets <ServedValue value={rule.value} />
+            </>
+        );
+    }
+
+    return (
+        <>
+            If{' '}
+            {rule.conditions.map((condition, index) => (
+                <Fragment key={index}>
+                    {index > 0 && ' and '}
+                    <ConditionText condition={condition} />
+                </Fragment>
+            ))}
+            , serve <ServedValue value={rule.value} />
+        </>
+    );
+}
+
+function EnvironmentRules({ flag, environment, row }: { flag: Flag; environment: Environment; row?: FlagEnvironment }) {
+    const enabled = row?.enabled ?? false;
+    const rules = row?.targeting_rules ?? [];
+
+    const toggle = (enabled: boolean) =>
         router.put(`/flags/${flag.key}/environments/${environment.key}`, { enabled }, { preserveScroll: true });
+
+    return (
+        <li className="py-6">
+            <SwitchField>
+                <Label className="font-mono">{environment.key}</Label>
+                {environment.description && <Description>{environment.description}</Description>}
+                <Switch color="green" checked={enabled} onChange={toggle} />
+            </SwitchField>
+            {!enabled && <Text className="mt-4">Off. Apps get no value here, whatever the rules say.</Text>}
+            <div className={clsx('mt-4', !enabled && 'opacity-50')}>
+                {rules.length === 0 ? (
+                    <Text>No rules. Everyone gets the default value.</Text>
+                ) : (
+                    <>
+                        <ol className="space-y-3">
+                            {rules.map((rule, index) => (
+                                <li key={rule.id} className="flex gap-3">
+                                    <span className="text-base/6 text-zinc-500 tabular-nums sm:text-sm/6 dark:text-zinc-400">
+                                        {index + 1}.
+                                    </span>
+                                    <div>
+                                        <p className="text-base/6 text-zinc-950 sm:text-sm/6 dark:text-white">
+                                            <RuleSentence rule={rule} />
+                                        </p>
+                                        {rule.description && <Text>{rule.description}</Text>}
+                                    </div>
+                                </li>
+                            ))}
+                        </ol>
+                        <Text className="mt-4">
+                            Everyone else gets <ServedValue value={flag.default_value} />
+                        </Text>
+                    </>
+                )}
+            </div>
+        </li>
+    );
+}
+
+function Environments({ flag, environments }: { flag: Flag; environments: Environment[] }) {
+    const rows = new Map(flag.flag_environments?.map((row) => [row.environment_id, row]));
 
     return (
         <section className="mt-12">
             <Subheading>Environments</Subheading>
-            <Text>Where this flag is off, apps get no value for it and fall back to their own default.</Text>
+            <Text>
+                Where this flag is off, apps get no value for it and fall back to their own default. Where it's on,
+                rules run in order and the first that matches serves its value.
+            </Text>
             {environments.length === 0 ? (
                 <Text className="mt-6">
                     No environments yet. <TextLink href="/environments">Create one</TextLink> to turn this flag on
                     somewhere.
                 </Text>
             ) : (
-                <SwitchGroup className="mt-6 max-w-xl">
+                <ul className="mt-6 max-w-2xl divide-y divide-zinc-950/5 border-t border-zinc-950/5 dark:divide-white/5 dark:border-white/5">
                     {environments.map((environment) => (
-                        <SwitchField key={environment.id}>
-                            <Label className="font-mono">{environment.key}</Label>
-                            {environment.description && <Description>{environment.description}</Description>}
-                            <Switch
-                                color="green"
-                                checked={on.has(environment.id)}
-                                onChange={(enabled) => toggle(environment, enabled)}
-                            />
-                        </SwitchField>
+                        <EnvironmentRules
+                            key={environment.id}
+                            flag={flag}
+                            environment={environment}
+                            row={rows.get(environment.id)}
+                        />
                     ))}
-                </SwitchGroup>
+                </ul>
             )}
         </section>
     );
@@ -125,7 +205,7 @@ export default function Show({ flag, environments }: { flag: Flag; environments:
                 <DescriptionTerm>Updated</DescriptionTerm>
                 <DescriptionDetails>{dateTime.format(new Date(flag.updated_at))}</DescriptionDetails>
             </DescriptionList>
-            <EnvironmentSwitches flag={flag} environments={environments} />
+            <Environments flag={flag} environments={environments} />
         </>
     );
 }

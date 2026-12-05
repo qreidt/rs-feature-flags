@@ -249,3 +249,18 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   runs every case with no database, 94 in all. The Rust gates and `npm run check`
   pass. Tasks in
   [tasks.md](./cqr-214-evaluate-a-flag-for-a-users-attributes/tasks.md).
+- [CQR-215](https://linear.app/cqr/issue/CQR-215/show-each-environments-rules-on-the-flag-page),
+  folder
+  [cqr-215-show-each-environments-rules-on-the-flag-page/](./cqr-215-show-each-environments-rules-on-the-flag-page/).
+  Show each environment's rules on the flag page, step 3 of 7 for feature 3.
+  **Status: implemented** on 2026-12-05, branch
+  `feat/show-each-environments-rules-on-the-flag-page`, stacked on
+  `feat/evaluate-a-flag-for-a-users-attributes`, in review as PR #13 against it. Built
+  as planned in [plan.md](./cqr-215-show-each-environments-rules-on-the-flag-page/plan.md): one
+  nested, constrained eager load in `flags::show`, `describeCondition` returning
+  sentence parts, a block per environment on `Flags/Show` with numbered rules, an
+  "Everyone else gets" line, and dimmed rules when off, and a seeded `country` rule on
+  `checkout-redesign` in `development`. 4 more tests in `tests/targeting_rules.rs`, 98
+  in all, and a 9-row `describeCondition` test, 38 in all. Checked in the built-in
+  browser, light and dark. All seven gates pass. Tasks in
+  [tasks.md](./cqr-215-show-each-environments-rules-on-the-flag-page/tasks.md).
