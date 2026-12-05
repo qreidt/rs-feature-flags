@@ -47,8 +47,12 @@ commit per task, with its checkbox update in the same commit.
     `.github/workflows/ci.yml` runs the gates on every PR. `product.md` and the admin UI
     ticket table follow. plan.md has 3 as-built notes.
 
-- [ ] **4. Open the PR and update Linear**
+- [x] **4. Open the PR and update Linear**
   - Push the branch and open a PR against `main`.
   - Move CQR-208 to In Review and link the PR.
   - Record the PR here.
   - Commit: `docs(CQR-208): hand off the cycle`.
+  - Result, 2026-12-05: pushed and opened
+    [PR #6](https://github.com/qreidt/rs-feature-flags/pull/6) against `main`. CQR-208 is
+    In Review in Linear with the PR linked. Before the PR, the four frontend gates ran
+    too and pass, so all seven are green.
