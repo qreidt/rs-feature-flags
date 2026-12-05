@@ -1,12 +1,66 @@
-import { Head } from '@inertiajs/react';
+import { Form, Head } from '@inertiajs/react';
+import { BackLink } from '@/components/back-link';
+import { Button } from '@/components/catalyst/button';
+import { Description, ErrorMessage, Field, FieldGroup, Fieldset, Label } from '@/components/catalyst/fieldset';
 import { Heading } from '@/components/catalyst/heading';
+import { Input } from '@/components/catalyst/input';
+import { Textarea } from '@/components/catalyst/textarea';
+import { DefaultValueInput } from '@/components/default-value-input';
 import AppLayout from '@/layouts/app-layout';
+import { defaultValueText } from '@/lib/default-value';
+import type { Flag } from '@/types';
 
-export default function Edit() {
+export default function Edit({ flag }: { flag: Flag }) {
+    const href = `/flags/${flag.key}`;
+
     return (
         <>
-            <Head title="Edit flag" />
-            <Heading>Edit flag</Heading>
+            <Head title={`Edit ${flag.key}`} />
+            <BackLink href={href}>{flag.key}</BackLink>
+            <Heading className="mt-4">Edit flag</Heading>
+            <Form action={href} method="put" className="mt-10 max-w-xl">
+                {({ errors, processing }) => (
+                    <>
+                        <Fieldset>
+                            <FieldGroup>
+                                <Field disabled>
+                                    <Label>Key</Label>
+                                    <Description>Fixed when the flag was created.</Description>
+                                    <Input value={flag.key} className="font-mono" readOnly />
+                                </Field>
+                                <Field disabled>
+                                    <Label>Type</Label>
+                                    <Description>Fixed when the flag was created.</Description>
+                                    <Input value={flag.value_type} readOnly />
+                                </Field>
+                                <Field>
+                                    <Label>Description</Label>
+                                    <Textarea
+                                        name="description"
+                                        defaultValue={flag.description ?? ''}
+                                        rows={3}
+                                        invalid={Boolean(errors.description)}
+                                    />
+                                    {errors.description && <ErrorMessage>{errors.description}</ErrorMessage>}
+                                </Field>
+                                <DefaultValueInput
+                                    type={flag.value_type}
+                                    start={defaultValueText(flag.value_type, flag.default_value)}
+                                    error={errors.default_value}
+                                />
+                            </FieldGroup>
+                        </Fieldset>
+                        <div className="mt-10 flex justify-end gap-4">
+                            <Button plain href={href}>
+                                Cancel
+                            </Button>
+                            <Button type="submit" disabled={processing}>
+                                Save changes
+                            </Button>
+                        </div>
+                    </>
+                )}
+            </Form>
         </>
     );
 }

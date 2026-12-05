@@ -20,11 +20,16 @@ task, with its checkbox update in the same commit.
     saves the rest and leaves both alone. `tests/flags.rs` gains 8 tests, 27 in all.
     `cargo test` passes 53. `clippy` and `fmt --check` are clean.
 
-- [ ] **2. Build the edit form and the delete dialog**
+- [x] **2. Build the edit form and the delete dialog**
   - Add `defaultValueText` and its unit test, finish `Flags/Edit.tsx`, and add Edit,
     Delete and the dialog to `Flags/Show.tsx`, per approaches 3 and 4.
   - Done when: all seven gates pass.
   - Commit: `feat(CQR-207): build the edit form and the delete dialog`.
+  - Result, 2026-12-05: as planned. Key and type sit in disabled `Field`s, so they show
+    but aren't submitted. `default-value.test.ts` has 9 rows. The heading's Edit and
+    Delete are outline buttons, and only the dialog's "Delete flag" is red. All seven
+    gates pass: `cargo test` 53, `npm test` 24, and `clippy`, `fmt --check`,
+    `types:check`, `check` and `build` clean.
 
 - [ ] **3. Check it in a browser**
   - Walk through approach 6.
