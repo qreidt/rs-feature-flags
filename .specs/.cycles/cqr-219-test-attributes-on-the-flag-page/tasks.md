@@ -7,13 +7,21 @@ Branch: `feat/test-attributes-on-the-flag-page`, cut from
 `feat/reorder-targeting-rules`. One commit per task, with its checkbox update in the
 same commit.
 
-- [ ] **1. Evaluate a flag over HTTP**
+- [x] **1. Evaluate a flag over HTTP**
   - Move CQR-219 to In Progress in Linear when this task starts.
   - Write the tests of approach 5 and see them fail.
   - Add the route, `flags::evaluations::store`, `EvaluateFlag` and `JsonObject` per
     approaches 1 and 2.
   - Done when: `cargo test`, `cargo clippy --all-targets` and `cargo fmt --check` pass.
   - Commit: `feat(CQR-219): evaluate a flag for posted attributes`.
+  - Result, 2026-12-05: CQR-219 moved to In Progress. 7 tests in
+    `tests/evaluations.rs`, run before the `src` changes: 6 failed with 404s, and the
+    unknown-flag one passed through the fallback route. Built per approaches 1 and 2,
+    with `definition` building each environment's `FlagDefinition` from the loaded row.
+    Neither risk happened: `follow_redirects` carries the session, so
+    `assert_inertia().flash(...)` reads the list on `Flags/Show`. One addition, as-built
+    note 1: `dont_flash(["attributes"])`, with an 8th test that failed first.
+    `cargo test` passes 134. `clippy` and `fmt --check` are clean.
 
 - [ ] **2. Build the Test attributes section**
   - The types per approach 3 and the section per approach 4.

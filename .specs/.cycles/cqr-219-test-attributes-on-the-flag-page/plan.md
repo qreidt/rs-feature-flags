@@ -112,3 +112,14 @@ After Environments on `Flags/Show`, a "Test attributes" section:
   the session after the `POST` instead.
 - **`preserveState` and the textarea.** If the page still remounts after the redirect,
   the textarea becomes controlled, its text in state.
+
+## As-built notes
+
+1. **Attributes aren't kept as old input.** When a form fails validation, the framework
+   flashes the submitted fields to the session as old input, so a rejected
+   `{"email": "ana@example.com"` sat in the session. The ticket keeps attributes out of
+   the URL and the logs for that reason, so `src/app.rs` now calls
+   `errors.dont_flash(["attributes"])` in `with_errors`, and
+   `rejected_attributes_are_not_kept_as_old_input` covers it: it failed before the
+   setting. The textarea keeps the text in the browser anyway. The framework's request
+   log lines carry the method and route, never the body.
