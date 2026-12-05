@@ -245,3 +245,9 @@ dashboard, signed in as `test@example.com`, for the user's own check.
    background, so a 404 from the nav (decision 2) shows a white page in dark mode, and
    it has no link back. Accepted for now, since every 404 nav item goes away as its
    feature ships. Recorded as a known gap in `architecture.md`.
+
+5. **Merged by fast-forward.** The user approved the merge on 2026-12-05, after their
+   own check in the browser. `main` had not moved since the branch was cut at
+   `585449c`, so it fast-forwarded to `7358d2b` with no merge commit. All seven gates
+   passed on `d4d6fd7`, and the commits after it change `.specs/` only. The branch
+   `feat/build-the-app-shell-layout` still exists and points at the same commit.

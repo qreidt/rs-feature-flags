@@ -9,8 +9,8 @@ that phase starts.
 
 The framework starter, plus the Catalyst kit's packages and components, Inertia links
 for the kit, the Inter font, sign in and sign out, and the sidebar shell around a
-dashboard behind auth. All seven foundation tickets are implemented, and CQR-200's cycle
-waits to be merged. No roadmap feature is implemented yet. Feature 1, Flags, is next in
+dashboard behind auth. All seven foundation tickets are done and on `main`. No roadmap
+feature is implemented yet. Feature 1, Flags, is next in
 the v1 · Core milestone.
 
 ## Milestones
@@ -34,9 +34,9 @@ blockers in Linear.
 | CQR-197 | Copy the components into `resources/js/components/catalyst` | done 2026-12-04, in the CQR-196 cycle |
 | CQR-198 | Route Catalyst links through Inertia                        | done 2026-12-04, cycle `cqr-198-route-catalyst-links-through-inertia` |
 | CQR-199 | Switch the app font to Inter                                | done 2026-12-04, in the CQR-198 cycle |
-| CQR-200 | Build the app shell layout with the Catalyst sidebar        | implemented 2026-12-05, cycle `cqr-200-build-the-app-shell-layout`, not merged yet |
+| CQR-200 | Build the app shell layout with the Catalyst sidebar        | done 2026-12-05, cycle `cqr-200-build-the-app-shell-layout` |
 | CQR-201 | Add sign in and sign out                                    | done 2026-12-04, cycle `cqr-201-add-sign-in-and-sign-out` |
-| CQR-202 | Add a dashboard placeholder behind auth                     | implemented 2026-12-05, in the CQR-200 cycle, not merged yet |
+| CQR-202 | Add a dashboard placeholder behind auth                     | done 2026-12-05, in the CQR-200 cycle |
 
 ## Roadmap risks
 

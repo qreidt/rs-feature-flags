@@ -24,7 +24,7 @@ CQR-196 to CQR-202.
   behind auth, the Welcome page removed, and Inertia history encryption. Built
   2026-12-05 in the cycle
   [`cqr-200-build-the-app-shell-layout`](../../.cycles/cqr-200-build-the-app-shell-layout/),
-  not merged into `main` yet.
+  on `main` since 2026-12-05.
 
 ## Goal
 

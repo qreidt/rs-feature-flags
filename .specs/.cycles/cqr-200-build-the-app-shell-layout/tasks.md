@@ -123,7 +123,7 @@ in the same commit.
     risk now names feature 1's Flags page as the check. `plan.md` holds as-built notes
     1 to 4.
 
-- [-] **8. Update Linear**
+- [x] **8. Update Linear**
   - Comment on CQR-200 and CQR-202 with the decisions that changed them: CQR-202 folded
     in, nav items 404, history encryption on, Sign out only in the menu.
   - Move CQR-200 and CQR-202 to Done when the branch merges.
@@ -131,6 +131,8 @@ in the same commit.
     posted. The CQR-200 comment also records the half-done `motion` check, and the
     CQR-202 one lists what was removed. Moving both to Done waits for the merge into
     `main`, so this task stays in progress.
+  - Merged 2026-12-05: `main` fast-forwarded to `7358d2b`, and CQR-200 and CQR-202
+    moved to Done the same day, each with a comment.
 
 - [x] **9. Hand off in the browser**
   - The repo has no git remote, so there is no PR. Report the branch, the commits and the

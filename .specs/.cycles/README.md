@@ -83,8 +83,8 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   Build the app shell layout with the Catalyst sidebar, step 5 of the Catalyst
   integration plan, with [CQR-202](https://linear.app/cqr/issue/CQR-202) folded in: the
   dashboard behind auth, and the Welcome page removed.
-  **Status: implemented** on 2026-12-05, branch `feat/build-the-app-shell-layout`, not
-  merged into `main` yet. One round of three questions, eleven decisions, folded into
+  **Status: implemented** on 2026-12-05, branch `feat/build-the-app-shell-layout`,
+  fast-forwarded into `main` the same day. CQR-200 and CQR-202 are Done. One round of three questions, eleven decisions, folded into
   [request.md](./cqr-200-build-the-app-shell-layout/request.md). Built as planned in
   [plan.md](./cqr-200-build-the-app-shell-layout/plan.md): `layouts/app-layout.tsx`
   with the app name, five nav items, and a Sign out menu in the sidebar footer and the
@@ -95,5 +95,5 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   cover [scenarios.feature](./cqr-200-build-the-app-shell-layout/scenarios.feature).
   Checked in the built-in browser at 375, 838 and 1280 px, light and dark. `motion` 15
   draws the current-item bar, but its move between items waits for a second page. All
-  seven gates pass. Tasks 1 to 7 complete in
+  seven gates pass. All 9 tasks complete in
   [tasks.md](./cqr-200-build-the-app-shell-layout/tasks.md).
