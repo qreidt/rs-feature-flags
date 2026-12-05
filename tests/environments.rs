@@ -178,3 +178,145 @@ async fn bad_keys_are_rejected(app: Application) -> laravel::Result<()> {
 
     Ok(())
 }
+
+#[laravel::test]
+async fn a_guest_is_sent_from_the_edit_form_to_sign_in(app: Application) -> laravel::Result<()> {
+    create!(Environment::factory() { key: "staging" }).await?;
+
+    app.get("/environments/staging/edit")
+        .await
+        .assert_redirect_to("/login")
+        .assert_guest();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_edit_form_renders(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    create!(Environment::factory() {
+        key: "staging",
+        description: "Pre-release checks.",
+    })
+    .await?;
+
+    app.get("/environments/staging/edit")
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Environments/Edit")
+        .equals("environment.key", "staging")
+        .equals("environment.description", "Pre-release checks.");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_update_saves_the_description(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    create!(Environment::factory() { key: "staging" }).await?;
+
+    app.put("/environments/staging")
+        .acting_as(&user)
+        .form([("description", "Release candidates.")])
+        .await
+        .assert_redirect_to("/environments");
+
+    assert_eq!(
+        find("staging").await?.description.as_deref(),
+        Some("Release candidates.")
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_empty_description_clears_it(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    create!(Environment::factory() { key: "staging" }).await?;
+
+    app.put("/environments/staging")
+        .acting_as(&user)
+        .form([("description", "")])
+        .await
+        .assert_redirect_to("/environments");
+
+    assert_eq!(find("staging").await?.description, None);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_key_cannot_change(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    create!(Environment::factory() { key: "staging" }).await?;
+
+    app.put("/environments/staging")
+        .acting_as(&user)
+        .form([("key", "renamed"), ("description", "Still staging.")])
+        .await
+        .assert_redirect_to("/environments");
+
+    assert_eq!(find("staging").await?.description.as_deref(), Some("Still staging."));
+    app.assert_database_missing("environments", serde_json::json!({ "key": "renamed" }))
+        .await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_long_description_is_rejected(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let environment = create!(Environment::factory() { key: "staging" }).await?;
+
+    let long = "a".repeat(1001);
+    app.put("/environments/staging")
+        .acting_as(&user)
+        .form([("description", long.as_str())])
+        .await
+        .assert_invalid(&["description"]);
+
+    assert_eq!(find("staging").await?.description, environment.description);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn delete_removes_the_environment(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    create!(Environment::factory() { key: "staging" }).await?;
+    create!(Environment::factory() { key: "production" }).await?;
+
+    app.delete("/environments/staging")
+        .acting_as(&user)
+        .await
+        .assert_redirect_to("/environments");
+
+    app.assert_database_missing("environments", serde_json::json!({ "key": "staging" }))
+        .await;
+    app.assert_database_count("environments", 1).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn unknown_keys_are_not_found_on_edit_update_and_delete(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+
+    app.get("/environments/nope/edit")
+        .acting_as(&user)
+        .await
+        .assert_not_found();
+    app.put("/environments/nope")
+        .acting_as(&user)
+        .form([("description", "")])
+        .await
+        .assert_not_found();
+    app.delete("/environments/nope")
+        .acting_as(&user)
+        .await
+        .assert_not_found();
+
+    Ok(())
+}

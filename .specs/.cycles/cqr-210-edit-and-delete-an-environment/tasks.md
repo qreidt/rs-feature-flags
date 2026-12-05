@@ -7,13 +7,17 @@ Branch: `feat/edit-and-delete-an-environment`, stacked on
 `feat/list-and-create-environments`. One commit per task, with its checkbox update in
 the same commit.
 
-- [ ] **1. Update and delete environments**
+- [x] **1. Update and delete environments**
   - Move CQR-210 to In Progress in Linear when this task starts.
   - Add `EditEnvironment`, `environments::edit`, `update` and `destroy`, and the
     routes, per approaches 1 and 2.
   - Add `Environments/Edit.tsx` with its heading only, then the tests of approach 4.
   - Done when: `cargo test`, `cargo clippy --all-targets` and `cargo fmt --check` pass.
   - Commit: `feat(CQR-210): update and delete environments`.
+  - Result, 2026-12-05: CQR-210 moved to In Progress. The sketches compiled as written:
+    `update!(environment { ..input })` takes a bare spread like `create!`, so the plan's
+    risk didn't happen. `tests/environments.rs` gains 8 tests, 18 in all. `cargo test`
+    passes 72. `clippy` and `fmt --check` are clean.
 
 - [ ] **2. Build the edit form and the delete dialog**
   - Finish `Environments/Edit.tsx` and link the list rows, per approach 3.

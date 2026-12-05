@@ -1,5 +1,5 @@
 use laravel::inertia::{self, Page, props};
-use laravel::model::create;
+use laravel::model::{create, update};
 use laravel::prelude::*;
 
 use crate::models::Environment;
@@ -22,6 +22,14 @@ pub struct NewEnvironment {
     pub description: Option<String>,
 }
 
+/// The key is fixed once an environment exists, so this input has no field that could write it.
+#[laravel::input(fills = Environment)]
+#[validate(authenticated)]
+pub struct EditEnvironment {
+    #[validate(max_length(1000))]
+    pub description: Option<String>,
+}
+
 pub async fn index() -> laravel::Result<Page> {
     let environments = Environment::query().order_by(Environment::id.asc()).get().await?;
 
@@ -34,6 +42,22 @@ pub async fn create() -> Page {
 
 pub async fn store(Valid(input): Valid<NewEnvironment>) -> laravel::Result<Redirect> {
     create!(Environment { ..input }).await?;
+
+    Ok(redirect!(index))
+}
+
+pub async fn edit(environment: Environment) -> Page {
+    inertia::render("Environments/Edit", props! { environment })
+}
+
+pub async fn update(mut environment: Environment, Valid(input): Valid<EditEnvironment>) -> laravel::Result<Redirect> {
+    update!(environment { ..input }).await?;
+
+    Ok(redirect!(index))
+}
+
+pub async fn destroy(environment: Environment) -> laravel::Result<Redirect> {
+    environment.delete().await?;
 
     Ok(redirect!(index))
 }
