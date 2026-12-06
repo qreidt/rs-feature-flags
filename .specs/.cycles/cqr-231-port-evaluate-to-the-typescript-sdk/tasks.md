@@ -50,8 +50,11 @@ checkbox update in the same commit.
     SDK in the `types:check` and `npm test` rows, 143 tests. `product.md`, the roadmap
     (PR #27), the specs README and the cycles index follow.
 
-- [ ] **4. Open the PR and update Linear**
+- [x] **4. Open the PR and update Linear**
   - Push the branch and open a PR against
     `feat/cache-the-sdk-payload-until-a-flag-changes`, stacked on #26.
   - Move CQR-231 to In Review and link the PR.
   - Commit: `docs(CQR-231): hand off the cycle`.
+  - Result, 2026-12-06: PR #27 is open against
+    `feat/cache-the-sdk-payload-until-a-flag-changes`. CQR-231 is In Review with the PR
+    linked.
