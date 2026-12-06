@@ -325,6 +325,23 @@ merged as PR #9:
   `describeRollout` in `lib/targeting-rules.ts` words it, with a 3-row test.
 - `TargetingRule` in `types/index.ts` gains `rollout_percentage` and `hash_attribute`.
 
+**Implemented (CQR-223),** built 2026-12-06 in the cycle
+[`cqr-223-change-a-rollouts-percentage-from-the-flag-page`](./.cycles/cqr-223-change-a-rollouts-percentage-from-the-flag-page/plan.md):
+
+- `rules::rollout::update` takes `PUT .../rules/{targeting_rule}/rollout`, a
+  sub-resource beside `position`, behind `Authenticate`. `NewRollout` has one
+  required `rollout_percentage`, text with the rule form's pattern, and every mistake,
+  blank included, reads "Enter a whole number from 0 to 100."
+- After validation, `ensure_rule_of` 404s a rule of another flag or environment, and
+  a rule without a percentage 404s too: turning a rollout on or off stays in the rule
+  form. `update!` changes only `rollout_percentage`; the parse after the pattern is
+  guarded with `invalid!` rather than saving `None`.
+- `Flags/Show`: `RolloutControl` under each rollout rule's sentence and description,
+  an Inertia `<Form>` with `preserveScroll` and `preserveState`: a narrow numeric
+  text input with a `%` suffix and an outline Save, both labeled for the rule's
+  number. Each `<Form>` keeps its own errors, so an error shows under the rule that was
+  saved only, and the typed text stays.
+
 ## Auth
 
 **Implemented:** `src/app.rs` configures a session guard for the `User` model.
@@ -515,7 +532,7 @@ and on each push to `main`.
 
 | Command               | What it checks                                                                                           |
 |-----------------------|----------------------------------------------------------------------------------------------------------|
-| `cargo test`          | Tests, 152 today: sign in, sign out, the throttle and the shared user in `tests/auth.rs` (18, CQR-201), the dashboard, the `/` redirects and history encryption in `tests/dashboard.rs` (7, CQR-200), the flag factory, unique keys and `ValueType::parse` (3, CQR-203), the flags list (5, CQR-204), the flag page (4, CQR-205), creating flags (8, CQR-206) and editing and deleting them (8, CQR-207) and the list's environment states (1, CQR-212) in `tests/flags.rs`, the environment factory, unique keys and the seeder's order (3, CQR-208) and listing and creating environments (7, CQR-209) and editing and deleting them (8, CQR-210) in `tests/environments.rs`, the per-environment state, its cascades, the seeder and the toggle in `tests/flag_environments.rs` (13, CQR-211), the targeting rules table, its cascades and serialization in `tests/targeting_rules.rs` (7, CQR-213), the rollout columns' defaults, the `rollout` state and their serialization (5, CQR-220), the flag page's rules and the seeded rules there (4, CQR-215) and adding a rule, its validation and where it lands (13, CQR-216) and editing and deleting one, and the 404 for another flag's or environment's rule (7, CQR-217) and moving one up and down, at the ends, past a gap and across environments (8, CQR-218) and saving a rollout from the form, at 0% and 100%, without one, on edit and turned off, its validation and the edit form's props (8, CQR-222), every case of `tests/fixtures/evaluation-cases.json` in `tests/evaluation.rs` (1, CQR-214, no database) and every case of `tests/fixtures/bucket-cases.json`, a quarter rollout's share and widening one (3, CQR-221, no database), testing attributes over HTTP, each reason, the seeded rule, the errors and old input in `tests/evaluations.rs` (8, CQR-219) and a rollout rule and its own hash attribute there (2, CQR-221), and `/api/version`. The rest need PostgreSQL on port 5432: locally the `postgres` container in the Podman machine `podman-machine-default` |
+| `cargo test`          | Tests, 158 today: sign in, sign out, the throttle and the shared user in `tests/auth.rs` (18, CQR-201), the dashboard, the `/` redirects and history encryption in `tests/dashboard.rs` (7, CQR-200), the flag factory, unique keys and `ValueType::parse` (3, CQR-203), the flags list (5, CQR-204), the flag page (4, CQR-205), creating flags (8, CQR-206) and editing and deleting them (8, CQR-207) and the list's environment states (1, CQR-212) in `tests/flags.rs`, the environment factory, unique keys and the seeder's order (3, CQR-208) and listing and creating environments (7, CQR-209) and editing and deleting them (8, CQR-210) in `tests/environments.rs`, the per-environment state, its cascades, the seeder and the toggle in `tests/flag_environments.rs` (13, CQR-211), the targeting rules table, its cascades and serialization in `tests/targeting_rules.rs` (7, CQR-213), the rollout columns' defaults, the `rollout` state and their serialization (5, CQR-220), the flag page's rules and the seeded rules there (4, CQR-215) and adding a rule, its validation and where it lands (13, CQR-216) and editing and deleting one, and the 404 for another flag's or environment's rule (7, CQR-217) and moving one up and down, at the ends, past a gap and across environments (8, CQR-218) and saving a rollout from the form, at 0% and 100%, without one, on edit and turned off, its validation and the edit form's props (8, CQR-222) and changing a percentage alone, widening it over 1,000 ids through `evaluate`, its validation, the 404s for another flag's or environment's rule and for a rule without a rollout, and guests (6, CQR-223), every case of `tests/fixtures/evaluation-cases.json` in `tests/evaluation.rs` (1, CQR-214, no database) and every case of `tests/fixtures/bucket-cases.json`, a quarter rollout's share and widening one (3, CQR-221, no database), testing attributes over HTTP, each reason, the seeded rule, the errors and old input in `tests/evaluations.rs` (8, CQR-219) and a rollout rule and its own hash attribute there (2, CQR-221), and `/api/version`. The rest need PostgreSQL on port 5432: locally the `postgres` container in the Podman machine `podman-machine-default` |
 | `cargo clippy --all-targets` | Rust lint                                                                                        |
 | `cargo fmt`           | Rust format                                                                                              |
 | `npm run types:check` | `tsc --noEmit` over `resources/js/**`, strict                                                            |

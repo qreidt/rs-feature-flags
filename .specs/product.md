@@ -68,7 +68,8 @@ project, and [roadmap.md](./roadmap.md) tracks their status.
    the hash attribute is never in (CQR-221). The rule form sets a rollout with a
    switch, a percentage and the attribute to bucket by, and the flag page reads "If
    `country` is one of `BR`, `PT`, serve `true` to 25% of users by `id`" (CQR-222).
-   Planned: an inline percentage on the flag page (CQR-223).
+   Each rollout rule on the flag page has its own percentage field and Save, so the
+   release loop of 5%, 25% and 100% never opens the rule form (CQR-223).
 5. **SDK connections.** A client key per environment returns a cached JSON payload of all
    flags, evaluated locally by a TypeScript SDK.
 6. **Server-side evaluation API.** An endpoint behind a secret key takes user attributes

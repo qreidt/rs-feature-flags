@@ -150,6 +150,10 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   together. Turning the switch off and saving removes the rollout. On the flag page the
   rule's sentence ends "to 25% of users by `id`", and a rule with no conditions reads
   "50% of users by `id` get `true`".
+- **A rollout widens from the flag page** (CQR-223). Under each rollout rule's
+  sentence, a narrow percentage field with a `%` suffix and an outline Save. Saving
+  keeps the scroll position and the typed text; an error shows under that rule only.
+  Rules without a rollout show no field: turning one on or off stays in the rule form.
 - **No public sign-up.** The first admin comes from the `database` seeder,
   `test@example.com`, for local development only. There is no console command, so there
   is no way to create a user in production yet (CQR-201, decision 1).
@@ -221,3 +225,4 @@ Installed versions, from `package-lock.json`:
 | CQR-218 | Reorder targeting rules, implemented |
 | CQR-219 | Test attributes on the flag page, implemented |
 | CQR-222 | Set a rollout in the rule form, implemented |
+| CQR-223 | Change a rollout's percentage from the flag page, implemented |
