@@ -22,10 +22,14 @@ the same commit.
     `format!(..)` without a borrow as a generic argument. `cargo test` passes 182.
     `clippy` and `fmt --check` are clean.
 
-- [ ] **2. Build the connection page and the edit form**
+- [x] **2. Build the connection page and the edit form**
   - Finish both pages and link the list rows, per approach 2.
   - Done when: all seven gates pass.
   - Commit: `feat(CQR-226): build the SDK connection page and edit form`.
+  - Result, 2026-12-06: as planned. The edit form's back link names the connection
+    and returns to its page. `vp check` reflowed the pages. All seven gates pass:
+    `cargo test` 182, `npm test` 57 plus the worktree copy's 24, and `clippy`,
+    `fmt --check`, `types:check`, `check` and `build` clean.
 
 - [ ] **3. Check it in the browser**
   - Walk through approach 4.
