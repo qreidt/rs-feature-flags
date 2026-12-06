@@ -1,0 +1,37 @@
+# Tasks: Show, rename and delete an SDK connection
+
+CQR-226. See [`plan.md`](./plan.md). Markers: `[ ]` to do, `[-]` in progress, `[x]`
+done.
+
+Branch: `feat/show-rename-and-delete-an-sdk-connection`, stacked on
+`feat/list-and-create-sdk-connections`. One commit per task, with its checkbox update in
+the same commit.
+
+- [ ] **1. Show, update and delete connections**
+  - Move CQR-226 to In Progress in Linear when this task starts.
+  - Write the tests of approach 3 and the two changed store tests, and see them fail.
+  - Add the handlers, `EditSdkConnection`, the routes and `store`'s new redirect, per
+    approach 1, with `Show.tsx` and `Edit.tsx` as headings only.
+  - Done when: `cargo test`, `cargo clippy --all-targets` and `cargo fmt --check` pass.
+  - Commit: `feat(CQR-226): show, update and delete SDK connections`.
+
+- [ ] **2. Build the connection page and the edit form**
+  - Finish both pages and link the list rows, per approach 2.
+  - Done when: all seven gates pass.
+  - Commit: `feat(CQR-226): build the SDK connection page and edit form`.
+
+- [ ] **3. Check it in the browser**
+  - Walk through approach 4.
+  - Record anything that differs from the plan as an as-built note in `plan.md`.
+  - Commit: `docs(CQR-226): record the browser check`.
+
+- [ ] **4. Update `.specs/` to as-built (mandatory)**
+  - `architecture.md`, `features/admin-ui/README.md`, `product.md`, `roadmap.md`,
+    `.specs/README.md` and `.cycles/README.md`.
+  - Commit: `docs(CQR-226): record the as-built SDK connection page`.
+
+- [ ] **5. Open the PR and update Linear**
+  - Push the branch and open a PR against `feat/list-and-create-sdk-connections`,
+    stacked on #23.
+  - Move CQR-226 to In Review and link the PR.
+  - Commit: `docs(CQR-226): hand off the cycle`.
