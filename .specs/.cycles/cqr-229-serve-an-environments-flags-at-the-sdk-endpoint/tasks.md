@@ -22,11 +22,17 @@ update in the same commit.
     The 10 tests of `tests/evaluations.rs` and the evaluation fixture pass unchanged.
     `vp check` formats the new fixture too. `clippy` and `fmt --check` are clean.
 
-- [ ] **2. Serve the payload at `/api/sdk/{client_key}`**
+- [x] **2. Serve the payload at `/api/sdk/{client_key}`**
   - Write the endpoint tests of approach 5 and see them fail.
   - Add `sdk_payloads::show` and the route with its `CacheHeaders`, per approach 3.
   - Done when: `cargo test`, `cargo clippy --all-targets` and `cargo fmt --check` pass.
   - Commit: `feat(CQR-229): serve an environment's flags at /api/sdk/{client_key}`.
+  - Result, 2026-12-06: six of the seven endpoint tests failed first; the unknown key
+    already gave 404 from the API fallback. `{sdk_connection:client_key}` binds by the
+    key, `30.seconds()` comes with the prelude, and `CacheHeaders` adds the ETag and
+    answers `If-None-Match` with 304. The seeded connection's payload evaluates
+    `{"country":"BR"}` to the first rule of `checkout-redesign`. `cargo test` runs 190
+    tests. `clippy` and `fmt --check` are clean.
 
 - [ ] **3. Show the endpoint on the connection page**
   - Add the `endpoint` prop and its test, then the row, per approach 4.
