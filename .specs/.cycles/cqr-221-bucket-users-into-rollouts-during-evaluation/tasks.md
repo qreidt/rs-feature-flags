@@ -7,7 +7,7 @@ Branch: `feat/bucket-users-into-rollouts-during-evaluation`, cut from
 `feat/add-rollout-columns-to-targeting-rules`. One commit per task, with its checkbox
 update in the same commit.
 
-- [ ] **1. Hash users into buckets**
+- [x] **1. Hash users into buckets**
   - Move CQR-221 to In Progress in Linear when this task starts.
   - Write `tests/fixtures/bucket-cases.json` and its test per approach 1, and see it
     fail to compile.
@@ -15,6 +15,11 @@ update in the same commit.
   - Done when: every bucket case passes, and `cargo clippy --all-targets` and
     `cargo fmt --check` are clean.
   - Commit: `feat(CQR-221): hash users into buckets`.
+  - Result, 2026-12-06: CQR-221 moved to In Progress. `every_bucket_case_matches` failed
+    to compile first: no `bucket` in `app::evaluation`. With `bucket` and `fnv1a32`
+    added, all 13 cases of `bucket-cases.json` pass on the first run, so the Rust hash
+    agrees with the JavaScript port: `wrapping_mul` and `u32` text behave as
+    `Math.imul(..) >>> 0` and `String(..)`. `clippy` and `fmt --check` are clean.
 
 - [ ] **2. Serve rollout rules to their share of users**
   - Add `"key"` to every existing fixture case and the rollout cases of approach 3. Add

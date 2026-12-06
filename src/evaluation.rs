@@ -111,6 +111,21 @@ fn compare(actual: &str, expected: &str) -> Option<Ordering> {
     number(actual)?.partial_cmp(&number(expected)?)
 }
 
+/// A user's place from 0 to 9,999 in every rollout of a flag. Feature 5's SDK ports it and
+/// runs `tests/fixtures/bucket-cases.json`. Hashing the first hash's text again spreads
+/// sequential ids such as `u_1` and `u_2` evenly.
+pub fn bucket(flag_key: &str, value: &str) -> u32 {
+    let first = fnv1a32(format!("{flag_key}:{value}").as_bytes());
+
+    fnv1a32(first.to_string().as_bytes()) % 10_000
+}
+
+fn fnv1a32(bytes: &[u8]) -> u32 {
+    bytes.iter().fold(2_166_136_261, |hash, &byte| {
+        (hash ^ u32::from(byte)).wrapping_mul(16_777_619)
+    })
+}
+
 /// Exactly a JSON number: no surrounding spaces, `+`, `NaN` or `Infinity`. Rule
 /// validation uses it too, so a value an admin saves can always compare.
 pub fn number(text: &str) -> Option<f64> {
