@@ -53,10 +53,18 @@ the same commit.
     command then gets the 401 too, leaving the database as found. Light and dark read
     well. Nothing differed from the plan.
 
-- [ ] **4. Update `.specs/` to as-built (mandatory)**
+- [x] **4. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `features/admin-ui/README.md`, `product.md`, `roadmap.md`,
     `.specs/README.md` and `.cycles/README.md`. Feature 6 is complete.
   - Commit: `docs(CQR-232): record the as-built evaluation API`.
+  - Result, 2026-12-06: `architecture.md` lists `src/http/guards.rs`, three API routes
+    and their JSON errors, an API key note under Auth, the callout's `curl` call under
+    the CQR-228 block, a CQR-232 block under Evaluation, 229 Rust and 159 Vitest tests,
+    and a known gap for the missing rate limit and "last used" date. `product.md`
+    describes the endpoint and counts features 4 to 6 in review. `roadmap.md` calls
+    feature 6 implemented and v1 · Core built. `.specs/README.md` moves feature 6 to
+    implemented with the build status on this branch. `features/admin-ui/README.md`
+    describes "Try it:" and adds the CQR-232 row. `.cycles/README.md` gains the entry.
 
 - [ ] **5. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/list-create-and-delete-api-keys`,

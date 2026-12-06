@@ -62,18 +62,21 @@ describes what the service is meant to be, what is implemented, and what is plan
   `sdk/`, whose `evaluate` passes the same fixtures as the server's (CQR-231), and its
   client, which loads the payload once and checks flags with no request each, shown as a
   snippet on the connection page (CQR-233)
-- In progress: feature 6, Server-side evaluation API, as three stacked tickets, CQR-227,
-  CQR-228 and CQR-232, stacked on feature 5. Implemented so far: the `api_keys` table
-  and `ApiKey` model, one backend's secret key for one environment, of which the table
-  keeps only a SHA-256 hash and the first 8 characters (CQR-227), and the list at
-  `/api-keys`, newest first, each key shown by its prefix, the create form, after
-  which the list shows the secret once with Copy, and delete behind a dialog
-  (CQR-228)
+- Implemented, in review: feature 6, Server-side evaluation API, as three stacked
+  tickets, CQR-227, CQR-228 and CQR-232, PRs #29 and #30 with CQR-232's to follow,
+  stacked on feature 5: the `api_keys` table and `ApiKey` model, one backend's secret
+  key for one environment, of which the table keeps only a SHA-256 hash and the first
+  8 characters (CQR-227), and the list at `/api-keys`, newest first, each key shown by
+  its prefix, the create form, after which the list shows the secret once with Copy,
+  and delete behind a dialog (CQR-228), and `POST /api/evaluations`, which takes the
+  secret as a bearer token and a user's attributes, returns every flag of the key's
+  environment as the flag page would evaluate it, and answers a bad key with a JSON
+  401, with a `curl` call to try it beside a new secret (CQR-232)
 - Not implemented yet: the other 10 roadmap features
 - Build status, 2026-12-06, on
-  `feat/list-create-and-delete-api-keys`: `npm run types:check`,
-  `npm run check`, `npm test` (156 tests), `npm run build`, `cargo fmt --check`,
-  `cargo clippy --all-targets` and `cargo test` (219 tests) all pass
+  `feat/evaluate-every-flag-at-post-api-evaluations`: `npm run types:check`,
+  `npm run check`, `npm test` (159 tests), `npm run build`, `cargo fmt --check`,
+  `cargo clippy --all-targets` and `cargo test` (229 tests) all pass
 
 ## Document map
 

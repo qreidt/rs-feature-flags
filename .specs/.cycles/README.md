@@ -527,3 +527,23 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   on port 8010. One as-built note: the callout lasts until the next visit. All seven
   gates pass. Tasks in
   [tasks.md](./cqr-228-list-create-and-delete-api-keys/tasks.md).
+- [CQR-232](https://linear.app/cqr/issue/CQR-232/evaluate-every-flag-at-post-apievaluations),
+  folder
+  [cqr-232-evaluate-every-flag-at-post-api-evaluations/](./cqr-232-evaluate-every-flag-at-post-api-evaluations/).
+  Evaluate every flag at `POST /api/evaluations`, step 3 of 3 for feature 6.
+  **Status: implemented** on 2026-12-06, branch
+  `feat/evaluate-every-flag-at-post-api-evaluations`, stacked on
+  `feat/list-create-and-delete-api-keys`. No question round. Built as planned in
+  [plan.md](./cqr-232-evaluate-every-flag-at-post-api-evaluations/plan.md): the
+  `ApiKeys` request guard over `Authorization: Bearer`, `ApiKey: Authenticatable`,
+  `POST /api/evaluations` behind `Authenticate::via::<ApiKeys>()`, and
+  `evaluations::store`, which runs every flag of the key's environment through
+  `evaluate`. The `api` group answers in JSON whatever the `Accept` header, so a bad
+  key is a JSON 401 and bad `attributes` a JSON 422 with no middleware of ours. The
+  new-key callout gains a `curl` call with Copy, from `evaluationCurl` and the
+  `app_url` prop. 9 tests in `tests/api_evaluations.rs` and 1 in `tests/api_keys.rs`,
+  229 in all, and a 3-row `evaluationCurl` test, 159 Vitest tests. Checked by hand on
+  port 8010: the callout's command, run unchanged, returned the seeded `development`
+  flags, and a wrong, missing or deleted key got the 401. All seven gates pass.
+  Feature 6 is complete. Tasks in
+  [tasks.md](./cqr-232-evaluate-every-flag-at-post-api-evaluations/tasks.md).

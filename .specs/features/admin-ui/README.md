@@ -177,7 +177,8 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   clipboard and reads "Copied" with a check, or "Couldn't copy" with a cross, for two
   seconds. The connection page reuses it for the key (CQR-226) and the endpoint
   (CQR-229), and for the SDK snippet
-  (CQR-233). In a linked table row it needs `relative` to sit above the row's link.
+  (CQR-233), and the new-key callout for the secret (CQR-228) and its `curl` call
+  (CQR-232). In a linked table row it needs `relative` to sit above the row's link.
 - **API keys are listed at `/api-keys` and created at `/api-keys/create`** (CQR-228).
   A table with the name, the environment's key as a zinc monospace badge, the prefix
   in monospace as `sk_Ab3dE…`, the created date and a Delete button, newest first, not
@@ -186,7 +187,10 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   saying what a key is for, a name described as what uses the key, and an environment
   select described as fixed once created. Saving returns to the list with a green
   callout above the table: the key's name, "Copy this key now. You won't see it
-  again." and the full secret with Copy. The callout is flash data, so it's gone on the
+  again." and the full secret with Copy. Under it, "Try it:" with its own Copy and a
+  `curl` call to `POST /api/evaluations` with the app's URL and the secret, in a
+  monospace block that scrolls sideways like the connection page's snippet (CQR-232).
+  The callout is flash data, so it's gone on the
   next visit or a reload. Delete asks in a dialog that names the key and says backends
   using it in its environment get a 401 from their next request. It can't be undone.
 - **No public sign-up.** The first admin comes from the `database` seeder,
@@ -266,3 +270,4 @@ Installed versions, from `package-lock.json`:
 | CQR-229 | The endpoint row on the connection page, implemented |
 | CQR-233 | The SDK snippet on the connection page, implemented |
 | CQR-228 | List, create and delete API keys, implemented |
+| CQR-232 | The `curl` call in the new-key callout, implemented |
