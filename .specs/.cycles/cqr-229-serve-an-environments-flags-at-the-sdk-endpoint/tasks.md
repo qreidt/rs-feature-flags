@@ -1,0 +1,44 @@
+# Tasks: Serve an environment's flags at GET /api/sdk/{client_key}
+
+CQR-229. See [`plan.md`](./plan.md). Markers: `[ ]` to do, `[-]` in progress, `[x]`
+done.
+
+Branch: `feat/serve-an-environments-flags-at-get-api-sdk-client-key`, stacked on
+`feat/show-rename-and-delete-an-sdk-connection`. One commit per task, with its checkbox
+update in the same commit.
+
+- [ ] **1. Load an environment's flag definitions**
+  - Move CQR-229 to In Progress in Linear when this task starts.
+  - Write the fixture and its round-trip test, and see it fail to compile.
+  - Add `Payload` and move `definition` into `src/actions/flag_definitions.rs` with
+    `for_environment`, per approaches 1 and 2.
+  - Done when: the round trip and the `tests/evaluations.rs` tests pass unchanged, and
+    `clippy` and `fmt --check` are clean.
+  - Commit: `feat(CQR-229): load an environment's flag definitions`.
+
+- [ ] **2. Serve the payload at `/api/sdk/{client_key}`**
+  - Write the endpoint tests of approach 5 and see them fail.
+  - Add `sdk_payloads::show` and the route with its `CacheHeaders`, per approach 3.
+  - Done when: `cargo test`, `cargo clippy --all-targets` and `cargo fmt --check` pass.
+  - Commit: `feat(CQR-229): serve an environment's flags at /api/sdk/{client_key}`.
+
+- [ ] **3. Show the endpoint on the connection page**
+  - Add the `endpoint` prop and its test, then the row, per approach 4.
+  - Done when: all seven gates pass.
+  - Commit: `feat(CQR-229): show the endpoint on the connection page`.
+
+- [ ] **4. Check it in the browser**
+  - Walk through approach 6.
+  - Record anything that differs from the plan as an as-built note in `plan.md`.
+  - Commit: `docs(CQR-229): record the browser check`.
+
+- [ ] **5. Update `.specs/` to as-built (mandatory)**
+  - `architecture.md`, `features/admin-ui/README.md`, `product.md`, `roadmap.md`,
+    `.specs/README.md` and `.cycles/README.md`.
+  - Commit: `docs(CQR-229): record the as-built SDK payload`.
+
+- [ ] **6. Open the PR and update Linear**
+  - Push the branch and open a PR against
+    `feat/show-rename-and-delete-an-sdk-connection`, stacked on #24.
+  - Move CQR-229 to In Review and link the PR.
+  - Commit: `docs(CQR-229): hand off the cycle`.
