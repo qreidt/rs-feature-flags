@@ -1,0 +1,45 @@
+# Tasks: Set a rollout in the rule form
+
+CQR-222. See [`plan.md`](./plan.md). Markers: `[ ]` to do, `[-]` in progress, `[x]`
+done.
+
+Branch: `feat/set-a-rollout-in-the-rule-form`, cut from
+`feat/bucket-users-into-rollouts-during-evaluation`. One commit per task, with its
+checkbox update in the same commit.
+
+- [ ] **1. Save a rollout with the rule**
+  - Move CQR-222 to In Progress in Linear when this task starts.
+  - Write the tests of approach 5, except the seeder's, and see them fail.
+  - Add the two fields, `rollout()`, and the saving in `store` and `update`, per
+    approach 1.
+  - Done when: `cargo test`, `cargo clippy --all-targets` and `cargo fmt --check` pass.
+  - Commit: `feat(CQR-222): save a rollout with the rule`.
+
+- [ ] **2. Seed a 50% rollout rule**
+  - Change the seeder test first and see it fail, then add the rule per approach 2.
+  - Run `laravel db:seed` on a fresh local database for the browser check.
+  - Done when: `cargo test` passes.
+  - Commit: `feat(CQR-222): seed a 50% rollout rule`.
+
+- [ ] **3. Set the rollout in the form and show it on the flag page**
+  - Write the `describeRollout` test and see it fail.
+  - The type fields, `describeRollout`, the form section and the four sentences, per
+    approaches 3 and 4.
+  - Done when: `npm run types:check`, `npm run check`, `npm test` and `npm run build`
+    pass.
+  - Commit: `feat(CQR-222): set a rollout in the rule form`.
+
+- [ ] **4. Check it in the browser**
+  - Approach 6, light and dark.
+  - Commit: `docs(CQR-222): record the browser check`.
+
+- [ ] **5. Update `.specs/` to as-built (mandatory)**
+  - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md`,
+    `.cycles/README.md` and `features/admin-ui/README.md`.
+  - Commit: `docs(CQR-222): record the as-built rollout form`.
+
+- [ ] **6. Open the PR and update Linear**
+  - Push the branch and open a PR against
+    `feat/bucket-users-into-rollouts-during-evaluation`, stacked on #19.
+  - Move CQR-222 to In Review and link the PR.
+  - Commit: `docs(CQR-222): hand off the cycle`.
