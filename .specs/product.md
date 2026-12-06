@@ -87,6 +87,10 @@ project, and [roadmap.md](./roadmap.md) tracks their status.
    an unchanged payload answers 304. The connection page shows this URL to copy
    (CQR-229). The server builds each environment's payload once and keeps it until a
    flag, rule or environment changes, so a poll no longer loads every flag (CQR-230).
+   The TypeScript SDK, `@rs-feature-flags/sdk` in `sdk/`, evaluates a payload's flag
+   exactly as the server does, checked against the same fixtures. It has no
+   dependencies and isn't on npm yet: apps install the folder or a packed tarball
+   (CQR-231).
 6. **Server-side evaluation API.** An endpoint behind a secret key takes user attributes
    and returns every flag's evaluated value.
 

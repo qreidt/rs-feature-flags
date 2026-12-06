@@ -41,10 +41,14 @@ checkbox update in the same commit.
     sorted `package.json`; as-built notes 1 and 4. All seven gates pass with `dist/` on
     disk: 201 Rust tests, both fixtures still among them, and 143 Vitest tests.
 
-- [ ] **3. Update `.specs/` to as-built (mandatory)**
+- [x] **3. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md` and
     `.cycles/README.md`.
   - Commit: `docs(CQR-231): record the as-built TypeScript evaluator`.
+  - Result, 2026-12-06: `architecture.md` gains an SDK row in the stack, `sdk/` in the
+    layout, a CQR-231 block under Evaluation with the exponent-notation gap, and the
+    SDK in the `types:check` and `npm test` rows, 143 tests. `product.md`, the roadmap
+    (PR #27), the specs README and the cycles index follow.
 
 - [ ] **4. Open the PR and update Linear**
   - Push the branch and open a PR against
