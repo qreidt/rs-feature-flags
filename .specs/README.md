@@ -51,7 +51,7 @@ describes what the service is meant to be, what is implemented, and what is plan
   users by `id`" (CQR-222), and each rollout rule's percentage changes from the flag
   page with its own field and Save (CQR-223)
 - In progress: feature 5, SDK connections, as seven stacked tickets, CQR-224 to
-  CQR-233, stacked on feature 4. Implemented so far: the `sdk_connections` table and
+  CQR-233, stacked on feature 4, the first in review as PR #22. Implemented so far: the `sdk_connections` table and
   `SdkConnection` model, one app reading one environment, with a public client key
   that a model hook generates on create (CQR-224)
 - Not implemented yet: the other 11 roadmap features

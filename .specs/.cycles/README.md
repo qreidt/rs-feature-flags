@@ -393,7 +393,7 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   Add the sdk_connections table and SdkConnection model, step 1 of 7 for feature 5.
   **Status: implemented** on 2026-12-06, branch
   `feat/add-the-sdk-connections-table-and-sdk-connection-model`, stacked on
-  `feat/change-a-rollouts-percentage-from-the-flag-page`. No question round: the
+  `feat/change-a-rollouts-percentage-from-the-flag-page`, in review as PR #22. No question round: the
   decisions were settled with the feature 5 tickets and the
   [SDK Connections spec](https://claude.ai/artifact/X6zdPpjZAoaXRpZF5jkCaq). Built as
   planned in

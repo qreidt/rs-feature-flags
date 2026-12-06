@@ -38,8 +38,12 @@ checkbox update in the same commit.
     `.claude/worktrees/` copy. `.cycles/README.md` gains this cycle.
     `features/admin-ui/README.md` is unchanged: this cycle adds no UI.
 
-- [ ] **3. Open the PR and update Linear**
+- [x] **3. Open the PR and update Linear**
   - Push the branch and open a PR against
     `feat/change-a-rollouts-percentage-from-the-flag-page`, stacked on #21.
   - Move CQR-224 to In Review and link the PR.
   - Commit: `docs(CQR-224): hand off the cycle`.
+  - Result, 2026-12-06: PR #22,
+    https://github.com/qreidt/rs-feature-flags/pull/22, against
+    `feat/change-a-rollouts-percentage-from-the-flag-page`, stacked on #21. CQR-224 is
+    In Review with the PR linked. `roadmap.md` and `.cycles/README.md` record the PR.
