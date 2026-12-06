@@ -7,13 +7,18 @@ Branch: `feat/cache-the-sdk-payload-until-a-flag-changes`, stacked on
 `feat/serve-an-environments-flags-at-get-api-sdk-client-key`. One commit per task, with
 its checkbox update in the same commit.
 
-- [ ] **1. Serve the payload from the cache**
+- [x] **1. Serve the payload from the cache**
   - Move CQR-230 to In Progress in Linear when this task starts.
   - Write the cache-hit and deleted-connection tests and see the first fail.
   - Add `version` and `bump` in `src/listeners/sdk_payloads.rs`, and wrap the payload
     in `cache::remember`, per approaches 1 and 2.
   - Done when: `cargo test`, `cargo clippy --all-targets` and `cargo fmt --check` pass.
   - Commit: `feat(CQR-230): serve the SDK payload from the cache`.
+  - Result, 2026-12-06: CQR-230 moved to In Progress. Against CQR-229's handler the
+    cache-hit test failed, with the quiet flag in the second payload; with
+    `cache::remember` it passes, and the `sdk:payload:{id}:0` entry is there.
+    `remember` takes the key as `&str`. The deleted connection's key is a 404 on the
+    next request. `cargo test` runs 193 tests. `clippy` and `fmt --check` are clean.
 
 - [ ] **2. Bump the version on every write a payload reads**
   - Write the write tests of approach 5 and see them fail.

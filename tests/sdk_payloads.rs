@@ -1,6 +1,8 @@
 use app::evaluation::{Payload, Reason, evaluate};
-use app::models::{Condition, Environment, Flag, FlagEnvironment, Operator, SdkConnection, TargetingRule};
+use app::listeners::sdk_payloads;
+use app::models::{Condition, Environment, Flag, FlagEnvironment, Operator, SdkConnection, TargetingRule, ValueType};
 use app::seeders;
+use laravel::cache;
 use laravel::db::Json;
 use laravel::model::create;
 use laravel::testing::prelude::*;
@@ -258,6 +260,43 @@ async fn the_served_payload_evaluates_like_the_flag_page(app: Application) -> la
             rule_id: launch_markets.id
         }
     );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_second_request_comes_from_the_cache(app: Application) -> laravel::Result<()> {
+    let (production, connection) = connection_to("production").await?;
+    create!(Flag::factory() { key: "checkout" }).await?;
+    app.get(endpoint(&connection)).await.assert_ok();
+
+    create!(Flag {
+        key: "unseen",
+        value_type: ValueType::Boolean,
+        default_value: json!(false),
+    })
+    .quietly()
+    .await?;
+
+    app.get(endpoint(&connection))
+        .await
+        .assert_ok()
+        .assert_json_path("features.checkout.key", "checkout")
+        .assert_json_missing_path("features.unseen");
+    let version = sdk_payloads::version().await?;
+    assert!(cache::has(&format!("sdk:payload:{}:{version}", production.id)).await?);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_deleted_connections_key_is_gone_at_once(app: Application) -> laravel::Result<()> {
+    let (_, connection) = connection_to("production").await?;
+    app.get(endpoint(&connection)).await.assert_ok();
+
+    connection.clone().delete().await?;
+
+    app.get(endpoint(&connection)).await.assert_not_found();
 
     Ok(())
 }
