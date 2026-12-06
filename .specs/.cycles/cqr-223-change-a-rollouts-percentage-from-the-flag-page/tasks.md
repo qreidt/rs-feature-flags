@@ -7,12 +7,18 @@ Branch: `feat/change-a-rollouts-percentage-from-the-flag-page`, cut from
 `feat/set-a-rollout-in-the-rule-form`. One commit per task, with its checkbox update in
 the same commit.
 
-- [ ] **1. Change a rule's percentage alone**
+- [x] **1. Change a rule's percentage alone**
   - Move CQR-223 to In Progress in Linear when this task starts.
   - Write the tests of approach 3 and see them fail.
   - Add `rules::rollout::update`, `NewRollout` and the route, per approach 1.
   - Done when: `cargo test`, `cargo clippy --all-targets` and `cargo fmt --check` pass.
   - Commit: `feat(CQR-223): change a rule's percentage alone`.
+  - Result, 2026-12-06: CQR-223 moved to In Progress. 6 tests at the end of
+    `tests/targeting_rules.rs`. Four failed first; the two 404 tests passed with no
+    route at all, and stay as guards now that there is one. `rules::rollout::update`,
+    `NewRollout` and the route are as planned, with the message in a
+    `NOT_A_PERCENTAGE` constant for the parse guard, since the `validate` attribute
+    takes only literals. `cargo test` passes 158. `clippy` and `fmt --check` are clean.
 
 - [ ] **2. Show the percentage control on the flag page**
   - `RolloutControl` on rollout rules, per approach 2.
