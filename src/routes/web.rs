@@ -2,7 +2,7 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::http::middleware::PreventRequestForgery;
 use laravel::prelude::*;
 
-use crate::http::handlers::{dashboard, environments, flags, sdk_connections, session};
+use crate::http::handlers::{api_keys, dashboard, environments, flags, sdk_connections, session};
 
 pub fn routes(route: &mut Router) {
     route.middleware(RedirectIfAuthenticated).group(|route| {
@@ -63,6 +63,10 @@ pub fn routes(route: &mut Router) {
         route.get("/sdk-connections/{sdk_connection}/edit", sdk_connections::edit);
         route.put("/sdk-connections/{sdk_connection}", sdk_connections::update);
         route.delete("/sdk-connections/{sdk_connection}", sdk_connections::destroy);
+        route.get("/api-keys", api_keys::index);
+        route.post("/api-keys", api_keys::store);
+        route.get("/api-keys/create", api_keys::create);
+        route.delete("/api-keys/{api_key}", api_keys::destroy);
         route.post("/logout", session::destroy);
     });
 

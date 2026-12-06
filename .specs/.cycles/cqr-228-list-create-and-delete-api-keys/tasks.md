@@ -7,7 +7,7 @@ Branch: `feat/list-create-and-delete-api-keys`, stacked on
 `feat/add-the-api-keys-table-and-api-key-model`. One commit per task, with its checkbox
 update in the same commit.
 
-- [ ] **1. List, issue and delete API keys**
+- [x] **1. List, issue and delete API keys**
   - Move CQR-228 to In Progress in Linear when this task starts.
   - Add `api_keys::index`, `create`, `store` and `destroy`, `NewApiKey` and the routes,
     per approach 1.
@@ -15,6 +15,13 @@ update in the same commit.
     tests' `component(..)` checks need the files, then the tests of approach 3.
   - Done when: `cargo test`, `cargo clippy --all-targets` and `cargo fmt --check` pass.
   - Commit: `feat(CQR-228): list, issue and delete API keys`.
+  - Result, 2026-12-06: CQR-228 moved to In Progress. The handler compiled as sketched,
+    with `Environment::find_or_fail` after the `exists` rule. The first risk didn't
+    happen: the list gets the flash after a form post. `tests/api_keys.rs` gains 8
+    tests, 17 in all. The flash test reads the secret from `page().flash` and checks
+    that `find_by_secret` resolves it, then calls `reload()`, which keeps the session,
+    to see the flash gone. `each(..)` over the keys needs `etc()` to check only the
+    missing fields. `cargo test` passes 219. `clippy` and `fmt --check` are clean.
 
 - [ ] **2. Build the key list and create form**
   - Add the types and both pages, per approach 2.
