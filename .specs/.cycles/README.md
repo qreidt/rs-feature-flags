@@ -410,8 +410,8 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   [cqr-225-list-and-create-sdk-connections/](./cqr-225-list-and-create-sdk-connections/).
   List and create SDK connections at `/sdk-connections`, step 2 of 7 for feature 5.
   **Status: implemented** on 2026-12-06, branch `feat/list-and-create-sdk-connections`,
-  stacked on `feat/add-the-sdk-connections-table-and-sdk-connection-model`. No question
-  round. Built per [plan.md](./cqr-225-list-and-create-sdk-connections/plan.md), with
+  stacked on `feat/add-the-sdk-connections-table-and-sdk-connection-model`, in review as PR #23. No
+  question round. Built per [plan.md](./cqr-225-list-and-create-sdk-connections/plan.md), with
   one as-built note: the browser pane denies the clipboard, which showed the copy
   button left a failed write unhandled, so it now reads "Couldn't copy".
   `sdk_connections::{index, create, store}`, a `NewSdkConnection` with no key field,

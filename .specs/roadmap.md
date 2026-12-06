@@ -123,7 +123,7 @@ model, the list and forms, the connection page and the payload.
 | Ticket  | Step                                                     | Status                    |
 |---------|----------------------------------------------------------|---------------------------|
 | CQR-224 | Add the sdk_connections table and SdkConnection model    | in review, PR #22, cycle `cqr-224-add-the-sdk-connections-table-and-sdk-connection-model` |
-| CQR-225 | List and create SDK connections at `/sdk-connections`    | implemented, cycle `cqr-225-list-and-create-sdk-connections` |
+| CQR-225 | List and create SDK connections at `/sdk-connections`    | in review, PR #23, cycle `cqr-225-list-and-create-sdk-connections` |
 | CQR-226 | Show, rename and delete an SDK connection                | planned                   |
 | CQR-229 | Serve an environment's flags at `GET /api/sdk/{client_key}` | planned                |
 | CQR-230 | Cache the SDK payload until a flag changes               | planned                   |

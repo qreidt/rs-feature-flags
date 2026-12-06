@@ -68,8 +68,13 @@ its checkbox update in the same commit.
     CQR-225 implemented, `README.md` adds it and moves the build status to this
     branch, and `.cycles/README.md` gains this cycle.
 
-- [ ] **5. Open the PR and update Linear**
+- [x] **5. Open the PR and update Linear**
   - Push the branch and open a PR against
     `feat/add-the-sdk-connections-table-and-sdk-connection-model`, stacked on #22.
   - Move CQR-225 to In Review and link the PR.
   - Commit: `docs(CQR-225): hand off the cycle`.
+  - Result, 2026-12-06: PR #23,
+    https://github.com/qreidt/rs-feature-flags/pull/23, against
+    `feat/add-the-sdk-connections-table-and-sdk-connection-model`, stacked on #22.
+    CQR-225 is In Review with the PR linked. `roadmap.md` and `.cycles/README.md`
+    record the PR.
