@@ -7,13 +7,22 @@ Branch: `feat/evaluate-every-flag-at-post-api-evaluations`, stacked on
 `feat/list-create-and-delete-api-keys`. One commit per task, with its checkbox update in
 the same commit.
 
-- [ ] **1. Evaluate every flag at POST /api/evaluations**
+- [x] **1. Evaluate every flag at POST /api/evaluations**
   - Move CQR-232 to In Progress in Linear when this task starts.
   - Write `tests/api_evaluations.rs` per approach 4 and see it fail.
   - Add the guard, `ApiKey: Authenticatable`, the route and the handler, per
     approaches 1 and 2.
   - Done when: `cargo test`, `cargo clippy --all-targets` and `cargo fmt --check` pass.
   - Commit: `feat(CQR-232): evaluate every flag at POST /api/evaluations`.
+  - Result, 2026-12-06: CQR-232 moved to In Progress. The 9 tests of approach 4 in
+    `tests/api_evaluations.rs` compiled and failed first, every one on a 404. The code
+    went in as sketched, and no risk happened: `Option<Map<String, Value>>` decodes
+    in a `#[laravel::input]`, and an array, a string or a number fails it with a JSON
+    422 on `attributes`. `Authenticated<ApiKey>` before `Valid` works with the guard
+    on the group. The 401 body is `{"message": "Unauthenticated."}` with or without
+    `Accept`. The flag page comparison runs four users through all three seeded
+    environments, so it covers the rollout's inside, outside and missing-id cases
+    too. `cargo test` passes 228, 9 of them new. `clippy` and `fmt --check` are clean.
 
 - [ ] **2. Show a curl call in the new-key callout**
   - Add `app_url` to `api_keys::index` with its test, `evaluation-curl.ts` with its test,
