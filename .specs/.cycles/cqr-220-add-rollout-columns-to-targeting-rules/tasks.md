@@ -24,12 +24,21 @@ per task, with its checkbox update in the same commit.
     `fmt --check` are clean. `laravel migrate` ran the migration on the local
     database.
 
-- [ ] **2. Update `.specs/` to as-built (mandatory)**
+- [x] **2. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md` and
     `.cycles/README.md`.
   - Feature 3's PRs #11 to #17 merged since its cycles closed, so its "in review" lines
     become merged.
   - Commit: `docs(CQR-220): record the as-built rollout columns`.
+  - Result, 2026-12-06: `architecture.md` has a CQR-220 block under Data and counts 139
+    tests. `product.md` describes rollouts as part of a rule, with the stored columns,
+    and its glossary's bucket now runs 0 to 9,999, with a hash attribute entry.
+    `roadmap.md` says feature 3 is merged as PRs #11 to #17 and gains a Feature 4
+    table. `README.md` moves feature 3 to done, adds feature 4 in progress, links the
+    Percentage Rollouts spec, and moves the build status to this branch: the npm
+    gates pass unchanged. `.cycles/README.md` marks feature 3's cycles merged and
+    gains this cycle. `features/admin-ui/README.md` had no feature 3 status to
+    change, and this cycle adds no UI.
 
 - [ ] **3. Open the PR and update Linear**
   - Push the branch and open a PR against `main`.

@@ -222,8 +222,7 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   [cqr-213-add-the-targeting-rules-table-and-targeting-rule-model/](./cqr-213-add-the-targeting-rules-table-and-targeting-rule-model/).
   Add the targeting_rules table and TargetingRule model, step 1 of 7 for feature 3.
   **Status: implemented** on 2026-12-05, branch
-  `feat/add-the-targeting-rules-table-and-targeting-rule-model`, cut from `main`, in
-  review as PR #11 against `main`. No
+  `feat/add-the-targeting-rules-table-and-targeting-rule-model`, cut from `main`, merged as PR #11. No
   question round: the decisions were settled with the feature 3 tickets and the
   [Targeting Rules spec](https://claude.ai/artifact/TN2CLni1EsfjpWFw6fdqoo). Built as
   planned in
@@ -240,8 +239,7 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   [cqr-214-evaluate-a-flag-for-a-users-attributes/](./cqr-214-evaluate-a-flag-for-a-users-attributes/).
   Evaluate a flag for a user's attributes, step 2 of 7 for feature 3. **Status:
   implemented** on 2026-12-05, branch `feat/evaluate-a-flag-for-a-users-attributes`,
-  stacked on `feat/add-the-targeting-rules-table-and-targeting-rule-model`, in review
-  as PR #12 against it. Built as planned in [plan.md](./cqr-214-evaluate-a-flag-for-a-users-attributes/plan.md):
+  stacked on `feat/add-the-targeting-rules-table-and-targeting-rule-model`, merged as PR #12. Built as planned in [plan.md](./cqr-214-evaluate-a-flag-for-a-users-attributes/plan.md):
   `src/evaluation.rs` with `evaluate`, `FlagDefinition`, `RuleDefinition`,
   `Evaluation` and a flat-serializing `Reason`, and a 50-case
   `tests/fixtures/evaluation-cases.json` that feature 5's SDK will share. Numbers print
@@ -255,7 +253,7 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   Show each environment's rules on the flag page, step 3 of 7 for feature 3.
   **Status: implemented** on 2026-12-05, branch
   `feat/show-each-environments-rules-on-the-flag-page`, stacked on
-  `feat/evaluate-a-flag-for-a-users-attributes`, in review as PR #13 against it. Built
+  `feat/evaluate-a-flag-for-a-users-attributes`, merged as PR #13. Built
   as planned in [plan.md](./cqr-215-show-each-environments-rules-on-the-flag-page/plan.md): one
   nested, constrained eager load in `flags::show`, `describeCondition` returning
   sentence parts, a block per environment on `Flags/Show` with numbered rules, an
@@ -268,8 +266,7 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   [cqr-216-add-a-targeting-rule/](./cqr-216-add-a-targeting-rule/). Add a targeting
   rule, step 4 of 7 for feature 3. **Status: implemented** on 2026-12-05, branch
   `feat/add-a-targeting-rule`, stacked on
-  `feat/show-each-environments-rules-on-the-flag-page`, in review as PR #14 against
-  it. Built per
+  `feat/show-each-environments-rules-on-the-flag-page`, merged as PR #14. Built per
   [plan.md](./cqr-216-add-a-targeting-rule/plan.md), with five as-built notes:
   `rules::{create, store}` two levels deep, `NewTargetingRule` with a list of
   `NewCondition`s, `FitsOperator` checking values against the sibling operator, a new
@@ -285,7 +282,7 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   [cqr-217-edit-and-delete-a-targeting-rule/](./cqr-217-edit-and-delete-a-targeting-rule/).
   Edit and delete a targeting rule, step 5 of 7 for feature 3. **Status: implemented**
   on 2026-12-05, branch `feat/edit-and-delete-a-targeting-rule`, stacked on
-  `feat/add-a-targeting-rule`, in review as PR #15 against it. Built as planned in
+  `feat/add-a-targeting-rule`, merged as PR #15. Built as planned in
   [plan.md](./cqr-217-edit-and-delete-a-targeting-rule/plan.md): `rules::{edit,
   update, destroy}` on `{targeting_rule}`, `ensure_rule_of` returning 404 for a rule
   of another flag or environment, `update` reusing `NewTargetingRule` and keeping the
@@ -298,7 +295,7 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   [cqr-218-reorder-targeting-rules/](./cqr-218-reorder-targeting-rules/). Reorder
   targeting rules, step 6 of 7 for feature 3. **Status: implemented** on 2026-12-05,
   branch `feat/reorder-targeting-rules`, stacked on
-  `feat/edit-and-delete-a-targeting-rule`, in review as PR #16 against it. Built as
+  `feat/edit-and-delete-a-targeting-rule`, merged as PR #16. Built as
   planned in
   [plan.md](./cqr-218-reorder-targeting-rules/plan.md): `rules::position::update` on
   `PUT .../rules/{targeting_rule}/position`, a `MoveRule` with a `Direction`, and a
@@ -312,7 +309,7 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   [cqr-219-test-attributes-on-the-flag-page/](./cqr-219-test-attributes-on-the-flag-page/).
   Test attributes on the flag page, step 7 of 7 for feature 3. **Status:
   implemented** on 2026-12-05, branch `feat/test-attributes-on-the-flag-page`, stacked
-  on `feat/reorder-targeting-rules`, in review as PR #17 against it. Built per
+  on `feat/reorder-targeting-rules`, merged as PR #17. Built per
   [plan.md](./cqr-219-test-attributes-on-the-flag-page/plan.md), with one as-built
   note: `flags::evaluations::store` on `POST /flags/{flag}/evaluations`, an
   `EvaluateFlag` checked by `JsonObject`, `evaluate` per environment, and the results
@@ -320,5 +317,21 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   form on `Flags/Show`. `dont_flash(["attributes"])` keeps rejected attributes out of
   the session. 8 tests in `tests/evaluations.rs`, 134 in all, and a 5-row
   `describeReason` test, 54 in all. Checked in the built-in browser, light and dark.
-  All seven gates pass. Tasks in
+  All seven gates pass. Feature 3 is complete with this cycle, merged into `main` on 2026-12-05. Tasks in
   [tasks.md](./cqr-219-test-attributes-on-the-flag-page/tasks.md).
+- [CQR-220](https://linear.app/cqr/issue/CQR-220/add-rollout-columns-to-targeting-rules),
+  folder
+  [cqr-220-add-rollout-columns-to-targeting-rules/](./cqr-220-add-rollout-columns-to-targeting-rules/).
+  Add rollout columns to targeting_rules, step 1 of 4 for feature 4. **Status:
+  implemented** on 2026-12-06, branch `feat/add-rollout-columns-to-targeting-rules`,
+  cut from `main`. No question round: the decisions were settled with the feature 4
+  tickets and the
+  [Percentage Rollouts spec](https://claude.ai/artifact/9QpEGGhSsfEoDGLnrJS9GP). Built
+  as planned in
+  [plan.md](./cqr-220-add-rollout-columns-to-targeting-rules/plan.md): a forward
+  migration adds a nullable `rollout_percentage` integer and a `hash_attribute` string
+  defaulting to `id` to `targeting_rules`, `TargetingRule` reads them as
+  `Option<i32>` and a `#[default]` `String`, and `TargetingRuleFactory` gains a
+  `rollout(percentage)` state. 5 more tests in `tests/targeting_rules.rs`, 139 in all.
+  The Rust gates pass, and the frontend is unchanged. Tasks in
+  [tasks.md](./cqr-220-add-rollout-columns-to-targeting-rules/tasks.md).
