@@ -511,3 +511,19 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   `sk_` secret once, `ApiKey::find_by_secret`, and `ApiKeyFactory`. Adds the `sha2`
   and `hex` crates. 9 tests in `tests/api_keys.rs`, 211 in all. All seven gates pass.
   Tasks in [tasks.md](./cqr-227-add-the-api-keys-table-and-api-key-model/tasks.md).
+- [CQR-228](https://linear.app/cqr/issue/CQR-228/list-create-and-delete-api-keys-at-api-keys),
+  folder
+  [cqr-228-list-create-and-delete-api-keys/](./cqr-228-list-create-and-delete-api-keys/).
+  List, create and delete API keys at `/api-keys`, step 2 of 3 for feature 6.
+  **Status: implemented** on 2026-12-06, branch `feat/list-create-and-delete-api-keys`,
+  stacked on `feat/add-the-api-keys-table-and-api-key-model`. No question round. Built
+  as planned in [plan.md](./cqr-228-list-create-and-delete-api-keys/plan.md):
+  `api_keys::index`, `create`, `store` and `destroy`, the `NewApiKey` input, and the
+  `ApiKeys/Index` and `ApiKeys/Create` pages. `store` flashes the new secret with
+  `inertia::flash`, and the list shows it once in a callout with Copy. Each row has
+  Delete behind a dialog that names the environment. The sidebar's API keys item works
+  now, so no item 404s. 8 more tests in `tests/api_keys.rs`, 219 in all. Checked in the
+  built-in browser at 1280 and 375 px, light and dark, on this worktree's own server
+  on port 8010. One as-built note: the callout lasts until the next visit. All seven
+  gates pass. Tasks in
+  [tasks.md](./cqr-228-list-create-and-delete-api-keys/tasks.md).

@@ -57,11 +57,19 @@ update in the same commit.
     its box with Copy below it, and the table scrolls sideways like the other lists.
     No console errors.
 
-- [ ] **4. Update `.specs/` to as-built (mandatory)**
+- [x] **4. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `features/admin-ui/README.md`, `product.md`, `roadmap.md`,
     `.specs/README.md` and `.cycles/README.md`. The sidebar's API keys item leaves the
     known gaps.
   - Commit: `docs(CQR-228): record the as-built API keys pages`.
+  - Result, 2026-12-06: `architecture.md` has a CQR-228 block under Frontend
+    structure and counts 219 tests. Its known gaps now say no sidebar item 404s, with
+    the starter's light-only `Error` page left for unknown URLs.
+    `features/admin-ui/README.md` describes the list, the callout, the form and the
+    delete dialog, says every nav item works, and lists CQR-228. `product.md`
+    describes the key screens under feature 6. `roadmap.md` marks CQR-228
+    implemented, `README.md` adds it and moves the build status to this branch, and
+    `.cycles/README.md` gains this cycle.
 
 - [ ] **5. Open the PR and update Linear**
   - Push the branch and open a PR against
