@@ -35,10 +35,18 @@ update in the same commit.
     `CopyButton` on one row, the install note, and the snippet in a `pre`. All seven
     gates pass: 202 Rust tests, 156 Vitest tests in the repo.
 
-- [ ] **3. Check it in the browser**
+- [x] **3. Check it in the browser**
   - Walk through approach 4.
   - Record anything that differs from the plan as an as-built note in `plan.md`.
   - Commit: `docs(CQR-233): record the browser check`.
+  - Result, 2026-12-06: a Node script with the built SDK and the seeded "Example web
+    app" key loaded `localhost:8000` and evaluated `checkout-redesign`: `BR`/`u_1` true
+    by rule 1, `US`/`u_1` and `US`/`u_8121` true by rule 2, `US`/`u_1842` false by
+    default. "Test attributes" on the flag page showed the same for `development`, each
+    time. `getValue("max-upload-mb", {}, 10)` gave 10, the flag being off, and `nope`
+    was `unknown`. The connection page shows "Use it in your app" with the key and
+    `http://localhost:8000`, light and dark, and Copy wrote the snippet exactly
+    (clipboard stubbed). As-built notes 1 to 3 in `plan.md`.
 
 - [ ] **4. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `features/admin-ui/README.md`, `product.md`, `roadmap.md`,

@@ -110,3 +110,15 @@ same values and reasons. The connection page shows the snippet with the key and
   (feature 11).
 - The SDK isn't on npm, so the snippet's import needs the package installed from the
   repository's `sdk/` folder or a packed tarball, as the page says.
+
+## As-built notes
+
+1. **A failed first `load` has a test too.** Beyond approach 3's table: a 404 on the
+   first `load` rejects with the status, and every key stays `unknown`.
+2. **The fake `fetch` reads its URL by type.** `vp check` denies `String(input)` on
+   `RequestInfo | URL` (`no-base-to-string`), so the test takes the string, `URL.href`
+   or `Request.url`.
+3. **The browser check used four users.** Besides `BR`/`u_1` (rule 1) and `US`/`u_1`
+   (rule 2), `US`/`u_8121` (bucket 102, rule 2) and `US`/`u_1842` (bucket 5000, outside
+   both rollouts, the default) cover each way `checkout-redesign` can go in
+   `development`.
