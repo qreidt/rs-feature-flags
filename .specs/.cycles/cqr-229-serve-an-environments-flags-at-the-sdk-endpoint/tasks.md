@@ -65,8 +65,11 @@ update in the same commit.
     describes the endpoint in feature 5 and adds "Payload" to the glossary. The admin
     UI spec, the roadmap (PR #25), the specs README and the cycles index follow.
 
-- [ ] **6. Open the PR and update Linear**
+- [x] **6. Open the PR and update Linear**
   - Push the branch and open a PR against
     `feat/show-rename-and-delete-an-sdk-connection`, stacked on #24.
   - Move CQR-229 to In Review and link the PR.
   - Commit: `docs(CQR-229): hand off the cycle`.
+  - Result, 2026-12-06: PR #25 is open against
+    `feat/show-rename-and-delete-an-sdk-connection`. CQR-229 is In Review with the PR
+    linked.
