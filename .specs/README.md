@@ -47,11 +47,12 @@ describes what the service is meant to be, what is implemented, and what is plan
   CQR-223. So far each targeting rule stores an optional rollout percentage from 0 to
   100 and the attribute that picks a user's bucket, `id` by default (CQR-220), and
   evaluation serves a rollout rule only to the users whose bucket falls inside it
-  (CQR-221)
+  (CQR-221), and the rule form sets a rollout, which the flag page reads as "to 25% of
+  users by `id`" (CQR-222)
 - Not implemented yet: the other 12 roadmap features
-- Build status, 2026-12-06, on `feat/bucket-users-into-rollouts-during-evaluation`:
-  `npm run types:check`, `npm run check`, `npm test` (54 tests), `npm run build`,
-  `cargo fmt --check`, `cargo clippy --all-targets` and `cargo test` (144 tests) all
+- Build status, 2026-12-06, on `feat/set-a-rollout-in-the-rule-form`:
+  `npm run types:check`, `npm run check`, `npm test` (57 tests), `npm run build`,
+  `cargo fmt --check`, `cargo clippy --all-targets` and `cargo test` (152 tests) all
   pass
 
 ## Document map

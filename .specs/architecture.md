@@ -182,7 +182,8 @@ merged as PR #9:
 - `resources/js/types/index.ts` adds `Operator`, `Condition` and `TargetingRule`, and
   `FlagEnvironment` gains an optional `targeting_rules`.
 - The `flags` seeder adds one rule to `checkout-redesign` in `development`: `country`
-  is one of `BR`, `PT`, serve `true`.
+  is one of `BR`, `PT`, serve `true`. Since CQR-222 a second rule there, with no
+  conditions, serves `true` to 50% of users by `id`.
 
 **Implemented (CQR-216),** built 2026-12-05 in the cycle
 [`cqr-216-add-a-targeting-rule`](./.cycles/cqr-216-add-a-targeting-rule/plan.md):
@@ -293,6 +294,36 @@ merged as PR #9:
   reason, numbering a rule by its place in the list the page shows.
 - `resources/js/types/index.ts` adds `Reason` and `Evaluation`, and types
   `usePage().flash.evaluations` through `InertiaConfig.flashDataType`.
+
+**Implemented (CQR-222),** built 2026-12-06 in the cycle
+[`cqr-222-set-a-rollout-in-the-rule-form`](./.cycles/cqr-222-set-a-rollout-in-the-rule-form/plan.md):
+
+- `NewTargetingRule` gains `rollout_percentage` and `hash_attribute`, both
+  `Option<String>`. The percentage is text so that `2.5` fails its rule, "Enter a
+  whole number from 0 to 100.", rather than decoding: an integer field answers "must be
+  an integer" and skips the `rules` hook, which hides the served value's error. A regex
+  allows `0` to `100`, with no sign, point or leading zero. A JSON number fails as
+  "must be a string"; the form sends text.
+- `hash_attribute` is required with a percentage, "Enter the attribute to bucket users
+  by.", and otherwise follows a condition's attribute: at most 64 characters, with the
+  same pattern and message, repeated because the `validate` attribute takes only
+  literals.
+- `NewTargetingRule::rollout` returns what `store` and `update` save. With no
+  percentage the attribute goes back to `id`, so turning a rollout off leaves nothing
+  behind.
+- `TargetingRuleForm` gains a fieldset between Conditions and Serve: a "Roll out to a
+  percentage of users" switch, on when the rule has a percentage, and, when it's on, a
+  Percentage text input with `inputMode="numeric"` and a `%` suffix in an
+  `InputGroup`, and a monospace "Bucket users by" starting at `id`. Both are
+  `required` named inputs. Off, they aren't rendered, so the form sends neither. There's
+  no `min`, `max` or number type, so the server's message shows under the field. The
+  percentage's narrow width sits on a wrapper marked `data-slot="control"`, so its
+  error isn't squeezed and `Field` still spaces it.
+- `Flags/Show`: `ConditionText` became `Parts`, which renders any sentence parts.
+  `RuleSentence` reads "50% of users by `id` get `true`" for a rollout with no
+  conditions, and otherwise ends "..., serve `true` to 25% of users by `id`".
+  `describeRollout` in `lib/targeting-rules.ts` words it, with a 3-row test.
+- `TargetingRule` in `types/index.ts` gains `rollout_percentage` and `hash_attribute`.
 
 ## Auth
 
@@ -416,7 +447,8 @@ merged as PR #9:
 - `TargetingRuleFactory::rollout(percentage)` sets a percentage. The default factory
   rule has none.
 - Evaluation reads them since CQR-221: `definition` turns a percentage and its
-  attribute into a `Rollout` on the rule's definition.
+  attribute into a `Rollout` on the rule's definition. The rule form sets them since
+  CQR-222.
 
 **Planned:** the key tables arrive with features 5 and 6.
 
@@ -483,13 +515,13 @@ and on each push to `main`.
 
 | Command               | What it checks                                                                                           |
 |-----------------------|----------------------------------------------------------------------------------------------------------|
-| `cargo test`          | Tests, 144 today: sign in, sign out, the throttle and the shared user in `tests/auth.rs` (18, CQR-201), the dashboard, the `/` redirects and history encryption in `tests/dashboard.rs` (7, CQR-200), the flag factory, unique keys and `ValueType::parse` (3, CQR-203), the flags list (5, CQR-204), the flag page (4, CQR-205), creating flags (8, CQR-206) and editing and deleting them (8, CQR-207) and the list's environment states (1, CQR-212) in `tests/flags.rs`, the environment factory, unique keys and the seeder's order (3, CQR-208) and listing and creating environments (7, CQR-209) and editing and deleting them (8, CQR-210) in `tests/environments.rs`, the per-environment state, its cascades, the seeder and the toggle in `tests/flag_environments.rs` (13, CQR-211), the targeting rules table, its cascades and serialization in `tests/targeting_rules.rs` (7, CQR-213), the rollout columns' defaults, the `rollout` state and their serialization (5, CQR-220), the flag page's rules and the seeded rule there (4, CQR-215) and adding a rule, its validation and where it lands (13, CQR-216) and editing and deleting one, and the 404 for another flag's or environment's rule (7, CQR-217) and moving one up and down, at the ends, past a gap and across environments (8, CQR-218), every case of `tests/fixtures/evaluation-cases.json` in `tests/evaluation.rs` (1, CQR-214, no database) and every case of `tests/fixtures/bucket-cases.json`, a quarter rollout's share and widening one (3, CQR-221, no database), testing attributes over HTTP, each reason, the seeded rule, the errors and old input in `tests/evaluations.rs` (8, CQR-219) and a rollout rule and its own hash attribute there (2, CQR-221), and `/api/version`. The rest need PostgreSQL on port 5432: locally the `postgres` container in the Podman machine `podman-machine-default` |
+| `cargo test`          | Tests, 152 today: sign in, sign out, the throttle and the shared user in `tests/auth.rs` (18, CQR-201), the dashboard, the `/` redirects and history encryption in `tests/dashboard.rs` (7, CQR-200), the flag factory, unique keys and `ValueType::parse` (3, CQR-203), the flags list (5, CQR-204), the flag page (4, CQR-205), creating flags (8, CQR-206) and editing and deleting them (8, CQR-207) and the list's environment states (1, CQR-212) in `tests/flags.rs`, the environment factory, unique keys and the seeder's order (3, CQR-208) and listing and creating environments (7, CQR-209) and editing and deleting them (8, CQR-210) in `tests/environments.rs`, the per-environment state, its cascades, the seeder and the toggle in `tests/flag_environments.rs` (13, CQR-211), the targeting rules table, its cascades and serialization in `tests/targeting_rules.rs` (7, CQR-213), the rollout columns' defaults, the `rollout` state and their serialization (5, CQR-220), the flag page's rules and the seeded rules there (4, CQR-215) and adding a rule, its validation and where it lands (13, CQR-216) and editing and deleting one, and the 404 for another flag's or environment's rule (7, CQR-217) and moving one up and down, at the ends, past a gap and across environments (8, CQR-218) and saving a rollout from the form, at 0% and 100%, without one, on edit and turned off, its validation and the edit form's props (8, CQR-222), every case of `tests/fixtures/evaluation-cases.json` in `tests/evaluation.rs` (1, CQR-214, no database) and every case of `tests/fixtures/bucket-cases.json`, a quarter rollout's share and widening one (3, CQR-221, no database), testing attributes over HTTP, each reason, the seeded rule, the errors and old input in `tests/evaluations.rs` (8, CQR-219) and a rollout rule and its own hash attribute there (2, CQR-221), and `/api/version`. The rest need PostgreSQL on port 5432: locally the `postgres` container in the Podman machine `podman-machine-default` |
 | `cargo clippy --all-targets` | Rust lint                                                                                        |
 | `cargo fmt`           | Rust format                                                                                              |
 | `npm run types:check` | `tsc --noEmit` over `resources/js/**`, strict                                                            |
 | `npm run check`       | `vp check`. Lint with `denyWarnings`, `typeAware` and `typeCheck`. Format with 4-space indent, single quotes, print width 120. Markdown and `resources/views/` are not formatted |
 | `npm run build`       | Production frontend build                                                                                |
-| `npm test`            | `vp test`, the Vitest 5.1 bundled with Vite+, run once over `resources/js/**/*.test.ts`. Unit tests only, no DOM. Today: the 15-row `isAppHref` table (CQR-198), the 9-row `defaultValueText` table (CQR-207), the 5-row `enabledEnvironmentIds` table (CQR-212), the 9-row `describeCondition` table (CQR-215) the 7-row `valuesFromText` and 4-row `valuesText` tables (CQR-216) and the 5-row `describeReason` table (CQR-219), 54 in all. A `.claude/worktrees/` copy of the repo on disk adds its own tests to the run, so the local count can read higher |
+| `npm test`            | `vp test`, the Vitest 5.1 bundled with Vite+, run once over `resources/js/**/*.test.ts`. Unit tests only, no DOM. Today: the 15-row `isAppHref` table (CQR-198), the 9-row `defaultValueText` table (CQR-207), the 5-row `enabledEnvironmentIds` table (CQR-212), the 9-row `describeCondition` table (CQR-215) the 7-row `valuesFromText` and 4-row `valuesText` tables (CQR-216) and the 5-row `describeReason` table (CQR-219) and the 3-row `describeRollout` table (CQR-222), 57 in all. A `.claude/worktrees/` copy of the repo on disk adds its own tests to the run, so the local count can read higher |
 
 ## Known technical gaps
 

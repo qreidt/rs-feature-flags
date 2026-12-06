@@ -65,8 +65,10 @@ project, and [roadmap.md](./roadmap.md) tracks their status.
    user's bucket, `id` by default, so a rule can keep a whole account together by
    `account_id` (CQR-220). Evaluation serves a rollout rule to a user whose bucket is
    below the percentage times 100, so 25% serves buckets 0 to 2,499, and a user without
-   the hash attribute is never in (CQR-221). Planned: the rule form's rollout section
-   (CQR-222) and an inline percentage on the flag page (CQR-223).
+   the hash attribute is never in (CQR-221). The rule form sets a rollout with a
+   switch, a percentage and the attribute to bucket by, and the flag page reads "If
+   `country` is one of `BR`, `PT`, serve `true` to 25% of users by `id`" (CQR-222).
+   Planned: an inline percentage on the flag page (CQR-223).
 5. **SDK connections.** A client key per environment returns a cached JSON payload of all
    flags, evaluated locally by a TypeScript SDK.
 6. **Server-side evaluation API.** An endpoint behind a secret key takes user attributes
