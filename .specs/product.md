@@ -76,7 +76,10 @@ project, and [roadmap.md](./roadmap.md) tracks their status.
    digits, when it's created. Several connections can read one environment, such as a
    web app and a mobile app on `production`. The key and the environment never change:
    replacing a key means a new connection. Deleting an environment deletes its
-   connections (CQR-224).
+   connections (CQR-224). Admins list connections at `/sdk-connections`, each with its
+   environment and a key to copy, and create one from a name and an environment. The
+   key is generated, never typed. The seeder adds "Example web app" on `development`
+   (CQR-225).
 6. **Server-side evaluation API.** An endpoint behind a secret key takes user attributes
    and returns every flag's evaluated value.
 

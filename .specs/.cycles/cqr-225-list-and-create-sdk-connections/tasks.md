@@ -55,11 +55,18 @@ its checkbox update in the same commit.
     empty state wasn't seen, since the database has connections. A test covers its
     prop.
 
-- [ ] **4. Update `.specs/` to as-built (mandatory)**
+- [x] **4. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `features/admin-ui/README.md`, `product.md`, `roadmap.md`,
     `.specs/README.md` and `.cycles/README.md`. The sidebar's SDK connections item
     leaves the known gaps.
   - Commit: `docs(CQR-225): record the as-built SDK connections pages`.
+  - Result, 2026-12-06: `architecture.md` has a CQR-225 block under Frontend
+    structure and counts 174 tests. Its known gaps keep only API keys as a 404 and gain
+    the clipboard's HTTPS or `localhost` limit. `features/admin-ui/README.md` describes
+    the list, the form and the copy button, and API keys is its last 404.
+    `product.md` describes the list and form under feature 5. `roadmap.md` marks
+    CQR-225 implemented, `README.md` adds it and moves the build status to this
+    branch, and `.cycles/README.md` gains this cycle.
 
 - [ ] **5. Open the PR and update Linear**
   - Push the branch and open a PR against

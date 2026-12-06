@@ -51,14 +51,16 @@ describes what the service is meant to be, what is implemented, and what is plan
   users by `id`" (CQR-222), and each rollout rule's percentage changes from the flag
   page with its own field and Save (CQR-223)
 - In progress: feature 5, SDK connections, as seven stacked tickets, CQR-224 to
-  CQR-233, stacked on feature 4, the first in review as PR #22. Implemented so far: the `sdk_connections` table and
-  `SdkConnection` model, one app reading one environment, with a public client key
-  that a model hook generates on create (CQR-224)
+  CQR-233, stacked on feature 4, the first in review as PR #22. Implemented so far:
+  the `sdk_connections` table and `SdkConnection` model, one app reading one
+  environment, with a public client key that a model hook generates on create
+  (CQR-224), and the list and create form at `/sdk-connections`, where each key has a
+  Copy button (CQR-225)
 - Not implemented yet: the other 11 roadmap features
 - Build status, 2026-12-06, on
-  `feat/add-the-sdk-connections-table-and-sdk-connection-model`: `npm run types:check`,
-  `npm run check`, `npm test` (57 tests), `npm run build`, `cargo fmt --check`,
-  `cargo clippy --all-targets` and `cargo test` (165 tests) all pass
+  `feat/list-and-create-sdk-connections`: `npm run types:check`, `npm run check`,
+  `npm test` (57 tests), `npm run build`, `cargo fmt --check`,
+  `cargo clippy --all-targets` and `cargo test` (174 tests) all pass
 
 ## Document map
 
