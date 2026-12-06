@@ -21,7 +21,7 @@ update in the same commit.
     agrees with the JavaScript port: `wrapping_mul` and `u32` text behave as
     `Math.imul(..) >>> 0` and `String(..)`. `clippy` and `fmt --check` are clean.
 
-- [ ] **2. Serve rollout rules to their share of users**
+- [x] **2. Serve rollout rules to their share of users**
   - Add `"key"` to every existing fixture case and the rollout cases of approach 3. Add
     the distribution and widening tests and the two HTTP tests of approach 4. See them
     fail.
@@ -29,6 +29,15 @@ update in the same commit.
     and the two fields in `definition`.
   - Done when: `cargo test`, `cargo clippy --all-targets` and `cargo fmt --check` pass.
   - Commit: `feat(CQR-221): serve rollout rules to their share of users`.
+  - Result, 2026-12-06: every existing case got `"key": "checkout-redesign"`, and the
+    15 rollout cases of approach 3 bring the fixture to 65. The fall-through case
+    writes `"rollout": null` and the older cases leave it out, so both shapes load.
+    The new unit tests failed to compile first, and `a_rollout_rule_serves_only_the_users_in_its_share`
+    failed at runtime. As-built deltas: the planned hash attribute HTTP test passed
+    before the change, since a rule without a rollout serves everyone, so it now also
+    sends a user inside by `id` and outside by `company_id`, who must get the
+    default. The check is named `includes` rather than `takes`. `cargo test` passes
+    144. `clippy` and `fmt --check` are clean.
 
 - [ ] **3. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md` and

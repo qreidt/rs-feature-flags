@@ -9,6 +9,8 @@ use crate::models::{Condition, Operator};
 /// `flag_environments` row there is `enabled: false`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct FlagDefinition {
+    /// Seeds every bucket, so a user keeps theirs in each environment and rule.
+    pub key: String,
     pub enabled: bool,
     pub default_value: Value,
     /// In position order.
@@ -19,7 +21,18 @@ pub struct FlagDefinition {
 pub struct RuleDefinition {
     pub id: u64,
     pub conditions: Vec<Condition>,
+    /// `None` serves every user who matches the conditions.
+    #[serde(default)]
+    pub rollout: Option<Rollout>,
     pub value: Value,
+}
+
+/// The share of matching users a rule serves, picked by the bucket of one attribute.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Rollout {
+    /// From 0 to 100. `0` serves nobody.
+    pub percentage: u32,
+    pub hash_attribute: String,
 }
 
 /// What one user gets: `{"value": true, "reason": "rule", "rule_id": 4}`.
@@ -48,10 +61,13 @@ pub fn evaluate(flag: &FlagDefinition, attributes: &Map<String, Value>) -> Evalu
         };
     }
 
-    let matching = flag
-        .rules
-        .iter()
-        .find(|rule| rule.conditions.iter().all(|condition| matches(condition, attributes)));
+    let matching = flag.rules.iter().find(|rule| {
+        rule.conditions.iter().all(|condition| matches(condition, attributes))
+            && rule
+                .rollout
+                .as_ref()
+                .is_none_or(|rollout| includes(rollout, &flag.key, attributes))
+    });
 
     match matching {
         Some(rule) => Evaluation {
@@ -84,6 +100,15 @@ fn matches(condition: &Condition, attributes: &Map<String, Value>) -> bool {
         Operator::LessThan => compared().is_some_and(Ordering::is_lt),
         Operator::LessThanOrEqual => compared().is_some_and(Ordering::is_le),
     }
+}
+
+/// A missing or `null` hash attribute, an array or an object has no bucket, so the user
+/// is never in.
+fn includes(rollout: &Rollout, flag_key: &str, attributes: &Map<String, Value>) -> bool {
+    attributes
+        .get(&rollout.hash_attribute)
+        .and_then(text)
+        .is_some_and(|value| bucket(flag_key, &value) < rollout.percentage.saturating_mul(100))
 }
 
 /// `null`, arrays and objects have no text, so they fail every condition.
