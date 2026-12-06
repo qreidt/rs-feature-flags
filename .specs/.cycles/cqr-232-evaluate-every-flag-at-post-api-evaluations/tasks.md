@@ -36,10 +36,22 @@ the same commit.
     gains the `app_url` test, 18 there and 229 in all, and
     `evaluation-curl.test.ts` adds 3, 159 Vitest tests in all. All seven gates pass.
 
-- [ ] **3. Check it by hand**
+- [x] **3. Check it by hand**
   - Walk through approach 5.
   - Record anything that differs from the plan as an as-built note in `plan.md`.
   - Commit: `docs(CQR-232): record the hand check`.
+  - Result, 2026-12-06, on `http://localhost:8010` as `test@example.com`, with the
+    server and Vite run from a shell as in CQR-228. "Hand check" on `development` lands
+    on the list with the callout, and "Try it:" shows the four-line command with
+    `http://localhost:8010/api/evaluations` and the new secret. That command, run
+    unchanged in a shell, answers 200 with
+    `{"environment":"development","features":{...}}`: `checkout-redesign` is `false`
+    by `default`, and `max-upload-mb`, `pricing-config` and `welcome-message` are
+    `null` and `off`, as the seed leaves `development`. A wrong secret and no
+    `Authorization` header each get a 401 with `{"message":"Unauthenticated."}`.
+    Deleting the key through its dialog brings the empty state back, and the same
+    command then gets the 401 too, leaving the database as found. Light and dark read
+    well. Nothing differed from the plan.
 
 - [ ] **4. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `features/admin-ui/README.md`, `product.md`, `roadmap.md`,
