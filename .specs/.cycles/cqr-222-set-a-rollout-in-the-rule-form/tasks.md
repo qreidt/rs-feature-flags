@@ -49,9 +49,22 @@ checkbox update in the same commit.
     `npm run types:check`, `npm run check`, `npm test` (57 in the repo, 81 with the
     local worktree copy) and `npm run build` pass.
 
-- [ ] **4. Check it in the browser**
+- [x] **4. Check it in the browser**
   - Approach 6, light and dark.
   - Commit: `docs(CQR-222): record the browser check`.
+  - Result, 2026-12-06: on the seeded database in the built-in browser, signed in as
+    `test@example.com`. The flag page read "2. 50% of users by `id` get `true`". On
+    the add form the switch showed both fields; 101 by `1st` showed "Enter a whole
+    number from 0 to 100." and the attribute's pattern message under their fields.
+    Saving `plan is pro` at 25% by `id` read "3. If `plan` is `pro`, serve `true` to
+    25% of users by `id`". Its edit form started on with 25 and `id`; turning it off
+    and saving read "If `plan` is `pro`, serve `true`". Test attributes:
+    `{"id": "u_8121"}` got Rule 2, `{"id": "u_5310"}` the default value, and
+    `{"country": "BR", "id": "u_5310"}` Rule 1. Light and dark both read well, with no
+    console errors. One fix, an as-built delta: the field's `max-w-40` also squeezed
+    the percentage error onto two lines, so only a wrapper around the input is narrow,
+    marked `data-slot="control"` so `Field` still spaces it. The four npm gates pass
+    again after it.
 
 - [ ] **5. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md`,

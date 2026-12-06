@@ -215,21 +215,24 @@ export function TargetingRuleForm({
                             </SwitchField>
                             {rollout && (
                                 <>
-                                    <Field className="max-w-40">
+                                    <Field>
                                         <Label>Percentage</Label>
-                                        <InputGroup>
-                                            <Input
-                                                name="rollout_percentage"
-                                                defaultValue={rule?.rollout_percentage ?? ''}
-                                                inputMode="numeric"
-                                                autoComplete="off"
-                                                required
-                                                invalid={Boolean(errors.rollout_percentage)}
-                                            />
-                                            <span data-slot="icon" className="text-center text-base/5 sm:text-sm/4">
-                                                %
-                                            </span>
-                                        </InputGroup>
+                                        {/* Narrows the input but not its error, which `Field` spaces as a control. */}
+                                        <div data-slot="control" className="max-w-40">
+                                            <InputGroup>
+                                                <Input
+                                                    name="rollout_percentage"
+                                                    defaultValue={rule?.rollout_percentage ?? ''}
+                                                    inputMode="numeric"
+                                                    autoComplete="off"
+                                                    required
+                                                    invalid={Boolean(errors.rollout_percentage)}
+                                                />
+                                                <span data-slot="icon" className="text-center text-base/5 sm:text-sm/4">
+                                                    %
+                                                </span>
+                                            </InputGroup>
+                                        </div>
                                         {errors.rollout_percentage && (
                                             <ErrorMessage>{errors.rollout_percentage}</ErrorMessage>
                                         )}
