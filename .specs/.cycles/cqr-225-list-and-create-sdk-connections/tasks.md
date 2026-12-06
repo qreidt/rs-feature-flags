@@ -25,10 +25,15 @@ its checkbox update in the same commit.
     `CARGO_TARGET_DIR=target/cqr-tests`. `cargo test` passes 174. `clippy` and
     `fmt --check` are clean.
 
-- [ ] **2. Build the list, the create form and the copy button**
+- [x] **2. Build the list, the create form and the copy button**
   - Add the `SdkConnection` type, `copy-button.tsx` and both pages, per approach 3.
   - Done when: all seven gates pass.
   - Commit: `feat(CQR-225): build the SDK connections list and create form`.
+  - Result, 2026-12-06: as planned. The copy button uses the 16 px solid
+    `ClipboardDocumentIcon` and `CheckIcon`, and ignores a failed write. `vp check`
+    reflowed one description in `Create.tsx`. All seven gates pass: `cargo test` 174,
+    `npm test` 57 plus the worktree copy's 24, and `clippy`, `fmt --check`,
+    `types:check`, `check` and `build` clean.
 
 - [ ] **3. Check it in the browser**
   - Walk through approach 5.

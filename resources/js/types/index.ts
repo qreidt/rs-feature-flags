@@ -25,6 +25,17 @@ export type Environment = {
     updated_at: string;
 };
 
+/** One app reading one environment's flags. The client key is public: it ships in the app's code. */
+export type SdkConnection = {
+    id: number;
+    name: string;
+    environment_id: number;
+    client_key: string;
+    created_at: string;
+    updated_at: string;
+    environment?: Environment;
+};
+
 /** A flag's state in one environment. No row means off. */
 export type FlagEnvironment = {
     id: number;
