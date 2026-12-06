@@ -43,8 +43,8 @@ describes what the service is meant to be, what is implemented, and what is plan
   down buttons per rule, which swap it with its neighbor (CQR-218), and a "Test
   attributes" section on the flag page, showing what each environment serves a given
   user, and why (CQR-219)
-- Implemented, in review: feature 4, Percentage rollouts, as four stacked PRs from
-  #18, CQR-220 to CQR-223. Each targeting rule stores an optional rollout percentage
+- Implemented, in review: feature 4, Percentage rollouts, as four stacked PRs, #18
+  to #21, CQR-220 to CQR-223. Each targeting rule stores an optional rollout percentage
   from 0 to 100 and the attribute that picks a user's bucket, `id` by default (CQR-220), and
   evaluation serves a rollout rule only to the users whose bucket falls inside it
   (CQR-221), and the rule form sets a rollout, which the flag page reads as "to 25% of

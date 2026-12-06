@@ -375,7 +375,8 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   Change a rollout's percentage from the flag page, step 4 of 4 for feature 4.
   **Status: implemented** on 2026-12-06, branch
   `feat/change-a-rollouts-percentage-from-the-flag-page`, stacked on
-  `feat/set-a-rollout-in-the-rule-form`. No question round. Built as planned in
+  `feat/set-a-rollout-in-the-rule-form`, in review as PR #21. No question round.
+  Built as planned in
   [plan.md](./cqr-223-change-a-rollouts-percentage-from-the-flag-page/plan.md):
   `rules::rollout::update` on `PUT .../rules/{targeting_rule}/rollout` changes only
   the percentage, with a `NewRollout` using the rule form's pattern, and 404s for

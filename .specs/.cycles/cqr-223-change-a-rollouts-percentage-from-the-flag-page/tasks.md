@@ -56,8 +56,12 @@ the same commit.
     status to this branch. `features/admin-ui/README.md` gains the design decision and
     the ticket row. `.cycles/README.md` gains this cycle and says feature 4 is complete.
 
-- [ ] **5. Open the PR and update Linear**
+- [x] **5. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/set-a-rollout-in-the-rule-form`,
     stacked on #20.
   - Move CQR-223 to In Review and link the PR.
   - Commit: `docs(CQR-223): hand off the cycle`.
+  - Result, 2026-12-06: PR #21,
+    https://github.com/qreidt/rs-feature-flags/pull/21, against
+    `feat/set-a-rollout-in-the-rule-form`, stacked on #20. CQR-223 is In Review with the
+    PR linked. `roadmap.md`, `README.md` and `.cycles/README.md` record the PR.
