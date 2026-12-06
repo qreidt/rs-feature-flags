@@ -35,10 +35,25 @@ its checkbox update in the same commit.
     `npm test` 57 plus the worktree copy's 24, and `clippy`, `fmt --check`,
     `types:check`, `check` and `build` clean.
 
-- [ ] **3. Check it in the browser**
+- [x] **3. Check it in the browser**
   - Walk through approach 5.
   - Record anything that differs from the plan as an as-built note in `plan.md`.
   - Commit: `docs(CQR-225): record the browser check`.
+  - Result, 2026-12-06, in the built-in browser on `http://localhost:8000`, the 04
+    session's dev server, which nodemon rebuilt with this branch, as
+    `test@example.com`. `laravel db:seed sdk_connections` added the example to the
+    existing database rather than `migrate:fresh`. The sidebar's SDK connections
+    opens the list with "Example web app" on a `development` badge, and the item is
+    current there and on the form. The pane denies the clipboard, so Copy read
+    "Couldn't copy" after the fix in as-built note 1, and back to "Copy" after two
+    seconds. With `navigator.clipboard` stubbed to record, Copy wrote
+    `sdk-A7qujAUg9uNhhXso`, the listed key, and read "Copied". The blank form, with
+    browser validation off, shows "The name field is required." and "The environment
+    field is required.". "iOS app" on `production` lands as the last row with its own
+    key. Dark and light read well, and at 375 px the table scrolls sideways like the
+    environments list. No console errors besides the rejection the fix removed. The
+    empty state wasn't seen, since the database has connections. A test covers its
+    prop.
 
 - [ ] **4. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `features/admin-ui/README.md`, `product.md`, `roadmap.md`,

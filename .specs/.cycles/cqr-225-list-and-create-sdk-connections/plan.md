@@ -141,3 +141,11 @@ the last row. Light and dark, and no console errors.
   as other optional-looking inputs do.
 - **The copy button inside a linked row.** Not this cycle: rows don't link until
   CQR-226.
+
+## As-built notes
+
+1. **A failed copy says so.** The built-in browser pane refuses clipboard writes, which
+   showed that the planned button left an uncaught rejection and no feedback when the
+   write fails. Browsers also refuse it outside HTTPS and `localhost`. A failed write
+   now reads "Couldn't copy" with an `XMarkIcon` for two seconds, and the key stays on
+   screen to select by hand. Commit `fix(CQR-225): say when a copy fails`.
