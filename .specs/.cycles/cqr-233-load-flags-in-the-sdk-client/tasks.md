@@ -7,13 +7,22 @@ Branch: `feat/load-flags-in-the-sdk-client`, stacked on
 `feat/port-evaluate-to-the-typescript-sdk`. One commit per task, with its checkbox
 update in the same commit.
 
-- [ ] **1. Add the client**
+- [x] **1. Add the client**
   - Move CQR-233 to In Progress in Linear when this task starts.
   - Write `sdk/src/client.test.ts` and see it fail with no `client.ts`.
   - Add `createClient`, per approach 1, and export it from `sdk/src/index.ts`.
   - Done when: `npm run types:check`, `npm run check` and `npm test` pass, and
     `npm run build` in `sdk/` exports `createClient`.
   - Commit: `feat(CQR-233): load flags in the SDK client`.
+  - Result, 2026-12-06: CQR-233 moved to In Progress. The test failed first, unable to
+    import `./client.js`. `load` and `refresh` are one function; the payload is replaced
+    only after a 2xx response parses. Beyond approach 3's table, a failed first `load`
+    rejects with the status and leaves every key `unknown`. `vi.stubGlobal` is in
+    `vite-plus/test`, so the second risk didn't happen. `vp check` denied
+    `String(input)` on the fake `fetch`'s `RequestInfo | URL` (`no-base-to-string`),
+    so it reads the URL by type. The 10 client tests pass, 153 Vitest tests in the
+    repo. `npm run build` in `sdk/` exports `bucket`, `createClient` and `evaluate`, and
+    `package.json`'s description mentions loading.
 
 - [ ] **2. Show the snippet on the connection page**
   - Add the `app_url` prop and its test, `sdkSnippet` and its test, then the section,
