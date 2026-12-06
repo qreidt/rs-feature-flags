@@ -34,10 +34,15 @@ update in the same commit.
     `{"country":"BR"}` to the first rule of `checkout-redesign`. `cargo test` runs 190
     tests. `clippy` and `fmt --check` are clean.
 
-- [ ] **3. Show the endpoint on the connection page**
+- [x] **3. Show the endpoint on the connection page**
   - Add the `endpoint` prop and its test, then the row, per approach 4.
   - Done when: all seven gates pass.
   - Commit: `feat(CQR-229): show the endpoint on the connection page`.
+  - Result, 2026-12-06: the third risk happened. The test client's host comes from
+    `APP_URL`, `http://localhost:8000`, so the test compares the prop against
+    `url::to("/api/sdk/{key}")` instead of a fixed `http://localhost`. The row puts
+    the URL in monospace with `break-all`, then `CopyButton`. All seven gates pass:
+    191 Rust tests, 81 Vitest tests.
 
 - [ ] **4. Check it in the browser**
   - Walk through approach 6.

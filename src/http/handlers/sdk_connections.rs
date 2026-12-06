@@ -2,6 +2,7 @@ use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
 
+use crate::http::handlers::sdk_payloads;
 use crate::models::{Environment, SdkConnection};
 
 /// The client key isn't here: the model's `creating` hook generates it.
@@ -47,8 +48,10 @@ pub async fn store(Valid(input): Valid<NewSdkConnection>) -> laravel::Result<Red
 
 pub async fn show(mut connection: SdkConnection) -> laravel::Result<Page> {
     connection.load(SdkConnection::environment).await?;
+    // Passing the model would fill the parameter with its id, not its key.
+    let endpoint = route!(sdk_payloads::show, connection.client_key.as_str())?;
 
-    Ok(inertia::render("SdkConnections/Show", props! { connection }))
+    Ok(inertia::render("SdkConnections/Show", props! { connection, endpoint }))
 }
 
 pub async fn edit(mut connection: SdkConnection) -> laravel::Result<Page> {

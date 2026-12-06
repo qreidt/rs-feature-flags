@@ -11,7 +11,7 @@ import type { SdkConnection } from '@/types';
 
 const dateTime = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' });
 
-export default function Show({ connection }: { connection: SdkConnection }) {
+export default function Show({ connection, endpoint }: { connection: SdkConnection; endpoint: string }) {
     return (
         <>
             <Head title={connection.name} />
@@ -39,6 +39,13 @@ export default function Show({ connection }: { connection: SdkConnection }) {
                         This key is public. It goes into your app's code, and anyone who has it can read this
                         environment's flags and rules. Keep secrets out of rule conditions.
                     </Text>
+                </DescriptionDetails>
+                <DescriptionTerm>Endpoint</DescriptionTerm>
+                <DescriptionDetails>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono break-all">{endpoint}</span>
+                        <CopyButton text={endpoint} />
+                    </div>
                 </DescriptionDetails>
                 <DescriptionTerm>Created</DescriptionTerm>
                 <DescriptionDetails>{dateTime.format(new Date(connection.created_at))}</DescriptionDetails>
