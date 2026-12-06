@@ -44,10 +44,14 @@ its checkbox update in the same commit.
     brought in both changes. The default was restored with SQL and two more toggles,
     and the payload is back to the seeded one. As-built notes 1 to 3 in `plan.md`.
 
-- [ ] **4. Update `.specs/` to as-built (mandatory)**
+- [x] **4. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md` and
     `.cycles/README.md`. No admin UI changes this cycle.
   - Commit: `docs(CQR-230): record the as-built payload cache`.
+  - Result, 2026-12-06: `architecture.md` gains a CQR-230 block under Evaluation, the
+    counter in the layout, the 201-test count and a known gap for writes without
+    events. `product.md`, the roadmap (PR #26), the specs README and the cycles index
+    follow.
 
 - [ ] **5. Open the PR and update Linear**
   - Push the branch and open a PR against
