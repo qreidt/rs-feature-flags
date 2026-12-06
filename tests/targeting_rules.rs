@@ -636,6 +636,146 @@ async fn the_served_value_must_fit_the_flags_type(app: Application) -> laravel::
     Ok(())
 }
 
+#[laravel::test]
+async fn adding_a_rule_saves_its_rollout(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    checkout_and_development().await?;
+
+    app.post(RULES)
+        .acting_as(&user)
+        .json(json!({
+            "conditions": [],
+            "value": "true",
+            "rollout_percentage": "25",
+            "hash_attribute": "company_id",
+        }))
+        .await
+        .assert_redirect_to("/flags/checkout-redesign");
+
+    let rule = TargetingRule::query().first_or_fail().await?;
+    assert_eq!(rule.rollout_percentage, Some(25));
+    assert_eq!(rule.hash_attribute, "company_id");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_rule_may_roll_out_to_0_or_100_percent(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    checkout_and_development().await?;
+
+    for percentage in ["0", "100"] {
+        app.post(RULES)
+            .acting_as(&user)
+            .json(
+                json!({ "conditions": [], "value": "true", "rollout_percentage": percentage, "hash_attribute": "id" }),
+            )
+            .await
+            .assert_redirect_to("/flags/checkout-redesign");
+    }
+
+    let rules = TargetingRule::query()
+        .order_by(TargetingRule::position.asc())
+        .get()
+        .await?;
+    let percentages: Vec<_> = rules.iter().map(|rule| rule.rollout_percentage).collect();
+    assert_eq!(percentages, [Some(0), Some(100)]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_rule_without_a_percentage_has_no_rollout(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    checkout_and_development().await?;
+
+    app.post(RULES)
+        .acting_as(&user)
+        .json(json!({ "conditions": [], "value": "true" }))
+        .await
+        .assert_redirect_to("/flags/checkout-redesign");
+    app.post(RULES)
+        .acting_as(&user)
+        .json(json!({ "conditions": [], "value": "true", "rollout_percentage": null, "hash_attribute": "company_id" }))
+        .await
+        .assert_redirect_to("/flags/checkout-redesign");
+
+    app.assert_database_count("targeting_rules", 2).await;
+    for rule in TargetingRule::query().get().await? {
+        assert_eq!(rule.rollout_percentage, None);
+        assert_eq!(
+            rule.hash_attribute, "id",
+            "an attribute without a percentage isn't kept"
+        );
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_percentage_must_be_a_whole_number_from_0_to_100(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    checkout_and_development().await?;
+
+    for percentage in ["101", "-1", "2.5", "05", "abc"] {
+        app.post(RULES)
+            .acting_as(&user)
+            .json(json!({
+                "conditions": [],
+                "value": "maybe",
+                "rollout_percentage": percentage,
+                "hash_attribute": "id",
+            }))
+            .await
+            .assert_invalid(&["rollout_percentage", "value"])
+            .assert_valid(&["hash_attribute"])
+            .assert_invalid_messages(&[("rollout_percentage", "Enter a whole number from 0 to 100.")]);
+    }
+
+    app.assert_database_count("targeting_rules", 0).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_percentage_needs_a_hash_attribute(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    checkout_and_development().await?;
+    let too_long = "a".repeat(65);
+
+    let cases = [
+        ("", Some("Enter the attribute to bucket users by.")),
+        (
+            "1st-visit",
+            Some(
+                "The attribute may only use letters, digits, dashes and underscores, and must not start with a digit or dash.",
+            ),
+        ),
+        (too_long.as_str(), None),
+    ];
+
+    for (hash_attribute, message) in cases {
+        let response = app
+            .post(RULES)
+            .acting_as(&user)
+            .json(json!({
+                "conditions": [],
+                "value": "true",
+                "rollout_percentage": "25",
+                "hash_attribute": hash_attribute,
+            }))
+            .await;
+        response.assert_invalid(&["hash_attribute"]);
+        if let Some(message) = message {
+            response.assert_invalid_messages(&[("hash_attribute", message)]);
+        }
+    }
+
+    app.assert_database_count("targeting_rules", 0).await;
+
+    Ok(())
+}
+
 fn rule_url(rule: &TargetingRule) -> String {
     format!("{RULES}/{}", rule.id)
 }
@@ -820,6 +960,68 @@ async fn editing_validates_like_adding(app: Application) -> laravel::Result<()> 
         vec![Condition::new("country", Operator::Equals, &["BR"])]
     );
     assert_eq!(rule.value, json!(true));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_edit_form_shows_the_rollout(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let (flag, development) = checkout_and_development().await?;
+    let row = create!(FlagEnvironment::factory() { flag: &flag, environment: &development }).await?;
+    let rule =
+        create!(TargetingRule::factory().rollout(25) { flag_environment: &row, hash_attribute: "company_id" }).await?;
+
+    app.get(format!("{}/edit", rule_url(&rule)))
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("rule.rollout_percentage", 25)
+        .equals("rule.hash_attribute", "company_id");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn editing_a_rule_saves_its_rollout(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let (_, rules) = three_rules().await?;
+
+    app.put(rule_url(&rules[0]))
+        .acting_as(&user)
+        .json(json!({
+            "conditions": [condition("country", "equals", &["BR"])],
+            "value": "true",
+            "rollout_percentage": "50",
+            "hash_attribute": "account_id",
+        }))
+        .await
+        .assert_redirect_to("/flags/checkout-redesign");
+
+    let rule = rules[0].fresh().await?.expect("the rule stays");
+    assert_eq!(rule.rollout_percentage, Some(50));
+    assert_eq!(rule.hash_attribute, "account_id");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn turning_the_rollout_off_clears_it(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let (flag, development) = checkout_and_development().await?;
+    let row = create!(FlagEnvironment::factory() { flag: &flag, environment: &development }).await?;
+    let rule =
+        create!(TargetingRule::factory().rollout(25) { flag_environment: &row, hash_attribute: "company_id" }).await?;
+
+    app.put(rule_url(&rule))
+        .acting_as(&user)
+        .json(json!({ "conditions": [], "value": "true", "rollout_percentage": null, "hash_attribute": null }))
+        .await
+        .assert_redirect_to("/flags/checkout-redesign");
+
+    let rule = rule.fresh().await?.expect("the rule stays");
+    assert_eq!(rule.rollout_percentage, None);
+    assert_eq!(rule.hash_attribute, "id");
 
     Ok(())
 }

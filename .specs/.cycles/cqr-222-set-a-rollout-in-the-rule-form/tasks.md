@@ -7,13 +7,19 @@ Branch: `feat/set-a-rollout-in-the-rule-form`, cut from
 `feat/bucket-users-into-rollouts-during-evaluation`. One commit per task, with its
 checkbox update in the same commit.
 
-- [ ] **1. Save a rollout with the rule**
+- [x] **1. Save a rollout with the rule**
   - Move CQR-222 to In Progress in Linear when this task starts.
   - Write the tests of approach 5, except the seeder's, and see them fail.
   - Add the two fields, `rollout()`, and the saving in `store` and `update`, per
     approach 1.
   - Done when: `cargo test`, `cargo clippy --all-targets` and `cargo fmt --check` pass.
   - Commit: `feat(CQR-222): save a rollout with the rule`.
+  - Result, 2026-12-06: CQR-222 moved to In Progress. 8 tests in
+    `tests/targeting_rules.rs`. Six failed first; the edit form's props and "no
+    percentage, no rollout" already held, and stay as guards. As-built delta: the
+    `validate` attribute takes only literals in `regex(..)` and `.message(..)`, so the
+    attribute's pattern and message repeat on `hash_attribute` rather than living in
+    shared constants. `cargo test` passes 152. `clippy` and `fmt --check` are clean.
 
 - [ ] **2. Seed a 50% rollout rule**
   - Change the seeder test first and see it fail, then add the rule per approach 2.
