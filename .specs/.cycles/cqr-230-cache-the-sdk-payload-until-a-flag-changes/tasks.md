@@ -1,0 +1,38 @@
+# Tasks: Cache the SDK payload until a flag changes
+
+CQR-230. See [`plan.md`](./plan.md). Markers: `[ ]` to do, `[-]` in progress, `[x]`
+done.
+
+Branch: `feat/cache-the-sdk-payload-until-a-flag-changes`, stacked on
+`feat/serve-an-environments-flags-at-get-api-sdk-client-key`. One commit per task, with
+its checkbox update in the same commit.
+
+- [ ] **1. Serve the payload from the cache**
+  - Move CQR-230 to In Progress in Linear when this task starts.
+  - Write the cache-hit and deleted-connection tests and see the first fail.
+  - Add `version` and `bump` in `src/listeners/sdk_payloads.rs`, and wrap the payload
+    in `cache::remember`, per approaches 1 and 2.
+  - Done when: `cargo test`, `cargo clippy --all-targets` and `cargo fmt --check` pass.
+  - Commit: `feat(CQR-230): serve the SDK payload from the cache`.
+
+- [ ] **2. Bump the version on every write a payload reads**
+  - Write the write tests of approach 5 and see them fail.
+  - Add the 12 listeners and the toggle's bump, per approaches 3 and 4.
+  - Done when: `cargo test`, `cargo clippy --all-targets` and `cargo fmt --check` pass.
+  - Commit: `feat(CQR-230): rebuild the SDK payload after a flag changes`.
+
+- [ ] **3. Check it on the dev server**
+  - Walk through approach 6.
+  - Record anything that differs from the plan as an as-built note in `plan.md`.
+  - Commit: `docs(CQR-230): record the dev server check`.
+
+- [ ] **4. Update `.specs/` to as-built (mandatory)**
+  - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md` and
+    `.cycles/README.md`. No admin UI changes this cycle.
+  - Commit: `docs(CQR-230): record the as-built payload cache`.
+
+- [ ] **5. Open the PR and update Linear**
+  - Push the branch and open a PR against
+    `feat/serve-an-environments-flags-at-get-api-sdk-client-key`, stacked on #25.
+  - Move CQR-230 to In Review and link the PR.
+  - Commit: `docs(CQR-230): hand off the cycle`.
