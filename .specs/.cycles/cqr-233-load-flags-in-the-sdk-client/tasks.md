@@ -58,8 +58,11 @@ update in the same commit.
     (PR #28), and the specs README moves feature 5 to implemented, in review. The
     cycles index follows.
 
-- [ ] **5. Open the PR and update Linear**
+- [x] **5. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/port-evaluate-to-the-typescript-sdk`,
     stacked on #27.
   - Move CQR-233 to In Review and link the PR.
   - Commit: `docs(CQR-233): hand off the cycle`.
+  - Result, 2026-12-06: PR #28 is open against `feat/port-evaluate-to-the-typescript-sdk`.
+    CQR-233 is In Review with the PR linked. Feature 5 is complete, in review as PRs #22
+    to #28.
