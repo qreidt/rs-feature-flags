@@ -1,0 +1,38 @@
+# Tasks: Load flags in the SDK client
+
+CQR-233. See [`plan.md`](./plan.md). Markers: `[ ]` to do, `[-]` in progress, `[x]`
+done.
+
+Branch: `feat/load-flags-in-the-sdk-client`, stacked on
+`feat/port-evaluate-to-the-typescript-sdk`. One commit per task, with its checkbox
+update in the same commit.
+
+- [ ] **1. Add the client**
+  - Move CQR-233 to In Progress in Linear when this task starts.
+  - Write `sdk/src/client.test.ts` and see it fail with no `client.ts`.
+  - Add `createClient`, per approach 1, and export it from `sdk/src/index.ts`.
+  - Done when: `npm run types:check`, `npm run check` and `npm test` pass, and
+    `npm run build` in `sdk/` exports `createClient`.
+  - Commit: `feat(CQR-233): load flags in the SDK client`.
+
+- [ ] **2. Show the snippet on the connection page**
+  - Add the `app_url` prop and its test, `sdkSnippet` and its test, then the section,
+    per approach 2.
+  - Done when: all seven gates pass.
+  - Commit: `feat(CQR-233): show how to use a connection in an app`.
+
+- [ ] **3. Check it in the browser**
+  - Walk through approach 4.
+  - Record anything that differs from the plan as an as-built note in `plan.md`.
+  - Commit: `docs(CQR-233): record the browser check`.
+
+- [ ] **4. Update `.specs/` to as-built (mandatory)**
+  - `architecture.md`, `features/admin-ui/README.md`, `product.md`, `roadmap.md`,
+    `.specs/README.md` and `.cycles/README.md`. Feature 5 is complete, in review.
+  - Commit: `docs(CQR-233): record the as-built SDK client`.
+
+- [ ] **5. Open the PR and update Linear**
+  - Push the branch and open a PR against `feat/port-evaluate-to-the-typescript-sdk`,
+    stacked on #27.
+  - Move CQR-233 to In Review and link the PR.
+  - Commit: `docs(CQR-233): hand off the cycle`.
