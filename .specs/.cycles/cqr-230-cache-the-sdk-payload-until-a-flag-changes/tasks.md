@@ -20,11 +20,18 @@ its checkbox update in the same commit.
     `remember` takes the key as `&str`. The deleted connection's key is a 404 on the
     next request. `cargo test` runs 193 tests. `clippy` and `fmt --check` are clean.
 
-- [ ] **2. Bump the version on every write a payload reads**
+- [x] **2. Bump the version on every write a payload reads**
   - Write the write tests of approach 5 and see them fail.
   - Add the 12 listeners and the toggle's bump, per approaches 3 and 4.
   - Done when: `cargo test`, `cargo clippy --all-targets` and `cargo fmt --check` pass.
   - Commit: `feat(CQR-230): rebuild the SDK payload after a flag changes`.
+  - Result, 2026-12-06: the 8 write tests failed first. None of the three risks
+    happened: listeners run in tests once each write's statement lands, so the test
+    transaction doesn't hold them back; discovery finds the listeners `bump_on!`
+    writes; and `cache::get` reads the counter as `i64`. Without its direct `bump()`,
+    the toggle test still fails, which confirms approach 4. The moved rule shows up
+    after the reorder's transaction. `cargo test` runs 201 tests. `clippy` and
+    `fmt --check` are clean.
 
 - [ ] **3. Check it on the dev server**
   - Walk through approach 6.
