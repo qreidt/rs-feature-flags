@@ -435,3 +435,22 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   Copy kept above the row's link. 8 more tests in `tests/sdk_connections.rs`, 182 in
   all. Checked in the built-in browser, light and dark. All seven gates pass. Tasks in
   [tasks.md](./cqr-226-show-rename-and-delete-an-sdk-connection/tasks.md).
+- [CQR-229](https://linear.app/cqr/issue/CQR-229/serve-an-environments-flags-at-get-apisdkclient-key),
+  folder
+  [cqr-229-serve-an-environments-flags-at-the-sdk-endpoint/](./cqr-229-serve-an-environments-flags-at-the-sdk-endpoint/).
+  Serve an environment's flags at `GET /api/sdk/{client_key}`, step 4 of 7 for feature
+  5. **Status: implemented** on 2026-12-06, branch
+  `feat/serve-an-environments-flags-at-get-api-sdk-client-key`, stacked on
+  `feat/show-rename-and-delete-an-sdk-connection`, in review as PR #25. No question
+  round. Built as planned in
+  [plan.md](./cqr-229-serve-an-environments-flags-at-the-sdk-endpoint/plan.md):
+  `definition` moved to `src/actions/flag_definitions.rs` beside `for_environment`,
+  which loads every flag with one environment's row and rules in three queries,
+  `evaluation::Payload` with features sorted by key, `sdk_payloads::show` bound by the
+  client key behind `CacheHeaders` (public, 30 seconds, ETag and 304), and the
+  Endpoint row with Copy on the connection page. `tests/fixtures/sdk-payload.json` for
+  the TypeScript SDK. 9 more tests, 191 in all. As-built notes: the test host is
+  `APP_URL`'s, the API already allows any origin, and the URL wraps on narrow screens.
+  Checked with `curl` and in the built-in browser, light and dark. All seven gates
+  pass. Tasks in
+  [tasks.md](./cqr-229-serve-an-environments-flags-at-the-sdk-endpoint/tasks.md).

@@ -81,7 +81,11 @@ project, and [roadmap.md](./roadmap.md) tracks their status.
    key is generated, never typed. The seeder adds "Example web app" on `development`
    (CQR-225). Each connection has a page with its key and a note that the key is
    public, where it can be renamed or deleted. Deleting one stops every app using its
-   key (CQR-226).
+   key (CQR-226). An app fetches `GET /api/sdk/{client_key}` with no sign-in and gets
+   its environment's payload: every flag by key, on or off, with its default value and
+   rules in order. Off flags carry no rules. Responses may be cached for 30 seconds, and
+   an unchanged payload answers 304. The connection page shows this URL to copy
+   (CQR-229).
 6. **Server-side evaluation API.** An endpoint behind a secret key takes user attributes
    and returns every flag's evaluated value.
 
@@ -131,6 +135,8 @@ project, and [roadmap.md](./roadmap.md) tracks their status.
   key.
 - **Client key:** the public key an SDK uses to fetch one environment's payload, `sdk-`
   and 16 letters and digits. It ships in app code, so it reads flags and nothing else.
+- **Payload:** what `GET /api/sdk/{client_key}` serves, the environment's key and every
+  flag's definition, which an SDK evaluates locally.
 - **Secret key:** the private key a backend uses for the evaluation API or the management
   API.
 - **Saved group:** a reusable list of IDs or conditions.

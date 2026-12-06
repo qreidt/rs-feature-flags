@@ -56,10 +56,14 @@ update in the same commit.
     page shows the Endpoint row light and dark, and Copy wrote the full URL (clipboard
     stubbed, as the pane refuses writes). As-built notes 1 to 3 in `plan.md`.
 
-- [ ] **5. Update `.specs/` to as-built (mandatory)**
+- [x] **5. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `features/admin-ui/README.md`, `product.md`, `roadmap.md`,
     `.specs/README.md` and `.cycles/README.md`.
   - Commit: `docs(CQR-229): record the as-built SDK payload`.
+  - Result, 2026-12-06: `architecture.md` gains `src/actions/` in the layout, the open
+    API routes, an Evaluation block for CQR-229 and the 191-test count. `product.md`
+    describes the endpoint in feature 5 and adds "Payload" to the glossary. The admin
+    UI spec, the roadmap (PR #25), the specs README and the cycles index follow.
 
 - [ ] **6. Open the PR and update Linear**
   - Push the branch and open a PR against

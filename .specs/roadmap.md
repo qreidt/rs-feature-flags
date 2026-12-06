@@ -30,7 +30,8 @@ stacked on feature 4's last branch: the `sdk_connections` table and `SdkConnecti
 model, each connection with a generated public client key (CQR-224), and the list and
 create form at `/sdk-connections`, with a key to copy and an example connection in the
 seeder (CQR-225), and a page per connection with its key, renamed or deleted from its
-edit form (CQR-226).
+edit form (CQR-226), and `GET /api/sdk/{client_key}`, which serves the environment's
+flags as a cacheable payload, its URL on the connection page (CQR-229).
 
 ## Milestones
 
@@ -126,7 +127,7 @@ model, the list and forms, the connection page and the payload.
 | CQR-224 | Add the sdk_connections table and SdkConnection model    | in review, PR #22, cycle `cqr-224-add-the-sdk-connections-table-and-sdk-connection-model` |
 | CQR-225 | List and create SDK connections at `/sdk-connections`    | in review, PR #23, cycle `cqr-225-list-and-create-sdk-connections` |
 | CQR-226 | Show, rename and delete an SDK connection                | in review, PR #24, cycle `cqr-226-show-rename-and-delete-an-sdk-connection` |
-| CQR-229 | Serve an environment's flags at `GET /api/sdk/{client_key}` | planned                |
+| CQR-229 | Serve an environment's flags at `GET /api/sdk/{client_key}` | in review, PR #25, cycle `cqr-229-serve-an-environments-flags-at-the-sdk-endpoint` |
 | CQR-230 | Cache the SDK payload until a flag changes               | planned                   |
 | CQR-231 | Port evaluate to the TypeScript SDK                      | planned                   |
 | CQR-233 | Load flags in the SDK client                             | planned                   |
