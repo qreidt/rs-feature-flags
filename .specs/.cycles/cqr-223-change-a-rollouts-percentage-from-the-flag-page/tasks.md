@@ -1,0 +1,37 @@
+# Tasks: Change a rollout's percentage from the flag page
+
+CQR-223. See [`plan.md`](./plan.md). Markers: `[ ]` to do, `[-]` in progress, `[x]`
+done.
+
+Branch: `feat/change-a-rollouts-percentage-from-the-flag-page`, cut from
+`feat/set-a-rollout-in-the-rule-form`. One commit per task, with its checkbox update in
+the same commit.
+
+- [ ] **1. Change a rule's percentage alone**
+  - Move CQR-223 to In Progress in Linear when this task starts.
+  - Write the tests of approach 3 and see them fail.
+  - Add `rules::rollout::update`, `NewRollout` and the route, per approach 1.
+  - Done when: `cargo test`, `cargo clippy --all-targets` and `cargo fmt --check` pass.
+  - Commit: `feat(CQR-223): change a rule's percentage alone`.
+
+- [ ] **2. Show the percentage control on the flag page**
+  - `RolloutControl` on rollout rules, per approach 2.
+  - Done when: `npm run types:check`, `npm run check`, `npm test` and `npm run build`
+    pass.
+  - Commit: `feat(CQR-223): change a rollout's percentage from the flag page`.
+
+- [ ] **3. Check it in the browser**
+  - Approach 4, light and dark.
+  - Commit: `docs(CQR-223): record the browser check`.
+
+- [ ] **4. Update `.specs/` to as-built (mandatory)**
+  - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md`,
+    `.cycles/README.md` and `features/admin-ui/README.md`. Feature 4 is complete with
+    this cycle.
+  - Commit: `docs(CQR-223): record the as-built percentage control`.
+
+- [ ] **5. Open the PR and update Linear**
+  - Push the branch and open a PR against `feat/set-a-rollout-in-the-rule-form`,
+    stacked on #20.
+  - Move CQR-223 to In Review and link the PR.
+  - Commit: `docs(CQR-223): hand off the cycle`.
