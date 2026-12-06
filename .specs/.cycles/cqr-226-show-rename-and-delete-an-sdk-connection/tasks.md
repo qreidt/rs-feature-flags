@@ -31,10 +31,24 @@ the same commit.
     `cargo test` 182, `npm test` 57 plus the worktree copy's 24, and `clippy`,
     `fmt --check`, `types:check`, `check` and `build` clean.
 
-- [ ] **3. Check it in the browser**
+- [x] **3. Check it in the browser**
   - Walk through approach 4.
   - Record anything that differs from the plan as an as-built note in `plan.md`.
   - Commit: `docs(CQR-226): record the browser check`.
+  - Result, 2026-12-06, in the built-in browser on `http://localhost:8000`, the 04
+    session's dev server after nodemon rebuilt it, as `test@example.com`. The
+    restart dropped the in-memory session, so the sign-in used Remember me. With
+    `navigator.clipboard` stubbed to record, since the pane denies it: Copy in the
+    linked "Example web app" row wrote its key, read "Copied" and stayed on the list,
+    so `relative` keeps it above the row link. The row opens
+    `/sdk-connections/1` with the name, the `development` badge, the key, Copy and the
+    public-key note, and Copy there wrote the key too. The edit form shows the
+    environment and key as disabled fields. Renaming "iOS app" to "iPhone app" landed
+    on its page with the same key and environment. Delete opened "Delete iPhone app?"
+    with the warning, and confirming returned to the list without it. Creating
+    "Android app" on `staging` landed on `/sdk-connections/3`. Light and dark read
+    well. The only console errors were from earlier loads: the pre-fix clipboard
+    rejection and a reset during the restart. No as-built delta.
 
 - [ ] **4. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `features/admin-ui/README.md`, `product.md`, `roadmap.md`,
