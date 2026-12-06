@@ -50,22 +50,23 @@ describes what the service is meant to be, what is implemented, and what is plan
   (CQR-221), and the rule form sets a rollout, which the flag page reads as "to 25% of
   users by `id`" (CQR-222), and each rollout rule's percentage changes from the flag
   page with its own field and Save (CQR-223)
-- In progress: feature 5, SDK connections, as seven stacked tickets, CQR-224 to
-  CQR-233, stacked on feature 4, the first six in review as PRs #22 to #27.
-  Implemented so far: the `sdk_connections` table and `SdkConnection` model, one app
-  reading one environment, with a public client key that a model hook generates on
+- Implemented, in review: feature 5, SDK connections, as seven stacked PRs, #22 to
+  #28, CQR-224 to CQR-233, stacked on feature 4: the `sdk_connections` table and
+  `SdkConnection` model, one app reading one environment, with a public client key that a model hook generates on
   create (CQR-224), and the list and create form at `/sdk-connections`, where each key
   has a Copy button (CQR-225), and a page per connection with its key and a note that
   it is public, where it is renamed or deleted (CQR-226), and
   `GET /api/sdk/{client_key}`, each environment's flags as one cacheable payload for
   apps, its URL on the connection page (CQR-229), kept in the server's cache until a
   flag, rule or environment changes (CQR-230), and the TypeScript SDK package in
-  `sdk/`, whose `evaluate` passes the same fixtures as the server's (CQR-231)
+  `sdk/`, whose `evaluate` passes the same fixtures as the server's (CQR-231), and its
+  client, which loads the payload once and checks flags with no request each, shown
+  as a snippet on the connection page (CQR-233)
 - Not implemented yet: the other 11 roadmap features
 - Build status, 2026-12-06, on
-  `feat/port-evaluate-to-the-typescript-sdk`: `npm run types:check`,
-  `npm run check`, `npm test` (143 tests), `npm run build`, `cargo fmt --check`,
-  `cargo clippy --all-targets` and `cargo test` (201 tests) all pass
+  `feat/load-flags-in-the-sdk-client`: `npm run types:check`,
+  `npm run check`, `npm test` (156 tests), `npm run build`, `cargo fmt --check`,
+  `cargo clippy --all-targets` and `cargo test` (202 tests) all pass
 
 ## Document map
 

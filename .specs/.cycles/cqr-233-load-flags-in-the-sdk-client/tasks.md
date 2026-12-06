@@ -48,10 +48,15 @@ update in the same commit.
     `http://localhost:8000`, light and dark, and Copy wrote the snippet exactly
     (clipboard stubbed). As-built notes 1 to 3 in `plan.md`.
 
-- [ ] **4. Update `.specs/` to as-built (mandatory)**
+- [x] **4. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `features/admin-ui/README.md`, `product.md`, `roadmap.md`,
     `.specs/README.md` and `.cycles/README.md`. Feature 5 is complete, in review.
   - Commit: `docs(CQR-233): record the as-built SDK client`.
+  - Result, 2026-12-06: `architecture.md` gains a CQR-233 block under Evaluation and the
+    202 and 156 test counts. The admin UI spec describes the snippet section. `product.md`
+    describes the client in feature 5. The roadmap marks features 4 and 5 in review
+    (PR #28), and the specs README moves feature 5 to implemented, in review. The
+    cycles index follows.
 
 - [ ] **5. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/port-evaluate-to-the-typescript-sdk`,

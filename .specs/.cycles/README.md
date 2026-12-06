@@ -484,3 +484,15 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   prototype check reads an inherited string. 143 Vitest tests in all. All seven gates
   pass. Tasks in
   [tasks.md](./cqr-231-port-evaluate-to-the-typescript-sdk/tasks.md).
+- [CQR-233](https://linear.app/cqr/issue/CQR-233/load-flags-in-the-sdk-client), folder
+  [cqr-233-load-flags-in-the-sdk-client/](./cqr-233-load-flags-in-the-sdk-client/).
+  Load flags in the SDK client, step 7 of 7 for feature 5. **Status: implemented** on
+  2026-12-06, branch `feat/load-flags-in-the-sdk-client`, stacked on
+  `feat/port-evaluate-to-the-typescript-sdk`, in review as PR #28. No question round.
+  Built as planned in [plan.md](./cqr-233-load-flags-in-the-sdk-client/plan.md):
+  `createClient` with `load`, `refresh`, `evaluate`, `getValue` and `isOn`, an SDK-only
+  `unknown` reason, and "Use it in your app" on the connection page with the key and
+  `APP_URL`. 10 client tests, a 3-row `sdkSnippet` test and 1 Rust test, 156 Vitest
+  and 202 Rust tests in all. The browser check matched the built SDK against "Test
+  attributes" for four users. All seven gates pass. Feature 5 is complete, in review.
+  Tasks in [tasks.md](./cqr-233-load-flags-in-the-sdk-client/tasks.md).

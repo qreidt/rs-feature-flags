@@ -90,7 +90,11 @@ project, and [roadmap.md](./roadmap.md) tracks their status.
    The TypeScript SDK, `@rs-feature-flags/sdk` in `sdk/`, evaluates a payload's flag
    exactly as the server does, checked against the same fixtures. It has no
    dependencies and isn't on npm yet: apps install the folder or a packed tarball
-   (CQR-231).
+   (CQR-231). Its client loads the payload once with `createClient` and `load()`, then
+   answers `isOn`, `getValue` and `evaluate` with no request per check. An unknown key
+   is `unknown`, and off or unknown flags fall back to the app's own default.
+   `refresh()` fetches again, keeping the last payload if it fails. The connection page
+   shows the snippet to paste, with its key and the app's URL (CQR-233).
 6. **Server-side evaluation API.** An endpoint behind a secret key takes user attributes
    and returns every flag's evaluated value.
 
