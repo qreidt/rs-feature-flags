@@ -1,0 +1,37 @@
+# Tasks: Port evaluate to the TypeScript SDK
+
+CQR-231. See [`plan.md`](./plan.md). Markers: `[ ]` to do, `[-]` in progress, `[x]`
+done.
+
+Branch: `feat/port-evaluate-to-the-typescript-sdk`, stacked on
+`feat/cache-the-sdk-payload-until-a-flag-changes`. One commit per task, with its
+checkbox update in the same commit.
+
+- [ ] **1. Port evaluate and bucket**
+  - Move CQR-231 to In Progress in Linear when this task starts.
+  - Write `sdk/src/evaluate.test.ts` and see it fail with no `evaluate.ts`.
+  - Add the types and the port, per approaches 1 and 2, and `sdk/**/*.ts` to the root
+    `tsconfig.json`.
+  - Done when: every case of both fixtures passes, and `npm run types:check`,
+    `npm run check` and `npm test` pass.
+  - Commit: `feat(CQR-231): port evaluate and bucket to TypeScript`.
+
+- [ ] **2. Package the SDK**
+  - Add `sdk/package.json`, `sdk/tsconfig.json` and `sdk/src/index.ts`, and
+    `/sdk/dist` to `.gitignore`, per approach 4.
+  - Run `npm run build` in `sdk/` and import `dist/index.js` from Node to evaluate one
+    flag.
+  - Done when: `dist/index.js` and `dist/index.d.ts` exist, the package has no
+    `dependencies`, and all seven gates pass with `dist/` on disk.
+  - Commit: `feat(CQR-231): package the SDK as @rs-feature-flags/sdk`.
+
+- [ ] **3. Update `.specs/` to as-built (mandatory)**
+  - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md` and
+    `.cycles/README.md`.
+  - Commit: `docs(CQR-231): record the as-built TypeScript evaluator`.
+
+- [ ] **4. Open the PR and update Linear**
+  - Push the branch and open a PR against
+    `feat/cache-the-sdk-payload-until-a-flag-changes`, stacked on #26.
+  - Move CQR-231 to In Review and link the PR.
+  - Commit: `docs(CQR-231): hand off the cycle`.
