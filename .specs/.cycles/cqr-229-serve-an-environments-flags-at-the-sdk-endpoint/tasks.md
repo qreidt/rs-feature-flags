@@ -44,10 +44,17 @@ update in the same commit.
     the URL in monospace with `break-all`, then `CopyButton`. All seven gates pass:
     191 Rust tests, 81 Vitest tests.
 
-- [ ] **4. Check it in the browser**
+- [x] **4. Check it in the browser**
   - Walk through approach 6.
   - Record anything that differs from the plan as an as-built note in `plan.md`.
   - Commit: `docs(CQR-229): record the browser check`.
+  - Result, 2026-12-06: `curl` on the dev server's "Example web app" key got the
+    `development` payload: four flags sorted by key, `checkout-redesign` on with its
+    three seeded rules (no rollout, 50% by `id`, 10% by `id`), the other three off with
+    no rules. Headers: `cache-control: public, max-age=30` and an ETag; sending the ETag
+    back as `If-None-Match` got a 304. `sdk-nope` got a 404 with no cache headers. The
+    page shows the Endpoint row light and dark, and Copy wrote the full URL (clipboard
+    stubbed, as the pane refuses writes). As-built notes 1 to 3 in `plan.md`.
 
 - [ ] **5. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `features/admin-ui/README.md`, `product.md`, `roadmap.md`,

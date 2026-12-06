@@ -145,3 +145,14 @@ page shows the Endpoint row with Copy, light and dark.
   if the prelude lacks it, import it from `laravel::time`.
 - **The host in tests.** If the test client's host isn't `localhost`, the endpoint test
   compares against `route!` built the same way.
+
+## As-built notes
+
+1. **The test host is `APP_URL`'s.** Test requests arrive on `http://localhost:8000`,
+   so the `endpoint` test compares against `url::to("/api/sdk/{key}")`, per the third
+   risk.
+2. **The API already allows any origin.** The endpoint answers with
+   `access-control-allow-origin: *`, so a browser app on another origin can fetch it.
+   CQR-233's client needs nothing more on the server.
+3. **The URL wraps on narrow screens.** It's longer than the key, so the Endpoint row
+   uses `break-all`. At 1280 px it fits on one line next to Copy.
