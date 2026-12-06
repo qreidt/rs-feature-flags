@@ -31,9 +31,18 @@ the same commit.
     both with `Field`'s spacing. `npm run types:check`, `npm run check`, `npm test`
     (57 in the repo) and `npm run build` pass.
 
-- [ ] **3. Check it in the browser**
+- [x] **3. Check it in the browser**
   - Approach 4, light and dark.
   - Commit: `docs(CQR-223): record the browser check`.
+  - Result, 2026-12-06: on the local database from CQR-222's check, signed in again as
+    `test@example.com` after the dev server restarted for the Rust change. Rule 3,
+    `plan is pro`, got a 10% rollout from its edit form, so the page had two rollout
+    rules. Rules 2 and 3 showed the control and rule 1 didn't. 101 on rule 2 showed
+    "Enter a whole number from 0 to 100." under rule 2 only, kept the typed text and
+    the scroll position. Saving 25 read "25% of users by `id` get `true`", with no
+    error left. Test attributes: `{"id": "u_2077"}`, bucket 2822, got the default at
+    25%, and Rule 2 after saving 50. Light and dark both read well. The console held
+    only a connection reset from the server restart.
 
 - [ ] **4. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md`,
