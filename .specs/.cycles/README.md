@@ -324,7 +324,7 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   [cqr-220-add-rollout-columns-to-targeting-rules/](./cqr-220-add-rollout-columns-to-targeting-rules/).
   Add rollout columns to targeting_rules, step 1 of 4 for feature 4. **Status:
   implemented** on 2026-12-06, branch `feat/add-rollout-columns-to-targeting-rules`,
-  cut from `main`. No question round: the decisions were settled with the feature 4
+  cut from `main`, in review as PR #18. No question round: the decisions were settled with the feature 4
   tickets and the
   [Percentage Rollouts spec](https://claude.ai/artifact/9QpEGGhSsfEoDGLnrJS9GP). Built
   as planned in

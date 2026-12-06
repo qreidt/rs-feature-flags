@@ -40,7 +40,11 @@ per task, with its checkbox update in the same commit.
     gains this cycle. `features/admin-ui/README.md` had no feature 3 status to
     change, and this cycle adds no UI.
 
-- [ ] **3. Open the PR and update Linear**
+- [x] **3. Open the PR and update Linear**
   - Push the branch and open a PR against `main`.
   - Move CQR-220 to In Review and link the PR.
   - Commit: `docs(CQR-220): hand off the cycle`.
+  - Result, 2026-12-06: PR #18,
+    https://github.com/qreidt/rs-feature-flags/pull/18, against `main`, the base of
+    the four-PR stack. CQR-220 is In Review with the PR linked. `roadmap.md` and
+    `.cycles/README.md` record the PR.
