@@ -516,8 +516,8 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   [cqr-228-list-create-and-delete-api-keys/](./cqr-228-list-create-and-delete-api-keys/).
   List, create and delete API keys at `/api-keys`, step 2 of 3 for feature 6.
   **Status: implemented** on 2026-12-06, branch `feat/list-create-and-delete-api-keys`,
-  stacked on `feat/add-the-api-keys-table-and-api-key-model`. No question round. Built
-  as planned in [plan.md](./cqr-228-list-create-and-delete-api-keys/plan.md):
+  stacked on `feat/add-the-api-keys-table-and-api-key-model`, in review as PR #30. No
+  question round. Built as planned in [plan.md](./cqr-228-list-create-and-delete-api-keys/plan.md):
   `api_keys::index`, `create`, `store` and `destroy`, the `NewApiKey` input, and the
   `ApiKeys/Index` and `ApiKeys/Create` pages. `store` flashes the new secret with
   `inertia::flash`, and the list shows it once in a callout with Copy. Each row has
