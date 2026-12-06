@@ -50,11 +50,15 @@ describes what the service is meant to be, what is implemented, and what is plan
   (CQR-221), and the rule form sets a rollout, which the flag page reads as "to 25% of
   users by `id`" (CQR-222), and each rollout rule's percentage changes from the flag
   page with its own field and Save (CQR-223)
-- Not implemented yet: the other 12 roadmap features
-- Build status, 2026-12-06, on `feat/change-a-rollouts-percentage-from-the-flag-page`:
-  `npm run types:check`, `npm run check`, `npm test` (57 tests), `npm run build`,
-  `cargo fmt --check`, `cargo clippy --all-targets` and `cargo test` (158 tests) all
-  pass
+- In progress: feature 5, SDK connections, as seven stacked tickets, CQR-224 to
+  CQR-233, stacked on feature 4. Implemented so far: the `sdk_connections` table and
+  `SdkConnection` model, one app reading one environment, with a public client key
+  that a model hook generates on create (CQR-224)
+- Not implemented yet: the other 11 roadmap features
+- Build status, 2026-12-06, on
+  `feat/add-the-sdk-connections-table-and-sdk-connection-model`: `npm run types:check`,
+  `npm run check`, `npm test` (57 tests), `npm run build`, `cargo fmt --check`,
+  `cargo clippy --all-targets` and `cargo test` (165 tests) all pass
 
 ## Document map
 
@@ -81,6 +85,9 @@ describes what the service is meant to be, what is implemented, and what is plan
 - The [Percentage Rollouts spec](https://claude.ai/artifact/9QpEGGhSsfEoDGLnrJS9GP)
   holds the rollout columns, the bucket hash with real buckets, the rule form and the
   flag page view behind CQR-220 to CQR-223.
+- The [SDK Connections spec](https://claude.ai/artifact/X6zdPpjZAoaXRpZF5jkCaq) holds
+  the `SdkConnection` model, the list and forms, the connection page and the payload
+  behind CQR-224 to CQR-233.
 
 ## Source of truth rules
 

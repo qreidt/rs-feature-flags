@@ -24,13 +24,16 @@ four stacked tickets, CQR-220 to CQR-223, in review as PRs #18 to #21: each targ
 optional rollout percentage and the attribute that picks a user's bucket (CQR-220),
 evaluation serves a rollout rule only to the users whose bucket falls inside it
 (CQR-221), the rule form sets a rollout that the flag page shows (CQR-222), and each
-rollout rule's percentage changes from the flag page on its own (CQR-223).
+rollout rule's percentage changes from the flag page on its own (CQR-223). Feature 5,
+SDK connections, is in progress in seven stacked tickets, CQR-224 to CQR-233, the first
+stacked on feature 4's last branch: the `sdk_connections` table and `SdkConnection`
+model, each connection with a generated public client key (CQR-224).
 
 ## Milestones
 
 | Milestone               | Features                                                                                                   | Status  |
 |-------------------------|------------------------------------------------------------------------------------------------------------|---------|
-| v1 · Core               | 1 Feature flags, 2 Environments, 3 Targeting rules, 4 Percentage rollouts, 5 SDK connections, 6 Server-side evaluation API | started, features 1 to 3 done, feature 4 in review |
+| v1 · Core               | 1 Feature flags, 2 Environments, 3 Targeting rules, 4 Percentage rollouts, 5 SDK connections, 6 Server-side evaluation API | started, features 1 to 3 done, feature 4 in review, feature 5 in progress |
 | v2 · Team features      | 7 Projects and roles, 8 Revisions and audit log, 9 Saved groups, 10 Attribute schema, 11 Live updates      | planned |
 | Later · Experimentation | 12 A/B experiments, 13 Event ingestion, 14 Stats engine, 15 Scheduled and prerequisite rules, 16 Management API and stale flags | planned |
 
@@ -106,6 +109,24 @@ the columns, the bucket hash with real buckets, the rule form and the flag page.
 | CQR-221 | Bucket users into rollouts during evaluation      | in review, PR #19, cycle `cqr-221-bucket-users-into-rollouts-during-evaluation` |
 | CQR-222 | Set a rollout in the rule form                    | in review, PR #20, cycle `cqr-222-set-a-rollout-in-the-rule-form` |
 | CQR-223 | Change a rollout's percentage from the flag page  | in review, PR #21, cycle `cqr-223-change-a-rollouts-percentage-from-the-flag-page` |
+
+## Feature 5 in v1 · Core
+
+Feature 5, SDK connections. The same stacked chain, the first PR against feature 4's
+last branch, `feat/change-a-rollouts-percentage-from-the-flag-page`, so the stack stays
+one line. CQR-229 also waits on CQR-221's `FlagDefinition`. The
+[SDK Connections spec](https://claude.ai/artifact/X6zdPpjZAoaXRpZF5jkCaq) sketches the
+model, the list and forms, the connection page and the payload.
+
+| Ticket  | Step                                                     | Status                    |
+|---------|----------------------------------------------------------|---------------------------|
+| CQR-224 | Add the sdk_connections table and SdkConnection model    | implemented, cycle `cqr-224-add-the-sdk-connections-table-and-sdk-connection-model` |
+| CQR-225 | List and create SDK connections at `/sdk-connections`    | planned                   |
+| CQR-226 | Show, rename and delete an SDK connection                | planned                   |
+| CQR-229 | Serve an environment's flags at `GET /api/sdk/{client_key}` | planned                |
+| CQR-230 | Cache the SDK payload until a flag changes               | planned                   |
+| CQR-231 | Port evaluate to the TypeScript SDK                      | planned                   |
+| CQR-233 | Load flags in the SDK client                             | planned                   |
 
 ## Roadmap risks
 

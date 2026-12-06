@@ -24,10 +24,19 @@ checkbox update in the same commit.
     `clippy` and `fmt --check` are clean. `laravel migrate` ran the migration on the
     local database.
 
-- [ ] **2. Update `.specs/` to as-built (mandatory)**
+- [x] **2. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md` and
     `.cycles/README.md`.
   - Commit: `docs(CQR-224): record the as-built sdk_connections table`.
+  - Result, 2026-12-06: `architecture.md` has a CQR-224 block under Data, the
+    `api_keys` table left as planned for feature 6, and counts 165 tests.
+    `product.md` describes connections under feature 5 and adds an SDK connection
+    entry to the glossary, with the client key's format. `roadmap.md` gains a Feature
+    5 table and marks feature 5 in progress. `README.md` adds feature 5 in progress,
+    links the SDK Connections spec and moves the build status to this branch. The npm
+    gates pass unchanged: `npm test` runs the repo's 57, plus 24 from the
+    `.claude/worktrees/` copy. `.cycles/README.md` gains this cycle.
+    `features/admin-ui/README.md` is unchanged: this cycle adds no UI.
 
 - [ ] **3. Open the PR and update Linear**
   - Push the branch and open a PR against

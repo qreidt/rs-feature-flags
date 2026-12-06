@@ -71,7 +71,12 @@ project, and [roadmap.md](./roadmap.md) tracks their status.
    Each rollout rule on the flag page has its own percentage field and Save, so the
    release loop of 5%, 25% and 100% never opens the rule form (CQR-223).
 5. **SDK connections.** A client key per environment returns a cached JSON payload of all
-   flags, evaluated locally by a TypeScript SDK.
+   flags, evaluated locally by a TypeScript SDK. An SDK connection names one app and
+   belongs to one environment, and gets its client key, `sdk-` and 16 letters and
+   digits, when it's created. Several connections can read one environment, such as a
+   web app and a mobile app on `production`. The key and the environment never change:
+   replacing a key means a new connection. Deleting an environment deletes its
+   connections (CQR-224).
 6. **Server-side evaluation API.** An endpoint behind a secret key takes user attributes
    and returns every flag's evaluated value.
 
@@ -117,7 +122,10 @@ project, and [roadmap.md](./roadmap.md) tracks their status.
   flag. A rollout at 25% serves buckets 0 to 2,499, so widening it keeps everyone
   already in.
 - **Hash attribute:** the attribute whose value picks a user's bucket, `id` by default.
-- **Client key:** the public key an SDK uses to fetch one environment's payload.
+- **SDK connection:** one app that reads one environment's flags, with its own client
+  key.
+- **Client key:** the public key an SDK uses to fetch one environment's payload, `sdk-`
+  and 16 letters and digits. It ships in app code, so it reads flags and nothing else.
 - **Secret key:** the private key a backend uses for the evaluation API or the management
   API.
 - **Saved group:** a reusable list of IDs or conditions.
