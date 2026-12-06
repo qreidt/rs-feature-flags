@@ -24,11 +24,16 @@ update in the same commit.
     repo. `npm run build` in `sdk/` exports `bucket`, `createClient` and `evaluate`, and
     `package.json`'s description mentions loading.
 
-- [ ] **2. Show the snippet on the connection page**
+- [x] **2. Show the snippet on the connection page**
   - Add the `app_url` prop and its test, `sdkSnippet` and its test, then the section,
     per approach 2.
   - Done when: all seven gates pass.
   - Commit: `feat(CQR-233): show how to use a connection in an app`.
+  - Result, 2026-12-06: `sdk_connections::show` adds `app_url` from
+    `laravel::config().app.url`, and the test reads the same config. `sdkSnippet` has a
+    3-row test. The section sits after the description list: `Subheading` and
+    `CopyButton` on one row, the install note, and the snippet in a `pre`. All seven
+    gates pass: 202 Rust tests, 156 Vitest tests in the repo.
 
 - [ ] **3. Check it in the browser**
   - Walk through approach 4.

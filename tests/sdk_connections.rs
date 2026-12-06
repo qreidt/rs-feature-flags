@@ -393,6 +393,20 @@ async fn the_connection_page_shows_its_endpoint(app: Application) -> laravel::Re
 }
 
 #[laravel::test]
+async fn the_connection_page_has_the_app_url_for_its_snippet(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let connection = SdkConnection::factory().create().await?;
+
+    app.get(format!("/sdk-connections/{}", connection.id))
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("app_url", laravel::config().app.url.as_str());
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn unknown_ids_are_not_found(app: Application) -> laravel::Result<()> {
     let user = admin().await?;
     SdkConnection::factory().create().await?;
