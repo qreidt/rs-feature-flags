@@ -533,7 +533,7 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   Evaluate every flag at `POST /api/evaluations`, step 3 of 3 for feature 6.
   **Status: implemented** on 2026-12-06, branch
   `feat/evaluate-every-flag-at-post-api-evaluations`, stacked on
-  `feat/list-create-and-delete-api-keys`. No question round. Built as planned in
+  `feat/list-create-and-delete-api-keys`, in review as PR #31. No question round. Built as planned in
   [plan.md](./cqr-232-evaluate-every-flag-at-post-api-evaluations/plan.md): the
   `ApiKeys` request guard over `Authorization: Bearer`, `ApiKey: Authenticatable`,
   `POST /api/evaluations` behind `Authenticate::via::<ApiKeys>()`, and

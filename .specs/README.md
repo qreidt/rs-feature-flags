@@ -63,7 +63,7 @@ describes what the service is meant to be, what is implemented, and what is plan
   client, which loads the payload once and checks flags with no request each, shown as a
   snippet on the connection page (CQR-233)
 - Implemented, in review: feature 6, Server-side evaluation API, as three stacked
-  tickets, CQR-227, CQR-228 and CQR-232, PRs #29 and #30 with CQR-232's to follow,
+  tickets, CQR-227, CQR-228 and CQR-232, PRs #29 to #31,
   stacked on feature 5: the `api_keys` table and `ApiKey` model, one backend's secret
   key for one environment, of which the table keeps only a SHA-256 hash and the first
   8 characters (CQR-227), and the list at `/api-keys`, newest first, each key shown by

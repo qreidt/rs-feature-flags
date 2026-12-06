@@ -66,8 +66,11 @@ the same commit.
     implemented with the build status on this branch. `features/admin-ui/README.md`
     describes "Try it:" and adds the CQR-232 row. `.cycles/README.md` gains the entry.
 
-- [ ] **5. Open the PR and update Linear**
+- [x] **5. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/list-create-and-delete-api-keys`,
     stacked on #30.
   - Move CQR-232 to In Review and link the PR.
   - Commit: `docs(CQR-232): hand off the cycle`.
+  - Result, 2026-12-06: PR #31 against `feat/list-create-and-delete-api-keys`, stacked
+    on #30. CQR-232 is In Review with the PR linked. `roadmap.md`, `.specs/README.md`
+    and `.cycles/README.md` record #31.
