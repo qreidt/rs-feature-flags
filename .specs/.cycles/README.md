@@ -425,8 +425,8 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   [cqr-226-show-rename-and-delete-an-sdk-connection/](./cqr-226-show-rename-and-delete-an-sdk-connection/).
   Show, rename and delete an SDK connection, step 3 of 7 for feature 5. **Status:
   implemented** on 2026-12-06, branch `feat/show-rename-and-delete-an-sdk-connection`,
-  stacked on `feat/list-and-create-sdk-connections`. No question round. Built as
-  planned in
+  stacked on `feat/list-and-create-sdk-connections`, in review as PR #24. No question
+  round. Built as planned in
   [plan.md](./cqr-226-show-rename-and-delete-an-sdk-connection/plan.md):
   `sdk_connections::{show, edit, update, destroy}` bound by `id`, an
   `EditSdkConnection` with only `name`, `store` and `update` landing on the

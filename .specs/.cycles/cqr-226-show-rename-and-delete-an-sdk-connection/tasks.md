@@ -62,8 +62,12 @@ the same commit.
     `README.md` adds it and moves the build status to this branch, and
     `.cycles/README.md` gains this cycle.
 
-- [ ] **5. Open the PR and update Linear**
+- [x] **5. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/list-and-create-sdk-connections`,
     stacked on #23.
   - Move CQR-226 to In Review and link the PR.
   - Commit: `docs(CQR-226): hand off the cycle`.
+  - Result, 2026-12-06: PR #24,
+    https://github.com/qreidt/rs-feature-flags/pull/24, against
+    `feat/list-and-create-sdk-connections`, stacked on #23. CQR-226 is In Review with
+    the PR linked. `roadmap.md` and `.cycles/README.md` record the PR.
