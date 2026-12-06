@@ -25,10 +25,19 @@ same commit.
     `cargo test` passes 211, 9 of them new. `clippy` and `fmt --check` are clean.
     `laravel migrate` ran the migration on the local database.
 
-- [ ] **2. Update `.specs/` to as-built (mandatory)**
+- [x] **2. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md` and
     `.cycles/README.md`.
   - Commit: `docs(CQR-227): record the as-built api_keys table`.
+  - Result, 2026-12-06: `architecture.md` replaces the planned `api_keys` line with a
+    CQR-227 block under Data, and counts 211 tests. `product.md` describes API keys
+    under feature 6, adds an API key entry to the glossary, and brings the feature set's
+    status line up to date: it still had feature 3 in progress. `roadmap.md` gains a
+    Feature 6 table and marks feature 6 in progress. `README.md` adds feature 6 in
+    progress, links the Evaluation API spec and moves the build status to this branch.
+    The npm gates pass unchanged in this worktree, `npm test` at 156.
+    `.cycles/README.md` gains this cycle. `features/admin-ui/README.md` is unchanged:
+    this cycle adds no UI.
 
 - [ ] **3. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/load-flags-in-the-sdk-client`, stacked
