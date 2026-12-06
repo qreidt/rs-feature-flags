@@ -275,22 +275,29 @@ async fn an_off_row_still_sends_its_rules(app: Application) -> laravel::Result<(
 }
 
 #[laravel::test]
-async fn the_seeder_adds_a_rule_in_development(app: Application) -> laravel::Result<()> {
+async fn the_seeder_adds_two_rules_in_development(app: Application) -> laravel::Result<()> {
     app.seed(seeders::database).await;
 
     let rules = TargetingRule::query()
         .with(TargetingRule::flag_environment.with((FlagEnvironment::flag, FlagEnvironment::environment)))
+        .order_by(TargetingRule::position.asc())
         .get()
         .await?;
 
-    assert_eq!(rules.len(), 1);
-    assert_eq!(rules[0].flag_environment.flag.key, "checkout-redesign");
-    assert_eq!(rules[0].flag_environment.environment.key, "development");
+    assert_eq!(rules.len(), 2);
+    for rule in &rules {
+        assert_eq!(rule.flag_environment.flag.key, "checkout-redesign");
+        assert_eq!(rule.flag_environment.environment.key, "development");
+        assert_eq!(rule.value, json!(true));
+    }
     assert_eq!(
         rules[0].conditions.0,
         vec![Condition::new("country", Operator::In, &["BR", "PT"])]
     );
-    assert_eq!(rules[0].value, json!(true));
+    assert_eq!(rules[0].rollout_percentage, None);
+    assert!(rules[1].conditions.0.is_empty());
+    assert_eq!(rules[1].rollout_percentage, Some(50));
+    assert_eq!(rules[1].hash_attribute, "id");
 
     Ok(())
 }

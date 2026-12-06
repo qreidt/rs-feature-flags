@@ -21,11 +21,17 @@ checkbox update in the same commit.
     attribute's pattern and message repeat on `hash_attribute` rather than living in
     shared constants. `cargo test` passes 152. `clippy` and `fmt --check` are clean.
 
-- [ ] **2. Seed a 50% rollout rule**
+- [x] **2. Seed a 50% rollout rule**
   - Change the seeder test first and see it fail, then add the rule per approach 2.
   - Run `laravel db:seed` on a fresh local database for the browser check.
   - Done when: `cargo test` passes.
   - Commit: `feat(CQR-222): seed a 50% rollout rule`.
+  - Result, 2026-12-06: `the_seeder_adds_a_rule_in_development` became
+    `the_seeder_adds_two_rules_in_development` and failed first, finding 1 rule. The
+    seeder adds position 2, no conditions, 50% by the default `id`, serving `true`.
+    `the_seeded_rule_serves_brazil_and_not_the_us` still passes, as planned.
+    `laravel migrate:fresh --seed` ran all 8 migrations and seeded the local database.
+    `cargo test` passes 152. `clippy` and `fmt --check` are clean.
 
 - [ ] **3. Set the rollout in the form and show it on the flag page**
   - Write the `describeRollout` test and see it fail.
