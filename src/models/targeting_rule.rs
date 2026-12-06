@@ -17,6 +17,12 @@ pub struct TargetingRule {
     pub description: Option<String>,
     pub conditions: Json<Vec<Condition>>,
     pub value: Value,
+    /// The share of matching users who get the value, from 0 to 100. `None` serves every
+    /// matching user, and `Some(0)` pauses the rule.
+    pub rollout_percentage: Option<i32>,
+    /// The attribute whose value picks a user's bucket. Only read when there's a percentage.
+    #[default]
+    pub hash_attribute: String,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 
@@ -83,5 +89,9 @@ impl TargetingRuleFactory {
             conditions,
             value: json!(true),
         })
+    }
+
+    pub fn rollout(self, percentage: i32) -> Self {
+        self.state(move |rule, _| rule.rollout_percentage(percentage))
     }
 }
