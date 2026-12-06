@@ -502,8 +502,9 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   Add the api_keys table and ApiKey model, step 1 of 3 for feature 6, Server-side
   evaluation API. **Status: implemented** on 2026-12-06, branch
   `feat/add-the-api-keys-table-and-api-key-model`, cut from
-  `feat/load-flags-in-the-sdk-client`. No question round: the ticket's decisions were
-  confirmed when the feature 6 tickets were written. Built as planned in
+  `feat/load-flags-in-the-sdk-client`, in review as PR #29. No question round: the
+  ticket's decisions were confirmed when the feature 6 tickets were written. Built as
+  planned in
   [plan.md](./cqr-227-add-the-api-keys-table-and-api-key-model/plan.md): the `api_keys`
   table with a unique 64-character `secret_hash` and an 8-character `prefix`, the
   `ApiKey` model with `#[serde(skip)]` on the hash, `ApiKey::issue`, which returns the

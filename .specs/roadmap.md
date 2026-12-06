@@ -149,7 +149,7 @@ model, the key list and forms, and the endpoint.
 
 | Ticket  | Step                                                     | Status                    |
 |---------|----------------------------------------------------------|---------------------------|
-| CQR-227 | Add the api_keys table and ApiKey model                  | implemented 2026-12-06, cycle `cqr-227-add-the-api-keys-table-and-api-key-model` |
+| CQR-227 | Add the api_keys table and ApiKey model                  | in review, PR #29, cycle `cqr-227-add-the-api-keys-table-and-api-key-model` |
 | CQR-228 | List, create and delete API keys at `/api-keys`          | planned                   |
 | CQR-232 | Evaluate every flag at `POST /api/evaluations`           | planned                   |
 

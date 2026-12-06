@@ -39,8 +39,12 @@ same commit.
     `.cycles/README.md` gains this cycle. `features/admin-ui/README.md` is unchanged:
     this cycle adds no UI.
 
-- [ ] **3. Open the PR and update Linear**
+- [x] **3. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/load-flags-in-the-sdk-client`, stacked
     on #28.
   - Move CQR-227 to In Review and link the PR.
   - Commit: `docs(CQR-227): hand off the cycle`.
+  - Result, 2026-12-06: PR #29,
+    https://github.com/qreidt/rs-feature-flags/pull/29, against
+    `feat/load-flags-in-the-sdk-client`, stacked on #28. CQR-227 is In Review with the
+    PR linked. `roadmap.md` and `.cycles/README.md` record the PR.
