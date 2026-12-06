@@ -53,8 +53,11 @@ its checkbox update in the same commit.
     events. `product.md`, the roadmap (PR #26), the specs README and the cycles index
     follow.
 
-- [ ] **5. Open the PR and update Linear**
+- [x] **5. Open the PR and update Linear**
   - Push the branch and open a PR against
     `feat/serve-an-environments-flags-at-get-api-sdk-client-key`, stacked on #25.
   - Move CQR-230 to In Review and link the PR.
   - Commit: `docs(CQR-230): hand off the cycle`.
+  - Result, 2026-12-06: PR #26 is open against
+    `feat/serve-an-environments-flags-at-get-api-sdk-client-key`. CQR-230 is In Review
+    with the PR linked.
