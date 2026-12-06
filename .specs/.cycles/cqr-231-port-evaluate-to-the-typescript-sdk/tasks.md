@@ -7,7 +7,7 @@ Branch: `feat/port-evaluate-to-the-typescript-sdk`, stacked on
 `feat/cache-the-sdk-payload-until-a-flag-changes`. One commit per task, with its
 checkbox update in the same commit.
 
-- [ ] **1. Port evaluate and bucket**
+- [x] **1. Port evaluate and bucket**
   - Move CQR-231 to In Progress in Linear when this task starts.
   - Write `sdk/src/evaluate.test.ts` and see it fail with no `evaluate.ts`.
   - Add the types and the port, per approaches 1 and 2, and `sdk/**/*.ts` to the root
@@ -15,6 +15,15 @@ checkbox update in the same commit.
   - Done when: every case of both fixtures passes, and `npm run types:check`,
     `npm run check` and `npm test` pass.
   - Commit: `feat(CQR-231): port evaluate and bucket to TypeScript`.
+  - Result, 2026-12-06: CQR-231 moved to In Progress. The test failed first, unable to
+    import `./evaluate.js`. Approach 3's prototype check changed while writing it: a
+    `toString` lookup would pass without `Object.hasOwn`, since prototype members are
+    functions and have no text, so the test uses an inherited `country` string
+    instead. The four numeric operators share one `ordered` helper rather than Rust's
+    `compare` and `Ordering`. All 86 SDK tests pass: the 65 evaluation cases, the 13
+    bucket cases and 8 direct checks. The first risk didn't happen: `tsc`, `vp check`
+    and `vp test` all resolve `./evaluate.js` to the `.ts` file. `npm test` runs 143
+    tests in the repo. `types:check` and `check` pass.
 
 - [ ] **2. Package the SDK**
   - Add `sdk/package.json`, `sdk/tsconfig.json` and `sdk/src/index.ts`, and
