@@ -7,7 +7,7 @@ Branch: `feat/serve-an-environments-flags-at-get-api-sdk-client-key`, stacked on
 `feat/show-rename-and-delete-an-sdk-connection`. One commit per task, with its checkbox
 update in the same commit.
 
-- [ ] **1. Load an environment's flag definitions**
+- [x] **1. Load an environment's flag definitions**
   - Move CQR-229 to In Progress in Linear when this task starts.
   - Write the fixture and its round-trip test, and see it fail to compile.
   - Add `Payload` and move `definition` into `src/actions/flag_definitions.rs` with
@@ -15,6 +15,12 @@ update in the same commit.
   - Done when: the round trip and the `tests/evaluations.rs` tests pass unchanged, and
     `clippy` and `fmt --check` are clean.
   - Commit: `feat(CQR-229): load an environment's flag definitions`.
+  - Result, 2026-12-06: CQR-229 moved to In Progress. The round-trip test failed to
+    compile first, with no `Payload`. The first risk didn't happen: `.query(..)`
+    filters the `has_many` by `environment_id` inside `with`. `definition` moved
+    with one change, `row.filter(|row| row.enabled)`, so an off row gives no rules.
+    The 10 tests of `tests/evaluations.rs` and the evaluation fixture pass unchanged.
+    `vp check` formats the new fixture too. `clippy` and `fmt --check` are clean.
 
 - [ ] **2. Serve the payload at `/api/sdk/{client_key}`**
   - Write the endpoint tests of approach 5 and see them fail.

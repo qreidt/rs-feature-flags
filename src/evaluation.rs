@@ -1,4 +1,5 @@
 use std::cmp::Ordering;
+use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Number, Value};
@@ -15,6 +16,15 @@ pub struct FlagDefinition {
     pub default_value: Value,
     /// In position order.
     pub rules: Vec<RuleDefinition>,
+}
+
+/// What `GET /api/sdk/{client_key}` serves, and the SDK reads: every flag of one environment.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Payload {
+    /// The environment's key.
+    pub environment: String,
+    /// Sorted by key, so the same flags always give the same body and the same ETag.
+    pub features: BTreeMap<String, FlagDefinition>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
