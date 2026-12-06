@@ -357,8 +357,8 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   [cqr-222-set-a-rollout-in-the-rule-form/](./cqr-222-set-a-rollout-in-the-rule-form/).
   Set a rollout in the rule form, step 3 of 4 for feature 4. **Status: implemented**
   on 2026-12-06, branch `feat/set-a-rollout-in-the-rule-form`, stacked on
-  `feat/bucket-users-into-rollouts-during-evaluation`. No question round. Built per
-  [plan.md](./cqr-222-set-a-rollout-in-the-rule-form/plan.md), after a spike showed an
+  `feat/bucket-users-into-rollouts-during-evaluation`, in review as PR #20. No question
+  round. Built per [plan.md](./cqr-222-set-a-rollout-in-the-rule-form/plan.md), after a spike showed an
   integer percentage field hides other errors on `2.5`, so both new fields are text.
   As-built notes: the attribute's pattern and message repeat, since `validate` takes
   only literals; the form needs no `transform` change, since unrendered inputs aren't

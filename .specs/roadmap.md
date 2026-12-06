@@ -103,7 +103,7 @@ the columns, the bucket hash with real buckets, the rule form and the flag page.
 |---------|---------------------------------------------------|---------------------------|
 | CQR-220 | Add rollout columns to targeting_rules            | in review, PR #18, cycle `cqr-220-add-rollout-columns-to-targeting-rules` |
 | CQR-221 | Bucket users into rollouts during evaluation      | in review, PR #19, cycle `cqr-221-bucket-users-into-rollouts-during-evaluation` |
-| CQR-222 | Set a rollout in the rule form                    | implemented 2026-12-06, cycle `cqr-222-set-a-rollout-in-the-rule-form` |
+| CQR-222 | Set a rollout in the rule form                    | in review, PR #20, cycle `cqr-222-set-a-rollout-in-the-rule-form` |
 | CQR-223 | Change a rollout's percentage from the flag page  | planned |
 
 ## Roadmap risks

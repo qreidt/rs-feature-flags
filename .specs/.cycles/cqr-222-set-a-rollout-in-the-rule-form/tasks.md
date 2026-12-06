@@ -78,8 +78,12 @@ checkbox update in the same commit.
     status to this branch. `features/admin-ui/README.md` gains the design decision and
     the ticket row. `.cycles/README.md` gains this cycle.
 
-- [ ] **6. Open the PR and update Linear**
+- [x] **6. Open the PR and update Linear**
   - Push the branch and open a PR against
     `feat/bucket-users-into-rollouts-during-evaluation`, stacked on #19.
   - Move CQR-222 to In Review and link the PR.
   - Commit: `docs(CQR-222): hand off the cycle`.
+  - Result, 2026-12-06: PR #20,
+    https://github.com/qreidt/rs-feature-flags/pull/20, against
+    `feat/bucket-users-into-rollouts-during-evaluation`, stacked on #19. CQR-222 is In
+    Review with the PR linked. `roadmap.md` and `.cycles/README.md` record the PR.
