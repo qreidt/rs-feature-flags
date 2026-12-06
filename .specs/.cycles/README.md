@@ -387,3 +387,21 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   browser, light and dark. All seven gates pass. Feature 4 is complete with this
   cycle. Tasks in
   [tasks.md](./cqr-223-change-a-rollouts-percentage-from-the-flag-page/tasks.md).
+- [CQR-224](https://linear.app/cqr/issue/CQR-224/add-the-sdk-connections-table-and-sdkconnection-model),
+  folder
+  [cqr-224-add-the-sdk-connections-table-and-sdk-connection-model/](./cqr-224-add-the-sdk-connections-table-and-sdk-connection-model/).
+  Add the sdk_connections table and SdkConnection model, step 1 of 7 for feature 5.
+  **Status: implemented** on 2026-12-06, branch
+  `feat/add-the-sdk-connections-table-and-sdk-connection-model`, stacked on
+  `feat/change-a-rollouts-percentage-from-the-flag-page`, in review as PR #22. No question round: the
+  decisions were settled with the feature 5 tickets and the
+  [SDK Connections spec](https://claude.ai/artifact/X6zdPpjZAoaXRpZF5jkCaq). Built as
+  planned in
+  [plan.md](./cqr-224-add-the-sdk-connections-table-and-sdk-connection-model/plan.md):
+  the `sdk_connections` table with a 64-character `name`, a cascading foreign key to
+  `environments` and a unique `client_key`, and `SdkConnection`, the app's first model
+  hook: `creating` sets the key to `sdk-` and 16 random letters and digits, replacing
+  any key passed in. `SdkConnectionFactory` and `Environment::sdk_connections`. 7
+  tests in `tests/sdk_connections.rs`, 165 in all. The Rust gates pass, and the
+  frontend is unchanged. Tasks in
+  [tasks.md](./cqr-224-add-the-sdk-connections-table-and-sdk-connection-model/tasks.md).
