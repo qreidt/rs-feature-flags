@@ -20,11 +20,16 @@ the same commit.
     `NOT_A_PERCENTAGE` constant for the parse guard, since the `validate` attribute
     takes only literals. `cargo test` passes 158. `clippy` and `fmt --check` are clean.
 
-- [ ] **2. Show the percentage control on the flag page**
+- [x] **2. Show the percentage control on the flag page**
   - `RolloutControl` on rollout rules, per approach 2.
   - Done when: `npm run types:check`, `npm run check`, `npm test` and `npm run build`
     pass.
   - Commit: `feat(CQR-223): change a rollout's percentage from the flag page`.
+  - Result, 2026-12-06: `RolloutControl` per approach 2, under the sentence and
+    description of each rule with a percentage. Its row is a `Field` whose
+    `data-slot="control"` wrapper holds the input and Save, so the error sits under
+    both with `Field`'s spacing. `npm run types:check`, `npm run check`, `npm test`
+    (57 in the repo) and `npm run build` pass.
 
 - [ ] **3. Check it in the browser**
   - Approach 4, light and dark.
