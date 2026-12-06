@@ -123,3 +123,10 @@ with no console errors.
   `EmptyState` branch is hiding the callout.
 - **The clipboard in the built-in pane.** CQR-225's check found the pane denies it. Stub
   `navigator.clipboard` to see the written text, as that check did.
+
+## As-built notes
+
+1. **The callout stays until the next visit, not only until a reload.** The flash lives
+   in the rendered page, so it's still on screen while a delete dialog is open. The
+   delete redirects back to the list, a new visit, and the callout is gone. Nothing
+   else changed from the plan.

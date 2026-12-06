@@ -34,10 +34,28 @@ update in the same commit.
     All seven gates pass: `cargo test` 219, `npm test` 156, and `clippy`,
     `fmt --check`, `types:check`, `check` and `build` clean.
 
-- [ ] **3. Check it in the browser**
+- [x] **3. Check it in the browser**
   - Walk through approach 4.
   - Record anything that differs from the plan as an as-built note in `plan.md`.
   - Commit: `docs(CQR-228): record the browser check`.
+  - Result, 2026-12-06, in the built-in browser on `http://localhost:8010`, as
+    `test@example.com`. Another session's dev server holds port 8000 and Vite's 5173
+    in the main checkout, and `preview_start` launches from there, so this worktree's
+    `.env` got `SERVER_PORT=8010` and `APP_URL=http://localhost:8010`, and the server
+    and Vite (on 5174) ran from a shell. The local database already had the
+    `api_keys` table from CQR-227. The sidebar's API keys opens the empty state, with
+    the item current there and on the form. The blank form, with browser validation
+    off, shows "The name field is required." and "The environment field is
+    required.". "Checkout service" on `production` lands on the list with the callout
+    and its 43-character secret, and the row reads `sk_UI3Iz…`. With
+    `navigator.clipboard` stubbed to record, Copy wrote the secret exactly and read
+    "Copied". A reload hides the callout and keeps the row. "Billing worker" on
+    `staging` lands above it. Delete on "Checkout service" asks "Delete Checkout
+    service?" and names `production`, then removes the row and the callout. Deleting
+    "Billing worker" too brings the empty state back, leaving the database as found.
+    Light and dark at 1280 px and 375 px read well. At 375 px the secret wraps inside
+    its box with Copy below it, and the table scrolls sideways like the other lists.
+    No console errors.
 
 - [ ] **4. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `features/admin-ui/README.md`, `product.md`, `roadmap.md`,
