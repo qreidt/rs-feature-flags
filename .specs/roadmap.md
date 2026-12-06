@@ -1,6 +1,6 @@
 # Roadmap spec
 
-Snapshot date: 2026-12-05. The Linear project
+Snapshot date: 2026-12-06. The Linear project
 [rs-feature-flags](https://linear.app/cqr/project/rs-feature-flags-d369576b8d31) (P-CQR-5)
 has one milestone per phase. Technical tickets are created under a milestone when work on
 that phase starts.
@@ -14,18 +14,20 @@ Feature flags, is done: its five stacked PRs are merged into `main`. Feature 2,
 Environments, is done too, merged as PRs #6 to #10: the `environments` table (CQR-208),
 the list and create form at `/environments` (CQR-209), edit and delete (CQR-210), a
 switch per environment on each flag's page (CQR-211), and an Environments column in the
-flags list (CQR-212). Feature 3, Targeting rules, is implemented in seven stacked
-tickets, CQR-213 to CQR-219, all in review: the `targeting_rules` table and
+flags list (CQR-212). Feature 3, Targeting rules, is done too, merged as PRs #11 to
+#17: the `targeting_rules` table and
 `TargetingRule` model (CQR-213), `evaluate`, which decides what a user gets
 (CQR-214), the rules on the flag page (CQR-215), the form to add one (CQR-216),
 editing and deleting one (CQR-217), reordering them (CQR-218), and testing a user's
-attributes on the flag page (CQR-219).
+attributes on the flag page (CQR-219). Feature 4, Percentage rollouts, is in progress in
+four stacked tickets, CQR-220 to CQR-223: so far each targeting rule stores an optional
+rollout percentage and the attribute that picks a user's bucket (CQR-220).
 
 ## Milestones
 
 | Milestone               | Features                                                                                                   | Status  |
 |-------------------------|------------------------------------------------------------------------------------------------------------|---------|
-| v1 · Core               | 1 Feature flags, 2 Environments, 3 Targeting rules, 4 Percentage rollouts, 5 SDK connections, 6 Server-side evaluation API | started, features 1 and 2 done, feature 3 in progress |
+| v1 · Core               | 1 Feature flags, 2 Environments, 3 Targeting rules, 4 Percentage rollouts, 5 SDK connections, 6 Server-side evaluation API | started, features 1 to 3 done, feature 4 in progress |
 | v2 · Team features      | 7 Projects and roles, 8 Revisions and audit log, 9 Saved groups, 10 Attribute schema, 11 Live updates      | planned |
 | Later · Experimentation | 12 A/B experiments, 13 Event ingestion, 14 Stats engine, 15 Scheduled and prerequisite rules, 16 Management API and stale flags | planned |
 
@@ -81,13 +83,26 @@ models, the rule form and the flag page.
 
 | Ticket  | Step                                              | Status                    |
 |---------|---------------------------------------------------|---------------------------|
-| CQR-213 | Add the targeting_rules table and TargetingRule model | in review 2026-12-05, PR #11, cycle `cqr-213-add-the-targeting-rules-table-and-targeting-rule-model` |
-| CQR-214 | Evaluate a flag for a user's attributes           | in review 2026-12-05, PR #12, cycle `cqr-214-evaluate-a-flag-for-a-users-attributes` |
-| CQR-215 | Show each environment's rules on the flag page    | in review 2026-12-05, PR #13, cycle `cqr-215-show-each-environments-rules-on-the-flag-page` |
-| CQR-216 | Add a targeting rule                              | in review 2026-12-05, PR #14, cycle `cqr-216-add-a-targeting-rule` |
-| CQR-217 | Edit and delete a targeting rule                  | in review 2026-12-05, PR #15, cycle `cqr-217-edit-and-delete-a-targeting-rule` |
-| CQR-218 | Reorder targeting rules                           | in review 2026-12-05, PR #16, cycle `cqr-218-reorder-targeting-rules` |
-| CQR-219 | Test attributes on the flag page                  | in review 2026-12-05, PR #17, cycle `cqr-219-test-attributes-on-the-flag-page` |
+| CQR-213 | Add the targeting_rules table and TargetingRule model | done 2026-12-05, merged as PR #11, cycle `cqr-213-add-the-targeting-rules-table-and-targeting-rule-model` |
+| CQR-214 | Evaluate a flag for a user's attributes           | done 2026-12-05, merged as PR #12, cycle `cqr-214-evaluate-a-flag-for-a-users-attributes` |
+| CQR-215 | Show each environment's rules on the flag page    | done 2026-12-05, merged as PR #13, cycle `cqr-215-show-each-environments-rules-on-the-flag-page` |
+| CQR-216 | Add a targeting rule                              | done 2026-12-05, merged as PR #14, cycle `cqr-216-add-a-targeting-rule` |
+| CQR-217 | Edit and delete a targeting rule                  | done 2026-12-05, merged as PR #15, cycle `cqr-217-edit-and-delete-a-targeting-rule` |
+| CQR-218 | Reorder targeting rules                           | done 2026-12-05, merged as PR #16, cycle `cqr-218-reorder-targeting-rules` |
+| CQR-219 | Test attributes on the flag page                  | done 2026-12-05, merged as PR #17, cycle `cqr-219-test-attributes-on-the-flag-page` |
+
+## Feature 4 in v1 · Core
+
+Feature 4, Percentage rollouts. The same stacked chain, the first PR against `main`. The
+[Percentage Rollouts spec](https://claude.ai/artifact/9QpEGGhSsfEoDGLnrJS9GP) sketches
+the columns, the bucket hash with real buckets, the rule form and the flag page.
+
+| Ticket  | Step                                              | Status                    |
+|---------|---------------------------------------------------|---------------------------|
+| CQR-220 | Add rollout columns to targeting_rules            | in review, PR #18, cycle `cqr-220-add-rollout-columns-to-targeting-rules` |
+| CQR-221 | Bucket users into rollouts during evaluation      | planned |
+| CQR-222 | Set a rollout in the rule form                    | planned |
+| CQR-223 | Change a rollout's percentage from the flag page  | planned |
 
 ## Roadmap risks
 

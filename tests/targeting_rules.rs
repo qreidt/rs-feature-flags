@@ -88,6 +88,69 @@ async fn rules_load_in_position_order(_app: Application) -> laravel::Result<()> 
 }
 
 #[laravel::test]
+async fn a_rule_has_no_rollout_by_default(_app: Application) -> laravel::Result<()> {
+    TargetingRule::factory().create().await?;
+
+    let saved = TargetingRule::query().first_or_fail().await?;
+
+    assert_eq!(saved.rollout_percentage, None);
+    assert_eq!(saved.hash_attribute, "id");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_rollout_state_saves_its_percentage(_app: Application) -> laravel::Result<()> {
+    TargetingRule::factory().rollout(25).create().await?;
+
+    let saved = TargetingRule::query().first_or_fail().await?;
+
+    assert_eq!(saved.rollout_percentage, Some(25));
+    assert_eq!(saved.hash_attribute, "id");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_paused_rollout_keeps_its_zero(_app: Application) -> laravel::Result<()> {
+    TargetingRule::factory().rollout(0).create().await?;
+
+    let saved = TargetingRule::query().first_or_fail().await?;
+
+    assert_eq!(saved.rollout_percentage, Some(0));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_rule_saves_its_own_hash_attribute(_app: Application) -> laravel::Result<()> {
+    create!(TargetingRule::factory().rollout(10) { hash_attribute: "account_id" }).await?;
+
+    let saved = TargetingRule::query().first_or_fail().await?;
+
+    assert_eq!(saved.rollout_percentage, Some(10));
+    assert_eq!(saved.hash_attribute, "account_id");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_rule_serializes_its_rollout(_app: Application) -> laravel::Result<()> {
+    let plain = TargetingRule::factory().create().await?;
+    let rollout = TargetingRule::factory().rollout(25).create().await?;
+
+    let plain = serde_json::to_value(&plain)?;
+    let rollout = serde_json::to_value(&rollout)?;
+
+    assert_eq!(plain["rollout_percentage"], json!(null));
+    assert_eq!(plain["hash_attribute"], json!("id"));
+    assert_eq!(rollout["rollout_percentage"], json!(25));
+    assert_eq!(rollout["hash_attribute"], json!("id"));
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn deleting_a_flag_removes_its_rules(app: Application) -> laravel::Result<()> {
     let user = admin().await?;
     let flag = create!(Flag::factory() { key: "checkout-redesign" }).await?;
