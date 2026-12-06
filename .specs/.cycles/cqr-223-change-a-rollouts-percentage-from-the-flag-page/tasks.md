@@ -44,11 +44,17 @@ the same commit.
     25%, and Rule 2 after saving 50. Light and dark both read well. The console held
     only a connection reset from the server restart.
 
-- [ ] **4. Update `.specs/` to as-built (mandatory)**
+- [x] **4. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md`,
     `.cycles/README.md` and `features/admin-ui/README.md`. Feature 4 is complete with
     this cycle.
   - Commit: `docs(CQR-223): record the as-built percentage control`.
+  - Result, 2026-12-06: `architecture.md` gains a CQR-223 block under Frontend
+    structure and counts 158 tests. `product.md` describes the percentage field.
+    `roadmap.md` says feature 4 is implemented and in review, and marks CQR-223
+    implemented. `README.md` moves feature 4 to "Implemented, in review" and the build
+    status to this branch. `features/admin-ui/README.md` gains the design decision and
+    the ticket row. `.cycles/README.md` gains this cycle and says feature 4 is complete.
 
 - [ ] **5. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/set-a-rollout-in-the-rule-form`,

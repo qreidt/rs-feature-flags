@@ -369,3 +369,20 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   3-row `describeRollout` test, 57 in all. Checked in the built-in browser, light and
   dark. All seven gates pass. Tasks in
   [tasks.md](./cqr-222-set-a-rollout-in-the-rule-form/tasks.md).
+- [CQR-223](https://linear.app/cqr/issue/CQR-223/change-a-rollouts-percentage-from-the-flag-page),
+  folder
+  [cqr-223-change-a-rollouts-percentage-from-the-flag-page/](./cqr-223-change-a-rollouts-percentage-from-the-flag-page/).
+  Change a rollout's percentage from the flag page, step 4 of 4 for feature 4.
+  **Status: implemented** on 2026-12-06, branch
+  `feat/change-a-rollouts-percentage-from-the-flag-page`, stacked on
+  `feat/set-a-rollout-in-the-rule-form`. No question round. Built as planned in
+  [plan.md](./cqr-223-change-a-rollouts-percentage-from-the-flag-page/plan.md):
+  `rules::rollout::update` on `PUT .../rules/{targeting_rule}/rollout` changes only
+  the percentage, with a `NewRollout` using the rule form's pattern, and 404s for
+  another flag's or environment's rule and for a rule without a rollout. A
+  `RolloutControl` on `Flags/Show`, a percentage field and Save under each rollout
+  rule, keeps its own errors. 6 more tests in `tests/targeting_rules.rs`, 158 in all,
+  including widening over 1,000 ids through `evaluate`. Checked in the built-in
+  browser, light and dark. All seven gates pass. Feature 4 is complete with this
+  cycle. Tasks in
+  [tasks.md](./cqr-223-change-a-rollouts-percentage-from-the-flag-page/tasks.md).
