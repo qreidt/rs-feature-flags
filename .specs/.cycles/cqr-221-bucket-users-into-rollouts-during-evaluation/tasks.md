@@ -1,0 +1,37 @@
+# Tasks: Bucket users into rollouts during evaluation
+
+CQR-221. See [`plan.md`](./plan.md). Markers: `[ ]` to do, `[-]` in progress, `[x]`
+done.
+
+Branch: `feat/bucket-users-into-rollouts-during-evaluation`, cut from
+`feat/add-rollout-columns-to-targeting-rules`. One commit per task, with its checkbox
+update in the same commit.
+
+- [ ] **1. Hash users into buckets**
+  - Move CQR-221 to In Progress in Linear when this task starts.
+  - Write `tests/fixtures/bucket-cases.json` and its test per approach 1, and see it
+    fail to compile.
+  - Add `bucket` and `fnv1a32` to `src/evaluation.rs`.
+  - Done when: every bucket case passes, and `cargo clippy --all-targets` and
+    `cargo fmt --check` are clean.
+  - Commit: `feat(CQR-221): hash users into buckets`.
+
+- [ ] **2. Serve rollout rules to their share of users**
+  - Add `"key"` to every existing fixture case and the rollout cases of approach 3. Add
+    the distribution and widening tests and the two HTTP tests of approach 4. See them
+    fail.
+  - Add `key`, `rollout` and `Rollout` per approach 2, the rollout check in `evaluate`,
+    and the two fields in `definition`.
+  - Done when: `cargo test`, `cargo clippy --all-targets` and `cargo fmt --check` pass.
+  - Commit: `feat(CQR-221): serve rollout rules to their share of users`.
+
+- [ ] **3. Update `.specs/` to as-built (mandatory)**
+  - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md` and
+    `.cycles/README.md`.
+  - Commit: `docs(CQR-221): record the as-built rollout evaluation`.
+
+- [ ] **4. Open the PR and update Linear**
+  - Push the branch and open a PR against `feat/add-rollout-columns-to-targeting-rules`,
+    stacked on #18.
+  - Move CQR-221 to In Review and link the PR.
+  - Commit: `docs(CQR-221): hand off the cycle`.
