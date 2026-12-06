@@ -60,6 +60,10 @@ export type TargetingRule = {
     position: number;
     description: string | null;
     conditions: Condition[];
+    /** From 0 to 100. `null` serves every user who matches the conditions. */
+    rollout_percentage: number | null;
+    /** The attribute whose value picks a user's bucket. Only read when there's a percentage. */
+    hash_attribute: string;
     value: unknown;
     created_at: string;
     updated_at: string;

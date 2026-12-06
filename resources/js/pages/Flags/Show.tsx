@@ -14,8 +14,8 @@ import { Code, Text, TextLink } from '@/components/catalyst/text';
 import { Textarea } from '@/components/catalyst/textarea';
 import { FlagTypeBadge } from '@/components/flag-type-badge';
 import AppLayout from '@/layouts/app-layout';
-import { describeCondition, describeReason } from '@/lib/targeting-rules';
-import type { Condition, Environment, Flag, FlagEnvironment, TargetingRule } from '@/types';
+import { describeCondition, describeReason, describeRollout, type SentencePart } from '@/lib/targeting-rules';
+import type { Environment, Flag, FlagEnvironment, TargetingRule } from '@/types';
 
 const dateTime = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -66,10 +66,10 @@ function ServedValue({ value }: { value: unknown }) {
     return <Code className="break-all">{JSON.stringify(value)}</Code>;
 }
 
-function ConditionText({ condition }: { condition: Condition }) {
+function Parts({ parts }: { parts: SentencePart[] }) {
     return (
         <>
-            {describeCondition(condition).map((part, index) =>
+            {parts.map((part, index) =>
                 part.code ? <Code key={index}>{part.text}</Code> : <Fragment key={index}>{part.text}</Fragment>,
             )}
         </>
@@ -77,8 +77,17 @@ function ConditionText({ condition }: { condition: Condition }) {
 }
 
 function RuleSentence({ rule }: { rule: TargetingRule }) {
+    const rollout =
+        rule.rollout_percentage === null ? null : (
+            <Parts parts={describeRollout(rule.rollout_percentage, rule.hash_attribute)} />
+        );
+
     if (rule.conditions.length === 0) {
-        return (
+        return rollout ? (
+            <>
+                {rollout} get <ServedValue value={rule.value} />
+            </>
+        ) : (
             <>
                 Everyone gets <ServedValue value={rule.value} />
             </>
@@ -91,10 +100,11 @@ function RuleSentence({ rule }: { rule: TargetingRule }) {
             {rule.conditions.map((condition, index) => (
                 <Fragment key={index}>
                     {index > 0 && ' and '}
-                    <ConditionText condition={condition} />
+                    <Parts parts={describeCondition(condition)} />
                 </Fragment>
             ))}
             , serve <ServedValue value={rule.value} />
+            {rollout && <> to {rollout}</>}
         </>
     );
 }

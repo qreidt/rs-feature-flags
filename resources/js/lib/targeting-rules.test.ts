@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import type { Evaluation, Operator, TargetingRule } from '@/types';
 
-import { describeCondition, describeReason, type SentencePart, valuesFromText, valuesText } from './targeting-rules';
+import {
+    describeCondition,
+    describeReason,
+    describeRollout,
+    type SentencePart,
+    valuesFromText,
+    valuesText,
+} from './targeting-rules';
 
 // Backticks mark code parts, as the ticket writes the sentences.
 const written = (parts: SentencePart[]) => parts.map(({ text, code }) => (code ? `\`${text}\`` : text)).join('');
@@ -20,6 +27,16 @@ describe('describeCondition', () => {
         ['less_than_or_equal', 'score', ['2.5'], '`score` is at most `2.5`'],
     ])('%s reads %#', (operator, attribute, values, sentence) => {
         expect(written(describeCondition({ attribute, operator, values }))).toBe(sentence);
+    });
+});
+
+describe('describeRollout', () => {
+    it.each<[number, string, string]>([
+        [25, 'id', '25% of users by `id`'],
+        [0, 'id', '0% of users by `id`'],
+        [100, 'company_id', '100% of users by `company_id`'],
+    ])('%i%% by %s reads %j', (percentage, hashAttribute, sentence) => {
+        expect(written(describeRollout(percentage, hashAttribute))).toBe(sentence);
     });
 });
 

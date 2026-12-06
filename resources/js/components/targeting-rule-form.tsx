@@ -3,9 +3,10 @@ import { Form } from '@inertiajs/react';
 import { useRef, useState } from 'react';
 import { Button } from '@/components/catalyst/button';
 import { Description, ErrorMessage, Field, FieldGroup, Fieldset, Label, Legend } from '@/components/catalyst/fieldset';
-import { Input } from '@/components/catalyst/input';
+import { Input, InputGroup } from '@/components/catalyst/input';
 import { Select } from '@/components/catalyst/select';
-import { Text } from '@/components/catalyst/text';
+import { Switch, SwitchField } from '@/components/catalyst/switch';
+import { Code, Text } from '@/components/catalyst/text';
 import { Textarea } from '@/components/catalyst/textarea';
 import { DefaultValueInput } from '@/components/default-value-input';
 import { defaultValueText } from '@/lib/default-value';
@@ -137,6 +138,7 @@ export function TargetingRuleForm({
     const [rows, setRows] = useState<Row[]>(() =>
         rule ? rule.conditions.map((condition) => row(condition)) : [row()],
     );
+    const [rollout, setRollout] = useState(rule?.rollout_percentage != null);
 
     const conditions = (): Condition[] =>
         rows.map(({ attribute, operator, values }) => ({
@@ -199,6 +201,59 @@ export function TargetingRuleForm({
                             <PlusIcon />
                             Add condition
                         </Button>
+                    </Fieldset>
+                    {/* Off, the two inputs aren't rendered, so the rule saves no percentage and goes back to `id`. */}
+                    <Fieldset className="mt-10 max-w-xl">
+                        <FieldGroup>
+                            <SwitchField>
+                                <Label>Roll out to a percentage of users</Label>
+                                <Description>
+                                    Of the users who match, only this share gets the value. The rest move on to the next
+                                    rule.
+                                </Description>
+                                <Switch checked={rollout} onChange={setRollout} />
+                            </SwitchField>
+                            {rollout && (
+                                <>
+                                    <Field className="max-w-40">
+                                        <Label>Percentage</Label>
+                                        <InputGroup>
+                                            <Input
+                                                name="rollout_percentage"
+                                                defaultValue={rule?.rollout_percentage ?? ''}
+                                                inputMode="numeric"
+                                                autoComplete="off"
+                                                required
+                                                invalid={Boolean(errors.rollout_percentage)}
+                                            />
+                                            <span data-slot="icon" className="text-center text-base/5 sm:text-sm/4">
+                                                %
+                                            </span>
+                                        </InputGroup>
+                                        {errors.rollout_percentage && (
+                                            <ErrorMessage>{errors.rollout_percentage}</ErrorMessage>
+                                        )}
+                                    </Field>
+                                    <Field>
+                                        <Label>Bucket users by</Label>
+                                        <Description>
+                                            Users with the same value always get the same result. Use{' '}
+                                            <Code>account_id</Code> to keep accounts together.
+                                        </Description>
+                                        <Input
+                                            name="hash_attribute"
+                                            defaultValue={rule?.hash_attribute ?? 'id'}
+                                            className="font-mono"
+                                            autoComplete="off"
+                                            maxLength={64}
+                                            required
+                                            invalid={Boolean(errors.hash_attribute)}
+                                        />
+                                        {errors.hash_attribute && <ErrorMessage>{errors.hash_attribute}</ErrorMessage>}
+                                    </Field>
+                                </>
+                            )}
+                        </FieldGroup>
                     </Fieldset>
                     <Fieldset className="mt-10 max-w-xl">
                         <FieldGroup>

@@ -33,13 +33,21 @@ checkbox update in the same commit.
     `laravel migrate:fresh --seed` ran all 8 migrations and seeded the local database.
     `cargo test` passes 152. `clippy` and `fmt --check` are clean.
 
-- [ ] **3. Set the rollout in the form and show it on the flag page**
+- [x] **3. Set the rollout in the form and show it on the flag page**
   - Write the `describeRollout` test and see it fail.
   - The type fields, `describeRollout`, the form section and the four sentences, per
     approaches 3 and 4.
   - Done when: `npm run types:check`, `npm run check`, `npm test` and `npm run build`
     pass.
   - Commit: `feat(CQR-222): set a rollout in the rule form`.
+  - Result, 2026-12-06: the 3 `describeRollout` cases failed first: no such export.
+    `TargetingRule` gains `rollout_percentage` and `hash_attribute`. The form gains
+    the switch and both fields per approach 3. Off, they aren't rendered, so the form
+    sends neither and the server reads both as missing: no `transform` change was
+    needed, an as-built delta. On the flag page, `ConditionText` became `Parts`, which
+    renders any sentence parts, and `RuleSentence` reads the four ways of approach 4.
+    `npm run types:check`, `npm run check`, `npm test` (57 in the repo, 81 with the
+    local worktree copy) and `npm run build` pass.
 
 - [ ] **4. Check it in the browser**
   - Approach 6, light and dark.

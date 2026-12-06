@@ -24,6 +24,14 @@ export function describeCondition({ attribute, operator, values }: Condition): S
     return [{ text: attribute, code: true }, { text: ` ${operatorWords[operator]} `, code: false }, ...listed];
 }
 
+/** Who among a rule's matching users gets its value, such as "25% of users by `id`". */
+export function describeRollout(percentage: number, hashAttribute: string): SentencePart[] {
+    return [
+        { text: `${percentage}% of users by `, code: false },
+        { text: hashAttribute, code: true },
+    ];
+}
+
 export function takesList(operator: Operator): boolean {
     return operator === 'in' || operator === 'not_in';
 }
