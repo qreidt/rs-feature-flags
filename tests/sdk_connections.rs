@@ -234,18 +234,19 @@ async fn the_create_form_lists_every_environment(app: Application) -> laravel::R
 }
 
 #[laravel::test]
-async fn creating_saves_and_returns_to_the_list(app: Application) -> laravel::Result<()> {
+async fn creating_saves_and_opens_the_connection(app: Application) -> laravel::Result<()> {
     let user = admin().await?;
     let production = create!(Environment::factory() { key: "production" }).await?;
 
     let environment_id = production.id.to_string();
-    app.post("/sdk-connections")
+    let response = app
+        .post("/sdk-connections")
         .acting_as(&user)
         .form([("name", "iOS app"), ("environment_id", environment_id.as_str())])
-        .await
-        .assert_redirect_to("/sdk-connections");
+        .await;
 
     let saved = SdkConnection::query().first_or_fail().await?;
+    response.assert_redirect_to(format!("/sdk-connections/{}", saved.id));
     assert_eq!(saved.name, "iOS app");
     assert_eq!(saved.environment_id, production.id);
     assert_client_key(&saved.client_key);
@@ -267,7 +268,7 @@ async fn a_key_sent_with_the_form_is_ignored(app: Application) -> laravel::Resul
             ("client_key", "sdk-chosenbyme0000"),
         ])
         .await
-        .assert_redirect_to("/sdk-connections");
+        .assert_redirect();
 
     let saved = SdkConnection::query().first_or_fail().await?;
     assert_ne!(saved.client_key, "sdk-chosenbyme0000");
@@ -330,6 +331,175 @@ async fn the_sdk_connections_seeder_alone_adds_nothing(app: Application) -> lara
     app.seed(seeders::sdk_connections).await;
 
     app.assert_database_count("sdk_connections", 0).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_guest_is_sent_from_a_connection_to_sign_in(app: Application) -> laravel::Result<()> {
+    let connection = create!(SdkConnection::factory() { name: "Web app" }).await?;
+    let path = format!("/sdk-connections/{}", connection.id);
+
+    app.get(&path).await.assert_redirect_to("/login").assert_guest();
+    app.get(format!("{path}/edit"))
+        .await
+        .assert_redirect_to("/login")
+        .assert_guest();
+    app.put(&path)
+        .form([("name", "Renamed")])
+        .await
+        .assert_redirect_to("/login")
+        .assert_guest();
+    app.delete(&path).await.assert_redirect_to("/login").assert_guest();
+
+    let saved = SdkConnection::query().first_or_fail().await?;
+    assert_eq!(saved.name, "Web app");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_connection_page_shows_its_key(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let production = create!(Environment::factory() { key: "production" }).await?;
+    let connection = create!(SdkConnection::factory() { name: "Web app", environment: &production }).await?;
+
+    app.get(format!("/sdk-connections/{}", connection.id))
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("SdkConnections/Show")
+        .equals("connection.name", "Web app")
+        .equals("connection.client_key", connection.client_key.as_str())
+        .equals("connection.environment.key", "production");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn unknown_ids_are_not_found(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    SdkConnection::factory().create().await?;
+
+    for id in ["999999", "abc"] {
+        let path = format!("/sdk-connections/{id}");
+
+        app.get(&path).acting_as(&user).await.assert_not_found();
+        app.get(format!("{path}/edit"))
+            .acting_as(&user)
+            .await
+            .assert_not_found();
+        app.put(&path)
+            .acting_as(&user)
+            .form([("name", "Renamed")])
+            .await
+            .assert_not_found();
+        app.delete(&path).acting_as(&user).await.assert_not_found();
+    }
+
+    app.assert_database_count("sdk_connections", 1).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_edit_form_renders(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let production = create!(Environment::factory() { key: "production" }).await?;
+    let connection = create!(SdkConnection::factory() { name: "Web app", environment: &production }).await?;
+
+    app.get(format!("/sdk-connections/{}/edit", connection.id))
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("SdkConnections/Edit")
+        .equals("connection.name", "Web app")
+        .equals("connection.client_key", connection.client_key.as_str())
+        .equals("connection.environment.key", "production");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn renaming_keeps_the_key_and_environment(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let connection = create!(SdkConnection::factory() { name: "Web app" }).await?;
+    let path = format!("/sdk-connections/{}", connection.id);
+
+    app.put(&path)
+        .acting_as(&user)
+        .form([("name", "Marketing site")])
+        .await
+        .assert_redirect_to(&path);
+
+    let saved = SdkConnection::query().first_or_fail().await?;
+    assert_eq!(saved.name, "Marketing site");
+    assert_eq!(saved.client_key, connection.client_key);
+    assert_eq!(saved.environment_id, connection.environment_id);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_update_ignores_the_environment_and_key(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let connection = create!(SdkConnection::factory() { name: "Web app" }).await?;
+    let other = Environment::factory().create().await?;
+
+    let other_id = other.id.to_string();
+    app.put(format!("/sdk-connections/{}", connection.id))
+        .acting_as(&user)
+        .form([
+            ("name", "Web app"),
+            ("environment_id", other_id.as_str()),
+            ("client_key", "sdk-chosenbyme0000"),
+        ])
+        .await
+        .assert_redirect();
+
+    let saved = SdkConnection::query().first_or_fail().await?;
+    assert_eq!(saved.client_key, connection.client_key);
+    assert_eq!(saved.environment_id, connection.environment_id);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_bad_name_is_rejected_on_update(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let connection = create!(SdkConnection::factory() { name: "Web app" }).await?;
+
+    let long = "a".repeat(65);
+    for (name, message) in [("", "The name field is required."), (long.as_str(), "64")] {
+        app.put(format!("/sdk-connections/{}", connection.id))
+            .acting_as(&user)
+            .form([("name", name)])
+            .await
+            .assert_invalid(&["name"])
+            .assert_invalid_messages(&[("name", message)]);
+    }
+
+    let saved = SdkConnection::query().first_or_fail().await?;
+    assert_eq!(saved.name, "Web app");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn delete_removes_the_connection(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let gone = create!(SdkConnection::factory() { name: "Old app" }).await?;
+    create!(SdkConnection::factory() { name: "Web app" }).await?;
+
+    app.delete(format!("/sdk-connections/{}", gone.id))
+        .acting_as(&user)
+        .await
+        .assert_redirect_to("/sdk-connections");
+
+    app.assert_model_missing(&gone).await;
+    app.assert_database_count("sdk_connections", 1).await;
 
     Ok(())
 }

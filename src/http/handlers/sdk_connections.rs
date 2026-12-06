@@ -1,5 +1,5 @@
 use laravel::inertia::{self, Page, props};
-use laravel::model::create;
+use laravel::model::{create, update};
 use laravel::prelude::*;
 
 use crate::models::{Environment, SdkConnection};
@@ -12,6 +12,15 @@ pub struct NewSdkConnection {
     pub name: String,
     #[validate(required, exists(Environment::id), label = "environment")]
     pub environment_id: u64,
+}
+
+/// The environment and the key are fixed once a connection exists, so this input has no field that
+/// could write them.
+#[laravel::input(fills = SdkConnection)]
+#[validate(authenticated)]
+pub struct EditSdkConnection {
+    #[validate(required, max_length(64))]
+    pub name: String,
 }
 
 pub async fn index() -> laravel::Result<Page> {
@@ -31,7 +40,34 @@ pub async fn create() -> laravel::Result<Page> {
 }
 
 pub async fn store(Valid(input): Valid<NewSdkConnection>) -> laravel::Result<Redirect> {
-    create!(SdkConnection { ..input }).await?;
+    let connection = create!(SdkConnection { ..input }).await?;
+
+    Ok(redirect!(show, &connection))
+}
+
+pub async fn show(mut connection: SdkConnection) -> laravel::Result<Page> {
+    connection.load(SdkConnection::environment).await?;
+
+    Ok(inertia::render("SdkConnections/Show", props! { connection }))
+}
+
+pub async fn edit(mut connection: SdkConnection) -> laravel::Result<Page> {
+    connection.load(SdkConnection::environment).await?;
+
+    Ok(inertia::render("SdkConnections/Edit", props! { connection }))
+}
+
+pub async fn update(
+    mut connection: SdkConnection,
+    Valid(input): Valid<EditSdkConnection>,
+) -> laravel::Result<Redirect> {
+    update!(connection { ..input }).await?;
+
+    Ok(redirect!(show, &connection))
+}
+
+pub async fn destroy(connection: SdkConnection) -> laravel::Result<Redirect> {
+    connection.delete().await?;
 
     Ok(redirect!(index))
 }

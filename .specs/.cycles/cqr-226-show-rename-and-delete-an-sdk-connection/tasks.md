@@ -7,13 +7,20 @@ Branch: `feat/show-rename-and-delete-an-sdk-connection`, stacked on
 `feat/list-and-create-sdk-connections`. One commit per task, with its checkbox update in
 the same commit.
 
-- [ ] **1. Show, update and delete connections**
+- [x] **1. Show, update and delete connections**
   - Move CQR-226 to In Progress in Linear when this task starts.
   - Write the tests of approach 3 and the two changed store tests, and see them fail.
   - Add the handlers, `EditSdkConnection`, the routes and `store`'s new redirect, per
     approach 1, with `Show.tsx` and `Edit.tsx` as headings only.
   - Done when: `cargo test`, `cargo clippy --all-targets` and `cargo fmt --check` pass.
   - Commit: `feat(CQR-226): show, update and delete SDK connections`.
+  - Result, 2026-12-06: CQR-226 moved to In Progress. 8 new tests and the two
+    changed store tests failed first, the store ones on the old redirect. "Unknown ids
+    are not found" passed before the routes existed, as the fallback 404s, and still
+    covers them after. The risk didn't happen: `load` takes the `belongs_to`. The
+    first store test reads the new id before checking the redirect. Clippy asked for
+    `format!(..)` without a borrow as a generic argument. `cargo test` passes 182.
+    `clippy` and `fmt --check` are clean.
 
 - [ ] **2. Build the connection page and the edit form**
   - Finish both pages and link the list rows, per approach 2.
