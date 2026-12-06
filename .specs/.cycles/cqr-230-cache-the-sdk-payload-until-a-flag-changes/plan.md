@@ -112,3 +112,16 @@ cache in memory, so a server restart starts empty.
 - Writes that skip events don't bump: seeders run `without_events`, and bulk query
   writes skip events too. Their changes reach apps within the hour. Nothing in the app
   writes flags that way today besides the toggle, which bumps itself.
+
+## As-built notes
+
+1. **The toggle bumps the version itself.** As approach 4 planned: without the direct
+   `bump()` after its `upsert`, the toggle test fails and apps would keep the old state
+   for up to an hour.
+2. **Listeners run in tests.** The test transaction never commits, yet model event
+   listeners still ran after each write, so none of the first risk's fallbacks were
+   needed.
+3. **Writes outside the app wait for the next bump.** On the dev server, a
+   `default_value` changed with SQL stayed out of the payload until the next toggle,
+   which showed it. Changing rows by hand needs a write through the app, or up to an
+   hour, before apps see it.

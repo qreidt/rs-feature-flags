@@ -26,17 +26,23 @@ its checkbox update in the same commit.
   - Done when: `cargo test`, `cargo clippy --all-targets` and `cargo fmt --check` pass.
   - Commit: `feat(CQR-230): rebuild the SDK payload after a flag changes`.
   - Result, 2026-12-06: the 8 write tests failed first. None of the three risks
-    happened: listeners run in tests once each write's statement lands, so the test
-    transaction doesn't hold them back; discovery finds the listeners `bump_on!`
-    writes; and `cache::get` reads the counter as `i64`. Without its direct `bump()`,
+    happened: listeners run in tests though the test transaction never commits;
+    discovery finds the listeners `bump_on!` writes; and `cache::get` reads the
+    counter as `i64`. Without its direct `bump()`,
     the toggle test still fails, which confirms approach 4. The moved rule shows up
     after the reorder's transaction. `cargo test` runs 201 tests. `clippy` and
     `fmt --check` are clean.
 
-- [ ] **3. Check it on the dev server**
+- [x] **3. Check it on the dev server**
   - Walk through approach 6.
   - Record anything that differs from the plan as an as-built note in `plan.md`.
   - Commit: `docs(CQR-230): record the dev server check`.
+  - Result, 2026-12-06: on `localhost:8000`, turning `max-upload-mb` on in
+    `development` from the flag page showed up on the next `curl`. To see the cache
+    itself, `welcome-message`'s default was changed with SQL, which fires no events:
+    the next `curl` still served "Welcome back!", and turning `max-upload-mb` off
+    brought in both changes. The default was restored with SQL and two more toggles,
+    and the payload is back to the seeded one. As-built notes 1 to 3 in `plan.md`.
 
 - [ ] **4. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md` and
