@@ -50,10 +50,17 @@ the same commit.
     well. The only console errors were from earlier loads: the pre-fix clipboard
     rejection and a reset during the restart. No as-built delta.
 
-- [ ] **4. Update `.specs/` to as-built (mandatory)**
+- [x] **4. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `features/admin-ui/README.md`, `product.md`, `roadmap.md`,
     `.specs/README.md` and `.cycles/README.md`.
   - Commit: `docs(CQR-226): record the as-built SDK connection page`.
+  - Result, 2026-12-06: `architecture.md` adds `show`, `edit`, `update` and `destroy`
+    and both pages to the CQR-225 block and counts 182 tests.
+    `features/admin-ui/README.md` describes the page, the edit form and the dialog,
+    and the copy button's `relative` in a linked row. `product.md` adds the page,
+    rename and delete to feature 5. `roadmap.md` marks CQR-226 implemented,
+    `README.md` adds it and moves the build status to this branch, and
+    `.cycles/README.md` gains this cycle.
 
 - [ ] **5. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/list-and-create-sdk-connections`,

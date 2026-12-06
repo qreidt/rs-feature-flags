@@ -29,7 +29,8 @@ SDK connections, is in progress in seven stacked tickets, CQR-224 to CQR-233, th
 stacked on feature 4's last branch: the `sdk_connections` table and `SdkConnection`
 model, each connection with a generated public client key (CQR-224), and the list and
 create form at `/sdk-connections`, with a key to copy and an example connection in the
-seeder (CQR-225).
+seeder (CQR-225), and a page per connection with its key, renamed or deleted from its
+edit form (CQR-226).
 
 ## Milestones
 
@@ -124,7 +125,7 @@ model, the list and forms, the connection page and the payload.
 |---------|----------------------------------------------------------|---------------------------|
 | CQR-224 | Add the sdk_connections table and SdkConnection model    | in review, PR #22, cycle `cqr-224-add-the-sdk-connections-table-and-sdk-connection-model` |
 | CQR-225 | List and create SDK connections at `/sdk-connections`    | in review, PR #23, cycle `cqr-225-list-and-create-sdk-connections` |
-| CQR-226 | Show, rename and delete an SDK connection                | planned                   |
+| CQR-226 | Show, rename and delete an SDK connection                | implemented, cycle `cqr-226-show-rename-and-delete-an-sdk-connection` |
 | CQR-229 | Serve an environment's flags at `GET /api/sdk/{client_key}` | planned                |
 | CQR-230 | Cache the SDK payload until a flag changes               | planned                   |
 | CQR-231 | Port evaluate to the TypeScript SDK                      | planned                   |

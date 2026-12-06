@@ -79,7 +79,9 @@ project, and [roadmap.md](./roadmap.md) tracks their status.
    connections (CQR-224). Admins list connections at `/sdk-connections`, each with its
    environment and a key to copy, and create one from a name and an environment. The
    key is generated, never typed. The seeder adds "Example web app" on `development`
-   (CQR-225).
+   (CQR-225). Each connection has a page with its key and a note that the key is
+   public, where it can be renamed or deleted. Deleting one stops every app using its
+   key (CQR-226).
 6. **Server-side evaluation API.** An endpoint behind a secret key takes user attributes
    and returns every flag's evaluated value.
 
