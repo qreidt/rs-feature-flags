@@ -36,6 +36,26 @@ export type SdkConnection = {
     environment?: Environment;
 };
 
+/**
+ * A backend's secret key for one environment. Only the prefix is listed: the server keeps a hash of
+ * the secret, never the secret itself.
+ */
+export type ApiKey = {
+    id: number;
+    name: string;
+    environment_id: number;
+    prefix: string;
+    created_at: string;
+    updated_at: string;
+    environment?: Environment;
+};
+
+/** Flashed to the key list once, right after a key is issued. */
+export type IssuedKey = {
+    name: string;
+    secret: string;
+};
+
 /** A flag's state in one environment. No row means off. */
 export type FlagEnvironment = {
     id: number;
@@ -111,6 +131,7 @@ declare module '@inertiajs/core' {
     export interface InertiaConfig {
         flashDataType: {
             evaluations?: Evaluation[];
+            issued_key?: IssuedKey;
         };
         sharedPageProps: {
             name: string;

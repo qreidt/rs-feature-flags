@@ -23,10 +23,16 @@ update in the same commit.
     to see the flash gone. `each(..)` over the keys needs `etc()` to check only the
     missing fields. `cargo test` passes 219. `clippy` and `fmt --check` are clean.
 
-- [ ] **2. Build the key list and create form**
+- [x] **2. Build the key list and create form**
   - Add the types and both pages, per approach 2.
   - Done when: all seven gates pass.
   - Commit: `feat(CQR-228): build the API keys list and create form`.
+  - Result, 2026-12-06: as planned. The callout is a green-tinted box with the key's
+    name as a `Subheading`, the warning as `Text`, and the secret in a `code` that
+    breaks anywhere, beside the shared `CopyButton`. The delete column's header is
+    screen-reader text, "Actions". `vp fmt` reflowed one description in `Create.tsx`.
+    All seven gates pass: `cargo test` 219, `npm test` 156, and `clippy`,
+    `fmt --check`, `types:check`, `check` and `build` clean.
 
 - [ ] **3. Check it in the browser**
   - Walk through approach 4.
