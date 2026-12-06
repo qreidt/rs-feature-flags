@@ -7,7 +7,7 @@ Branch: `feat/list-and-create-sdk-connections`, stacked on
 `feat/add-the-sdk-connections-table-and-sdk-connection-model`. One commit per task, with
 its checkbox update in the same commit.
 
-- [ ] **1. List and store SDK connections**
+- [x] **1. List and store SDK connections**
   - Move CQR-225 to In Progress in Linear when this task starts.
   - Add `sdk_connections::index`, `create` and `store`, `NewSdkConnection`, the routes
     and the seeder, per approaches 1 and 2.
@@ -16,6 +16,14 @@ its checkbox update in the same commit.
     approach 4.
   - Done when: `cargo test`, `cargo clippy --all-targets` and `cargo fmt --check` pass.
   - Commit: `feat(CQR-225): list and store SDK connections`.
+  - Result, 2026-12-06: CQR-225 moved to In Progress. The handler, routes and seeder
+    compiled as sketched, and `create!(SdkConnection { ..input })` needs no key. The
+    first risk didn't happen: a blank select reads "The environment field is
+    required." on the `u64` field. `tests/sdk_connections.rs` gains 9 tests, 16 in all.
+    The 04 session's dev server, still running under nodemon, holds
+    `target/debug/rs-feature-flags.exe`, so the gates run with
+    `CARGO_TARGET_DIR=target/cqr-tests`. `cargo test` passes 174. `clippy` and
+    `fmt --check` are clean.
 
 - [ ] **2. Build the list, the create form and the copy button**
   - Add the `SdkConnection` type, `copy-button.tsx` and both pages, per approach 3.

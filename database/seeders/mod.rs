@@ -2,7 +2,9 @@ use laravel::db::{Json, seeder};
 use laravel::model::create;
 use serde_json::json;
 
-use crate::models::{Condition, Environment, Flag, FlagEnvironment, Operator, TargetingRule, User, ValueType};
+use crate::models::{
+    Condition, Environment, Flag, FlagEnvironment, Operator, SdkConnection, TargetingRule, User, ValueType,
+};
 
 #[seeder(default, without_events)]
 pub async fn database() -> laravel::Result<()> {
@@ -15,7 +17,8 @@ pub async fn database() -> laravel::Result<()> {
     .await?;
 
     environments().await?;
-    flags().await
+    flags().await?;
+    sdk_connections().await
 }
 
 #[seeder(without_events)]
@@ -92,6 +95,24 @@ pub async fn flags() -> laravel::Result<()> {
             conditions: Json(vec![]),
             rollout_percentage: 50,
             value: json!(true),
+        })
+        .await?;
+    }
+
+    Ok(())
+}
+
+#[seeder(without_events)]
+pub async fn sdk_connections() -> laravel::Result<()> {
+    // Only when the environments seeder ran, so `db:seed sdk_connections` still works without it.
+    if let Some(development) = Environment::query()
+        .filter(Environment::key.eq("development"))
+        .first()
+        .await?
+    {
+        create!(SdkConnection {
+            name: "Example web app",
+            environment: &development,
         })
         .await?;
     }
