@@ -24,11 +24,17 @@ the same commit.
     environments, so it covers the rollout's inside, outside and missing-id cases
     too. `cargo test` passes 228, 9 of them new. `clippy` and `fmt --check` are clean.
 
-- [ ] **2. Show a curl call in the new-key callout**
+- [x] **2. Show a curl call in the new-key callout**
   - Add `app_url` to `api_keys::index` with its test, `evaluation-curl.ts` with its test,
     and the callout's "Try it:", per approach 3.
   - Done when: all seven gates pass.
   - Commit: `feat(CQR-232): show a curl call for a new key`.
+  - Result, 2026-12-06: as planned. "Try it:" sits on a row with its own Copy, above
+    the command in a `pre` that scrolls sideways, like the connection page's snippet.
+    The first draft of `evaluation-curl.ts` went through a shell heredoc that dropped
+    the line-continuation backslashes, and `types:check` caught it. `tests/api_keys.rs`
+    gains the `app_url` test, 18 there and 229 in all, and
+    `evaluation-curl.test.ts` adds 3, 159 Vitest tests in all. All seven gates pass.
 
 - [ ] **3. Check it by hand**
   - Walk through approach 5.

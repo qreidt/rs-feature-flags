@@ -9,12 +9,15 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Text } from '@/components/catalyst/text';
 import { CopyButton } from '@/components/copy-button';
 import { EmptyState } from '@/components/empty-state';
+import { evaluationCurl } from '@/lib/evaluation-curl';
 import AppLayout from '@/layouts/app-layout';
 import type { ApiKey, IssuedKey } from '@/types';
 
 const date = new Intl.DateTimeFormat('en', { dateStyle: 'medium' });
 
-function IssuedKeyCallout({ issued }: { issued: IssuedKey }) {
+function IssuedKeyCallout({ issued, appUrl }: { issued: IssuedKey; appUrl: string }) {
+    const curl = evaluationCurl(appUrl, issued.secret);
+
     return (
         <div className="mt-8 rounded-lg bg-green-50 p-4 ring-1 ring-green-600/20 dark:bg-green-500/10 dark:ring-green-500/25">
             <Subheading>{issued.name}</Subheading>
@@ -25,6 +28,13 @@ function IssuedKeyCallout({ issued }: { issued: IssuedKey }) {
                 </code>
                 <CopyButton text={issued.secret} />
             </div>
+            <div className="mt-4 flex items-center justify-between gap-4">
+                <Text>Try it:</Text>
+                <CopyButton text={curl} />
+            </div>
+            <pre className="mt-2 overflow-x-auto rounded-lg bg-white p-4 font-mono text-sm/6 text-zinc-950 ring-1 ring-zinc-950/10 dark:bg-zinc-900 dark:text-white dark:ring-white/10">
+                {curl}
+            </pre>
         </div>
     );
 }
@@ -63,7 +73,7 @@ function DeleteKey({ apiKey }: { apiKey: ApiKey }) {
     );
 }
 
-export default function Index({ keys }: { keys: ApiKey[] }) {
+export default function Index({ keys, app_url }: { keys: ApiKey[]; app_url: string }) {
     const { issued_key } = usePage().flash;
 
     return (
@@ -73,7 +83,7 @@ export default function Index({ keys }: { keys: ApiKey[] }) {
                 <Heading>API keys</Heading>
                 <Button href="/api-keys/create">Create key</Button>
             </div>
-            {issued_key && <IssuedKeyCallout issued={issued_key} />}
+            {issued_key && <IssuedKeyCallout issued={issued_key} appUrl={app_url} />}
             {keys.length === 0 ? (
                 <EmptyState
                     className="mt-8"

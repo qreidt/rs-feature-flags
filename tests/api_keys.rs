@@ -407,3 +407,17 @@ async fn deleting_an_unknown_key_is_not_found(app: Application) -> laravel::Resu
 
     Ok(())
 }
+
+#[laravel::test]
+async fn the_list_has_the_app_url_for_its_curl_call(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+
+    app.get("/api-keys")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .component("ApiKeys/Index")
+        .equals("app_url", laravel::config().app.url.as_str());
+
+    Ok(())
+}
