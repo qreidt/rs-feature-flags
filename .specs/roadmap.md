@@ -21,7 +21,9 @@ flags list (CQR-212). Feature 3, Targeting rules, is done too, merged as PRs #11
 editing and deleting one (CQR-217), reordering them (CQR-218), and testing a user's
 attributes on the flag page (CQR-219). Feature 4, Percentage rollouts, is in progress in
 four stacked tickets, CQR-220 to CQR-223: so far each targeting rule stores an optional
-rollout percentage and the attribute that picks a user's bucket (CQR-220).
+rollout percentage and the attribute that picks a user's bucket (CQR-220), and
+evaluation serves a rollout rule only to the users whose bucket falls inside it
+(CQR-221).
 
 ## Milestones
 
@@ -100,7 +102,7 @@ the columns, the bucket hash with real buckets, the rule form and the flag page.
 | Ticket  | Step                                              | Status                    |
 |---------|---------------------------------------------------|---------------------------|
 | CQR-220 | Add rollout columns to targeting_rules            | in review, PR #18, cycle `cqr-220-add-rollout-columns-to-targeting-rules` |
-| CQR-221 | Bucket users into rollouts during evaluation      | planned |
+| CQR-221 | Bucket users into rollouts during evaluation      | implemented 2026-12-06, cycle `cqr-221-bucket-users-into-rollouts-during-evaluation` |
 | CQR-222 | Set a rollout in the rule form                    | planned |
 | CQR-223 | Change a rollout's percentage from the flag page  | planned |
 

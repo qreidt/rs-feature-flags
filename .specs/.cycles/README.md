@@ -335,3 +335,20 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   `rollout(percentage)` state. 5 more tests in `tests/targeting_rules.rs`, 139 in all.
   The Rust gates pass, and the frontend is unchanged. Tasks in
   [tasks.md](./cqr-220-add-rollout-columns-to-targeting-rules/tasks.md).
+- [CQR-221](https://linear.app/cqr/issue/CQR-221/bucket-users-into-rollouts-during-evaluation),
+  folder
+  [cqr-221-bucket-users-into-rollouts-during-evaluation/](./cqr-221-bucket-users-into-rollouts-during-evaluation/).
+  Bucket users into rollouts during evaluation, step 2 of 4 for feature 4. **Status:
+  implemented** on 2026-12-06, branch
+  `feat/bucket-users-into-rollouts-during-evaluation`, stacked on
+  `feat/add-rollout-columns-to-targeting-rules`. No question round. Built per
+  [plan.md](./cqr-221-bucket-users-into-rollouts-during-evaluation/plan.md), with two
+  as-built notes: the check is named `includes`, and the hash attribute HTTP test also
+  sends a user inside by `id` but outside by `company_id`, since the planned one
+  passed before the change. A public `evaluation::bucket`, double FNV-1a modulo
+  10,000, matches all 13 cases of the new `bucket-cases.json` computed in JavaScript.
+  `FlagDefinition` gains `key` and `RuleDefinition` an optional `rollout`, checked
+  after the conditions: a user outside falls through. 15 rollout cases bring
+  `evaluation-cases.json` to 65. 5 more tests, 144 in all. The Rust gates pass, and
+  the frontend is unchanged. Tasks in
+  [tasks.md](./cqr-221-bucket-users-into-rollouts-during-evaluation/tasks.md).

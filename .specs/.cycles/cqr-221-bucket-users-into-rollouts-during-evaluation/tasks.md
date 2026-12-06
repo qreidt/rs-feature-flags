@@ -39,10 +39,16 @@ update in the same commit.
     default. The check is named `includes` rather than `takes`. `cargo test` passes
     144. `clippy` and `fmt --check` are clean.
 
-- [ ] **3. Update `.specs/` to as-built (mandatory)**
+- [x] **3. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md` and
     `.cycles/README.md`.
   - Commit: `docs(CQR-221): record the as-built rollout evaluation`.
+  - Result, 2026-12-06: `architecture.md` gains a CQR-221 block under Evaluation, with
+    the hash, the `Rollout` shape and the order of checks, notes `key` and `rollout`
+    on the definitions and in `definition`, and counts 144 tests and 65 fixture cases.
+    `product.md` says how evaluation serves a rollout. `roadmap.md` marks CQR-221
+    implemented. `README.md` adds it to feature 4's progress and moves the build
+    status to this branch. `.cycles/README.md` gains this cycle. No admin UI changed.
 
 - [ ] **4. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/add-rollout-columns-to-targeting-rules`,

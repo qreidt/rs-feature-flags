@@ -277,7 +277,8 @@ merged as PR #9:
   "BR"}." An array or a string is valid JSON but not attributes.
 - The handler loads the flag's rows with their rules, as `flags::show` does, and every
   environment by `id`. `definition` builds each environment's `FlagDefinition`, off
-  where there is no row, and `evaluate` decides. The results go to
+  where there is no row, with the flag's key and each rule's rollout since CQR-221, and
+  `evaluate` decides. The results go to
   `inertia::flash("evaluations", ...)` as `{ environment_id, value, reason, rule_id? }`
   in environment order, the `Evaluation` shape flattened, and the handler redirects
   to the flag page. It is the app's first use of Inertia flash data.
@@ -414,7 +415,8 @@ merged as PR #9:
   when unset.
 - `TargetingRuleFactory::rollout(percentage)` sets a percentage. The default factory
   rule has none.
-- Evaluation doesn't read the columns yet. CQR-221 turns them into a `Rollout`.
+- Evaluation reads them since CQR-221: `definition` turns a percentage and its
+  attribute into a `Rollout` on the rule's definition.
 
 **Planned:** the key tables arrive with features 5 and 6.
 
@@ -425,8 +427,9 @@ merged as PR #9:
 
 - `src/evaluation.rs`: `evaluate(&FlagDefinition, &Map<String, Value>) -> Evaluation`.
   No database and no async. Callers build the input from loaded rows.
-- `FlagDefinition` holds `enabled`, `default_value` and `rules`, in position order.
-  `RuleDefinition` holds a rule's `id`, `conditions` and `value`. A flag with no
+- `FlagDefinition` holds `key` (since CQR-221), `enabled`, `default_value` and `rules`,
+  in position order. `RuleDefinition` holds a rule's `id`, `conditions`, optional
+  `rollout` (since CQR-221) and `value`. A flag with no
   `flag_environments` row in an environment is `enabled: false` there. Both serialize,
   so feature 5's payload can reuse the shape.
 - Order: off serves no value. Otherwise the first rule whose conditions all match
@@ -445,8 +448,33 @@ merged as PR #9:
   accepts exactly the numbers evaluation compares.
 - The admin reaches `evaluate` from the flag page's "Test attributes" section since
   CQR-219, through `flags::evaluations::store`.
-- `tests/fixtures/evaluation-cases.json`: 50 cases with input and expected output.
+- `tests/fixtures/evaluation-cases.json`: 65 cases with input and expected output, 15
+  of them rollouts since CQR-221. Every flag in it has the key `checkout-redesign`.
   Feature 5's TypeScript SDK will run the same file.
+
+**Implemented (CQR-221),** built 2026-12-06 in the cycle
+[`cqr-221-bucket-users-into-rollouts-during-evaluation`](./.cycles/cqr-221-bucket-users-into-rollouts-during-evaluation/plan.md):
+
+- `evaluation::bucket(flag_key, value) -> u32` is public: FNV-1a 32-bit (offset basis
+  `2166136261`, prime `16777619`) over the UTF-8 bytes of `"{flag_key}:{value}"`,
+  then FNV-1a again over that hash's decimal text, modulo 10,000. Hashing twice spreads
+  sequential ids such as `u_1` and `u_2` evenly. The flag key can't change or contain
+  `:`, so a user's bucket never moves and is the same in every environment and rule
+  of a flag.
+- `RuleDefinition::rollout` is an `Option<Rollout>` with `#[serde(default)]`, so a
+  rule may leave it out or send `null`. `Rollout` holds `percentage: u32` and
+  `hash_attribute`. `definition` reads a negative percentage, which the form won't
+  save, as 0.
+- A rule serves a user when its conditions all match and, with a rollout, the hash
+  attribute's text has a bucket below `percentage * 100`. The text is the one
+  conditions compare, so `42` hashes as `"42"` and `true` as `"true"`. A missing or
+  `null` hash attribute, an array or an object is never in. A user outside the
+  rollout moves on to the next rule, then the default, and `Evaluation` keeps its
+  shape: the reason is `rule` with the rule's id.
+- Widening a rollout only adds users. Ids `u_1` to `u_10000` at 25% put 25.33% in.
+- `tests/fixtures/bucket-cases.json`: 13 `{ key, value, bucket }` cases computed with
+  a JavaScript port, including UTF-8, the empty text and three keys. Feature 5's SDK
+  will check its own hash against it.
 
 ## Quality gates
 
@@ -455,7 +483,7 @@ and on each push to `main`.
 
 | Command               | What it checks                                                                                           |
 |-----------------------|----------------------------------------------------------------------------------------------------------|
-| `cargo test`          | Tests, 139 today: sign in, sign out, the throttle and the shared user in `tests/auth.rs` (18, CQR-201), the dashboard, the `/` redirects and history encryption in `tests/dashboard.rs` (7, CQR-200), the flag factory, unique keys and `ValueType::parse` (3, CQR-203), the flags list (5, CQR-204), the flag page (4, CQR-205), creating flags (8, CQR-206) and editing and deleting them (8, CQR-207) and the list's environment states (1, CQR-212) in `tests/flags.rs`, the environment factory, unique keys and the seeder's order (3, CQR-208) and listing and creating environments (7, CQR-209) and editing and deleting them (8, CQR-210) in `tests/environments.rs`, the per-environment state, its cascades, the seeder and the toggle in `tests/flag_environments.rs` (13, CQR-211), the targeting rules table, its cascades and serialization in `tests/targeting_rules.rs` (7, CQR-213), the rollout columns' defaults, the `rollout` state and their serialization (5, CQR-220), the flag page's rules and the seeded rule there (4, CQR-215) and adding a rule, its validation and where it lands (13, CQR-216) and editing and deleting one, and the 404 for another flag's or environment's rule (7, CQR-217) and moving one up and down, at the ends, past a gap and across environments (8, CQR-218), every case of `tests/fixtures/evaluation-cases.json` in `tests/evaluation.rs` (1, CQR-214, no database), testing attributes over HTTP, each reason, the seeded rule, the errors and old input in `tests/evaluations.rs` (8, CQR-219), and `/api/version`. The rest need PostgreSQL on port 5432: locally the `postgres` container in the Podman machine `podman-machine-default` |
+| `cargo test`          | Tests, 144 today: sign in, sign out, the throttle and the shared user in `tests/auth.rs` (18, CQR-201), the dashboard, the `/` redirects and history encryption in `tests/dashboard.rs` (7, CQR-200), the flag factory, unique keys and `ValueType::parse` (3, CQR-203), the flags list (5, CQR-204), the flag page (4, CQR-205), creating flags (8, CQR-206) and editing and deleting them (8, CQR-207) and the list's environment states (1, CQR-212) in `tests/flags.rs`, the environment factory, unique keys and the seeder's order (3, CQR-208) and listing and creating environments (7, CQR-209) and editing and deleting them (8, CQR-210) in `tests/environments.rs`, the per-environment state, its cascades, the seeder and the toggle in `tests/flag_environments.rs` (13, CQR-211), the targeting rules table, its cascades and serialization in `tests/targeting_rules.rs` (7, CQR-213), the rollout columns' defaults, the `rollout` state and their serialization (5, CQR-220), the flag page's rules and the seeded rule there (4, CQR-215) and adding a rule, its validation and where it lands (13, CQR-216) and editing and deleting one, and the 404 for another flag's or environment's rule (7, CQR-217) and moving one up and down, at the ends, past a gap and across environments (8, CQR-218), every case of `tests/fixtures/evaluation-cases.json` in `tests/evaluation.rs` (1, CQR-214, no database) and every case of `tests/fixtures/bucket-cases.json`, a quarter rollout's share and widening one (3, CQR-221, no database), testing attributes over HTTP, each reason, the seeded rule, the errors and old input in `tests/evaluations.rs` (8, CQR-219) and a rollout rule and its own hash attribute there (2, CQR-221), and `/api/version`. The rest need PostgreSQL on port 5432: locally the `postgres` container in the Podman machine `podman-machine-default` |
 | `cargo clippy --all-targets` | Rust lint                                                                                        |
 | `cargo fmt`           | Rust format                                                                                              |
 | `npm run types:check` | `tsc --noEmit` over `resources/js/**`, strict                                                            |
