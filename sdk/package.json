@@ -1,0 +1,21 @@
+{
+    "name": "@rs-feature-flags/sdk",
+    "version": "0.1.0",
+    "private": true,
+    "description": "Evaluate an rs-feature-flags environment's flags locally.",
+    "files": [
+        "dist"
+    ],
+    "type": "module",
+    "sideEffects": false,
+    "types": "./dist/index.d.ts",
+    "exports": {
+        ".": {
+            "types": "./dist/index.d.ts",
+            "import": "./dist/index.js"
+        }
+    },
+    "scripts": {
+        "build": "tsc -p tsconfig.json"
+    }
+}

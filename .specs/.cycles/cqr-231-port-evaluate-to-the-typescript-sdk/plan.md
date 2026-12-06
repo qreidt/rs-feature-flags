@@ -106,3 +106,17 @@ The fixture already has "a user outside the rollout falls through to the next ru
   print in full in Rust (`f64`'s `Display`). Neither fixture has one; an attribute
   like that may compare differently on the two sides.
 - Integers past `2^53` lose precision in `JSON.parse` before the SDK sees them.
+
+## As-built notes
+
+1. **The root `tsconfig.json` includes `sdk/src/**/*.ts`, not `sdk/**/*.ts`.** With a
+   local build on disk, the wider pattern type-checks `sdk/dist/*.d.ts` too. `vp check`
+   already skips `sdk/dist`, as git ignores it, so `vite.config.ts` is unchanged.
+2. **The prototype check reads an inherited string.** A `toString` lookup passes even
+   without `Object.hasOwn`, since prototype members are functions and have no text. The
+   test passes `Object.create({ country: "BR" })` and expects the default.
+3. **One `ordered` helper for the numeric operators.** TypeScript has no `Ordering`, so
+   the four operators pass a test of `-1`, `0` or `1` to `ordered`, which fails when
+   either side isn't a number, as Rust's `compare` returning `None` does.
+4. **`vp check --fix` sorts `sdk/package.json`'s keys.** The order it leaves is the one
+   committed.

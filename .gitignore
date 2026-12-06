@@ -9,6 +9,9 @@
 /public/build
 /public/hot
 
+# SDK build output
+/sdk/dist
+
 # Vite SSR bundle
 /bootstrap/ssr
 

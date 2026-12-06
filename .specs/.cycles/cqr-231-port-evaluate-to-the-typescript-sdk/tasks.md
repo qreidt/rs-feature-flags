@@ -25,7 +25,7 @@ checkbox update in the same commit.
     and `vp test` all resolve `./evaluate.js` to the `.ts` file. `npm test` runs 143
     tests in the repo. `types:check` and `check` pass.
 
-- [ ] **2. Package the SDK**
+- [x] **2. Package the SDK**
   - Add `sdk/package.json`, `sdk/tsconfig.json` and `sdk/src/index.ts`, and
     `/sdk/dist` to `.gitignore`, per approach 4.
   - Run `npm run build` in `sdk/` and import `dist/index.js` from Node to evaluate one
@@ -33,6 +33,13 @@ checkbox update in the same commit.
   - Done when: `dist/index.js` and `dist/index.d.ts` exist, the package has no
     `dependencies`, and all seven gates pass with `dist/` on disk.
   - Commit: `feat(CQR-231): package the SDK as @rs-feature-flags/sdk`.
+  - Result, 2026-12-06: `npm run build` in `sdk/` found the root `tsc` and wrote
+    `dist/index.js`, `dist/index.d.ts` and the evaluator's two files. Node imported
+    `dist/index.js` as is and evaluated the four flags of `sdk-payload.json`. `npm pack
+    --dry-run` packs only `dist/` and `package.json`, 2.5 kB, and the package has no
+    `dependencies`. The root include narrowed to `sdk/src/**/*.ts`, and `vp check --fix`
+    sorted `package.json`; as-built notes 1 and 4. All seven gates pass with `dist/` on
+    disk: 201 Rust tests, both fixtures still among them, and 143 Vitest tests.
 
 - [ ] **3. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md` and
