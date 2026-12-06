@@ -66,10 +66,17 @@ checkbox update in the same commit.
     marked `data-slot="control"` so `Field` still spaces it. The four npm gates pass
     again after it.
 
-- [ ] **5. Update `.specs/` to as-built (mandatory)**
+- [x] **5. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md`,
     `.cycles/README.md` and `features/admin-ui/README.md`.
   - Commit: `docs(CQR-222): record the as-built rollout form`.
+  - Result, 2026-12-06: `architecture.md` gains a CQR-222 block under Frontend
+    structure, notes the second seeded rule and that the form sets the columns, and
+    counts 152 Rust and 57 frontend tests. `product.md` and `roadmap.md` say the form
+    sets a rollout and the flag page shows it, and the roadmap marks CQR-222
+    implemented. `README.md` adds it to feature 4's progress and moves the build
+    status to this branch. `features/admin-ui/README.md` gains the design decision and
+    the ticket row. `.cycles/README.md` gains this cycle.
 
 - [ ] **6. Open the PR and update Linear**
   - Push the branch and open a PR against

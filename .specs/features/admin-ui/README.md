@@ -143,6 +143,13 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   and why: "Off", "Rule N" as the list above numbers it, or "Default value". The
   textarea keeps its text, and anything that isn't a JSON object is an error under
   it. Nothing is saved, and other actions on the page clear the results.
+- **A rule can roll out to a share of the users it matches** (CQR-222). Below the
+  conditions, a "Roll out to a percentage of users" switch shows two fields: a
+  Percentage with a `%` suffix, a whole number from 0 to 100, and "Bucket users by", a
+  monospace attribute starting at `id`, described with `account_id` keeping accounts
+  together. Turning the switch off and saving removes the rollout. On the flag page the
+  rule's sentence ends "to 25% of users by `id`", and a rule with no conditions reads
+  "50% of users by `id` get `true`".
 - **No public sign-up.** The first admin comes from the `database` seeder,
   `test@example.com`, for local development only. There is no console command, so there
   is no way to create a user in production yet (CQR-201, decision 1).
@@ -213,3 +220,4 @@ Installed versions, from `package-lock.json`:
 | CQR-217 | Edit and delete a targeting rule, implemented |
 | CQR-218 | Reorder targeting rules, implemented |
 | CQR-219 | Test attributes on the flag page, implemented |
+| CQR-222 | Set a rollout in the rule form, implemented |
