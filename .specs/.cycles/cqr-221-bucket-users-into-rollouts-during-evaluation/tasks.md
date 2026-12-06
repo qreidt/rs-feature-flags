@@ -50,8 +50,12 @@ update in the same commit.
     implemented. `README.md` adds it to feature 4's progress and moves the build
     status to this branch. `.cycles/README.md` gains this cycle. No admin UI changed.
 
-- [ ] **4. Open the PR and update Linear**
+- [x] **4. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/add-rollout-columns-to-targeting-rules`,
     stacked on #18.
   - Move CQR-221 to In Review and link the PR.
   - Commit: `docs(CQR-221): hand off the cycle`.
+  - Result, 2026-12-06: PR #19,
+    https://github.com/qreidt/rs-feature-flags/pull/19, against
+    `feat/add-rollout-columns-to-targeting-rules`, stacked on #18. CQR-221 is In Review
+    with the PR linked. `roadmap.md` and `.cycles/README.md` record the PR.

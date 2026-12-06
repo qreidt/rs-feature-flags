@@ -341,8 +341,8 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   Bucket users into rollouts during evaluation, step 2 of 4 for feature 4. **Status:
   implemented** on 2026-12-06, branch
   `feat/bucket-users-into-rollouts-during-evaluation`, stacked on
-  `feat/add-rollout-columns-to-targeting-rules`. No question round. Built per
-  [plan.md](./cqr-221-bucket-users-into-rollouts-during-evaluation/plan.md), with two
+  `feat/add-rollout-columns-to-targeting-rules`, in review as PR #19. No question
+  round. Built per [plan.md](./cqr-221-bucket-users-into-rollouts-during-evaluation/plan.md), with two
   as-built notes: the check is named `includes`, and the hash attribute HTTP test also
   sends a user inside by `id` but outside by `company_id`, since the planned one
   passed before the change. A public `evaluation::bucket`, double FNV-1a modulo
