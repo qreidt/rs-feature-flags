@@ -59,7 +59,12 @@ project, and [roadmap.md](./roadmap.md) tracks their status.
    text, and the four numeric operators compare numbers. A missing attribute fails
    every condition, so a rule never targets a user the app didn't describe.
 4. **Percentage rollouts.** A hash of the user ID and flag key puts each user in a stable
-   bucket.
+   bucket. A rollout is part of a targeting rule: of the users who match its conditions,
+   only the given percentage gets its value, and the rest move on to the next rule.
+   Each rule stores an optional percentage from 0 to 100 and the attribute that picks a
+   user's bucket, `id` by default, so a rule can keep a whole account together by
+   `account_id` (CQR-220). Planned: bucketing in evaluation (CQR-221), the rule form's
+   rollout section (CQR-222) and an inline percentage on the flag page (CQR-223).
 5. **SDK connections.** A client key per environment returns a cached JSON payload of all
    flags, evaluated locally by a TypeScript SDK.
 6. **Server-side evaluation API.** An endpoint behind a secret key takes user attributes
@@ -102,8 +107,11 @@ project, and [roadmap.md](./roadmap.md) tracks their status.
   the value to return when they do. Also called a **targeting rule**.
 - **Evaluation:** the value a user gets for a flag in one environment, and why: the flag
   is off, a rule matched, or the default applied.
-- **Rollout:** a rule that serves a value to a percentage of users.
-- **Bucket:** the stable number from 0 to 99 that a user's hash falls into for a flag.
+- **Rollout:** a rule that serves its value to a percentage of the users it matches.
+- **Bucket:** the stable number from 0 to 9,999 that a user's hash falls into for a
+  flag. A rollout at 25% serves buckets 0 to 2,499, so widening it keeps everyone
+  already in.
+- **Hash attribute:** the attribute whose value picks a user's bucket, `id` by default.
 - **Client key:** the public key an SDK uses to fetch one environment's payload.
 - **Secret key:** the private key a backend uses for the evaluation API or the management
   API.

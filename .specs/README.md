@@ -1,6 +1,6 @@
 # rs-feature-flags canonical spec
 
-Snapshot date: 2026-12-05. First snapshot 2026-12-04, seeded by the CQR-196 cycle.
+Snapshot date: 2026-12-06. First snapshot 2026-12-04, seeded by the CQR-196 cycle.
 
 This directory is the canonical product and architecture spec for `rs-feature-flags`. It
 describes what the service is meant to be, what is implemented, and what is planned.
@@ -30,8 +30,8 @@ describes what the service is meant to be, what is implemented, and what is plan
   (CQR-209), edit and delete, with the key fixed once created (CQR-210), a switch per
   environment on each flag's page, stored in `flag_environments` (CQR-211), and an
   Environments column of badges in the flags list (CQR-212)
-- Implemented, in review: feature 3, Targeting rules, as seven stacked PRs, #11 to
-  #17, CQR-213 to CQR-219: the `targeting_rules` table and `TargetingRule` model, each rule owned by
+- Done: feature 3, Targeting rules, CQR-213 to CQR-219, merged into `main` as PRs #11
+  to #17: the `targeting_rules` table and `TargetingRule` model, each rule owned by
   a `flag_environments` row, with its conditions in a `jsonb` list (CQR-213), and
   `evaluate`, which decides what a user gets for a flag from its rules and the user's
   attributes, checked against a 50-case fixture (CQR-214), and each environment's
@@ -43,10 +43,13 @@ describes what the service is meant to be, what is implemented, and what is plan
   down buttons per rule, which swap it with its neighbor (CQR-218), and a "Test
   attributes" section on the flag page, showing what each environment serves a given
   user, and why (CQR-219)
-- Not implemented yet: the other 13 roadmap features
-- Build status, 2026-12-05, on `feat/test-attributes-on-the-flag-page`:
+- In progress: feature 4, Percentage rollouts, as four stacked tickets, CQR-220 to
+  CQR-223. So far each targeting rule stores an optional rollout percentage from 0 to
+  100 and the attribute that picks a user's bucket, `id` by default (CQR-220)
+- Not implemented yet: the other 12 roadmap features
+- Build status, 2026-12-06, on `feat/add-rollout-columns-to-targeting-rules`:
   `npm run types:check`, `npm run check`, `npm test` (54 tests), `npm run build`,
-  `cargo fmt --check`, `cargo clippy --all-targets` and `cargo test` (134 tests) all
+  `cargo fmt --check`, `cargo clippy --all-targets` and `cargo test` (139 tests) all
   pass
 
 ## Document map
@@ -71,6 +74,9 @@ describes what the service is meant to be, what is implemented, and what is plan
   holds the seven-step UI setup behind CQR-196 to CQR-202.
 - The [Targeting Rules spec](https://claude.ai/artifact/TN2CLni1EsfjpWFw6fdqoo) holds the
   models, the rule list and form, and the flag page view behind CQR-213 to CQR-219.
+- The [Percentage Rollouts spec](https://claude.ai/artifact/9QpEGGhSsfEoDGLnrJS9GP)
+  holds the rollout columns, the bucket hash with real buckets, the rule form and the
+  flag page view behind CQR-220 to CQR-223.
 
 ## Source of truth rules
 
