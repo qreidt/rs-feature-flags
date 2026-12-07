@@ -29,7 +29,11 @@ pub async fn index() -> laravel::Result<Page> {
         .get()
         .await?;
 
-    Ok(inertia::render("ApiKeys/Index", props! { keys }))
+    // The callout's curl call is pasted elsewhere, so it names the public address, however the admin
+    // got here.
+    let app_url = laravel::config().app.url.clone();
+
+    Ok(inertia::render("ApiKeys/Index", props! { keys, app_url }))
 }
 
 pub async fn create() -> laravel::Result<Page> {

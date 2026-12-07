@@ -26,9 +26,8 @@ server-side API. A later phase adds A/B experiments with results computed in-hou
 
 ## Feature set
 
-Features 1 to 3 are **implemented** and merged (CQR-203 to CQR-219). Features 4 and 5
-are **implemented** and in review (CQR-220 to CQR-233). Feature 6 is **in progress**
-(CQR-227, CQR-228 and CQR-232). The other 10 are **planned**. They are grouped into the milestones of the Linear
+Features 1 to 3 are **implemented** and merged (CQR-203 to CQR-219). Features 4 to 6
+are **implemented** and in review (CQR-220 to CQR-233). The other 10 are **planned**. They are grouped into the milestones of the Linear
 project, and [roadmap.md](./roadmap.md) tracks their status.
 
 ### v1 · Core
@@ -105,7 +104,13 @@ project, and [roadmap.md](./roadmap.md) tracks their status.
    prefix, and issue one from a name and an environment. The list then shows the full
    secret once, with Copy, and never again. Delete asks first, names the environment,
    and works at once. There's no edit: renaming or moving a key means issuing another
-   (CQR-228).
+   (CQR-228). A backend sends `POST /api/evaluations` with `Authorization: Bearer` and
+   the secret, and optional `{"attributes": {...}}`, and gets
+   `{"environment", "features"}`: every flag of the key's environment by key, each a
+   value and a reason, and a rule's id when a rule served it. It's the same answer the
+   flag page's "Test attributes" gives. A missing, wrong or deleted key gets a JSON 401.
+   Nothing is stored. The callout that shows a new secret also shows a `curl` call to
+   try it (CQR-232).
 
 ### v2 · Team features
 

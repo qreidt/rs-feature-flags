@@ -1,3 +1,5 @@
+use laravel::auth::Authenticatable;
+use laravel::hash::PasswordHash;
 use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
 use laravel::str;
 use laravel::time::Timestamp;
@@ -40,6 +42,24 @@ impl ApiKey {
 
     pub async fn find_by_secret(secret: &str) -> laravel::Result<Option<Self>> {
         ApiKey::first_where(ApiKey::secret_hash.eq(hash(secret))).await
+    }
+}
+
+/// A backend signs in with its secret on every request, through the `ApiKeys` guard, so a key has
+/// no password and no remember token.
+impl Authenticatable for ApiKey {
+    type Id = u64;
+
+    fn auth_id(&self) -> u64 {
+        self.id
+    }
+
+    fn auth_password(&self) -> Option<&PasswordHash> {
+        None
+    }
+
+    fn remember_token(&self) -> Option<&str> {
+        None
     }
 }
 
