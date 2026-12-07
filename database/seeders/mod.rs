@@ -84,6 +84,16 @@ pub async fn flags() -> laravel::Result<()> {
             value: json!(true),
         })
         .await?;
+
+        create!(TargetingRule {
+            flag_environment: &row,
+            position: 2,
+            description: "Half of everyone else gets the new checkout.",
+            conditions: Json(vec![]),
+            rollout_percentage: 50,
+            value: json!(true),
+        })
+        .await?;
     }
 
     Ok(())
