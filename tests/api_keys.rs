@@ -1,6 +1,7 @@
 use std::collections::HashSet;
 
 use app::models::{ApiKey, Environment, User};
+use app::seeders;
 use laravel::model::{create, update};
 use laravel::testing::prelude::*;
 use sha2::{Digest, Sha256};
@@ -180,6 +181,227 @@ async fn deleting_an_environment_deletes_its_keys(app: Application) -> laravel::
         .acting_as(&user)
         .await
         .assert_redirect_to("/environments");
+
+    app.assert_database_count("api_keys", 1).await;
+
+    Ok(())
+}
+
+async fn admin() -> laravel::Result<User> {
+    User::factory().create().await
+}
+
+#[laravel::test]
+async fn a_guest_is_sent_from_api_keys_to_sign_in(app: Application) -> laravel::Result<()> {
+    let production = create!(Environment::factory() { key: "production" }).await?;
+    let (key, _) = ApiKey::issue(&production, "Checkout service").await?;
+
+    app.get("/api-keys").await.assert_redirect_to("/login").assert_guest();
+
+    app.get("/api-keys/create")
+        .await
+        .assert_redirect_to("/login")
+        .assert_guest();
+
+    let environment_id = production.id.to_string();
+    app.post("/api-keys")
+        .form([("name", "Search service"), ("environment_id", environment_id.as_str())])
+        .await
+        .assert_redirect_to("/login")
+        .assert_guest();
+
+    app.delete(format!("/api-keys/{}", key.id))
+        .await
+        .assert_redirect_to("/login")
+        .assert_guest();
+
+    app.assert_database_count("api_keys", 1).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn keys_are_listed_newest_first_without_secrets(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let staging = create!(Environment::factory() { key: "staging" }).await?;
+    let production = create!(Environment::factory() { key: "production" }).await?;
+
+    let (older, _) = ApiKey::issue(&staging, "Billing worker").await?;
+    let (newer, _) = ApiKey::issue(&production, "Checkout service").await?;
+
+    app.get("/api-keys")
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("ApiKeys/Index")
+        .has_count("keys", 2)
+        .equals("keys.0.name", "Checkout service")
+        .equals("keys.0.environment.key", "production")
+        .equals("keys.0.prefix", newer.prefix.as_str())
+        .equals("keys.1.name", "Billing worker")
+        .equals("keys.1.environment.key", "staging")
+        .equals("keys.1.prefix", older.prefix.as_str())
+        .each("keys", |key| key.missing("secret_hash").missing("secret").etc())
+        .missing_flash("issued_key");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_empty_list_has_no_keys(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+
+    app.get("/api-keys")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .component("ApiKeys/Index")
+        .has_count("keys", 0);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_create_form_lists_every_environment(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    app.seed(seeders::environments).await;
+
+    app.get("/api-keys/create")
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("ApiKeys/Create")
+        .has_count("environments", 3)
+        .equals("environments.0.key", "development")
+        .equals("environments.1.key", "staging")
+        .equals("environments.2.key", "production");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn creating_a_key_shows_its_secret_once(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let production = create!(Environment::factory() { key: "production" }).await?;
+
+    let environment_id = production.id.to_string();
+    let form = [
+        ("name", "Checkout service"),
+        ("environment_id", environment_id.as_str()),
+    ];
+
+    app.post("/api-keys")
+        .acting_as(&user)
+        .form(form)
+        .await
+        .assert_redirect_to("/api-keys");
+
+    let page = app
+        .post("/api-keys")
+        .acting_as(&user)
+        .form([("name", "Search service"), ("environment_id", environment_id.as_str())])
+        .follow_redirects()
+        .await
+        .assert_ok()
+        .assert_inertia();
+
+    page.component("ApiKeys/Index")
+        .has_count("keys", 2)
+        .equals("keys.0.name", "Search service")
+        .flash("issued_key.name", "Search service");
+
+    let secret = page.page().flash["issued_key"]["secret"]
+        .as_str()
+        .expect("the flash has the secret")
+        .to_owned();
+    assert_secret(&secret);
+
+    let found = ApiKey::find_by_secret(&secret)
+        .await?
+        .expect("the flashed secret finds the key");
+    assert_eq!(found.name, "Search service");
+    assert_eq!(found.environment_id, production.id);
+
+    page.reload()
+        .await
+        .component("ApiKeys/Index")
+        .has_count("keys", 2)
+        .missing_flash("issued_key");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn bad_input_is_rejected(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let production = Environment::factory().create().await?;
+
+    let known = production.id.to_string();
+    let unknown = (production.id + 1).to_string();
+    let long = "a".repeat(101);
+    let cases = [
+        ("", known.as_str(), "name", "The name field is required."),
+        (long.as_str(), known.as_str(), "name", "100"),
+        (
+            "Checkout service",
+            "",
+            "environment_id",
+            "The environment field is required.",
+        ),
+        (
+            "Checkout service",
+            unknown.as_str(),
+            "environment_id",
+            "The selected environment is invalid.",
+        ),
+    ];
+
+    for (name, environment_id, field, message) in cases {
+        app.post("/api-keys")
+            .acting_as(&user)
+            .form([("name", name), ("environment_id", environment_id)])
+            .await
+            .assert_invalid(&[field])
+            .assert_invalid_messages(&[(field, message)]);
+    }
+
+    app.assert_database_count("api_keys", 0).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn deleting_a_key_revokes_it(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let production = Environment::factory().create().await?;
+    let (deleted, deleted_secret) = ApiKey::issue(&production, "Checkout service").await?;
+    let (kept, kept_secret) = ApiKey::issue(&production, "Search service").await?;
+
+    app.delete(format!("/api-keys/{}", deleted.id))
+        .acting_as(&user)
+        .await
+        .assert_redirect_to("/api-keys");
+
+    assert!(ApiKey::find_by_secret(&deleted_secret).await?.is_none());
+    let found = ApiKey::find_by_secret(&kept_secret)
+        .await?
+        .expect("the other key still works");
+    assert_eq!(found.id, kept.id);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn deleting_an_unknown_key_is_not_found(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let key = ApiKey::factory().create().await?;
+
+    app.delete(format!("/api-keys/{}", key.id + 1))
+        .acting_as(&user)
+        .await
+        .assert_not_found();
 
     app.assert_database_count("api_keys", 1).await;
 

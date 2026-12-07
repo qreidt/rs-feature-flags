@@ -101,6 +101,11 @@ project, and [roadmap.md](./roadmap.md) tracks their status.
    letters and digits. The server shows it once, when the key is issued, and keeps only
    a hash of it and its first 8 characters, so a database leak gives away no live key.
    Deleting a key revokes it, and deleting an environment deletes its keys (CQR-227).
+   Admins list keys at `/api-keys`, newest first, each with its environment and
+   prefix, and issue one from a name and an environment. The list then shows the full
+   secret once, with Copy, and never again. Delete asks first, names the environment,
+   and works at once. There's no edit: renaming or moving a key means issuing another
+   (CQR-228).
 
 ### v2 · Team features
 

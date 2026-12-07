@@ -385,6 +385,28 @@ merged as PR #9:
   fields, and the delete dialog. List rows link to the page, and their `CopyButton`
   is `relative`, so it sits above the row's link.
 
+**Implemented (CQR-228),** built 2026-12-06 in the cycle
+[`cqr-228-list-create-and-delete-api-keys`](./.cycles/cqr-228-list-create-and-delete-api-keys/plan.md):
+
+- `src/http/handlers/api_keys.rs`: `index` serves `GET /api-keys`, every key with its
+  environment, by `id` descending, not paginated. `create` serves
+  `GET /api-keys/create` with every environment, `store` takes `POST /api-keys`, and
+  `destroy` takes `DELETE /api-keys/{api_key}`, bound by `id`, all behind
+  `Authenticate`. The `NewApiKey` input, with no `fills`, has a required `name` of at
+  most 100 characters and a required `environment_id` that must exist, labeled
+  "environment". `store` calls `ApiKey::issue` and flashes `issued_key`, the name and
+  the secret, with `inertia::flash`, then returns to the list. No edit page and no
+  show page.
+- `resources/js/pages/ApiKeys/Index.tsx`: the list, with an `EmptyState` when there
+  are none. When the page's flash has `issued_key`, a green callout above the table
+  holds the name, "Copy this key now. You won't see it again." and the secret with
+  `CopyButton`. Rows aren't links. Each ends with Delete and its own confirmation
+  `Dialog`, which names the key and its environment and sends `router.delete`.
+  `ApiKeys/Create.tsx`: the name and an environment `Select` that starts on "Choose an
+  environment".
+- `resources/js/types/index.ts` adds `ApiKey`, with `prefix` and an optional
+  `environment`, and `IssuedKey`, typed as `issued_key` in Inertia's flash data.
+
 ## Auth
 
 **Implemented:** `src/app.rs` configures a session guard for the `User` model.
@@ -696,7 +718,7 @@ and on each push to `main`.
 
 | Command               | What it checks                                                                                           |
 |-----------------------|----------------------------------------------------------------------------------------------------------|
-| `cargo test`          | Tests, 211 today: sign in, sign out, the throttle and the shared user in `tests/auth.rs` (18, CQR-201), the dashboard, the `/` redirects and history encryption in `tests/dashboard.rs` (7, CQR-200), the flag factory, unique keys and `ValueType::parse` (3, CQR-203), the flags list (5, CQR-204), the flag page (4, CQR-205), creating flags (8, CQR-206) and editing and deleting them (8, CQR-207) and the list's environment states (1, CQR-212) in `tests/flags.rs`, the environment factory, unique keys and the seeder's order (3, CQR-208) and listing and creating environments (7, CQR-209) and editing and deleting them (8, CQR-210) in `tests/environments.rs`, the per-environment state, its cascades, the seeder and the toggle in `tests/flag_environments.rs` (13, CQR-211), the targeting rules table, its cascades and serialization in `tests/targeting_rules.rs` (7, CQR-213), the rollout columns' defaults, the `rollout` state and their serialization (5, CQR-220), the flag page's rules and the seeded rules there (4, CQR-215) and adding a rule, its validation and where it lands (13, CQR-216) and editing and deleting one, and the 404 for another flag's or environment's rule (7, CQR-217) and moving one up and down, at the ends, past a gap and across environments (8, CQR-218) and saving a rollout from the form, at 0% and 100%, without one, on edit and turned off, its validation and the edit form's props (8, CQR-222) and changing a percentage alone, widening it over 1,000 ids through `evaluate`, its validation, the 404s for another flag's or environment's rule and for a rule without a rollout, and guests (6, CQR-223), every case of `tests/fixtures/evaluation-cases.json` in `tests/evaluation.rs` (1, CQR-214, no database) and every case of `tests/fixtures/bucket-cases.json`, a quarter rollout's share and widening one (3, CQR-221, no database), testing attributes over HTTP, each reason, the seeded rule, the errors and old input in `tests/evaluations.rs` (8, CQR-219) and a rollout rule and its own hash attribute there (2, CQR-221), the SDK connection factory, the generated client keys, their uniqueness, an environment's connections and the cascade in `tests/sdk_connections.rs` (7, CQR-224) and listing and creating connections, a key sent with the form, their validation, guests and the seeder (9, CQR-225) and the connection page, renaming, an update that ignores the environment and key, deleting, unknown ids and guests (8, CQR-226) and the page's endpoint (1, CQR-229) and app URL (1, CQR-233), the SDK payload fixture's round trip (1, no database), every flag sorted by key, rules in position order, off and missing rows, other environments' rules, an unknown key, the cache headers and 304, and the seeded payload through `evaluate` in `tests/sdk_payloads.rs` (8, CQR-229) and a cached second request, a deleted connection's key, toggling, flag, rule, move, rollout and environment writes, and connections leaving the version alone there (10, CQR-230), the secret and its stored hash and prefix, distinct secrets, finding a key by its secret and nothing by other text or after a delete, the factory, unique hashes, the JSON without the hash and the cascade in `tests/api_keys.rs` (9, CQR-227), and `/api/version`. The rest need PostgreSQL on port 5432: locally the `postgres` container in the Podman machine `podman-machine-default` |
+| `cargo test`          | Tests, 219 today: sign in, sign out, the throttle and the shared user in `tests/auth.rs` (18, CQR-201), the dashboard, the `/` redirects and history encryption in `tests/dashboard.rs` (7, CQR-200), the flag factory, unique keys and `ValueType::parse` (3, CQR-203), the flags list (5, CQR-204), the flag page (4, CQR-205), creating flags (8, CQR-206) and editing and deleting them (8, CQR-207) and the list's environment states (1, CQR-212) in `tests/flags.rs`, the environment factory, unique keys and the seeder's order (3, CQR-208) and listing and creating environments (7, CQR-209) and editing and deleting them (8, CQR-210) in `tests/environments.rs`, the per-environment state, its cascades, the seeder and the toggle in `tests/flag_environments.rs` (13, CQR-211), the targeting rules table, its cascades and serialization in `tests/targeting_rules.rs` (7, CQR-213), the rollout columns' defaults, the `rollout` state and their serialization (5, CQR-220), the flag page's rules and the seeded rules there (4, CQR-215) and adding a rule, its validation and where it lands (13, CQR-216) and editing and deleting one, and the 404 for another flag's or environment's rule (7, CQR-217) and moving one up and down, at the ends, past a gap and across environments (8, CQR-218) and saving a rollout from the form, at 0% and 100%, without one, on edit and turned off, its validation and the edit form's props (8, CQR-222) and changing a percentage alone, widening it over 1,000 ids through `evaluate`, its validation, the 404s for another flag's or environment's rule and for a rule without a rollout, and guests (6, CQR-223), every case of `tests/fixtures/evaluation-cases.json` in `tests/evaluation.rs` (1, CQR-214, no database) and every case of `tests/fixtures/bucket-cases.json`, a quarter rollout's share and widening one (3, CQR-221, no database), testing attributes over HTTP, each reason, the seeded rule, the errors and old input in `tests/evaluations.rs` (8, CQR-219) and a rollout rule and its own hash attribute there (2, CQR-221), the SDK connection factory, the generated client keys, their uniqueness, an environment's connections and the cascade in `tests/sdk_connections.rs` (7, CQR-224) and listing and creating connections, a key sent with the form, their validation, guests and the seeder (9, CQR-225) and the connection page, renaming, an update that ignores the environment and key, deleting, unknown ids and guests (8, CQR-226) and the page's endpoint (1, CQR-229) and app URL (1, CQR-233), the SDK payload fixture's round trip (1, no database), every flag sorted by key, rules in position order, off and missing rows, other environments' rules, an unknown key, the cache headers and 304, and the seeded payload through `evaluate` in `tests/sdk_payloads.rs` (8, CQR-229) and a cached second request, a deleted connection's key, toggling, flag, rule, move, rollout and environment writes, and connections leaving the version alone there (10, CQR-230), the secret and its stored hash and prefix, distinct secrets, finding a key by its secret and nothing by other text or after a delete, the factory, unique hashes, the JSON without the hash and the cascade in `tests/api_keys.rs` (9, CQR-227) and guests, the list newest first without secrets, the empty list, the form's environments, the secret flashed once, bad input, deleting a key and an unknown id there (8, CQR-228), and `/api/version`. The rest need PostgreSQL on port 5432: locally the `postgres` container in the Podman machine `podman-machine-default` |
 | `cargo clippy --all-targets` | Rust lint                                                                                        |
 | `cargo fmt`           | Rust format                                                                                              |
 | `npm run types:check` | `tsc --noEmit` over `resources/js/**` and `sdk/src/**`, strict                                           |
@@ -712,10 +734,10 @@ and on each push to `main`.
   password `password`, is for local development only (CQR-201, decision 1).
 - History encryption needs Web Crypto, which browsers offer on HTTPS and `localhost`
   only. A plain-HTTP deployment on another host would break page loads (CQR-200).
-- The sidebar's API keys 404 until feature 6 ships, and the starter's `Error` page it
-  shows is light only, with no way back but the browser's Back (CQR-200, decision 2).
-  Flags works since CQR-204, Environments since CQR-209 and SDK connections since
-  CQR-225.
+- An unknown URL shows the starter's `Error` page, which is light only, with no way
+  back but the browser's Back (CQR-200, decision 2). No sidebar item leads there any
+  more: Flags works since CQR-204, Environments since CQR-209, SDK connections since
+  CQR-225 and API keys since CQR-228.
 - The clipboard needs HTTPS or `localhost`, like history encryption. Elsewhere, and in
   the desktop app's browser pane, which denies it, Copy reads "Couldn't copy" and the
   key has to be selected by hand (CQR-225, as-built note 1).

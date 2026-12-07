@@ -70,9 +70,10 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   SDK connections and API keys. An item is current when the path is its URL or sits
   under it. The demo's team switcher returns with projects in v2.
 - **Nav items lead somewhere only once their feature ships** (CQR-200, decision 2).
-  Until then, API keys is a link that 404s and shows the starter's `Error` page,
-  outside the shell. That page is light only. Flags works since CQR-204, Environments
-  since CQR-209 and SDK connections since CQR-225.
+  Until then, an item was a link that 404'd and showed the starter's `Error` page,
+  outside the shell. That page is light only. Every item works now: Flags since
+  CQR-204, Environments since CQR-209, SDK connections since CQR-225 and API keys
+  since CQR-228.
 - **The user menu holds Sign out only** (CQR-200). It shows the admin's initials, name
   and email, since users have no picture. It sits in the sidebar footer on desktop and
   behind the initials in the top bar on mobile.
@@ -177,6 +178,17 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   seconds. The connection page reuses it for the key (CQR-226) and the endpoint
   (CQR-229), and for the SDK snippet
   (CQR-233). In a linked table row it needs `relative` to sit above the row's link.
+- **API keys are listed at `/api-keys` and created at `/api-keys/create`** (CQR-228).
+  A table with the name, the environment's key as a zinc monospace badge, the prefix
+  in monospace as `sk_Ab3dE…`, the created date and a Delete button, newest first, not
+  paginated. Rows aren't links: a key has no page and no edit form. With none, an
+  empty state with the sidebar's key icon. The form has a line under the heading
+  saying what a key is for, a name described as what uses the key, and an environment
+  select described as fixed once created. Saving returns to the list with a green
+  callout above the table: the key's name, "Copy this key now. You won't see it
+  again." and the full secret with Copy. The callout is flash data, so it's gone on the
+  next visit or a reload. Delete asks in a dialog that names the key and says backends
+  using it in its environment get a 401 from their next request. It can't be undone.
 - **No public sign-up.** The first admin comes from the `database` seeder,
   `test@example.com`, for local development only. There is no console command, so there
   is no way to create a user in production yet (CQR-201, decision 1).
@@ -253,3 +265,4 @@ Installed versions, from `package-lock.json`:
 | CQR-226 | Show, rename and delete an SDK connection, implemented |
 | CQR-229 | The endpoint row on the connection page, implemented |
 | CQR-233 | The SDK snippet on the connection page, implemented |
+| CQR-228 | List, create and delete API keys, implemented |

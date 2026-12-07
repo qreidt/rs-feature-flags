@@ -38,7 +38,8 @@ package with an `evaluate` that agrees with the server's on every fixture case
 a snippet on the connection page (CQR-233). Feature 6, Server-side evaluation API, is in
 progress in three stacked tickets, CQR-227, CQR-228 and CQR-232, the first stacked on
 feature 5's last branch: the `api_keys` table and `ApiKey` model, each key a hashed
-secret for one environment (CQR-227).
+secret for one environment (CQR-227), and the list, create form and delete at
+`/api-keys`, where a new key's secret shows once (CQR-228).
 
 ## Milestones
 
@@ -150,7 +151,7 @@ model, the key list and forms, and the endpoint.
 | Ticket  | Step                                                     | Status                    |
 |---------|----------------------------------------------------------|---------------------------|
 | CQR-227 | Add the api_keys table and ApiKey model                  | in review, PR #29, cycle `cqr-227-add-the-api-keys-table-and-api-key-model` |
-| CQR-228 | List, create and delete API keys at `/api-keys`          | planned                   |
+| CQR-228 | List, create and delete API keys at `/api-keys`          | in review, PR #30, cycle `cqr-228-list-create-and-delete-api-keys` |
 | CQR-232 | Evaluate every flag at `POST /api/evaluations`           | planned                   |
 
 ## Roadmap risks
