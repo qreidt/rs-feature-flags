@@ -496,3 +496,18 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   and 202 Rust tests in all. The browser check matched the built SDK against "Test
   attributes" for four users. All seven gates pass. Feature 5 is complete, in review.
   Tasks in [tasks.md](./cqr-233-load-flags-in-the-sdk-client/tasks.md).
+- [CQR-227](https://linear.app/cqr/issue/CQR-227/add-the-api-keys-table-and-apikey-model),
+  folder
+  [cqr-227-add-the-api-keys-table-and-api-key-model/](./cqr-227-add-the-api-keys-table-and-api-key-model/).
+  Add the api_keys table and ApiKey model, step 1 of 3 for feature 6, Server-side
+  evaluation API. **Status: implemented** on 2026-12-06, branch
+  `feat/add-the-api-keys-table-and-api-key-model`, cut from
+  `feat/load-flags-in-the-sdk-client`, in review as PR #29. No question round: the
+  ticket's decisions were confirmed when the feature 6 tickets were written. Built as
+  planned in
+  [plan.md](./cqr-227-add-the-api-keys-table-and-api-key-model/plan.md): the `api_keys`
+  table with a unique 64-character `secret_hash` and an 8-character `prefix`, the
+  `ApiKey` model with `#[serde(skip)]` on the hash, `ApiKey::issue`, which returns the
+  `sk_` secret once, `ApiKey::find_by_secret`, and `ApiKeyFactory`. Adds the `sha2`
+  and `hex` crates. 9 tests in `tests/api_keys.rs`, 211 in all. All seven gates pass.
+  Tasks in [tasks.md](./cqr-227-add-the-api-keys-table-and-api-key-model/tasks.md).

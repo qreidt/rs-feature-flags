@@ -26,9 +26,9 @@ server-side API. A later phase adds A/B experiments with results computed in-hou
 
 ## Feature set
 
-Feature 1 is **implemented** and merged (CQR-203 to CQR-207). Feature 2 is
-**implemented** and merged (CQR-208 to CQR-212). Feature 3 is **in progress** (CQR-213
-to CQR-219). The other 13 are **planned**. They are grouped into the milestones of the Linear
+Features 1 to 3 are **implemented** and merged (CQR-203 to CQR-219). Features 4 and 5
+are **implemented** and in review (CQR-220 to CQR-233). Feature 6 is **in progress**
+(CQR-227, CQR-228 and CQR-232). The other 10 are **planned**. They are grouped into the milestones of the Linear
 project, and [roadmap.md](./roadmap.md) tracks their status.
 
 ### v1 · Core
@@ -96,7 +96,11 @@ project, and [roadmap.md](./roadmap.md) tracks their status.
    `refresh()` fetches again, keeping the last payload if it fails. The connection page
    shows the snippet to paste, with its key and the app's URL (CQR-233).
 6. **Server-side evaluation API.** An endpoint behind a secret key takes user attributes
-   and returns every flag's evaluated value.
+   and returns every flag's evaluated value. An API key belongs to one environment, so
+   a backend that reads staging and production holds two. Its secret is `sk_` and 40
+   letters and digits. The server shows it once, when the key is issued, and keeps only
+   a hash of it and its first 8 characters, so a database leak gives away no live key.
+   Deleting a key revokes it, and deleting an environment deletes its keys (CQR-227).
 
 ### v2 · Team features
 
@@ -148,6 +152,9 @@ project, and [roadmap.md](./roadmap.md) tracks their status.
   flag's definition, which an SDK evaluates locally.
 - **Secret key:** the private key a backend uses for the evaluation API or the management
   API.
+- **API key:** a backend's secret key for one environment's evaluations, `sk_` and 40
+  letters and digits. The server stores its SHA-256 hash and its **prefix**, the first
+  8 characters, never the secret itself.
 - **Saved group:** a reusable list of IDs or conditions.
 - **Revision:** a versioned set of changes to a flag, drafted then published.
 - **Experiment:** a rule that splits users across **variations** and records which one

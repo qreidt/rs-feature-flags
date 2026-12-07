@@ -35,13 +35,16 @@ flags as a cacheable payload, its URL on the connection page (CQR-229), cached o
 server until a flag, rule or environment changes (CQR-230), and the TypeScript SDK
 package with an `evaluate` that agrees with the server's on every fixture case
 (CQR-231), and its client, which loads the payload once and checks flags locally, with
-a snippet on the connection page (CQR-233).
+a snippet on the connection page (CQR-233). Feature 6, Server-side evaluation API, is in
+progress in three stacked tickets, CQR-227, CQR-228 and CQR-232, the first stacked on
+feature 5's last branch: the `api_keys` table and `ApiKey` model, each key a hashed
+secret for one environment (CQR-227).
 
 ## Milestones
 
 | Milestone               | Features                                                                                                   | Status  |
 |-------------------------|------------------------------------------------------------------------------------------------------------|---------|
-| v1 · Core               | 1 Feature flags, 2 Environments, 3 Targeting rules, 4 Percentage rollouts, 5 SDK connections, 6 Server-side evaluation API | started, features 1 to 3 done, features 4 and 5 in review |
+| v1 · Core               | 1 Feature flags, 2 Environments, 3 Targeting rules, 4 Percentage rollouts, 5 SDK connections, 6 Server-side evaluation API | started, features 1 to 3 done, features 4 and 5 in review, feature 6 in progress |
 | v2 · Team features      | 7 Projects and roles, 8 Revisions and audit log, 9 Saved groups, 10 Attribute schema, 11 Live updates      | planned |
 | Later · Experimentation | 12 A/B experiments, 13 Event ingestion, 14 Stats engine, 15 Scheduled and prerequisite rules, 16 Management API and stale flags | planned |
 
@@ -135,6 +138,20 @@ model, the list and forms, the connection page and the payload.
 | CQR-230 | Cache the SDK payload until a flag changes               | in review, PR #26, cycle `cqr-230-cache-the-sdk-payload-until-a-flag-changes` |
 | CQR-231 | Port evaluate to the TypeScript SDK                      | in review, PR #27, cycle `cqr-231-port-evaluate-to-the-typescript-sdk` |
 | CQR-233 | Load flags in the SDK client                             | in review, PR #28, cycle `cqr-233-load-flags-in-the-sdk-client` |
+
+## Feature 6 in v1 · Core
+
+Feature 6, Server-side evaluation API. The same stacked chain, the first PR against
+feature 5's last branch, `feat/load-flags-in-the-sdk-client`, so the stack stays one
+line. CQR-232 also reuses CQR-229's `flag_definitions::for_environment`. The
+[Evaluation API spec](https://claude.ai/artifact/LWvGkaUHB8PxsC1EMkZVkZ) sketches the
+model, the key list and forms, and the endpoint.
+
+| Ticket  | Step                                                     | Status                    |
+|---------|----------------------------------------------------------|---------------------------|
+| CQR-227 | Add the api_keys table and ApiKey model                  | in review, PR #29, cycle `cqr-227-add-the-api-keys-table-and-api-key-model` |
+| CQR-228 | List, create and delete API keys at `/api-keys`          | planned                   |
+| CQR-232 | Evaluate every flag at `POST /api/evaluations`           | planned                   |
 
 ## Roadmap risks
 

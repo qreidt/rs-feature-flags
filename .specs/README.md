@@ -62,11 +62,15 @@ describes what the service is meant to be, what is implemented, and what is plan
   `sdk/`, whose `evaluate` passes the same fixtures as the server's (CQR-231), and its
   client, which loads the payload once and checks flags with no request each, shown as a
   snippet on the connection page (CQR-233)
-- Not implemented yet: the other 11 roadmap features
+- In progress: feature 6, Server-side evaluation API, as three stacked tickets, CQR-227,
+  CQR-228 and CQR-232, stacked on feature 5. Implemented so far: the `api_keys` table
+  and `ApiKey` model, one backend's secret key for one environment, of which the table
+  keeps only a SHA-256 hash and the first 8 characters (CQR-227)
+- Not implemented yet: the other 10 roadmap features
 - Build status, 2026-12-06, on
-  `feat/load-flags-in-the-sdk-client`: `npm run types:check`,
+  `feat/add-the-api-keys-table-and-api-key-model`: `npm run types:check`,
   `npm run check`, `npm test` (156 tests), `npm run build`, `cargo fmt --check`,
-  `cargo clippy --all-targets` and `cargo test` (202 tests) all pass
+  `cargo clippy --all-targets` and `cargo test` (211 tests) all pass
 
 ## Document map
 
@@ -96,6 +100,9 @@ describes what the service is meant to be, what is implemented, and what is plan
 - The [SDK Connections spec](https://claude.ai/artifact/X6zdPpjZAoaXRpZF5jkCaq) holds
   the `SdkConnection` model, the list and forms, the connection page and the payload
   behind CQR-224 to CQR-233.
+- The [Evaluation API spec](https://claude.ai/artifact/LWvGkaUHB8PxsC1EMkZVkZ) holds the
+  `ApiKey` model, the key list and forms, and `POST /api/evaluations` behind CQR-227,
+  CQR-228 and CQR-232.
 
 ## Source of truth rules
 
