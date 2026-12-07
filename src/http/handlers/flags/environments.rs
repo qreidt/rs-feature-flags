@@ -1,6 +1,7 @@
 use laravel::model::row;
 use laravel::prelude::*;
 
+use crate::listeners::sdk_payloads;
 use crate::models::{Environment, Flag, FlagEnvironment};
 
 pub mod rules;
@@ -28,6 +29,8 @@ pub async fn update(
         [FlagEnvironment::enabled],
     )
     .await?;
+    // `upsert` fires no model events, so the SDK payload listeners never see it.
+    sdk_payloads::bump().await?;
 
     Ok(redirect!(super::show, &flag))
 }

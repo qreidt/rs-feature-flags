@@ -454,3 +454,18 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   Checked with `curl` and in the built-in browser, light and dark. All seven gates
   pass. Tasks in
   [tasks.md](./cqr-229-serve-an-environments-flags-at-the-sdk-endpoint/tasks.md).
+- [CQR-230](https://linear.app/cqr/issue/CQR-230/cache-the-sdk-payload-until-a-flag-changes),
+  folder
+  [cqr-230-cache-the-sdk-payload-until-a-flag-changes/](./cqr-230-cache-the-sdk-payload-until-a-flag-changes/).
+  Cache the SDK payload until a flag changes, step 5 of 7 for feature 5. **Status:
+  implemented** on 2026-12-06, branch `feat/cache-the-sdk-payload-until-a-flag-changes`,
+  stacked on `feat/serve-an-environments-flags-at-get-api-sdk-client-key`, in review as
+  PR #26. No question round. Built as planned in
+  [plan.md](./cqr-230-cache-the-sdk-payload-until-a-flag-changes/plan.md):
+  `cache::remember` under `sdk:payload:{environment_id}:{version}` for an hour, one
+  `sdk:payload:version` counter, and 12 listeners on flag, environment, row and rule
+  writes that bump it. Found while planning: the on/off toggle's `upsert` fires no
+  events, so it bumps the counter itself. 10 more tests in `tests/sdk_payloads.rs`, 201
+  in all. Checked on the dev server, with a SQL write proving the cache. All Rust gates
+  pass. Tasks in
+  [tasks.md](./cqr-230-cache-the-sdk-payload-until-a-flag-changes/tasks.md).

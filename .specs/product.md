@@ -85,7 +85,8 @@ project, and [roadmap.md](./roadmap.md) tracks their status.
    its environment's payload: every flag by key, on or off, with its default value and
    rules in order. Off flags carry no rules. Responses may be cached for 30 seconds, and
    an unchanged payload answers 304. The connection page shows this URL to copy
-   (CQR-229).
+   (CQR-229). The server builds each environment's payload once and keeps it until a
+   flag, rule or environment changes, so a poll no longer loads every flag (CQR-230).
 6. **Server-side evaluation API.** An endpoint behind a secret key takes user attributes
    and returns every flag's evaluated value.
 
