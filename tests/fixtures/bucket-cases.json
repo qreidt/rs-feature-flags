@@ -1,0 +1,15 @@
+[
+    { "key": "checkout-redesign", "value": "u_8121", "bucket": 102 },
+    { "key": "checkout-redesign", "value": "u_2077", "bucket": 2822 },
+    { "key": "checkout-redesign", "value": "u_1", "bucket": 3171 },
+    { "key": "checkout-redesign", "value": "u_1842", "bucket": 5000 },
+    { "key": "checkout-redesign", "value": "u_5310", "bucket": 7866 },
+    { "key": "checkout-redesign", "value": "42", "bucket": 3334 },
+    { "key": "checkout-redesign", "value": "true", "bucket": 3149 },
+    { "key": "checkout-redesign", "value": "acme", "bucket": 9452 },
+    { "key": "checkout-redesign", "value": "", "bucket": 2258 },
+    { "key": "checkout-redesign", "value": "joão", "bucket": 156 },
+    { "key": "new-onboarding", "value": "u_1", "bucket": 2846 },
+    { "key": "new-onboarding", "value": "u_8121", "bucket": 3780 },
+    { "key": "dark-mode", "value": "42", "bucket": 2048 }
+]

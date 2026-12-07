@@ -45,11 +45,13 @@ describes what the service is meant to be, what is implemented, and what is plan
   user, and why (CQR-219)
 - In progress: feature 4, Percentage rollouts, as four stacked tickets, CQR-220 to
   CQR-223. So far each targeting rule stores an optional rollout percentage from 0 to
-  100 and the attribute that picks a user's bucket, `id` by default (CQR-220)
+  100 and the attribute that picks a user's bucket, `id` by default (CQR-220), and
+  evaluation serves a rollout rule only to the users whose bucket falls inside it
+  (CQR-221)
 - Not implemented yet: the other 12 roadmap features
-- Build status, 2026-12-06, on `feat/add-rollout-columns-to-targeting-rules`:
+- Build status, 2026-12-06, on `feat/bucket-users-into-rollouts-during-evaluation`:
   `npm run types:check`, `npm run check`, `npm test` (54 tests), `npm run build`,
-  `cargo fmt --check`, `cargo clippy --all-targets` and `cargo test` (139 tests) all
+  `cargo fmt --check`, `cargo clippy --all-targets` and `cargo test` (144 tests) all
   pass
 
 ## Document map

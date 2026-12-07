@@ -115,6 +115,60 @@ async fn the_seeded_rule_serves_brazil_and_not_the_us(app: Application) -> larav
 }
 
 #[laravel::test]
+async fn a_rollout_rule_serves_only_the_users_in_its_share(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let mut brazil = checkout_in_three_environments().await?;
+    update!(brazil {
+        rollout_percentage: Some(25)
+    })
+    .await?;
+
+    // Buckets 102 and 2822, around the 25% cut at 2500.
+    for (id, value, reason) in [("u_8121", true, "rule"), ("u_2077", false, "default")] {
+        app.post(EVALUATIONS)
+            .acting_as(&user)
+            .json(attributes(json!({ "country": "BR", "id": id })))
+            .follow_redirects()
+            .await
+            .assert_inertia()
+            .flash("evaluations.0.value", value)
+            .flash("evaluations.0.reason", reason);
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_rule_buckets_users_by_its_own_hash_attribute(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let mut brazil = checkout_in_three_environments().await?;
+    update!(brazil {
+        rollout_percentage: Some(10),
+        hash_attribute: "company_id"
+    })
+    .await?;
+
+    // Buckets 2822 and 102: only the company's decides, against the 10% cut at 1000.
+    for (id, company_id, value, reason) in [
+        ("u_2077", "u_8121", true, "rule"),
+        ("u_8121", "u_2077", false, "default"),
+    ] {
+        app.post(EVALUATIONS)
+            .acting_as(&user)
+            .json(attributes(
+                json!({ "country": "BR", "id": id, "company_id": company_id }),
+            ))
+            .follow_redirects()
+            .await
+            .assert_inertia()
+            .flash("evaluations.0.value", value)
+            .flash("evaluations.0.reason", reason);
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn text_that_isnt_a_json_object_is_rejected(app: Application) -> laravel::Result<()> {
     let user = admin().await?;
     checkout_in_three_environments().await?;
