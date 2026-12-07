@@ -1,3 +1,4 @@
+export { type Client, type ClientEvaluation, type ClientOptions, createClient } from './client.js';
 export { bucket, evaluate } from './evaluate.js';
 export type {
     Attributes,

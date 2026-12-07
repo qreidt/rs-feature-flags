@@ -3,15 +3,20 @@ import { BackLink } from '@/components/back-link';
 import { Badge } from '@/components/catalyst/badge';
 import { Button } from '@/components/catalyst/button';
 import { DescriptionDetails, DescriptionList, DescriptionTerm } from '@/components/catalyst/description-list';
-import { Heading } from '@/components/catalyst/heading';
-import { Text } from '@/components/catalyst/text';
+import { Heading, Subheading } from '@/components/catalyst/heading';
+import { Code, Text } from '@/components/catalyst/text';
 import { CopyButton } from '@/components/copy-button';
 import AppLayout from '@/layouts/app-layout';
+import { sdkSnippet } from '@/lib/sdk-snippet';
 import type { SdkConnection } from '@/types';
 
 const dateTime = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' });
 
-export default function Show({ connection, endpoint }: { connection: SdkConnection; endpoint: string }) {
+type Props = { connection: SdkConnection; endpoint: string; app_url: string };
+
+export default function Show({ connection, endpoint, app_url }: Props) {
+    const snippet = sdkSnippet(app_url, connection.client_key);
+
     return (
         <>
             <Head title={connection.name} />
@@ -50,6 +55,19 @@ export default function Show({ connection, endpoint }: { connection: SdkConnecti
                 <DescriptionTerm>Created</DescriptionTerm>
                 <DescriptionDetails>{dateTime.format(new Date(connection.created_at))}</DescriptionDetails>
             </DescriptionList>
+            <section className="mt-12 max-w-2xl">
+                <div className="flex items-center justify-between gap-4">
+                    <Subheading>Use it in your app</Subheading>
+                    <CopyButton text={snippet} />
+                </div>
+                <Text>
+                    Install the SDK from the <Code>sdk/</Code> folder of this repository. Load the flags once, then
+                    check them as often as you need: checks don't call the server.
+                </Text>
+                <pre className="mt-4 overflow-x-auto rounded-lg bg-zinc-50 p-4 font-mono text-sm/6 text-zinc-950 ring-1 ring-zinc-950/10 dark:bg-white/5 dark:text-white dark:ring-white/10">
+                    {snippet}
+                </pre>
+            </section>
         </>
     );
 }

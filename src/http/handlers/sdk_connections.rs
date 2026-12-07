@@ -50,8 +50,13 @@ pub async fn show(mut connection: SdkConnection) -> laravel::Result<Page> {
     connection.load(SdkConnection::environment).await?;
     // Passing the model would fill the parameter with its id, not its key.
     let endpoint = route!(sdk_payloads::show, connection.client_key.as_str())?;
+    // The snippet is pasted into app code, so it names the public address, however the admin got here.
+    let app_url = laravel::config().app.url.clone();
 
-    Ok(inertia::render("SdkConnections/Show", props! { connection, endpoint }))
+    Ok(inertia::render(
+        "SdkConnections/Show",
+        props! { connection, endpoint, app_url },
+    ))
 }
 
 pub async fn edit(mut connection: SdkConnection) -> laravel::Result<Page> {

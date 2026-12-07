@@ -25,8 +25,8 @@ optional rollout percentage and the attribute that picks a user's bucket (CQR-22
 evaluation serves a rollout rule only to the users whose bucket falls inside it
 (CQR-221), the rule form sets a rollout that the flag page shows (CQR-222), and each
 rollout rule's percentage changes from the flag page on its own (CQR-223). Feature 5,
-SDK connections, is in progress in seven stacked tickets, CQR-224 to CQR-233, the first
-stacked on feature 4's last branch: the `sdk_connections` table and `SdkConnection`
+SDK connections, is implemented in seven stacked tickets, CQR-224 to CQR-233, in review
+as PRs #22 to #28, the first stacked on feature 4's last branch: the `sdk_connections` table and `SdkConnection`
 model, each connection with a generated public client key (CQR-224), and the list and
 create form at `/sdk-connections`, with a key to copy and an example connection in the
 seeder (CQR-225), and a page per connection with its key, renamed or deleted from its
@@ -34,13 +34,14 @@ edit form (CQR-226), and `GET /api/sdk/{client_key}`, which serves the environme
 flags as a cacheable payload, its URL on the connection page (CQR-229), cached on the
 server until a flag, rule or environment changes (CQR-230), and the TypeScript SDK
 package with an `evaluate` that agrees with the server's on every fixture case
-(CQR-231).
+(CQR-231), and its client, which loads the payload once and checks flags locally, with
+a snippet on the connection page (CQR-233).
 
 ## Milestones
 
 | Milestone               | Features                                                                                                   | Status  |
 |-------------------------|------------------------------------------------------------------------------------------------------------|---------|
-| v1 · Core               | 1 Feature flags, 2 Environments, 3 Targeting rules, 4 Percentage rollouts, 5 SDK connections, 6 Server-side evaluation API | started, features 1 to 3 done, feature 4 in review, feature 5 in progress |
+| v1 · Core               | 1 Feature flags, 2 Environments, 3 Targeting rules, 4 Percentage rollouts, 5 SDK connections, 6 Server-side evaluation API | started, features 1 to 3 done, features 4 and 5 in review |
 | v2 · Team features      | 7 Projects and roles, 8 Revisions and audit log, 9 Saved groups, 10 Attribute schema, 11 Live updates      | planned |
 | Later · Experimentation | 12 A/B experiments, 13 Event ingestion, 14 Stats engine, 15 Scheduled and prerequisite rules, 16 Management API and stale flags | planned |
 
@@ -133,7 +134,7 @@ model, the list and forms, the connection page and the payload.
 | CQR-229 | Serve an environment's flags at `GET /api/sdk/{client_key}` | in review, PR #25, cycle `cqr-229-serve-an-environments-flags-at-the-sdk-endpoint` |
 | CQR-230 | Cache the SDK payload until a flag changes               | in review, PR #26, cycle `cqr-230-cache-the-sdk-payload-until-a-flag-changes` |
 | CQR-231 | Port evaluate to the TypeScript SDK                      | in review, PR #27, cycle `cqr-231-port-evaluate-to-the-typescript-sdk` |
-| CQR-233 | Load flags in the SDK client                             | planned                   |
+| CQR-233 | Load flags in the SDK client                             | in review, PR #28, cycle `cqr-233-load-flags-in-the-sdk-client` |
 
 ## Roadmap risks
 
