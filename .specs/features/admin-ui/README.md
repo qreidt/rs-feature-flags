@@ -70,9 +70,9 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   SDK connections and API keys. An item is current when the path is its URL or sits
   under it. The demo's team switcher returns with projects in v2.
 - **Nav items lead somewhere only once their feature ships** (CQR-200, decision 2).
-  Until then, SDK connections and API keys are links that 404 and show the starter's
-  `Error` page, outside the shell. That page is light only. Flags works since CQR-204
-  and Environments since CQR-209.
+  Until then, API keys is a link that 404s and shows the starter's `Error` page,
+  outside the shell. That page is light only. Flags works since CQR-204, Environments
+  since CQR-209 and SDK connections since CQR-225.
 - **The user menu holds Sign out only** (CQR-200). It shows the admin's initials, name
   and email, since users have no picture. It sits in the sidebar footer on desktop and
   behind the initials in the top bar on mobile.
@@ -154,6 +154,17 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   sentence, a narrow percentage field with a `%` suffix and an outline Save. Saving
   keeps the scroll position and the typed text; an error shows under that rule only.
   Rules without a rollout show no field: turning one on or off stays in the rule form.
+- **SDK connections are listed at `/sdk-connections` and created at
+  `/sdk-connections/create`** (CQR-225). A table with the name, the environment's key
+  as a zinc monospace badge, the client key in monospace with a Copy button, and the
+  created date, oldest first, not paginated. With none, an empty state with the
+  sidebar's code bracket icon. The form has a name, described as what reads the flags,
+  and an environment select starting on "Choose an environment", described as fixed
+  once created. Saving returns to the list.
+- **Copy buttons say what happened** (CQR-225). `CopyButton` writes its text to the
+  clipboard and reads "Copied" with a check, or "Couldn't copy" with a cross, for two
+  seconds. The connection page (CQR-226) and the SDK snippet (CQR-233) are to reuse
+  it.
 - **No public sign-up.** The first admin comes from the `database` seeder,
   `test@example.com`, for local development only. There is no console command, so there
   is no way to create a user in production yet (CQR-201, decision 1).
@@ -226,3 +237,4 @@ Installed versions, from `package-lock.json`:
 | CQR-219 | Test attributes on the flag page, implemented |
 | CQR-222 | Set a rollout in the rule form, implemented |
 | CQR-223 | Change a rollout's percentage from the flag page, implemented |
+| CQR-225 | List and create SDK connections, implemented |

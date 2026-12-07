@@ -342,6 +342,28 @@ merged as PR #9:
   number. Each `<Form>` keeps its own errors, so an error shows under the rule that was
   saved only, and the typed text stays.
 
+**Implemented (CQR-225),** built 2026-12-06 in the cycle
+[`cqr-225-list-and-create-sdk-connections`](./.cycles/cqr-225-list-and-create-sdk-connections/plan.md):
+
+- `src/http/handlers/sdk_connections.rs`: `index` serves `GET /sdk-connections`,
+  every connection with its environment, by `id` ascending, not paginated. `create`
+  serves `GET /sdk-connections/create` with every environment, and `store` takes
+  `POST /sdk-connections`, all behind `Authenticate`. The `NewSdkConnection` fill
+  struct has a required `name` of at most 64 characters and a required
+  `environment_id` that must exist, labeled "environment" in messages. It has no
+  `client_key`, so a key sent with the form is dropped and the model's hook generates
+  one. Saving returns to the list.
+- `resources/js/pages/SdkConnections/Index.tsx` and `Create.tsx`: the list, with an
+  `EmptyState` when there are none, and the form with a name and an environment
+  `Select` that starts on a disabled "Choose an environment".
+- `resources/js/components/copy-button.tsx`: `CopyButton`, a plain button that writes
+  its `text` with `navigator.clipboard.writeText` and reads "Copied" or "Couldn't
+  copy" for two seconds.
+- `resources/js/types/index.ts` adds `SdkConnection`, with an optional `environment`.
+- The `sdk_connections` seeder, called by `database` after `flags`, adds "Example web
+  app" on `development` when that environment exists, so `laravel db:seed
+  sdk_connections` alone adds nothing.
+
 ## Auth
 
 **Implemented:** `src/app.rs` configures a session guard for the `User` model.
@@ -545,7 +567,7 @@ and on each push to `main`.
 
 | Command               | What it checks                                                                                           |
 |-----------------------|----------------------------------------------------------------------------------------------------------|
-| `cargo test`          | Tests, 165 today: sign in, sign out, the throttle and the shared user in `tests/auth.rs` (18, CQR-201), the dashboard, the `/` redirects and history encryption in `tests/dashboard.rs` (7, CQR-200), the flag factory, unique keys and `ValueType::parse` (3, CQR-203), the flags list (5, CQR-204), the flag page (4, CQR-205), creating flags (8, CQR-206) and editing and deleting them (8, CQR-207) and the list's environment states (1, CQR-212) in `tests/flags.rs`, the environment factory, unique keys and the seeder's order (3, CQR-208) and listing and creating environments (7, CQR-209) and editing and deleting them (8, CQR-210) in `tests/environments.rs`, the per-environment state, its cascades, the seeder and the toggle in `tests/flag_environments.rs` (13, CQR-211), the targeting rules table, its cascades and serialization in `tests/targeting_rules.rs` (7, CQR-213), the rollout columns' defaults, the `rollout` state and their serialization (5, CQR-220), the flag page's rules and the seeded rules there (4, CQR-215) and adding a rule, its validation and where it lands (13, CQR-216) and editing and deleting one, and the 404 for another flag's or environment's rule (7, CQR-217) and moving one up and down, at the ends, past a gap and across environments (8, CQR-218) and saving a rollout from the form, at 0% and 100%, without one, on edit and turned off, its validation and the edit form's props (8, CQR-222) and changing a percentage alone, widening it over 1,000 ids through `evaluate`, its validation, the 404s for another flag's or environment's rule and for a rule without a rollout, and guests (6, CQR-223), every case of `tests/fixtures/evaluation-cases.json` in `tests/evaluation.rs` (1, CQR-214, no database) and every case of `tests/fixtures/bucket-cases.json`, a quarter rollout's share and widening one (3, CQR-221, no database), testing attributes over HTTP, each reason, the seeded rule, the errors and old input in `tests/evaluations.rs` (8, CQR-219) and a rollout rule and its own hash attribute there (2, CQR-221), the SDK connection factory, the generated client keys, their uniqueness, an environment's connections and the cascade in `tests/sdk_connections.rs` (7, CQR-224), and `/api/version`. The rest need PostgreSQL on port 5432: locally the `postgres` container in the Podman machine `podman-machine-default` |
+| `cargo test`          | Tests, 174 today: sign in, sign out, the throttle and the shared user in `tests/auth.rs` (18, CQR-201), the dashboard, the `/` redirects and history encryption in `tests/dashboard.rs` (7, CQR-200), the flag factory, unique keys and `ValueType::parse` (3, CQR-203), the flags list (5, CQR-204), the flag page (4, CQR-205), creating flags (8, CQR-206) and editing and deleting them (8, CQR-207) and the list's environment states (1, CQR-212) in `tests/flags.rs`, the environment factory, unique keys and the seeder's order (3, CQR-208) and listing and creating environments (7, CQR-209) and editing and deleting them (8, CQR-210) in `tests/environments.rs`, the per-environment state, its cascades, the seeder and the toggle in `tests/flag_environments.rs` (13, CQR-211), the targeting rules table, its cascades and serialization in `tests/targeting_rules.rs` (7, CQR-213), the rollout columns' defaults, the `rollout` state and their serialization (5, CQR-220), the flag page's rules and the seeded rules there (4, CQR-215) and adding a rule, its validation and where it lands (13, CQR-216) and editing and deleting one, and the 404 for another flag's or environment's rule (7, CQR-217) and moving one up and down, at the ends, past a gap and across environments (8, CQR-218) and saving a rollout from the form, at 0% and 100%, without one, on edit and turned off, its validation and the edit form's props (8, CQR-222) and changing a percentage alone, widening it over 1,000 ids through `evaluate`, its validation, the 404s for another flag's or environment's rule and for a rule without a rollout, and guests (6, CQR-223), every case of `tests/fixtures/evaluation-cases.json` in `tests/evaluation.rs` (1, CQR-214, no database) and every case of `tests/fixtures/bucket-cases.json`, a quarter rollout's share and widening one (3, CQR-221, no database), testing attributes over HTTP, each reason, the seeded rule, the errors and old input in `tests/evaluations.rs` (8, CQR-219) and a rollout rule and its own hash attribute there (2, CQR-221), the SDK connection factory, the generated client keys, their uniqueness, an environment's connections and the cascade in `tests/sdk_connections.rs` (7, CQR-224) and listing and creating connections, a key sent with the form, their validation, guests and the seeder (9, CQR-225), and `/api/version`. The rest need PostgreSQL on port 5432: locally the `postgres` container in the Podman machine `podman-machine-default` |
 | `cargo clippy --all-targets` | Rust lint                                                                                        |
 | `cargo fmt`           | Rust format                                                                                              |
 | `npm run types:check` | `tsc --noEmit` over `resources/js/**`, strict                                                            |
@@ -561,9 +583,13 @@ and on each push to `main`.
   password `password`, is for local development only (CQR-201, decision 1).
 - History encryption needs Web Crypto, which browsers offer on HTTPS and `localhost`
   only. A plain-HTTP deployment on another host would break page loads (CQR-200).
-- The sidebar's SDK connections and API keys 404 until their features ship, and the
-  starter's `Error` page they show is light only, with no way back but the browser's
-  Back (CQR-200, decision 2). Flags works since CQR-204 and Environments since CQR-209.
+- The sidebar's API keys 404 until feature 6 ships, and the starter's `Error` page it
+  shows is light only, with no way back but the browser's Back (CQR-200, decision 2).
+  Flags works since CQR-204, Environments since CQR-209 and SDK connections since
+  CQR-225.
+- The clipboard needs HTTPS or `localhost`, like history encryption. Elsewhere, and in
+  the desktop app's browser pane, which denies it, Copy reads "Couldn't copy" and the
+  key has to be selected by hand (CQR-225, as-built note 1).
 - Browser Back restores an Inertia page from history without asking the server. After
   turning a flag on from its page, Back to `/flags` shows the old badges until the
   next visit. The back link and the sidebar make fresh visits (CQR-212, as-built

@@ -2,7 +2,7 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::http::middleware::PreventRequestForgery;
 use laravel::prelude::*;
 
-use crate::http::handlers::{dashboard, environments, flags, session};
+use crate::http::handlers::{dashboard, environments, flags, sdk_connections, session};
 
 pub fn routes(route: &mut Router) {
     route.middleware(RedirectIfAuthenticated).group(|route| {
@@ -56,6 +56,9 @@ pub fn routes(route: &mut Router) {
         route.get("/environments/{environment}/edit", environments::edit);
         route.put("/environments/{environment}", environments::update);
         route.delete("/environments/{environment}", environments::destroy);
+        route.get("/sdk-connections", sdk_connections::index);
+        route.post("/sdk-connections", sdk_connections::store);
+        route.get("/sdk-connections/create", sdk_connections::create);
         route.post("/logout", session::destroy);
     });
 
