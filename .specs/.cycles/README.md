@@ -420,3 +420,18 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   works now. 9 more tests in `tests/sdk_connections.rs`, 174 in all. Checked in the
   built-in browser, light and dark. All seven gates pass. Tasks in
   [tasks.md](./cqr-225-list-and-create-sdk-connections/tasks.md).
+- [CQR-226](https://linear.app/cqr/issue/CQR-226/show-rename-and-delete-an-sdk-connection),
+  folder
+  [cqr-226-show-rename-and-delete-an-sdk-connection/](./cqr-226-show-rename-and-delete-an-sdk-connection/).
+  Show, rename and delete an SDK connection, step 3 of 7 for feature 5. **Status:
+  implemented** on 2026-12-06, branch `feat/show-rename-and-delete-an-sdk-connection`,
+  stacked on `feat/list-and-create-sdk-connections`, in review as PR #24. No question
+  round. Built as planned in
+  [plan.md](./cqr-226-show-rename-and-delete-an-sdk-connection/plan.md):
+  `sdk_connections::{show, edit, update, destroy}` bound by `id`, an
+  `EditSdkConnection` with only `name`, `store` and `update` landing on the
+  connection's page, `SdkConnections/Show` with the key, Copy and the public-key note,
+  and `SdkConnections/Edit` with a delete dialog. List rows link to the page, with
+  Copy kept above the row's link. 8 more tests in `tests/sdk_connections.rs`, 182 in
+  all. Checked in the built-in browser, light and dark. All seven gates pass. Tasks in
+  [tasks.md](./cqr-226-show-rename-and-delete-an-sdk-connection/tasks.md).

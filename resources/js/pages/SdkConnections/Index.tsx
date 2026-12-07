@@ -39,7 +39,11 @@ export default function Index({ connections }: { connections: SdkConnection[] })
                     </TableHead>
                     <TableBody>
                         {connections.map((connection) => (
-                            <TableRow key={connection.id}>
+                            <TableRow
+                                key={connection.id}
+                                href={`/sdk-connections/${connection.id}`}
+                                title={connection.name}
+                            >
                                 <TableCell className="font-medium">{connection.name}</TableCell>
                                 <TableCell>
                                     <Badge className="font-mono">{connection.environment?.key}</Badge>
@@ -47,7 +51,8 @@ export default function Index({ connections }: { connections: SdkConnection[] })
                                 <TableCell>
                                     <div className="flex items-center gap-2">
                                         <span className="font-mono">{connection.client_key}</span>
-                                        <CopyButton text={connection.client_key} />
+                                        {/* The row's link covers each cell, so the button sits above it. */}
+                                        <CopyButton text={connection.client_key} className="relative" />
                                     </div>
                                 </TableCell>
                                 <TableCell className="text-zinc-500 dark:text-zinc-400">

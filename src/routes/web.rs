@@ -59,6 +59,10 @@ pub fn routes(route: &mut Router) {
         route.get("/sdk-connections", sdk_connections::index);
         route.post("/sdk-connections", sdk_connections::store);
         route.get("/sdk-connections/create", sdk_connections::create);
+        route.get("/sdk-connections/{sdk_connection}", sdk_connections::show);
+        route.get("/sdk-connections/{sdk_connection}/edit", sdk_connections::edit);
+        route.put("/sdk-connections/{sdk_connection}", sdk_connections::update);
+        route.delete("/sdk-connections/{sdk_connection}", sdk_connections::destroy);
         route.post("/logout", session::destroy);
     });
 
