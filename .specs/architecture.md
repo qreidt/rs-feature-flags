@@ -11,6 +11,7 @@
 | UI              | React, TypeScript (strict)                                       | React 19.3, TypeScript 5.9                   | implemented     |
 | Styling         | Tailwind CSS v4 through `@tailwindcss/vite`, theme in `app.css`  | 4.3                                          | implemented     |
 | Build           | Vite Plus (`vp dev`, `vp build`, `vp check`)                     | `vite-plus` 1.8                              | implemented     |
+| SDK             | `@rs-feature-flags/sdk` in `sdk/`, ESM TypeScript built with `tsc`, no runtime dependencies | 0.1.0, private, not on npm | implemented, CQR-231 |
 | UI kit          | Catalyst, copied into `resources/js/components/catalyst/`, on `@headlessui/react`, `motion`, `clsx` and `@heroicons/react` | 2.2.10, 15.0.1, 2.1.1, 2.2.0. See [admin UI](./features/admin-ui/README.md) | implemented, CQR-196 and CQR-197 |
 
 The project was scaffolded by the laravel-rust installer 0.5.1, per the first commit.
@@ -22,13 +23,19 @@ From `AGENTS.md`:
 - `src/app.rs`: application configuration, migrations, auth, routing and middleware.
 - `src/routes/`: `web.rs`, `api.rs` and `channels.rs`.
 - `src/http/handlers/`: request handlers, one module per resource.
+- `src/http/guards.rs`: request guards. `ApiKeys` reads a bearer API key (CQR-232).
 - `src/http/middleware/`: middleware, including `HandleInertiaRequests`.
 - `src/models/`: models, with each model's factory and policy in the same file.
-- `src/config/`, `src/console/`, `src/events/`, `src/listeners/`.
+- `src/config/`, `src/console/`, `src/events/`, `src/listeners/`. `src/listeners/sdk_payloads.rs`
+  keeps the SDK payload's cache version (CQR-230).
 - `src/evaluation.rs`: what a user gets for a flag, plain values in and out (CQR-214).
+- `src/actions/`: work shared by handlers. `flag_definitions.rs` builds the flag
+  definitions `evaluate` reads from loaded rows (CQR-229).
 - `database/migrations/`: forward-only SQL migrations.
 - `resources/js/pages/`: Inertia page components.
 - `tests/`: feature tests with `#[laravel::test]`.
+- `sdk/`: the TypeScript SDK package, `@rs-feature-flags/sdk`. `sdk/src/evaluate.ts`
+  ports `src/evaluation.rs` (CQR-231).
 
 ## Request flow
 
@@ -39,8 +46,11 @@ From `AGENTS.md`:
    component `resources/js/pages/<Page>.tsx`.
 5. Later visits go through Inertia's client-side router and return JSON.
 
-API routes live in `src/routes/api.rs` under `/api`. Today there is one, `GET
-/api/version`.
+API routes live in `src/routes/api.rs` under `/api`, stateless and open to any origin
+(`access-control-allow-origin: *`). Today there are three: `GET /api/version`,
+`GET /api/sdk/{client_key}` for apps since CQR-229, and `POST /api/evaluations` for
+backends with an API key since CQR-232 (see Evaluation). Routes in the `api` group
+always expect JSON, whatever the `Accept` header, so their 401s and 422s are JSON.
 
 ## Frontend structure
 
@@ -182,7 +192,8 @@ merged as PR #9:
 - `resources/js/types/index.ts` adds `Operator`, `Condition` and `TargetingRule`, and
   `FlagEnvironment` gains an optional `targeting_rules`.
 - The `flags` seeder adds one rule to `checkout-redesign` in `development`: `country`
-  is one of `BR`, `PT`, serve `true`.
+  is one of `BR`, `PT`, serve `true`. Since CQR-222 a second rule there, with no
+  conditions, serves `true` to 50% of users by `id`.
 
 **Implemented (CQR-216),** built 2026-12-05 in the cycle
 [`cqr-216-add-a-targeting-rule`](./.cycles/cqr-216-add-a-targeting-rule/plan.md):
@@ -277,7 +288,8 @@ merged as PR #9:
   "BR"}." An array or a string is valid JSON but not attributes.
 - The handler loads the flag's rows with their rules, as `flags::show` does, and every
   environment by `id`. `definition` builds each environment's `FlagDefinition`, off
-  where there is no row, and `evaluate` decides. The results go to
+  where there is no row, with the flag's key and each rule's rollout since CQR-221, and
+  `evaluate` decides. The results go to
   `inertia::flash("evaluations", ...)` as `{ environment_id, value, reason, rule_id? }`
   in environment order, the `Evaluation` shape flattened, and the handler redirects
   to the flag page. It is the app's first use of Inertia flash data.
@@ -292,6 +304,114 @@ merged as PR #9:
   reason, numbering a rule by its place in the list the page shows.
 - `resources/js/types/index.ts` adds `Reason` and `Evaluation`, and types
   `usePage().flash.evaluations` through `InertiaConfig.flashDataType`.
+
+**Implemented (CQR-222),** built 2026-12-06 in the cycle
+[`cqr-222-set-a-rollout-in-the-rule-form`](./.cycles/cqr-222-set-a-rollout-in-the-rule-form/plan.md):
+
+- `NewTargetingRule` gains `rollout_percentage` and `hash_attribute`, both
+  `Option<String>`. The percentage is text so that `2.5` fails its rule, "Enter a
+  whole number from 0 to 100.", rather than decoding: an integer field answers "must be
+  an integer" and skips the `rules` hook, which hides the served value's error. A regex
+  allows `0` to `100`, with no sign, point or leading zero. A JSON number fails as
+  "must be a string"; the form sends text.
+- `hash_attribute` is required with a percentage, "Enter the attribute to bucket users
+  by.", and otherwise follows a condition's attribute: at most 64 characters, with the
+  same pattern and message, repeated because the `validate` attribute takes only
+  literals.
+- `NewTargetingRule::rollout` returns what `store` and `update` save. With no
+  percentage the attribute goes back to `id`, so turning a rollout off leaves nothing
+  behind.
+- `TargetingRuleForm` gains a fieldset between Conditions and Serve: a "Roll out to a
+  percentage of users" switch, on when the rule has a percentage, and, when it's on, a
+  Percentage text input with `inputMode="numeric"` and a `%` suffix in an
+  `InputGroup`, and a monospace "Bucket users by" starting at `id`. Both are
+  `required` named inputs. Off, they aren't rendered, so the form sends neither. There's
+  no `min`, `max` or number type, so the server's message shows under the field. The
+  percentage's narrow width sits on a wrapper marked `data-slot="control"`, so its
+  error isn't squeezed and `Field` still spaces it.
+- `Flags/Show`: `ConditionText` became `Parts`, which renders any sentence parts.
+  `RuleSentence` reads "50% of users by `id` get `true`" for a rollout with no
+  conditions, and otherwise ends "..., serve `true` to 25% of users by `id`".
+  `describeRollout` in `lib/targeting-rules.ts` words it, with a 3-row test.
+- `TargetingRule` in `types/index.ts` gains `rollout_percentage` and `hash_attribute`.
+
+**Implemented (CQR-223),** built 2026-12-06 in the cycle
+[`cqr-223-change-a-rollouts-percentage-from-the-flag-page`](./.cycles/cqr-223-change-a-rollouts-percentage-from-the-flag-page/plan.md):
+
+- `rules::rollout::update` takes `PUT .../rules/{targeting_rule}/rollout`, a
+  sub-resource beside `position`, behind `Authenticate`. `NewRollout` has one
+  required `rollout_percentage`, text with the rule form's pattern, and every mistake,
+  blank included, reads "Enter a whole number from 0 to 100."
+- After validation, `ensure_rule_of` 404s a rule of another flag or environment, and
+  a rule without a percentage 404s too: turning a rollout on or off stays in the rule
+  form. `update!` changes only `rollout_percentage`; the parse after the pattern is
+  guarded with `invalid!` rather than saving `None`.
+- `Flags/Show`: `RolloutControl` under each rollout rule's sentence and description,
+  an Inertia `<Form>` with `preserveScroll` and `preserveState`: a narrow numeric
+  text input with a `%` suffix and an outline Save, both labeled for the rule's
+  number. Each `<Form>` keeps its own errors, so an error shows under the rule that was
+  saved only, and the typed text stays.
+
+**Implemented (CQR-225),** built 2026-12-06 in the cycle
+[`cqr-225-list-and-create-sdk-connections`](./.cycles/cqr-225-list-and-create-sdk-connections/plan.md):
+
+- `src/http/handlers/sdk_connections.rs`: `index` serves `GET /sdk-connections`,
+  every connection with its environment, by `id` ascending, not paginated. `create`
+  serves `GET /sdk-connections/create` with every environment, and `store` takes
+  `POST /sdk-connections`, all behind `Authenticate`. The `NewSdkConnection` fill
+  struct has a required `name` of at most 64 characters and a required
+  `environment_id` that must exist, labeled "environment" in messages. It has no
+  `client_key`, so a key sent with the form is dropped and the model's hook generates
+  one. Saving returns to the list.
+- `resources/js/pages/SdkConnections/Index.tsx` and `Create.tsx`: the list, with an
+  `EmptyState` when there are none, and the form with a name and an environment
+  `Select` that starts on a disabled "Choose an environment".
+- `resources/js/components/copy-button.tsx`: `CopyButton`, a plain button that writes
+  its `text` with `navigator.clipboard.writeText` and reads "Copied" or "Couldn't
+  copy" for two seconds.
+- `resources/js/types/index.ts` adds `SdkConnection`, with an optional `environment`.
+- The `sdk_connections` seeder, called by `database` after `flags`, adds "Example web
+  app" on `development` when that environment exists, so `laravel db:seed
+  sdk_connections` alone adds nothing.
+- `show`, `edit`, `update` and `destroy` (CQR-226): `GET /sdk-connections/{sdk_connection}`,
+  `GET .../edit`, `PUT` and `DELETE`, bound by `id`, so any other id is a 404. `show`
+  and `edit` load the environment. The `EditSdkConnection` fill struct has only
+  `name`, so the environment and the key can't change. `store` and `update` land on
+  the connection's page, `destroy` on the list. Delete is permanent, and the edit
+  form's dialog asks first.
+- `SdkConnections/Show.tsx`: a description list with the name, the environment, the
+  key with `CopyButton` and the public-key note, and the created time. Since CQR-229
+  an Endpoint row after the key shows the `endpoint` prop, the absolute
+  `GET /api/sdk/{client_key}` URL that `route!` builds from the request's host, with
+  `CopyButton`.
+  `SdkConnections/Edit.tsx`: the name, the environment and the key as disabled
+  fields, and the delete dialog. List rows link to the page, and their `CopyButton`
+  is `relative`, so it sits above the row's link.
+
+**Implemented (CQR-228),** built 2026-12-06 in the cycle
+[`cqr-228-list-create-and-delete-api-keys`](./.cycles/cqr-228-list-create-and-delete-api-keys/plan.md):
+
+- `src/http/handlers/api_keys.rs`: `index` serves `GET /api-keys`, every key with its
+  environment, by `id` descending, not paginated. `create` serves
+  `GET /api-keys/create` with every environment, `store` takes `POST /api-keys`, and
+  `destroy` takes `DELETE /api-keys/{api_key}`, bound by `id`, all behind
+  `Authenticate`. The `NewApiKey` input, with no `fills`, has a required `name` of at
+  most 100 characters and a required `environment_id` that must exist, labeled
+  "environment". `store` calls `ApiKey::issue` and flashes `issued_key`, the name and
+  the secret, with `inertia::flash`, then returns to the list. No edit page and no
+  show page.
+- `resources/js/pages/ApiKeys/Index.tsx`: the list, with an `EmptyState` when there
+  are none. When the page's flash has `issued_key`, a green callout above the table
+  holds the name, "Copy this key now. You won't see it again." and the secret with
+  `CopyButton`. Rows aren't links. Each ends with Delete and its own confirmation
+  `Dialog`, which names the key and its environment and sends `router.delete`.
+  `ApiKeys/Create.tsx`: the name and an environment `Select` that starts on "Choose an
+  environment".
+- `resources/js/types/index.ts` adds `ApiKey`, with `prefix` and an optional
+  `environment`, and `IssuedKey`, typed as `issued_key` in Inertia's flash data.
+- Since CQR-232, `index` also passes `app_url`, and the callout adds "Try it:" with its
+  own `CopyButton` above a `curl` call to `POST /api/evaluations` with the new secret,
+  in a `pre` that scrolls sideways. `resources/js/lib/evaluation-curl.ts` builds it.
 
 ## Auth
 
@@ -319,6 +439,8 @@ merged as PR #9:
 - Users come from the `database` seeder only: `test@example.com`, password `password`,
   for local development. There is no public sign-up and no way to create a user in
   production yet.
+- Backends authenticate with an API key instead, on `POST /api/evaluations` only
+  (CQR-232, see Evaluation).
 **Implemented (CQR-200 and CQR-202),** built 2026-12-05 in the cycle
 [`cqr-200-build-the-app-shell-layout`](./.cycles/cqr-200-build-the-app-shell-layout/plan.md):
 
@@ -399,7 +521,58 @@ merged as PR #9:
 - `FlagEnvironment` has `#[has_many] targeting_rules`. Callers order by `position`, then
   `id`.
 
-**Planned:** the key tables arrive with features 5 and 6.
+**Implemented (CQR-220),** built 2026-12-06 in the cycle
+[`cqr-220-add-rollout-columns-to-targeting-rules`](./.cycles/cqr-220-add-rollout-columns-to-targeting-rules/plan.md):
+
+- A forward migration, `add_rollout_to_targeting_rules_table`, adds two columns to
+  `targeting_rules`: `rollout_percentage`, a nullable integer, and `hash_attribute`, a
+  string defaulting to `id`. Existing rules get no percentage and `id`, so they serve
+  every matching user as before. The schema doesn't check 0 to 100; the rule form will
+  (CQR-222).
+- `TargetingRule` reads them as `rollout_percentage: Option<i32>` and
+  `#[default] hash_attribute: String`, so `create!` may leave both out. `None` serves
+  every matching user, `Some(0)` pauses the rule, and the attribute is only read when
+  there's a percentage. Both serialize with the rule, `rollout_percentage` as `null`
+  when unset.
+- `TargetingRuleFactory::rollout(percentage)` sets a percentage. The default factory
+  rule has none.
+- Evaluation reads them since CQR-221: `definition` turns a percentage and its
+  attribute into a `Rollout` on the rule's definition. The rule form sets them since
+  CQR-222.
+
+**Implemented (CQR-224),** built 2026-12-06 in the cycle
+[`cqr-224-add-the-sdk-connections-table-and-sdk-connection-model`](./.cycles/cqr-224-add-the-sdk-connections-table-and-sdk-connection-model/plan.md):
+
+- The `sdk_connections` table: `id`, `name` (at most 64 characters, not unique),
+  `environment_id` (foreign key with `cascade_on_delete`), `client_key` (unique) and
+  timestamps. Deleting an environment deletes its connections.
+- `src/models/sdk_connection.rs`: `SdkConnection`, `#[belongs_to] environment`, the
+  app's first model hook. `#[model(hooks)]` and a `creating` hook set `client_key` to
+  `sdk-` and `str::random(16)` on every insert, replacing any key a caller passes, so
+  `create!` leaves it out. Nothing updates the key or the environment.
+  `SdkConnectionFactory` makes a `fake.company()` name in a new environment.
+- `Environment` has `#[has_many] sdk_connections`. Unloaded, it stays out of the JSON.
+
+**Implemented (CQR-227),** built 2026-12-06 in the cycle
+[`cqr-227-add-the-api-keys-table-and-api-key-model`](./.cycles/cqr-227-add-the-api-keys-table-and-api-key-model/plan.md):
+
+- The `api_keys` table: `id`, `environment_id` (foreign key with `cascade_on_delete`),
+  `name` (at most 100 characters, not unique), `prefix` (8 characters, not unique),
+  `secret_hash` (64 characters, unique) and timestamps. Deleting an environment deletes
+  its keys, and deleting a key revokes it.
+- `src/models/api_key.rs`: `ApiKey`, `#[belongs_to] environment`. A secret is `sk_` and
+  `str::random(40)`, 43 characters. The table never holds it: `secret_hash` is its
+  SHA-256 in lowercase hex, from the `sha2` and `hex` crates as the framework's
+  stateless-auth guide does it, and `prefix` its first 8 characters, for telling keys
+  apart in a list. `#[serde(skip)]` keeps `secret_hash` out of every page and JSON
+  response.
+- `ApiKey::issue(&environment, name)` creates a key and returns it with its secret, the
+  only time the server holds one. `ApiKey::find_by_secret(secret)` hashes what it's
+  given and looks the hash up, so any other text, the prefix and the hash included,
+  finds nothing. No hook: the secret has to come back to the caller.
+  `ApiKeyFactory` makes a `fake.company()` name in a new environment, with the prefix
+  and hash of a secret nobody keeps.
+- No `Environment::api_keys` relationship: nothing lists one environment's keys.
 
 ## Evaluation
 
@@ -408,8 +581,9 @@ merged as PR #9:
 
 - `src/evaluation.rs`: `evaluate(&FlagDefinition, &Map<String, Value>) -> Evaluation`.
   No database and no async. Callers build the input from loaded rows.
-- `FlagDefinition` holds `enabled`, `default_value` and `rules`, in position order.
-  `RuleDefinition` holds a rule's `id`, `conditions` and `value`. A flag with no
+- `FlagDefinition` holds `key` (since CQR-221), `enabled`, `default_value` and `rules`,
+  in position order. `RuleDefinition` holds a rule's `id`, `conditions`, optional
+  `rollout` (since CQR-221) and `value`. A flag with no
   `flag_environments` row in an environment is `enabled: false` there. Both serialize,
   so feature 5's payload can reuse the shape.
 - Order: off serves no value. Otherwise the first rule whose conditions all match
@@ -428,8 +602,144 @@ merged as PR #9:
   accepts exactly the numbers evaluation compares.
 - The admin reaches `evaluate` from the flag page's "Test attributes" section since
   CQR-219, through `flags::evaluations::store`.
-- `tests/fixtures/evaluation-cases.json`: 50 cases with input and expected output.
-  Feature 5's TypeScript SDK will run the same file.
+- `tests/fixtures/evaluation-cases.json`: 65 cases with input and expected output, 15
+  of them rollouts since CQR-221. Every flag in it has the key `checkout-redesign`.
+  The TypeScript SDK runs the same file since CQR-231.
+
+**Implemented (CQR-221),** built 2026-12-06 in the cycle
+[`cqr-221-bucket-users-into-rollouts-during-evaluation`](./.cycles/cqr-221-bucket-users-into-rollouts-during-evaluation/plan.md):
+
+- `evaluation::bucket(flag_key, value) -> u32` is public: FNV-1a 32-bit (offset basis
+  `2166136261`, prime `16777619`) over the UTF-8 bytes of `"{flag_key}:{value}"`,
+  then FNV-1a again over that hash's decimal text, modulo 10,000. Hashing twice spreads
+  sequential ids such as `u_1` and `u_2` evenly. The flag key can't change or contain
+  `:`, so a user's bucket never moves and is the same in every environment and rule
+  of a flag.
+- `RuleDefinition::rollout` is an `Option<Rollout>` with `#[serde(default)]`, so a
+  rule may leave it out or send `null`. `Rollout` holds `percentage: u32` and
+  `hash_attribute`. `definition` reads a negative percentage, which the form won't
+  save, as 0.
+- A rule serves a user when its conditions all match and, with a rollout, the hash
+  attribute's text has a bucket below `percentage * 100`. The text is the one
+  conditions compare, so `42` hashes as `"42"` and `true` as `"true"`. A missing or
+  `null` hash attribute, an array or an object is never in. A user outside the
+  rollout moves on to the next rule, then the default, and `Evaluation` keeps its
+  shape: the reason is `rule` with the rule's id.
+- Widening a rollout only adds users. Ids `u_1` to `u_10000` at 25% put 25.33% in.
+- `tests/fixtures/bucket-cases.json`: 13 `{ key, value, bucket }` cases computed with
+  a JavaScript port, including UTF-8, the empty text and three keys. The SDK checks
+  its own hash against it since CQR-231.
+
+**Implemented (CQR-229),** built 2026-12-06 in the cycle
+[`cqr-229-serve-an-environments-flags-at-the-sdk-endpoint`](./.cycles/cqr-229-serve-an-environments-flags-at-the-sdk-endpoint/plan.md):
+
+- `src/actions/flag_definitions.rs`: `definition(flag, row)` turns a flag and its
+  optional `flag_environments` row, rules loaded, into a `FlagDefinition`. It moved
+  here from `flags::evaluations`, which still uses it. An off row gives no rules.
+  `for_environment(environment)` loads every flag with that environment's row and the
+  row's rules in position order, then `id`, in three queries whatever the number of
+  flags, and returns a `BTreeMap` by key.
+- `evaluation::Payload`: `{ environment, features }`, the environment's key and that
+  map, so features serialize sorted by key. Every flag is in it: off or with no row,
+  it's `enabled: false` with `rules: []`. A rule without a rollout has
+  `"rollout": null`.
+- `sdk_payloads::show` serves `GET /api/sdk/{sdk_connection:client_key}`, bound by the
+  client key, so an unknown key is a 404. No sign-in: the key is public.
+  `CacheHeaders` sends `cache-control: public, max-age=30` and an ETag on a 200, and
+  answers a matching `If-None-Match` with 304. The 404 has neither.
+- `tests/fixtures/sdk-payload.json`: a `production` payload with four flags, one per
+  value type, covering every operator, rules with and without rollouts and an off
+  flag. `Payload` round-trips it. The SDK's evaluator reads the same shape (CQR-231),
+  and the client's tests serve it as the API's response (CQR-233).
+
+**Implemented (CQR-230),** built 2026-12-06 in the cycle
+[`cqr-230-cache-the-sdk-payload-until-a-flag-changes`](./.cycles/cqr-230-cache-the-sdk-payload-until-a-flag-changes/plan.md):
+
+- `sdk_payloads::show` builds the payload through `cache::remember` under
+  `sdk:payload:{environment_id}:{version}`, for one hour, stored as JSON. The
+  connection is still looked up on every request, so a deleted key is a 404 at once.
+  The ETag is the body's hash, so it doesn't change when the payload comes from the
+  cache.
+- `src/listeners/sdk_payloads.rs`: `version()` reads the counter
+  `sdk:payload:version`, `0` when missing, and `bump()` adds one with
+  `cache::increment_or_add`, created with a 30-day lifetime. One counter for every
+  environment: a bump rebuilds each payload on its next request, and the old entries
+  expire. A versioned key rather than `cache::forget`, so a request that read the old
+  rows before a write can only store them under a version nobody reads again.
+- 12 listeners, written by a `bump_on!` macro, bump on `Created`, `Updated` and
+  `Deleted` of `Flag`, `Environment`, `FlagEnvironment` and `TargetingRule`. They run
+  after the transaction commits, so the reorder bumps once both moves land.
+  `SdkConnection` writes don't bump: connections aren't in the payload.
+- `flags::environments::update` calls `bump()` itself: its `upsert` fires no model
+  events.
+
+**Implemented (CQR-231),** built 2026-12-06 in the cycle
+[`cqr-231-port-evaluate-to-the-typescript-sdk`](./.cycles/cqr-231-port-evaluate-to-the-typescript-sdk/plan.md):
+
+- `sdk/src/evaluate.ts` ports `src/evaluation.rs` function for function: `evaluate`,
+  `matches`, `includes`, `text`, `number`, `bucket` and `fnv1a32`. Types mirror the
+  payload in snake_case: `Payload`, `FlagDefinition`, `RuleDefinition` (`rollout`
+  optional or `null`), `Rollout`, `Condition`, `Operator`, `Evaluation` and
+  `Attributes`, whose values are `unknown`.
+- Where JavaScript differs, the port matches what Rust receives as JSON: attributes
+  are read with `Object.hasOwn`, `NaN`, `Infinity` and `undefined` have no text, and
+  `number` rejects a parse that isn't finite, as `serde_json` refuses `1e400`. The
+  hash uses `TextEncoder`, `Math.imul` and `>>> 0`.
+- `sdk/src/evaluate.test.ts` runs every case of `evaluation-cases.json` and
+  `bucket-cases.json`, plus direct checks for own keys, values JSON can't carry and a
+  fall-through across two rollouts.
+- `sdk/package.json`: private, `type: module`, `exports` to `dist/index.js` and
+  `dist/index.d.ts`, `files: ["dist"]`, a `build` script running `tsc`, no
+  dependencies. `sdk/tsconfig.json` uses `NodeNext`, `lib` `ES2022` and `DOM`, and
+  `types: []`. `/sdk/dist` is git-ignored. Apps install the folder or a packed
+  tarball.
+- The root `tsconfig.json` includes `sdk/src/**/*.ts`, so `types:check`, `vp check`
+  and `vp test` cover the SDK.
+- Known gap: numbers JavaScript prints in exponent form (from `1e21`, below `1e-6`)
+  print in full in Rust, so such an attribute may compare differently on each side.
+  Neither fixture has one.
+
+**Implemented (CQR-233),** built 2026-12-06 in the cycle
+[`cqr-233-load-flags-in-the-sdk-client`](./.cycles/cqr-233-load-flags-in-the-sdk-client/plan.md):
+
+- `sdk/src/client.ts`: `createClient({ apiHost, clientKey, fetch? })` returns `load`,
+  `refresh`, `evaluate`, `getValue` and `isOn`. `load` and `refresh` are one function:
+  `GET {apiHost}/api/sdk/{clientKey}`, trailing slashes trimmed and the key encoded,
+  rejecting on a network error or a non-2xx status, and replacing the payload in
+  memory only once a response parses. No polling, no retries.
+- The `fetch` option, or the global one read at `load`, is called as a plain function,
+  since browsers' `fetch` throws when called as a method of another object.
+- `evaluate(key, attributes = {})` hands the flag to CQR-231's port, reading
+  `features` with `Object.hasOwn`. A missing key, or no payload yet, is
+  `{ value: null, reason: "unknown" }`, a reason only the SDK gives (`ClientEvaluation`).
+  `getValue` returns its fallback for a `null` value, off or unknown, and `isOn` is
+  `getValue(key, attributes, false) === true`.
+- `sdk/src/index.ts` exports `createClient` and the `Client`, `ClientEvaluation` and
+  `ClientOptions` types with CQR-231's.
+- `sdk_connections::show` passes `app_url`, `laravel::config().app.url`, and
+  `resources/js/lib/sdk-snippet.ts` builds the page's snippet from it and the key.
+
+**Implemented (CQR-232),** built 2026-12-06 in the cycle
+[`cqr-232-evaluate-every-flag-at-post-api-evaluations`](./.cycles/cqr-232-evaluate-every-flag-at-post-api-evaluations/plan.md):
+
+- `src/http/guards.rs`: `ApiKeys`, a `#[singleton]` `RequestGuard` as the framework's
+  stateless-auth guide writes one. It reads `Authorization: Bearer` only and looks the
+  secret up with `ApiKey::find_by_secret`, so a secret in the query string, a wrong or
+  deleted key, or no header authenticates nothing. `ApiKey` implements
+  `Authenticatable` with its `id`, no password and no remember token: nothing signs a
+  key in to a session.
+- `src/routes/api.rs` puts `POST /api/evaluations` behind
+  `Authenticate::via::<ApiKeys>()`. The rejection is a 401 with
+  `{"message": "Unauthenticated."}`. The `api` group has no session, so an admin's
+  session cookie is a 401 there too.
+- `src/http/handlers/evaluations.rs`: `store` takes `Authenticated<ApiKey>` and the
+  `EvaluateFlags` input, `#[validate(anyone)]` since the guard has already checked the
+  key. `attributes` is an optional JSON object: missing or `null` evaluates with `{}`,
+  and an array, a string or a number is a JSON 422 on `attributes`. It runs every flag
+  of the key's environment from `flag_definitions::for_environment` through
+  `evaluate` and answers `{ environment, features }`, features sorted by key, each an
+  `Evaluation`: `{"value": null, "reason": "off"}` for an off flag. One environment per
+  key. No cache headers, and nothing is cached, stored or logged.
 
 ## Quality gates
 
@@ -438,13 +748,13 @@ and on each push to `main`.
 
 | Command               | What it checks                                                                                           |
 |-----------------------|----------------------------------------------------------------------------------------------------------|
-| `cargo test`          | Tests, 134 today: sign in, sign out, the throttle and the shared user in `tests/auth.rs` (18, CQR-201), the dashboard, the `/` redirects and history encryption in `tests/dashboard.rs` (7, CQR-200), the flag factory, unique keys and `ValueType::parse` (3, CQR-203), the flags list (5, CQR-204), the flag page (4, CQR-205), creating flags (8, CQR-206) and editing and deleting them (8, CQR-207) and the list's environment states (1, CQR-212) in `tests/flags.rs`, the environment factory, unique keys and the seeder's order (3, CQR-208) and listing and creating environments (7, CQR-209) and editing and deleting them (8, CQR-210) in `tests/environments.rs`, the per-environment state, its cascades, the seeder and the toggle in `tests/flag_environments.rs` (13, CQR-211), the targeting rules table, its cascades and serialization in `tests/targeting_rules.rs` (7, CQR-213), the flag page's rules and the seeded rule there (4, CQR-215) and adding a rule, its validation and where it lands (13, CQR-216) and editing and deleting one, and the 404 for another flag's or environment's rule (7, CQR-217) and moving one up and down, at the ends, past a gap and across environments (8, CQR-218), every case of `tests/fixtures/evaluation-cases.json` in `tests/evaluation.rs` (1, CQR-214, no database), testing attributes over HTTP, each reason, the seeded rule, the errors and old input in `tests/evaluations.rs` (8, CQR-219), and `/api/version`. The rest need PostgreSQL on port 5432: locally the `postgres` container in the Podman machine `podman-machine-default` |
+| `cargo test`          | Tests, 229 today: sign in, sign out, the throttle and the shared user in `tests/auth.rs` (18, CQR-201), the dashboard, the `/` redirects and history encryption in `tests/dashboard.rs` (7, CQR-200), the flag factory, unique keys and `ValueType::parse` (3, CQR-203), the flags list (5, CQR-204), the flag page (4, CQR-205), creating flags (8, CQR-206) and editing and deleting them (8, CQR-207) and the list's environment states (1, CQR-212) in `tests/flags.rs`, the environment factory, unique keys and the seeder's order (3, CQR-208) and listing and creating environments (7, CQR-209) and editing and deleting them (8, CQR-210) in `tests/environments.rs`, the per-environment state, its cascades, the seeder and the toggle in `tests/flag_environments.rs` (13, CQR-211), the targeting rules table, its cascades and serialization in `tests/targeting_rules.rs` (7, CQR-213), the rollout columns' defaults, the `rollout` state and their serialization (5, CQR-220), the flag page's rules and the seeded rules there (4, CQR-215) and adding a rule, its validation and where it lands (13, CQR-216) and editing and deleting one, and the 404 for another flag's or environment's rule (7, CQR-217) and moving one up and down, at the ends, past a gap and across environments (8, CQR-218) and saving a rollout from the form, at 0% and 100%, without one, on edit and turned off, its validation and the edit form's props (8, CQR-222) and changing a percentage alone, widening it over 1,000 ids through `evaluate`, its validation, the 404s for another flag's or environment's rule and for a rule without a rollout, and guests (6, CQR-223), every case of `tests/fixtures/evaluation-cases.json` in `tests/evaluation.rs` (1, CQR-214, no database) and every case of `tests/fixtures/bucket-cases.json`, a quarter rollout's share and widening one (3, CQR-221, no database), testing attributes over HTTP, each reason, the seeded rule, the errors and old input in `tests/evaluations.rs` (8, CQR-219) and a rollout rule and its own hash attribute there (2, CQR-221), the SDK connection factory, the generated client keys, their uniqueness, an environment's connections and the cascade in `tests/sdk_connections.rs` (7, CQR-224) and listing and creating connections, a key sent with the form, their validation, guests and the seeder (9, CQR-225) and the connection page, renaming, an update that ignores the environment and key, deleting, unknown ids and guests (8, CQR-226) and the page's endpoint (1, CQR-229) and app URL (1, CQR-233), the SDK payload fixture's round trip (1, no database), every flag sorted by key, rules in position order, off and missing rows, other environments' rules, an unknown key, the cache headers and 304, and the seeded payload through `evaluate` in `tests/sdk_payloads.rs` (8, CQR-229) and a cached second request, a deleted connection's key, toggling, flag, rule, move, rollout and environment writes, and connections leaving the version alone there (10, CQR-230), the secret and its stored hash and prefix, distinct secrets, finding a key by its secret and nothing by other text or after a delete, the factory, unique hashes, the JSON without the hash and the cascade in `tests/api_keys.rs` (9, CQR-227) and guests, the list newest first without secrets, the empty list, the form's environments, the secret flashed once, bad input, deleting a key and an unknown id there (8, CQR-228) and the list's app URL (1, CQR-232), the seeded flags as the ticket shows them, every environment against the flag page, a rule, an off flag and the default, a user outside a 0% rollout, a staging key seeing only staging, the JSON 401s, `attributes` that aren't an object, a body without them and an admin's session in `tests/api_evaluations.rs` (9, CQR-232), and `/api/version`. The rest need PostgreSQL on port 5432: locally the `postgres` container in the Podman machine `podman-machine-default` |
 | `cargo clippy --all-targets` | Rust lint                                                                                        |
 | `cargo fmt`           | Rust format                                                                                              |
-| `npm run types:check` | `tsc --noEmit` over `resources/js/**`, strict                                                            |
+| `npm run types:check` | `tsc --noEmit` over `resources/js/**` and `sdk/src/**`, strict                                           |
 | `npm run check`       | `vp check`. Lint with `denyWarnings`, `typeAware` and `typeCheck`. Format with 4-space indent, single quotes, print width 120. Markdown and `resources/views/` are not formatted |
 | `npm run build`       | Production frontend build                                                                                |
-| `npm test`            | `vp test`, the Vitest 5.1 bundled with Vite+, run once over `resources/js/**/*.test.ts`. Unit tests only, no DOM. Today: the 15-row `isAppHref` table (CQR-198), the 9-row `defaultValueText` table (CQR-207), the 5-row `enabledEnvironmentIds` table (CQR-212), the 9-row `describeCondition` table (CQR-215) the 7-row `valuesFromText` and 4-row `valuesText` tables (CQR-216) and the 5-row `describeReason` table (CQR-219), 54 in all. A `.claude/worktrees/` copy of the repo on disk adds its own tests to the run, so the local count can read higher |
+| `npm test`            | `vp test`, the Vitest 5.1 bundled with Vite+, run once over `resources/js/**/*.test.ts` and `sdk/src/**/*.test.ts`. Unit tests only, no DOM. Today: the 15-row `isAppHref` table (CQR-198), the 9-row `defaultValueText` table (CQR-207), the 5-row `enabledEnvironmentIds` table (CQR-212), the 9-row `describeCondition` table (CQR-215) the 7-row `valuesFromText` and 4-row `valuesText` tables (CQR-216) and the 5-row `describeReason` table (CQR-219) and the 3-row `describeRollout` table (CQR-222), and the SDK's 65 evaluation cases, 13 bucket cases and 8 direct checks in `sdk/src/evaluate.test.ts` (CQR-231), and the 3-row `sdkSnippet` test and the client's 10 tests in `sdk/src/client.test.ts` (CQR-233), and the 3-row `evaluationCurl` test (CQR-232), 159 in all. A `.claude/worktrees/` copy of the repo on disk adds its own tests to the run, so the local count can read higher |
 
 ## Known technical gaps
 
@@ -454,9 +764,13 @@ and on each push to `main`.
   password `password`, is for local development only (CQR-201, decision 1).
 - History encryption needs Web Crypto, which browsers offer on HTTPS and `localhost`
   only. A plain-HTTP deployment on another host would break page loads (CQR-200).
-- The sidebar's SDK connections and API keys 404 until their features ship, and the
-  starter's `Error` page they show is light only, with no way back but the browser's
-  Back (CQR-200, decision 2). Flags works since CQR-204 and Environments since CQR-209.
+- An unknown URL shows the starter's `Error` page, which is light only, with no way
+  back but the browser's Back (CQR-200, decision 2). No sidebar item leads there any
+  more: Flags works since CQR-204, Environments since CQR-209, SDK connections since
+  CQR-225 and API keys since CQR-228.
+- The clipboard needs HTTPS or `localhost`, like history encryption. Elsewhere, and in
+  the desktop app's browser pane, which denies it, Copy reads "Couldn't copy" and the
+  key has to be selected by hand (CQR-225, as-built note 1).
 - Browser Back restores an Inertia page from history without asking the server. After
   turning a flag on from its page, Back to `/flags` shows the old badges until the
   next visit. The back link and the sidebar make fresh visits (CQR-212, as-built
@@ -465,6 +779,11 @@ and on each push to `main`.
   placeholder and doesn't read the flags (CQR-204, as-built note 3).
 - The local `.env` keeps sessions and the cache in memory, unlike `.env.example`, so a
   restart signs out anyone without a remember cookie and resets the sign-in throttle.
+- `POST /api/evaluations` has no rate limit, and keys have no "last used" date, so a
+  key nobody uses can't be spotted. Both are out of scope for feature 6 (CQR-232).
+- Writes that fire no model events don't reach apps until the next write through the
+  app or the hour's end: seeders run `without_events`, and so do changes made with
+  SQL (CQR-230, as-built note 3).
 - Tailwind's automatic source detection scans `.specs/`, so class names mentioned in the
   docs end up in `app.css`. Today that's one unused `.font-serif` rule.
   `@source not '../../.specs';` in `app.css` would stop it.

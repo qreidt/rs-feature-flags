@@ -26,9 +26,8 @@ server-side API. A later phase adds A/B experiments with results computed in-hou
 
 ## Feature set
 
-Feature 1 is **implemented** and merged (CQR-203 to CQR-207). Feature 2 is
-**implemented** and merged (CQR-208 to CQR-212). Feature 3 is **in progress** (CQR-213
-to CQR-219). The other 13 are **planned**. They are grouped into the milestones of the Linear
+Features 1 to 3 are **implemented** and merged (CQR-203 to CQR-219). Features 4 to 6
+are **implemented** and in review (CQR-220 to CQR-233). The other 10 are **planned**. They are grouped into the milestones of the Linear
 project, and [roadmap.md](./roadmap.md) tracks their status.
 
 ### v1 · Core
@@ -59,11 +58,59 @@ project, and [roadmap.md](./roadmap.md) tracks their status.
    text, and the four numeric operators compare numbers. A missing attribute fails
    every condition, so a rule never targets a user the app didn't describe.
 4. **Percentage rollouts.** A hash of the user ID and flag key puts each user in a stable
-   bucket.
+   bucket. A rollout is part of a targeting rule: of the users who match its conditions,
+   only the given percentage gets its value, and the rest move on to the next rule.
+   Each rule stores an optional percentage from 0 to 100 and the attribute that picks a
+   user's bucket, `id` by default, so a rule can keep a whole account together by
+   `account_id` (CQR-220). Evaluation serves a rollout rule to a user whose bucket is
+   below the percentage times 100, so 25% serves buckets 0 to 2,499, and a user without
+   the hash attribute is never in (CQR-221). The rule form sets a rollout with a
+   switch, a percentage and the attribute to bucket by, and the flag page reads "If
+   `country` is one of `BR`, `PT`, serve `true` to 25% of users by `id`" (CQR-222).
+   Each rollout rule on the flag page has its own percentage field and Save, so the
+   release loop of 5%, 25% and 100% never opens the rule form (CQR-223).
 5. **SDK connections.** A client key per environment returns a cached JSON payload of all
-   flags, evaluated locally by a TypeScript SDK.
+   flags, evaluated locally by a TypeScript SDK. An SDK connection names one app and
+   belongs to one environment, and gets its client key, `sdk-` and 16 letters and
+   digits, when it's created. Several connections can read one environment, such as a
+   web app and a mobile app on `production`. The key and the environment never change:
+   replacing a key means a new connection. Deleting an environment deletes its
+   connections (CQR-224). Admins list connections at `/sdk-connections`, each with its
+   environment and a key to copy, and create one from a name and an environment. The
+   key is generated, never typed. The seeder adds "Example web app" on `development`
+   (CQR-225). Each connection has a page with its key and a note that the key is
+   public, where it can be renamed or deleted. Deleting one stops every app using its
+   key (CQR-226). An app fetches `GET /api/sdk/{client_key}` with no sign-in and gets
+   its environment's payload: every flag by key, on or off, with its default value and
+   rules in order. Off flags carry no rules. Responses may be cached for 30 seconds, and
+   an unchanged payload answers 304. The connection page shows this URL to copy
+   (CQR-229). The server builds each environment's payload once and keeps it until a
+   flag, rule or environment changes, so a poll no longer loads every flag (CQR-230).
+   The TypeScript SDK, `@rs-feature-flags/sdk` in `sdk/`, evaluates a payload's flag
+   exactly as the server does, checked against the same fixtures. It has no
+   dependencies and isn't on npm yet: apps install the folder or a packed tarball
+   (CQR-231). Its client loads the payload once with `createClient` and `load()`, then
+   answers `isOn`, `getValue` and `evaluate` with no request per check. An unknown key
+   is `unknown`, and off or unknown flags fall back to the app's own default.
+   `refresh()` fetches again, keeping the last payload if it fails. The connection page
+   shows the snippet to paste, with its key and the app's URL (CQR-233).
 6. **Server-side evaluation API.** An endpoint behind a secret key takes user attributes
-   and returns every flag's evaluated value.
+   and returns every flag's evaluated value. An API key belongs to one environment, so
+   a backend that reads staging and production holds two. Its secret is `sk_` and 40
+   letters and digits. The server shows it once, when the key is issued, and keeps only
+   a hash of it and its first 8 characters, so a database leak gives away no live key.
+   Deleting a key revokes it, and deleting an environment deletes its keys (CQR-227).
+   Admins list keys at `/api-keys`, newest first, each with its environment and
+   prefix, and issue one from a name and an environment. The list then shows the full
+   secret once, with Copy, and never again. Delete asks first, names the environment,
+   and works at once. There's no edit: renaming or moving a key means issuing another
+   (CQR-228). A backend sends `POST /api/evaluations` with `Authorization: Bearer` and
+   the secret, and optional `{"attributes": {...}}`, and gets
+   `{"environment", "features"}`: every flag of the key's environment by key, each a
+   value and a reason, and a rule's id when a rule served it. It's the same answer the
+   flag page's "Test attributes" gives. A missing, wrong or deleted key gets a JSON 401.
+   Nothing is stored. The callout that shows a new secret also shows a `curl` call to
+   try it (CQR-232).
 
 ### v2 · Team features
 
@@ -102,11 +149,22 @@ project, and [roadmap.md](./roadmap.md) tracks their status.
   the value to return when they do. Also called a **targeting rule**.
 - **Evaluation:** the value a user gets for a flag in one environment, and why: the flag
   is off, a rule matched, or the default applied.
-- **Rollout:** a rule that serves a value to a percentage of users.
-- **Bucket:** the stable number from 0 to 99 that a user's hash falls into for a flag.
-- **Client key:** the public key an SDK uses to fetch one environment's payload.
+- **Rollout:** a rule that serves its value to a percentage of the users it matches.
+- **Bucket:** the stable number from 0 to 9,999 that a user's hash falls into for a
+  flag. A rollout at 25% serves buckets 0 to 2,499, so widening it keeps everyone
+  already in.
+- **Hash attribute:** the attribute whose value picks a user's bucket, `id` by default.
+- **SDK connection:** one app that reads one environment's flags, with its own client
+  key.
+- **Client key:** the public key an SDK uses to fetch one environment's payload, `sdk-`
+  and 16 letters and digits. It ships in app code, so it reads flags and nothing else.
+- **Payload:** what `GET /api/sdk/{client_key}` serves, the environment's key and every
+  flag's definition, which an SDK evaluates locally.
 - **Secret key:** the private key a backend uses for the evaluation API or the management
   API.
+- **API key:** a backend's secret key for one environment's evaluations, `sk_` and 40
+  letters and digits. The server stores its SHA-256 hash and its **prefix**, the first
+  8 characters, never the secret itself.
 - **Saved group:** a reusable list of IDs or conditions.
 - **Revision:** a versioned set of changes to a flag, drafted then published.
 - **Experiment:** a rule that splits users across **variations** and records which one

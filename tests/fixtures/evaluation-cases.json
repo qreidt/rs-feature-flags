@@ -2,6 +2,7 @@
     {
         "name": "off serves no value even when a rule matches",
         "flag": {
+            "key": "checkout-redesign",
             "enabled": false,
             "default_value": false,
             "rules": [
@@ -17,19 +18,20 @@
     },
     {
         "name": "off with no rules serves no value",
-        "flag": { "enabled": false, "default_value": "control", "rules": [] },
+        "flag": { "key": "checkout-redesign", "enabled": false, "default_value": "control", "rules": [] },
         "attributes": {},
         "expected": { "value": null, "reason": "off" }
     },
     {
         "name": "no rules serves the default",
-        "flag": { "enabled": true, "default_value": "control", "rules": [] },
+        "flag": { "key": "checkout-redesign", "enabled": true, "default_value": "control", "rules": [] },
         "attributes": { "country": "BR" },
         "expected": { "value": "control", "reason": "default" }
     },
     {
         "name": "no matching rule serves the default",
         "flag": {
+            "key": "checkout-redesign",
             "enabled": true,
             "default_value": false,
             "rules": [
@@ -45,13 +47,19 @@
     },
     {
         "name": "a rule with no conditions matches everyone",
-        "flag": { "enabled": true, "default_value": false, "rules": [{ "id": 7, "conditions": [], "value": true }] },
+        "flag": {
+            "key": "checkout-redesign",
+            "enabled": true,
+            "default_value": false,
+            "rules": [{ "id": 7, "conditions": [], "value": true }]
+        },
         "attributes": {},
         "expected": { "value": true, "reason": "rule", "rule_id": 7 }
     },
     {
         "name": "the first matching rule wins",
         "flag": {
+            "key": "checkout-redesign",
             "enabled": true,
             "default_value": "en",
             "rules": [
@@ -73,6 +81,7 @@
     {
         "name": "a later rule matches when the first does not",
         "flag": {
+            "key": "checkout-redesign",
             "enabled": true,
             "default_value": "en",
             "rules": [
@@ -94,6 +103,7 @@
     {
         "name": "list order wins over rule ids",
         "flag": {
+            "key": "checkout-redesign",
             "enabled": true,
             "default_value": "none",
             "rules": [
@@ -107,6 +117,7 @@
     {
         "name": "every condition of a rule must match",
         "flag": {
+            "key": "checkout-redesign",
             "enabled": true,
             "default_value": false,
             "rules": [
@@ -126,6 +137,7 @@
     {
         "name": "a rule matches when all its conditions do",
         "flag": {
+            "key": "checkout-redesign",
             "enabled": true,
             "default_value": false,
             "rules": [
@@ -145,6 +157,7 @@
     {
         "name": "equals matches the same text",
         "flag": {
+            "key": "checkout-redesign",
             "enabled": true,
             "default_value": false,
             "rules": [
@@ -161,6 +174,7 @@
     {
         "name": "equals is case-sensitive",
         "flag": {
+            "key": "checkout-redesign",
             "enabled": true,
             "default_value": false,
             "rules": [
@@ -177,6 +191,7 @@
     {
         "name": "not_equals matches different text",
         "flag": {
+            "key": "checkout-redesign",
             "enabled": true,
             "default_value": false,
             "rules": [
@@ -193,6 +208,7 @@
     {
         "name": "not_equals fails on the same text",
         "flag": {
+            "key": "checkout-redesign",
             "enabled": true,
             "default_value": false,
             "rules": [
@@ -209,6 +225,7 @@
     {
         "name": "in matches any listed value",
         "flag": {
+            "key": "checkout-redesign",
             "enabled": true,
             "default_value": false,
             "rules": [
@@ -225,6 +242,7 @@
     {
         "name": "in fails on an unlisted value",
         "flag": {
+            "key": "checkout-redesign",
             "enabled": true,
             "default_value": false,
             "rules": [
@@ -241,6 +259,7 @@
     {
         "name": "not_in matches an unlisted value",
         "flag": {
+            "key": "checkout-redesign",
             "enabled": true,
             "default_value": false,
             "rules": [
@@ -257,6 +276,7 @@
     {
         "name": "not_in fails on a listed value",
         "flag": {
+            "key": "checkout-redesign",
             "enabled": true,
             "default_value": false,
             "rules": [
@@ -273,6 +293,7 @@
     {
         "name": "contains matches a substring",
         "flag": {
+            "key": "checkout-redesign",
             "enabled": true,
             "default_value": false,
             "rules": [
@@ -289,6 +310,7 @@
     {
         "name": "contains is case-sensitive",
         "flag": {
+            "key": "checkout-redesign",
             "enabled": true,
             "default_value": false,
             "rules": [
@@ -305,6 +327,7 @@
     {
         "name": "greater_than matches a larger number",
         "flag": {
+            "key": "checkout-redesign",
             "enabled": true,
             "default_value": false,
             "rules": [
@@ -321,6 +344,7 @@
     {
         "name": "greater_than fails on an equal number",
         "flag": {
+            "key": "checkout-redesign",
             "enabled": true,
             "default_value": false,
             "rules": [
@@ -337,6 +361,7 @@
     {
         "name": "greater_than_or_equal matches an equal number",
         "flag": {
+            "key": "checkout-redesign",
             "enabled": true,
             "default_value": false,
             "rules": [
@@ -353,6 +378,7 @@
     {
         "name": "greater_than_or_equal fails on a smaller number",
         "flag": {
+            "key": "checkout-redesign",
             "enabled": true,
             "default_value": false,
             "rules": [
@@ -369,6 +395,7 @@
     {
         "name": "less_than matches a smaller number",
         "flag": {
+            "key": "checkout-redesign",
             "enabled": true,
             "default_value": false,
             "rules": [
@@ -385,6 +412,7 @@
     {
         "name": "less_than fails on an equal number",
         "flag": {
+            "key": "checkout-redesign",
             "enabled": true,
             "default_value": false,
             "rules": [
@@ -401,6 +429,7 @@
     {
         "name": "less_than_or_equal matches an equal decimal",
         "flag": {
+            "key": "checkout-redesign",
             "enabled": true,
             "default_value": false,
             "rules": [
@@ -417,6 +446,7 @@
     {
         "name": "less_than_or_equal fails on a larger decimal",
         "flag": {
+            "key": "checkout-redesign",
             "enabled": true,
             "default_value": false,
             "rules": [
@@ -433,6 +463,7 @@
     {
         "name": "numeric operators read numeric text",
         "flag": {
+            "key": "checkout-redesign",
             "enabled": true,
             "default_value": false,
             "rules": [
@@ -449,6 +480,7 @@
     {
         "name": "numeric operators compare numbers, not text",
         "flag": {
+            "key": "checkout-redesign",
             "enabled": true,
             "default_value": false,
             "rules": [
@@ -465,6 +497,7 @@
     {
         "name": "numeric operators fail on a non-numeric attribute",
         "flag": {
+            "key": "checkout-redesign",
             "enabled": true,
             "default_value": false,
             "rules": [
@@ -481,6 +514,7 @@
     {
         "name": "numeric operators fail on a non-numeric condition value",
         "flag": {
+            "key": "checkout-redesign",
             "enabled": true,
             "default_value": false,
             "rules": [
@@ -497,6 +531,7 @@
     {
         "name": "numeric text with spaces is not a number",
         "flag": {
+            "key": "checkout-redesign",
             "enabled": true,
             "default_value": false,
             "rules": [
@@ -513,6 +548,7 @@
     {
         "name": "numeric text with a plus sign is not a number",
         "flag": {
+            "key": "checkout-redesign",
             "enabled": true,
             "default_value": false,
             "rules": [
@@ -529,6 +565,7 @@
     {
         "name": "NaN and Infinity are not numbers",
         "flag": {
+            "key": "checkout-redesign",
             "enabled": true,
             "default_value": false,
             "rules": [
@@ -550,6 +587,7 @@
     {
         "name": "exponent notation is a number",
         "flag": {
+            "key": "checkout-redesign",
             "enabled": true,
             "default_value": false,
             "rules": [
@@ -566,6 +604,7 @@
     {
         "name": "a number attribute compares as its text",
         "flag": {
+            "key": "checkout-redesign",
             "enabled": true,
             "default_value": false,
             "rules": [
@@ -582,6 +621,7 @@
     {
         "name": "a whole float prints like an integer",
         "flag": {
+            "key": "checkout-redesign",
             "enabled": true,
             "default_value": false,
             "rules": [
@@ -598,6 +638,7 @@
     {
         "name": "a decimal prints as JSON prints it",
         "flag": {
+            "key": "checkout-redesign",
             "enabled": true,
             "default_value": false,
             "rules": [
@@ -614,6 +655,7 @@
     {
         "name": "a boolean attribute compares as true or false",
         "flag": {
+            "key": "checkout-redesign",
             "enabled": true,
             "default_value": false,
             "rules": [
@@ -630,6 +672,7 @@
     {
         "name": "a boolean is not a number",
         "flag": {
+            "key": "checkout-redesign",
             "enabled": true,
             "default_value": false,
             "rules": [
@@ -646,6 +689,7 @@
     {
         "name": "a missing attribute fails every operator",
         "flag": {
+            "key": "checkout-redesign",
             "enabled": true,
             "default_value": false,
             "rules": [
@@ -702,6 +746,7 @@
     {
         "name": "a null attribute fails every operator",
         "flag": {
+            "key": "checkout-redesign",
             "enabled": true,
             "default_value": false,
             "rules": [
@@ -758,6 +803,7 @@
     {
         "name": "an array attribute fails every operator",
         "flag": {
+            "key": "checkout-redesign",
             "enabled": true,
             "default_value": false,
             "rules": [
@@ -814,6 +860,7 @@
     {
         "name": "an object attribute fails every operator",
         "flag": {
+            "key": "checkout-redesign",
             "enabled": true,
             "default_value": false,
             "rules": [
@@ -870,6 +917,7 @@
     {
         "name": "a dotted name does not reach into an object",
         "flag": {
+            "key": "checkout-redesign",
             "enabled": true,
             "default_value": false,
             "rules": [
@@ -886,6 +934,7 @@
     {
         "name": "a dot is part of the attribute name",
         "flag": {
+            "key": "checkout-redesign",
             "enabled": true,
             "default_value": false,
             "rules": [
@@ -902,6 +951,7 @@
     {
         "name": "a rule can serve a number",
         "flag": {
+            "key": "checkout-redesign",
             "enabled": true,
             "default_value": 10,
             "rules": [
@@ -918,6 +968,7 @@
     {
         "name": "a rule can serve JSON",
         "flag": {
+            "key": "checkout-redesign",
             "enabled": true,
             "default_value": { "layout": "classic" },
             "rules": [
@@ -934,6 +985,7 @@
     {
         "name": "the default can be JSON",
         "flag": {
+            "key": "checkout-redesign",
             "enabled": true,
             "default_value": { "layout": "classic" },
             "rules": [
@@ -946,5 +998,287 @@
         },
         "attributes": { "plan": "free" },
         "expected": { "value": { "layout": "classic" }, "reason": "default" }
+    },
+    {
+        "name": "a 0% rollout serves nobody, not even bucket 102",
+        "flag": {
+            "key": "checkout-redesign",
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [],
+                    "rollout": { "percentage": 0, "hash_attribute": "id" },
+                    "value": true
+                }
+            ]
+        },
+        "attributes": { "id": "u_8121" },
+        "expected": { "value": false, "reason": "default" }
+    },
+    {
+        "name": "a 100% rollout serves everyone, even bucket 7866",
+        "flag": {
+            "key": "checkout-redesign",
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [],
+                    "rollout": { "percentage": 100, "hash_attribute": "id" },
+                    "value": true
+                }
+            ]
+        },
+        "attributes": { "id": "u_5310" },
+        "expected": { "value": true, "reason": "rule", "rule_id": 1 }
+    },
+    {
+        "name": "a user inside the rollout gets the rule's value",
+        "flag": {
+            "key": "checkout-redesign",
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [],
+                    "rollout": { "percentage": 25, "hash_attribute": "id" },
+                    "value": true
+                }
+            ]
+        },
+        "attributes": { "id": "u_8121" },
+        "expected": { "value": true, "reason": "rule", "rule_id": 1 }
+    },
+    {
+        "name": "a user outside the rollout gets the default",
+        "flag": {
+            "key": "checkout-redesign",
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [],
+                    "rollout": { "percentage": 25, "hash_attribute": "id" },
+                    "value": true
+                }
+            ]
+        },
+        "attributes": { "id": "u_2077" },
+        "expected": { "value": false, "reason": "default" }
+    },
+    {
+        "name": "a user outside the rollout falls through to the next rule",
+        "flag": {
+            "key": "checkout-redesign",
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [],
+                    "rollout": { "percentage": 25, "hash_attribute": "id" },
+                    "value": true
+                },
+                {
+                    "id": 2,
+                    "conditions": [],
+                    "rollout": null,
+                    "value": "fallback"
+                }
+            ]
+        },
+        "attributes": { "id": "u_1" },
+        "expected": { "value": "fallback", "reason": "rule", "rule_id": 2 }
+    },
+    {
+        "name": "a user keeps their bucket in the next rollout rule",
+        "flag": {
+            "key": "checkout-redesign",
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [],
+                    "rollout": { "percentage": 25, "hash_attribute": "id" },
+                    "value": true
+                },
+                {
+                    "id": 2,
+                    "conditions": [],
+                    "rollout": { "percentage": 40, "hash_attribute": "id" },
+                    "value": "wider"
+                }
+            ]
+        },
+        "attributes": { "id": "u_1" },
+        "expected": { "value": "wider", "reason": "rule", "rule_id": 2 }
+    },
+    {
+        "name": "bucket 5000 is outside a 50% rollout",
+        "flag": {
+            "key": "checkout-redesign",
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [],
+                    "rollout": { "percentage": 50, "hash_attribute": "id" },
+                    "value": true
+                }
+            ]
+        },
+        "attributes": { "id": "u_1842" },
+        "expected": { "value": false, "reason": "default" }
+    },
+    {
+        "name": "bucket 5000 is inside a 51% rollout",
+        "flag": {
+            "key": "checkout-redesign",
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [],
+                    "rollout": { "percentage": 51, "hash_attribute": "id" },
+                    "value": true
+                }
+            ]
+        },
+        "attributes": { "id": "u_1842" },
+        "expected": { "value": true, "reason": "rule", "rule_id": 1 }
+    },
+    {
+        "name": "conditions are checked before the rollout",
+        "flag": {
+            "key": "checkout-redesign",
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "country", "operator": "equals", "values": ["BR"] }],
+                    "rollout": { "percentage": 100, "hash_attribute": "id" },
+                    "value": true
+                }
+            ]
+        },
+        "attributes": { "id": "u_8121", "country": "PT" },
+        "expected": { "value": false, "reason": "default" }
+    },
+    {
+        "name": "a missing hash attribute skips the rule, even at 100%",
+        "flag": {
+            "key": "checkout-redesign",
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [],
+                    "rollout": { "percentage": 100, "hash_attribute": "id" },
+                    "value": true
+                }
+            ]
+        },
+        "attributes": { "country": "BR" },
+        "expected": { "value": false, "reason": "default" }
+    },
+    {
+        "name": "a null hash attribute skips the rule",
+        "flag": {
+            "key": "checkout-redesign",
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [],
+                    "rollout": { "percentage": 100, "hash_attribute": "id" },
+                    "value": true
+                }
+            ]
+        },
+        "attributes": { "id": null },
+        "expected": { "value": false, "reason": "default" }
+    },
+    {
+        "name": "an array hash attribute skips the rule",
+        "flag": {
+            "key": "checkout-redesign",
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [],
+                    "rollout": { "percentage": 100, "hash_attribute": "id" },
+                    "value": true
+                }
+            ]
+        },
+        "attributes": { "id": ["u_8121"] },
+        "expected": { "value": false, "reason": "default" }
+    },
+    {
+        "name": "a numeric id is hashed as its text",
+        "flag": {
+            "key": "checkout-redesign",
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [],
+                    "rollout": { "percentage": 34, "hash_attribute": "id" },
+                    "value": true
+                }
+            ]
+        },
+        "attributes": { "id": 42 },
+        "expected": { "value": true, "reason": "rule", "rule_id": 1 }
+    },
+    {
+        "name": "a boolean id is hashed as true",
+        "flag": {
+            "key": "checkout-redesign",
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [],
+                    "rollout": { "percentage": 32, "hash_attribute": "id" },
+                    "value": true
+                }
+            ]
+        },
+        "attributes": { "id": true },
+        "expected": { "value": true, "reason": "rule", "rule_id": 1 }
+    },
+    {
+        "name": "a custom hash attribute picks the bucket",
+        "flag": {
+            "key": "checkout-redesign",
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [],
+                    "rollout": { "percentage": 10, "hash_attribute": "company_id" },
+                    "value": true
+                }
+            ]
+        },
+        "attributes": { "id": "u_2077", "company_id": "u_8121" },
+        "expected": { "value": true, "reason": "rule", "rule_id": 1 }
     }
 ]

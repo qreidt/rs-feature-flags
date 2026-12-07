@@ -1,0 +1,491 @@
+use app::evaluation::{Payload, Reason, evaluate};
+use app::listeners::sdk_payloads;
+use app::models::{
+    Condition, Environment, Flag, FlagEnvironment, Operator, SdkConnection, TargetingRule, User, ValueType,
+};
+use app::seeders;
+use laravel::cache;
+use laravel::db::Json;
+use laravel::model::{create, update};
+use laravel::testing::prelude::*;
+use serde_json::{Map, Value, json};
+
+#[test]
+fn the_fixture_round_trips_through_payload() {
+    let fixture: Value = serde_json::from_str(include_str!("fixtures/sdk-payload.json")).expect("the fixture is JSON");
+
+    let payload: Payload = serde_json::from_value(fixture.clone()).expect("the fixture is a payload");
+
+    assert_eq!(payload.environment, "production");
+    assert_eq!(
+        payload.features.keys().collect::<Vec<_>>(),
+        [
+            "checkout-redesign",
+            "max-upload-mb",
+            "pricing-config",
+            "welcome-message"
+        ]
+    );
+    assert_eq!(serde_json::to_value(&payload).expect("a payload serializes"), fixture);
+}
+
+async fn connection_to(key: &str) -> laravel::Result<(Environment, SdkConnection)> {
+    let environment = create!(Environment::factory() { key }).await?;
+    let connection = create!(SdkConnection::factory() { environment: &environment }).await?;
+
+    Ok((environment, connection))
+}
+
+fn endpoint(connection: &SdkConnection) -> String {
+    format!("/api/sdk/{}", connection.client_key)
+}
+
+#[laravel::test]
+async fn a_key_serves_every_flag_sorted_by_key(app: Application) -> laravel::Result<()> {
+    let (_, connection) = connection_to("production").await?;
+    for key in ["zeta", "alpha", "mid"] {
+        create!(Flag::factory() { key }).await?;
+    }
+
+    let response = app.get(endpoint(&connection)).await;
+
+    response
+        .assert_ok()
+        .assert_json(json!({ "environment": "production" }))
+        .assert_json_path("features.alpha.key", "alpha");
+    let body = response.text();
+    let positions: Vec<usize> = ["\"alpha\"", "\"mid\"", "\"zeta\""]
+        .iter()
+        .map(|key| body.find(key).expect("every flag is in the body"))
+        .collect();
+    assert!(positions.is_sorted(), "flags come sorted by key: {body}");
+    let payload: Payload = serde_json::from_str(&body)?;
+    assert_eq!(payload.features.len(), 3);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn rules_come_in_position_order_as_stored(app: Application) -> laravel::Result<()> {
+    let (production, connection) = connection_to("production").await?;
+    let flag = create!(Flag::factory() {
+        key: "checkout",
+        default_value: json!(false),
+    })
+    .await?;
+    let row = create!(FlagEnvironment {
+        flag: &flag,
+        environment: &production,
+        enabled: true,
+    })
+    .await?;
+
+    let third = create!(TargetingRule::factory() {
+        flag_environment: &row,
+        position: 3,
+        value: json!(false),
+    })
+    .await?;
+    let conditions = Json(vec![Condition::new("country", Operator::In, &["BR", "PT"])]);
+    let first = create!(TargetingRule::factory() {
+        flag_environment: &row,
+        position: 1,
+        conditions,
+        value: json!(true),
+    })
+    .await?;
+    let second = create!(TargetingRule::factory() {
+        flag_environment: &row,
+        position: 2,
+        conditions: Json(vec![]),
+        rollout_percentage: 25,
+        hash_attribute: "account_id",
+        value: json!(true),
+    })
+    .await?;
+
+    app.get(endpoint(&connection))
+        .await
+        .assert_ok()
+        .assert_json_count_at("features.checkout.rules", 3)
+        .assert_json(json!({
+            "features": {
+                "checkout": {
+                    "key": "checkout",
+                    "enabled": true,
+                    "default_value": false,
+                    "rules": [
+                        {
+                            "id": first.id,
+                            "conditions": [{ "attribute": "country", "operator": "in", "values": ["BR", "PT"] }],
+                            "rollout": null,
+                            "value": true,
+                        },
+                        {
+                            "id": second.id,
+                            "conditions": [],
+                            "rollout": { "percentage": 25, "hash_attribute": "account_id" },
+                            "value": true,
+                        },
+                        {
+                            "id": third.id,
+                            "conditions": [{ "attribute": "country", "operator": "equals", "values": ["BR"] }],
+                            "rollout": null,
+                            "value": false,
+                        },
+                    ],
+                },
+            },
+        }));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_off_flag_and_a_flag_without_a_row_have_no_rules(app: Application) -> laravel::Result<()> {
+    let (production, connection) = connection_to("production").await?;
+    let off = create!(Flag::factory() { key: "off" }).await?;
+    let row = create!(FlagEnvironment {
+        flag: &off,
+        environment: &production,
+        enabled: false,
+    })
+    .await?;
+    create!(TargetingRule::factory() { flag_environment: &row }).await?;
+    create!(Flag::factory() { key: "missing" }).await?;
+
+    app.get(endpoint(&connection))
+        .await
+        .assert_ok()
+        .assert_json(json!({
+            "features": {
+                "off": { "key": "off", "enabled": false },
+                "missing": { "key": "missing", "enabled": false },
+            },
+        }))
+        .assert_json_count_at("features.off.rules", 0)
+        .assert_json_count_at("features.missing.rules", 0);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn other_environments_rules_never_appear(app: Application) -> laravel::Result<()> {
+    let (production, connection) = connection_to("production").await?;
+    let staging = create!(Environment::factory() { key: "staging" }).await?;
+
+    let shared = create!(Flag::factory() { key: "shared" }).await?;
+    let ours = create!(FlagEnvironment {
+        flag: &shared,
+        environment: &production,
+        enabled: true,
+    })
+    .await?;
+    let theirs = create!(FlagEnvironment {
+        flag: &shared,
+        environment: &staging,
+        enabled: true,
+    })
+    .await?;
+    let our_rule = create!(TargetingRule::factory() { flag_environment: &ours }).await?;
+    create!(TargetingRule::factory() { flag_environment: &theirs }).await?;
+
+    let beta = create!(Flag::factory() { key: "beta" }).await?;
+    let staging_row = create!(FlagEnvironment {
+        flag: &beta,
+        environment: &staging,
+        enabled: true,
+    })
+    .await?;
+    create!(TargetingRule::factory() { flag_environment: &staging_row }).await?;
+
+    app.get(endpoint(&connection))
+        .await
+        .assert_ok()
+        .assert_json_count_at("features.shared.rules", 1)
+        .assert_json_path("features.shared.rules.0.id", our_rule.id)
+        .assert_json_path("features.beta.enabled", false)
+        .assert_json_count_at("features.beta.rules", 0);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_unknown_key_is_not_found(app: Application) -> laravel::Result<()> {
+    connection_to("production").await?;
+
+    app.get("/api/sdk/sdk-nope").await.assert_not_found();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_payload_is_cacheable(app: Application) -> laravel::Result<()> {
+    let (_, connection) = connection_to("production").await?;
+    create!(Flag::factory() { key: "checkout" }).await?;
+
+    let response = app.get(endpoint(&connection)).await;
+
+    response
+        .assert_ok()
+        .assert_header_contains("cache-control", "public")
+        .assert_header_contains("cache-control", "max-age=30")
+        .assert_header_present("etag");
+    let etag = response.header("etag").expect("an etag").to_owned();
+
+    app.get(endpoint(&connection))
+        .header("if-none-match", &etag)
+        .await
+        .assert_status(304);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_served_payload_evaluates_like_the_flag_page(app: Application) -> laravel::Result<()> {
+    app.seed(seeders::database).await;
+    let connection = SdkConnection::query().first_or_fail().await?;
+    let launch_markets = TargetingRule::query()
+        .order_by(TargetingRule::id.asc())
+        .first_or_fail()
+        .await?;
+
+    let payload: Payload = serde_json::from_str(&app.get(endpoint(&connection)).await.text())?;
+
+    let attributes: Map<String, Value> = serde_json::from_value(json!({ "country": "BR" }))?;
+    let evaluation = evaluate(&payload.features["checkout-redesign"], &attributes);
+    assert_eq!(payload.environment, "development");
+    assert_eq!(evaluation.value, Some(json!(true)));
+    assert_eq!(
+        evaluation.reason,
+        Reason::Rule {
+            rule_id: launch_markets.id
+        }
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_second_request_comes_from_the_cache(app: Application) -> laravel::Result<()> {
+    let (production, connection) = connection_to("production").await?;
+    create!(Flag::factory() { key: "checkout" }).await?;
+    app.get(endpoint(&connection)).await.assert_ok();
+
+    create!(Flag {
+        key: "unseen",
+        value_type: ValueType::Boolean,
+        default_value: json!(false),
+    })
+    .quietly()
+    .await?;
+
+    app.get(endpoint(&connection))
+        .await
+        .assert_ok()
+        .assert_json_path("features.checkout.key", "checkout")
+        .assert_json_missing_path("features.unseen");
+    let version = sdk_payloads::version().await?;
+    assert!(cache::has(&format!("sdk:payload:{}:{version}", production.id)).await?);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_deleted_connections_key_is_gone_at_once(app: Application) -> laravel::Result<()> {
+    let (_, connection) = connection_to("production").await?;
+    app.get(endpoint(&connection)).await.assert_ok();
+
+    connection.clone().delete().await?;
+
+    app.get(endpoint(&connection)).await.assert_not_found();
+
+    Ok(())
+}
+
+async fn payload(app: &Application, connection: &SdkConnection) -> laravel::Result<Payload> {
+    Ok(serde_json::from_str(&app.get(endpoint(connection)).await.text())?)
+}
+
+/// `checkout` on in `production`, read through a connection to `production`.
+async fn checkout_in_production() -> laravel::Result<(SdkConnection, Flag, FlagEnvironment)> {
+    let (production, connection) = connection_to("production").await?;
+    let flag = create!(Flag::factory() { key: "checkout" }).await?;
+    let row = create!(FlagEnvironment {
+        flag: &flag,
+        environment: &production,
+        enabled: true,
+    })
+    .await?;
+
+    Ok((connection, flag, row))
+}
+
+fn rule_ids(payload: &Payload) -> Vec<u64> {
+    payload.features["checkout"].rules.iter().map(|rule| rule.id).collect()
+}
+
+#[laravel::test]
+async fn turning_a_flag_on_and_off_shows_up(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let (_, connection) = connection_to("production").await?;
+    create!(Flag::factory() { key: "checkout" }).await?;
+    assert!(!payload(&app, &connection).await?.features["checkout"].enabled);
+
+    for enabled in [true, false] {
+        app.put("/flags/checkout/environments/production")
+            .acting_as(&user)
+            .json(json!({ "enabled": enabled }))
+            .await
+            .assert_redirect_to("/flags/checkout");
+
+        assert_eq!(payload(&app, &connection).await?.features["checkout"].enabled, enabled);
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn creating_editing_and_deleting_a_flag_shows_up(app: Application) -> laravel::Result<()> {
+    let (_, connection) = connection_to("production").await?;
+    assert!(payload(&app, &connection).await?.features.is_empty());
+
+    let mut flag = create!(Flag::factory() {
+        key: "checkout",
+        default_value: json!(false),
+    })
+    .await?;
+    assert_eq!(
+        payload(&app, &connection).await?.features["checkout"].default_value,
+        json!(false)
+    );
+
+    update!(flag {
+        default_value: json!(true)
+    })
+    .await?;
+    assert_eq!(
+        payload(&app, &connection).await?.features["checkout"].default_value,
+        json!(true)
+    );
+
+    flag.delete().await?;
+    assert!(payload(&app, &connection).await?.features.is_empty());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn adding_editing_and_deleting_a_rule_shows_up(app: Application) -> laravel::Result<()> {
+    let (connection, _, row) = checkout_in_production().await?;
+    assert!(rule_ids(&payload(&app, &connection).await?).is_empty());
+
+    let mut rule = create!(TargetingRule::factory() {
+        flag_environment: &row,
+        value: json!(true),
+    })
+    .await?;
+    let served = payload(&app, &connection).await?;
+    assert_eq!(rule_ids(&served), [rule.id]);
+    assert_eq!(served.features["checkout"].rules[0].value, json!(true));
+
+    update!(rule { value: json!(false) }).await?;
+    assert_eq!(
+        payload(&app, &connection).await?.features["checkout"].rules[0].value,
+        json!(false)
+    );
+
+    rule.delete().await?;
+    assert!(rule_ids(&payload(&app, &connection).await?).is_empty());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn moving_a_rule_shows_up(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let (connection, _, row) = checkout_in_production().await?;
+    let first = create!(TargetingRule::factory() { flag_environment: &row, position: 1 }).await?;
+    let second = create!(TargetingRule::factory() { flag_environment: &row, position: 2 }).await?;
+    assert_eq!(rule_ids(&payload(&app, &connection).await?), [first.id, second.id]);
+
+    app.put(format!(
+        "/flags/checkout/environments/production/rules/{}/position",
+        second.id
+    ))
+    .acting_as(&user)
+    .json(json!({ "direction": "up" }))
+    .await
+    .assert_redirect_to("/flags/checkout");
+
+    assert_eq!(rule_ids(&payload(&app, &connection).await?), [second.id, first.id]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn changing_a_rollout_shows_up(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let (connection, _, row) = checkout_in_production().await?;
+    let rule = create!(TargetingRule::factory().rollout(25) { flag_environment: &row }).await?;
+    let percentage = |payload: Payload| {
+        payload.features["checkout"].rules[0]
+            .rollout
+            .as_ref()
+            .map(|rollout| rollout.percentage)
+    };
+    assert_eq!(percentage(payload(&app, &connection).await?), Some(25));
+
+    app.put(format!(
+        "/flags/checkout/environments/production/rules/{}/rollout",
+        rule.id
+    ))
+    .acting_as(&user)
+    .json(json!({ "rollout_percentage": "40" }))
+    .await
+    .assert_redirect_to("/flags/checkout");
+
+    assert_eq!(percentage(payload(&app, &connection).await?), Some(40));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn editing_an_environment_shows_up(app: Application) -> laravel::Result<()> {
+    let (mut production, connection) = connection_to("production").await?;
+    assert_eq!(payload(&app, &connection).await?.environment, "production");
+
+    update!(production { key: "prod" }).await?;
+
+    assert_eq!(payload(&app, &connection).await?.environment, "prod");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn deleting_an_environment_bumps_the_version(app: Application) -> laravel::Result<()> {
+    let (staging, connection) = connection_to("staging").await?;
+    app.get(endpoint(&connection)).await.assert_ok();
+    let before = sdk_payloads::version().await?;
+
+    staging.delete().await?;
+
+    assert_eq!(sdk_payloads::version().await?, before + 1);
+    app.get(endpoint(&connection)).await.assert_not_found();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn sdk_connections_leave_the_version_alone(_app: Application) -> laravel::Result<()> {
+    let production = create!(Environment::factory() { key: "production" }).await?;
+    assert_eq!(sdk_payloads::version().await?, 1, "creating the environment bumps once");
+
+    let mut connection = create!(SdkConnection::factory() { environment: &production }).await?;
+    update!(connection { name: "Renamed" }).await?;
+    connection.delete().await?;
+
+    assert_eq!(sdk_payloads::version().await?, 1);
+
+    Ok(())
+}

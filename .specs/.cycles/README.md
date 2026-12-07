@@ -222,8 +222,7 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   [cqr-213-add-the-targeting-rules-table-and-targeting-rule-model/](./cqr-213-add-the-targeting-rules-table-and-targeting-rule-model/).
   Add the targeting_rules table and TargetingRule model, step 1 of 7 for feature 3.
   **Status: implemented** on 2026-12-05, branch
-  `feat/add-the-targeting-rules-table-and-targeting-rule-model`, cut from `main`, in
-  review as PR #11 against `main`. No
+  `feat/add-the-targeting-rules-table-and-targeting-rule-model`, cut from `main`, merged as PR #11. No
   question round: the decisions were settled with the feature 3 tickets and the
   [Targeting Rules spec](https://claude.ai/artifact/TN2CLni1EsfjpWFw6fdqoo). Built as
   planned in
@@ -240,8 +239,7 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   [cqr-214-evaluate-a-flag-for-a-users-attributes/](./cqr-214-evaluate-a-flag-for-a-users-attributes/).
   Evaluate a flag for a user's attributes, step 2 of 7 for feature 3. **Status:
   implemented** on 2026-12-05, branch `feat/evaluate-a-flag-for-a-users-attributes`,
-  stacked on `feat/add-the-targeting-rules-table-and-targeting-rule-model`, in review
-  as PR #12 against it. Built as planned in [plan.md](./cqr-214-evaluate-a-flag-for-a-users-attributes/plan.md):
+  stacked on `feat/add-the-targeting-rules-table-and-targeting-rule-model`, merged as PR #12. Built as planned in [plan.md](./cqr-214-evaluate-a-flag-for-a-users-attributes/plan.md):
   `src/evaluation.rs` with `evaluate`, `FlagDefinition`, `RuleDefinition`,
   `Evaluation` and a flat-serializing `Reason`, and a 50-case
   `tests/fixtures/evaluation-cases.json` that feature 5's SDK will share. Numbers print
@@ -255,7 +253,7 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   Show each environment's rules on the flag page, step 3 of 7 for feature 3.
   **Status: implemented** on 2026-12-05, branch
   `feat/show-each-environments-rules-on-the-flag-page`, stacked on
-  `feat/evaluate-a-flag-for-a-users-attributes`, in review as PR #13 against it. Built
+  `feat/evaluate-a-flag-for-a-users-attributes`, merged as PR #13. Built
   as planned in [plan.md](./cqr-215-show-each-environments-rules-on-the-flag-page/plan.md): one
   nested, constrained eager load in `flags::show`, `describeCondition` returning
   sentence parts, a block per environment on `Flags/Show` with numbered rules, an
@@ -268,8 +266,7 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   [cqr-216-add-a-targeting-rule/](./cqr-216-add-a-targeting-rule/). Add a targeting
   rule, step 4 of 7 for feature 3. **Status: implemented** on 2026-12-05, branch
   `feat/add-a-targeting-rule`, stacked on
-  `feat/show-each-environments-rules-on-the-flag-page`, in review as PR #14 against
-  it. Built per
+  `feat/show-each-environments-rules-on-the-flag-page`, merged as PR #14. Built per
   [plan.md](./cqr-216-add-a-targeting-rule/plan.md), with five as-built notes:
   `rules::{create, store}` two levels deep, `NewTargetingRule` with a list of
   `NewCondition`s, `FitsOperator` checking values against the sibling operator, a new
@@ -285,7 +282,7 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   [cqr-217-edit-and-delete-a-targeting-rule/](./cqr-217-edit-and-delete-a-targeting-rule/).
   Edit and delete a targeting rule, step 5 of 7 for feature 3. **Status: implemented**
   on 2026-12-05, branch `feat/edit-and-delete-a-targeting-rule`, stacked on
-  `feat/add-a-targeting-rule`, in review as PR #15 against it. Built as planned in
+  `feat/add-a-targeting-rule`, merged as PR #15. Built as planned in
   [plan.md](./cqr-217-edit-and-delete-a-targeting-rule/plan.md): `rules::{edit,
   update, destroy}` on `{targeting_rule}`, `ensure_rule_of` returning 404 for a rule
   of another flag or environment, `update` reusing `NewTargetingRule` and keeping the
@@ -298,7 +295,7 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   [cqr-218-reorder-targeting-rules/](./cqr-218-reorder-targeting-rules/). Reorder
   targeting rules, step 6 of 7 for feature 3. **Status: implemented** on 2026-12-05,
   branch `feat/reorder-targeting-rules`, stacked on
-  `feat/edit-and-delete-a-targeting-rule`, in review as PR #16 against it. Built as
+  `feat/edit-and-delete-a-targeting-rule`, merged as PR #16. Built as
   planned in
   [plan.md](./cqr-218-reorder-targeting-rules/plan.md): `rules::position::update` on
   `PUT .../rules/{targeting_rule}/position`, a `MoveRule` with a `Direction`, and a
@@ -312,7 +309,7 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   [cqr-219-test-attributes-on-the-flag-page/](./cqr-219-test-attributes-on-the-flag-page/).
   Test attributes on the flag page, step 7 of 7 for feature 3. **Status:
   implemented** on 2026-12-05, branch `feat/test-attributes-on-the-flag-page`, stacked
-  on `feat/reorder-targeting-rules`, in review as PR #17 against it. Built per
+  on `feat/reorder-targeting-rules`, merged as PR #17. Built per
   [plan.md](./cqr-219-test-attributes-on-the-flag-page/plan.md), with one as-built
   note: `flags::evaluations::store` on `POST /flags/{flag}/evaluations`, an
   `EvaluateFlag` checked by `JsonObject`, `evaluate` per environment, and the results
@@ -320,5 +317,233 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   form on `Flags/Show`. `dont_flash(["attributes"])` keeps rejected attributes out of
   the session. 8 tests in `tests/evaluations.rs`, 134 in all, and a 5-row
   `describeReason` test, 54 in all. Checked in the built-in browser, light and dark.
-  All seven gates pass. Tasks in
+  All seven gates pass. Feature 3 is complete with this cycle, merged into `main` on 2026-12-05. Tasks in
   [tasks.md](./cqr-219-test-attributes-on-the-flag-page/tasks.md).
+- [CQR-220](https://linear.app/cqr/issue/CQR-220/add-rollout-columns-to-targeting-rules),
+  folder
+  [cqr-220-add-rollout-columns-to-targeting-rules/](./cqr-220-add-rollout-columns-to-targeting-rules/).
+  Add rollout columns to targeting_rules, step 1 of 4 for feature 4. **Status:
+  implemented** on 2026-12-06, branch `feat/add-rollout-columns-to-targeting-rules`,
+  cut from `main`, in review as PR #18. No question round: the decisions were settled with the feature 4
+  tickets and the
+  [Percentage Rollouts spec](https://claude.ai/artifact/9QpEGGhSsfEoDGLnrJS9GP). Built
+  as planned in
+  [plan.md](./cqr-220-add-rollout-columns-to-targeting-rules/plan.md): a forward
+  migration adds a nullable `rollout_percentage` integer and a `hash_attribute` string
+  defaulting to `id` to `targeting_rules`, `TargetingRule` reads them as
+  `Option<i32>` and a `#[default]` `String`, and `TargetingRuleFactory` gains a
+  `rollout(percentage)` state. 5 more tests in `tests/targeting_rules.rs`, 139 in all.
+  The Rust gates pass, and the frontend is unchanged. Tasks in
+  [tasks.md](./cqr-220-add-rollout-columns-to-targeting-rules/tasks.md).
+- [CQR-221](https://linear.app/cqr/issue/CQR-221/bucket-users-into-rollouts-during-evaluation),
+  folder
+  [cqr-221-bucket-users-into-rollouts-during-evaluation/](./cqr-221-bucket-users-into-rollouts-during-evaluation/).
+  Bucket users into rollouts during evaluation, step 2 of 4 for feature 4. **Status:
+  implemented** on 2026-12-06, branch
+  `feat/bucket-users-into-rollouts-during-evaluation`, stacked on
+  `feat/add-rollout-columns-to-targeting-rules`, in review as PR #19. No question
+  round. Built per [plan.md](./cqr-221-bucket-users-into-rollouts-during-evaluation/plan.md), with two
+  as-built notes: the check is named `includes`, and the hash attribute HTTP test also
+  sends a user inside by `id` but outside by `company_id`, since the planned one
+  passed before the change. A public `evaluation::bucket`, double FNV-1a modulo
+  10,000, matches all 13 cases of the new `bucket-cases.json` computed in JavaScript.
+  `FlagDefinition` gains `key` and `RuleDefinition` an optional `rollout`, checked
+  after the conditions: a user outside falls through. 15 rollout cases bring
+  `evaluation-cases.json` to 65. 5 more tests, 144 in all. The Rust gates pass, and
+  the frontend is unchanged. Tasks in
+  [tasks.md](./cqr-221-bucket-users-into-rollouts-during-evaluation/tasks.md).
+- [CQR-222](https://linear.app/cqr/issue/CQR-222/set-a-rollout-in-the-rule-form),
+  folder
+  [cqr-222-set-a-rollout-in-the-rule-form/](./cqr-222-set-a-rollout-in-the-rule-form/).
+  Set a rollout in the rule form, step 3 of 4 for feature 4. **Status: implemented**
+  on 2026-12-06, branch `feat/set-a-rollout-in-the-rule-form`, stacked on
+  `feat/bucket-users-into-rollouts-during-evaluation`, in review as PR #20. No question
+  round. Built per [plan.md](./cqr-222-set-a-rollout-in-the-rule-form/plan.md), after a spike showed an
+  integer percentage field hides other errors on `2.5`, so both new fields are text.
+  As-built notes: the attribute's pattern and message repeat, since `validate` takes
+  only literals; the form needs no `transform` change, since unrendered inputs aren't
+  sent; and only a wrapper around the percentage input is narrow, so its error fits.
+  `NewTargetingRule` gains `rollout_percentage` and `hash_attribute`, the form a
+  rollout switch with both fields, and the flag page's sentence "to 25% of users by
+  `id`". The seeder adds a 50% rule in development. 8 more tests, 152 in all, and a
+  3-row `describeRollout` test, 57 in all. Checked in the built-in browser, light and
+  dark. All seven gates pass. Tasks in
+  [tasks.md](./cqr-222-set-a-rollout-in-the-rule-form/tasks.md).
+- [CQR-223](https://linear.app/cqr/issue/CQR-223/change-a-rollouts-percentage-from-the-flag-page),
+  folder
+  [cqr-223-change-a-rollouts-percentage-from-the-flag-page/](./cqr-223-change-a-rollouts-percentage-from-the-flag-page/).
+  Change a rollout's percentage from the flag page, step 4 of 4 for feature 4.
+  **Status: implemented** on 2026-12-06, branch
+  `feat/change-a-rollouts-percentage-from-the-flag-page`, stacked on
+  `feat/set-a-rollout-in-the-rule-form`, in review as PR #21. No question round.
+  Built as planned in
+  [plan.md](./cqr-223-change-a-rollouts-percentage-from-the-flag-page/plan.md):
+  `rules::rollout::update` on `PUT .../rules/{targeting_rule}/rollout` changes only
+  the percentage, with a `NewRollout` using the rule form's pattern, and 404s for
+  another flag's or environment's rule and for a rule without a rollout. A
+  `RolloutControl` on `Flags/Show`, a percentage field and Save under each rollout
+  rule, keeps its own errors. 6 more tests in `tests/targeting_rules.rs`, 158 in all,
+  including widening over 1,000 ids through `evaluate`. Checked in the built-in
+  browser, light and dark. All seven gates pass. Feature 4 is complete with this
+  cycle. Tasks in
+  [tasks.md](./cqr-223-change-a-rollouts-percentage-from-the-flag-page/tasks.md).
+- [CQR-224](https://linear.app/cqr/issue/CQR-224/add-the-sdk-connections-table-and-sdkconnection-model),
+  folder
+  [cqr-224-add-the-sdk-connections-table-and-sdk-connection-model/](./cqr-224-add-the-sdk-connections-table-and-sdk-connection-model/).
+  Add the sdk_connections table and SdkConnection model, step 1 of 7 for feature 5.
+  **Status: implemented** on 2026-12-06, branch
+  `feat/add-the-sdk-connections-table-and-sdk-connection-model`, stacked on
+  `feat/change-a-rollouts-percentage-from-the-flag-page`, in review as PR #22. No question round: the
+  decisions were settled with the feature 5 tickets and the
+  [SDK Connections spec](https://claude.ai/artifact/X6zdPpjZAoaXRpZF5jkCaq). Built as
+  planned in
+  [plan.md](./cqr-224-add-the-sdk-connections-table-and-sdk-connection-model/plan.md):
+  the `sdk_connections` table with a 64-character `name`, a cascading foreign key to
+  `environments` and a unique `client_key`, and `SdkConnection`, the app's first model
+  hook: `creating` sets the key to `sdk-` and 16 random letters and digits, replacing
+  any key passed in. `SdkConnectionFactory` and `Environment::sdk_connections`. 7
+  tests in `tests/sdk_connections.rs`, 165 in all. The Rust gates pass, and the
+  frontend is unchanged. Tasks in
+  [tasks.md](./cqr-224-add-the-sdk-connections-table-and-sdk-connection-model/tasks.md).
+- [CQR-225](https://linear.app/cqr/issue/CQR-225/list-and-create-sdk-connections-at-sdk-connections),
+  folder
+  [cqr-225-list-and-create-sdk-connections/](./cqr-225-list-and-create-sdk-connections/).
+  List and create SDK connections at `/sdk-connections`, step 2 of 7 for feature 5.
+  **Status: implemented** on 2026-12-06, branch `feat/list-and-create-sdk-connections`,
+  stacked on `feat/add-the-sdk-connections-table-and-sdk-connection-model`, in review as PR #23. No
+  question round. Built per [plan.md](./cqr-225-list-and-create-sdk-connections/plan.md), with
+  one as-built note: the browser pane denies the clipboard, which showed the copy
+  button left a failed write unhandled, so it now reads "Couldn't copy".
+  `sdk_connections::{index, create, store}`, a `NewSdkConnection` with no key field,
+  the `SdkConnections/Index` and `Create` pages, a shared `CopyButton`, and a seeder
+  that adds "Example web app" on `development`. The sidebar's SDK connections item
+  works now. 9 more tests in `tests/sdk_connections.rs`, 174 in all. Checked in the
+  built-in browser, light and dark. All seven gates pass. Tasks in
+  [tasks.md](./cqr-225-list-and-create-sdk-connections/tasks.md).
+- [CQR-226](https://linear.app/cqr/issue/CQR-226/show-rename-and-delete-an-sdk-connection),
+  folder
+  [cqr-226-show-rename-and-delete-an-sdk-connection/](./cqr-226-show-rename-and-delete-an-sdk-connection/).
+  Show, rename and delete an SDK connection, step 3 of 7 for feature 5. **Status:
+  implemented** on 2026-12-06, branch `feat/show-rename-and-delete-an-sdk-connection`,
+  stacked on `feat/list-and-create-sdk-connections`, in review as PR #24. No question
+  round. Built as planned in
+  [plan.md](./cqr-226-show-rename-and-delete-an-sdk-connection/plan.md):
+  `sdk_connections::{show, edit, update, destroy}` bound by `id`, an
+  `EditSdkConnection` with only `name`, `store` and `update` landing on the
+  connection's page, `SdkConnections/Show` with the key, Copy and the public-key note,
+  and `SdkConnections/Edit` with a delete dialog. List rows link to the page, with
+  Copy kept above the row's link. 8 more tests in `tests/sdk_connections.rs`, 182 in
+  all. Checked in the built-in browser, light and dark. All seven gates pass. Tasks in
+  [tasks.md](./cqr-226-show-rename-and-delete-an-sdk-connection/tasks.md).
+- [CQR-229](https://linear.app/cqr/issue/CQR-229/serve-an-environments-flags-at-get-apisdkclient-key),
+  folder
+  [cqr-229-serve-an-environments-flags-at-the-sdk-endpoint/](./cqr-229-serve-an-environments-flags-at-the-sdk-endpoint/).
+  Serve an environment's flags at `GET /api/sdk/{client_key}`, step 4 of 7 for feature
+  5. **Status: implemented** on 2026-12-06, branch
+  `feat/serve-an-environments-flags-at-get-api-sdk-client-key`, stacked on
+  `feat/show-rename-and-delete-an-sdk-connection`, in review as PR #25. No question
+  round. Built as planned in
+  [plan.md](./cqr-229-serve-an-environments-flags-at-the-sdk-endpoint/plan.md):
+  `definition` moved to `src/actions/flag_definitions.rs` beside `for_environment`,
+  which loads every flag with one environment's row and rules in three queries,
+  `evaluation::Payload` with features sorted by key, `sdk_payloads::show` bound by the
+  client key behind `CacheHeaders` (public, 30 seconds, ETag and 304), and the
+  Endpoint row with Copy on the connection page. `tests/fixtures/sdk-payload.json` for
+  the TypeScript SDK. 9 more tests, 191 in all. As-built notes: the test host is
+  `APP_URL`'s, the API already allows any origin, and the URL wraps on narrow screens.
+  Checked with `curl` and in the built-in browser, light and dark. All seven gates
+  pass. Tasks in
+  [tasks.md](./cqr-229-serve-an-environments-flags-at-the-sdk-endpoint/tasks.md).
+- [CQR-230](https://linear.app/cqr/issue/CQR-230/cache-the-sdk-payload-until-a-flag-changes),
+  folder
+  [cqr-230-cache-the-sdk-payload-until-a-flag-changes/](./cqr-230-cache-the-sdk-payload-until-a-flag-changes/).
+  Cache the SDK payload until a flag changes, step 5 of 7 for feature 5. **Status:
+  implemented** on 2026-12-06, branch `feat/cache-the-sdk-payload-until-a-flag-changes`,
+  stacked on `feat/serve-an-environments-flags-at-get-api-sdk-client-key`, in review as
+  PR #26. No question round. Built as planned in
+  [plan.md](./cqr-230-cache-the-sdk-payload-until-a-flag-changes/plan.md):
+  `cache::remember` under `sdk:payload:{environment_id}:{version}` for an hour, one
+  `sdk:payload:version` counter, and 12 listeners on flag, environment, row and rule
+  writes that bump it. Found while planning: the on/off toggle's `upsert` fires no
+  events, so it bumps the counter itself. 10 more tests in `tests/sdk_payloads.rs`, 201
+  in all. Checked on the dev server, with a SQL write proving the cache. All Rust gates
+  pass. Tasks in
+  [tasks.md](./cqr-230-cache-the-sdk-payload-until-a-flag-changes/tasks.md).
+- [CQR-231](https://linear.app/cqr/issue/CQR-231/port-evaluate-to-the-typescript-sdk),
+  folder
+  [cqr-231-port-evaluate-to-the-typescript-sdk/](./cqr-231-port-evaluate-to-the-typescript-sdk/).
+  Port evaluate to the TypeScript SDK, step 6 of 7 for feature 5. **Status:
+  implemented** on 2026-12-06, branch `feat/port-evaluate-to-the-typescript-sdk`,
+  stacked on `feat/cache-the-sdk-payload-until-a-flag-changes`, in review as PR #27. No
+  question round. Built as planned in
+  [plan.md](./cqr-231-port-evaluate-to-the-typescript-sdk/plan.md): the `sdk/`
+  package `@rs-feature-flags/sdk`, `sdk/src/evaluate.ts` porting `src/evaluation.rs`
+  with the same types, and `sdk/src/evaluate.test.ts` running both shared fixtures, 86
+  tests. `npm run build` in `sdk/` writes `dist/` with declarations, and the package
+  has no dependencies. As-built notes: the root include is `sdk/src/**/*.ts`, and the
+  prototype check reads an inherited string. 143 Vitest tests in all. All seven gates
+  pass. Tasks in
+  [tasks.md](./cqr-231-port-evaluate-to-the-typescript-sdk/tasks.md).
+- [CQR-233](https://linear.app/cqr/issue/CQR-233/load-flags-in-the-sdk-client), folder
+  [cqr-233-load-flags-in-the-sdk-client/](./cqr-233-load-flags-in-the-sdk-client/).
+  Load flags in the SDK client, step 7 of 7 for feature 5. **Status: implemented** on
+  2026-12-06, branch `feat/load-flags-in-the-sdk-client`, stacked on
+  `feat/port-evaluate-to-the-typescript-sdk`, in review as PR #28. No question round.
+  Built as planned in [plan.md](./cqr-233-load-flags-in-the-sdk-client/plan.md):
+  `createClient` with `load`, `refresh`, `evaluate`, `getValue` and `isOn`, an SDK-only
+  `unknown` reason, and "Use it in your app" on the connection page with the key and
+  `APP_URL`. 10 client tests, a 3-row `sdkSnippet` test and 1 Rust test, 156 Vitest
+  and 202 Rust tests in all. The browser check matched the built SDK against "Test
+  attributes" for four users. All seven gates pass. Feature 5 is complete, in review.
+  Tasks in [tasks.md](./cqr-233-load-flags-in-the-sdk-client/tasks.md).
+- [CQR-227](https://linear.app/cqr/issue/CQR-227/add-the-api-keys-table-and-apikey-model),
+  folder
+  [cqr-227-add-the-api-keys-table-and-api-key-model/](./cqr-227-add-the-api-keys-table-and-api-key-model/).
+  Add the api_keys table and ApiKey model, step 1 of 3 for feature 6, Server-side
+  evaluation API. **Status: implemented** on 2026-12-06, branch
+  `feat/add-the-api-keys-table-and-api-key-model`, cut from
+  `feat/load-flags-in-the-sdk-client`, in review as PR #29. No question round: the
+  ticket's decisions were confirmed when the feature 6 tickets were written. Built as
+  planned in
+  [plan.md](./cqr-227-add-the-api-keys-table-and-api-key-model/plan.md): the `api_keys`
+  table with a unique 64-character `secret_hash` and an 8-character `prefix`, the
+  `ApiKey` model with `#[serde(skip)]` on the hash, `ApiKey::issue`, which returns the
+  `sk_` secret once, `ApiKey::find_by_secret`, and `ApiKeyFactory`. Adds the `sha2`
+  and `hex` crates. 9 tests in `tests/api_keys.rs`, 211 in all. All seven gates pass.
+  Tasks in [tasks.md](./cqr-227-add-the-api-keys-table-and-api-key-model/tasks.md).
+- [CQR-228](https://linear.app/cqr/issue/CQR-228/list-create-and-delete-api-keys-at-api-keys),
+  folder
+  [cqr-228-list-create-and-delete-api-keys/](./cqr-228-list-create-and-delete-api-keys/).
+  List, create and delete API keys at `/api-keys`, step 2 of 3 for feature 6.
+  **Status: implemented** on 2026-12-06, branch `feat/list-create-and-delete-api-keys`,
+  stacked on `feat/add-the-api-keys-table-and-api-key-model`, in review as PR #30. No
+  question round. Built as planned in [plan.md](./cqr-228-list-create-and-delete-api-keys/plan.md):
+  `api_keys::index`, `create`, `store` and `destroy`, the `NewApiKey` input, and the
+  `ApiKeys/Index` and `ApiKeys/Create` pages. `store` flashes the new secret with
+  `inertia::flash`, and the list shows it once in a callout with Copy. Each row has
+  Delete behind a dialog that names the environment. The sidebar's API keys item works
+  now, so no item 404s. 8 more tests in `tests/api_keys.rs`, 219 in all. Checked in the
+  built-in browser at 1280 and 375 px, light and dark, on this worktree's own server
+  on port 8010. One as-built note: the callout lasts until the next visit. All seven
+  gates pass. Tasks in
+  [tasks.md](./cqr-228-list-create-and-delete-api-keys/tasks.md).
+- [CQR-232](https://linear.app/cqr/issue/CQR-232/evaluate-every-flag-at-post-apievaluations),
+  folder
+  [cqr-232-evaluate-every-flag-at-post-api-evaluations/](./cqr-232-evaluate-every-flag-at-post-api-evaluations/).
+  Evaluate every flag at `POST /api/evaluations`, step 3 of 3 for feature 6.
+  **Status: implemented** on 2026-12-06, branch
+  `feat/evaluate-every-flag-at-post-api-evaluations`, stacked on
+  `feat/list-create-and-delete-api-keys`, in review as PR #31. No question round. Built as planned in
+  [plan.md](./cqr-232-evaluate-every-flag-at-post-api-evaluations/plan.md): the
+  `ApiKeys` request guard over `Authorization: Bearer`, `ApiKey: Authenticatable`,
+  `POST /api/evaluations` behind `Authenticate::via::<ApiKeys>()`, and
+  `evaluations::store`, which runs every flag of the key's environment through
+  `evaluate`. The `api` group answers in JSON whatever the `Accept` header, so a bad
+  key is a JSON 401 and bad `attributes` a JSON 422 with no middleware of ours. The
+  new-key callout gains a `curl` call with Copy, from `evaluationCurl` and the
+  `app_url` prop. 9 tests in `tests/api_evaluations.rs` and 1 in `tests/api_keys.rs`,
+  229 in all, and a 3-row `evaluationCurl` test, 159 Vitest tests. Checked by hand on
+  port 8010: the callout's command, run unchanged, returned the seeded `development`
+  flags, and a wrong, missing or deleted key got the 401. All seven gates pass.
+  Feature 6 is complete. Tasks in
+  [tasks.md](./cqr-232-evaluate-every-flag-at-post-api-evaluations/tasks.md).

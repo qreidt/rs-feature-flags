@@ -1,4 +1,5 @@
 use std::cmp::Ordering;
+use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Number, Value};
@@ -9,17 +10,39 @@ use crate::models::{Condition, Operator};
 /// `flag_environments` row there is `enabled: false`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct FlagDefinition {
+    /// Seeds every bucket, so a user keeps theirs in each environment and rule.
+    pub key: String,
     pub enabled: bool,
     pub default_value: Value,
     /// In position order.
     pub rules: Vec<RuleDefinition>,
 }
 
+/// What `GET /api/sdk/{client_key}` serves, and the SDK reads: every flag of one environment.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Payload {
+    /// The environment's key.
+    pub environment: String,
+    /// Sorted by key, so the same flags always give the same body and the same ETag.
+    pub features: BTreeMap<String, FlagDefinition>,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct RuleDefinition {
     pub id: u64,
     pub conditions: Vec<Condition>,
+    /// `None` serves every user who matches the conditions.
+    #[serde(default)]
+    pub rollout: Option<Rollout>,
     pub value: Value,
+}
+
+/// The share of matching users a rule serves, picked by the bucket of one attribute.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Rollout {
+    /// From 0 to 100. `0` serves nobody.
+    pub percentage: u32,
+    pub hash_attribute: String,
 }
 
 /// What one user gets: `{"value": true, "reason": "rule", "rule_id": 4}`.
@@ -48,10 +71,13 @@ pub fn evaluate(flag: &FlagDefinition, attributes: &Map<String, Value>) -> Evalu
         };
     }
 
-    let matching = flag
-        .rules
-        .iter()
-        .find(|rule| rule.conditions.iter().all(|condition| matches(condition, attributes)));
+    let matching = flag.rules.iter().find(|rule| {
+        rule.conditions.iter().all(|condition| matches(condition, attributes))
+            && rule
+                .rollout
+                .as_ref()
+                .is_none_or(|rollout| includes(rollout, &flag.key, attributes))
+    });
 
     match matching {
         Some(rule) => Evaluation {
@@ -86,6 +112,15 @@ fn matches(condition: &Condition, attributes: &Map<String, Value>) -> bool {
     }
 }
 
+/// A missing or `null` hash attribute, an array or an object has no bucket, so the user
+/// is never in.
+fn includes(rollout: &Rollout, flag_key: &str, attributes: &Map<String, Value>) -> bool {
+    attributes
+        .get(&rollout.hash_attribute)
+        .and_then(text)
+        .is_some_and(|value| bucket(flag_key, &value) < rollout.percentage.saturating_mul(100))
+}
+
 /// `null`, arrays and objects have no text, so they fail every condition.
 fn text(value: &Value) -> Option<String> {
     match value {
@@ -109,6 +144,21 @@ fn number_text(number: &Number) -> String {
 
 fn compare(actual: &str, expected: &str) -> Option<Ordering> {
     number(actual)?.partial_cmp(&number(expected)?)
+}
+
+/// A user's place from 0 to 9,999 in every rollout of a flag. Feature 5's SDK ports it and
+/// runs `tests/fixtures/bucket-cases.json`. Hashing the first hash's text again spreads
+/// sequential ids such as `u_1` and `u_2` evenly.
+pub fn bucket(flag_key: &str, value: &str) -> u32 {
+    let first = fnv1a32(format!("{flag_key}:{value}").as_bytes());
+
+    fnv1a32(first.to_string().as_bytes()) % 10_000
+}
+
+fn fnv1a32(bytes: &[u8]) -> u32 {
+    bytes.iter().fold(2_166_136_261, |hash, &byte| {
+        (hash ^ u32::from(byte)).wrapping_mul(16_777_619)
+    })
 }
 
 /// Exactly a JSON number: no surrounding spaces, `+`, `NaN` or `Infinity`. Rule

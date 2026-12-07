@@ -10,6 +10,7 @@ use crate::http::handlers::flags::{self, FitsValueType};
 use crate::models::{Condition, Environment, Flag, FlagEnvironment, Operator, TargetingRule};
 
 pub mod position;
+pub mod rollout;
 
 #[laravel::input]
 pub struct NewTargetingRule {
@@ -18,6 +19,34 @@ pub struct NewTargetingRule {
     #[validate(max_items(20))]
     pub conditions: Vec<NewCondition>,
     pub value: Option<String>,
+    // Text rather than a number, so `2.5` fails this rule instead of decoding, which would hide
+    // the other fields' errors.
+    #[validate(regex(r"\A(?:100|[1-9]?[0-9])\z").message("Enter a whole number from 0 to 100."))]
+    pub rollout_percentage: Option<String>,
+    #[validate(
+        bail,
+        required_with(rollout_percentage).message("Enter the attribute to bucket users by."),
+        label = "attribute",
+        max_length(64),
+        regex(r"\A[A-Za-z_][A-Za-z0-9_-]*\z").message(
+            "The attribute may only use letters, digits, dashes and underscores, and must not start with a digit or dash."
+        ),
+    )]
+    pub hash_attribute: Option<String>,
+}
+
+impl NewTargetingRule {
+    /// The percentage and the attribute to save. With no percentage the attribute goes back to
+    /// `id`, so turning a rollout off leaves nothing behind.
+    fn rollout(&self) -> (Option<i32>, String) {
+        let percentage = self.rollout_percentage.as_deref().and_then(|text| text.parse().ok());
+        let hash_attribute = match percentage {
+            Some(_) => self.hash_attribute.clone().unwrap_or_default(),
+            None => "id".to_string(),
+        };
+
+        (percentage, hash_attribute)
+    }
 }
 
 #[laravel::input]
@@ -122,6 +151,7 @@ pub async fn store(
     .await?;
 
     let last = row.targeting_rules().max(TargetingRule::position).await?;
+    let (rollout_percentage, hash_attribute) = input.rollout();
     let conditions = Json(input.conditions.into_iter().map(Condition::from).collect::<Vec<_>>());
 
     create!(TargetingRule {
@@ -129,6 +159,8 @@ pub async fn store(
         position: last.unwrap_or(0) + 1,
         description: input.description,
         conditions,
+        rollout_percentage,
+        hash_attribute,
         value,
     })
     .await?;
@@ -150,11 +182,14 @@ pub async fn update(
 ) -> laravel::Result<Redirect> {
     ensure_rule_of(&flag, &environment, &rule).await?;
     let value = served_value(&flag, &input)?;
+    let (rollout_percentage, hash_attribute) = input.rollout();
     let conditions = Json(input.conditions.into_iter().map(Condition::from).collect::<Vec<_>>());
 
     update!(rule {
         description: input.description,
         conditions,
+        rollout_percentage,
+        hash_attribute,
         value,
     })
     .await?;

@@ -2,7 +2,7 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::http::middleware::PreventRequestForgery;
 use laravel::prelude::*;
 
-use crate::http::handlers::{dashboard, environments, flags, session};
+use crate::http::handlers::{api_keys, dashboard, environments, flags, sdk_connections, session};
 
 pub fn routes(route: &mut Router) {
     route.middleware(RedirectIfAuthenticated).group(|route| {
@@ -46,12 +46,27 @@ pub fn routes(route: &mut Router) {
             "/flags/{flag}/environments/{environment}/rules/{targeting_rule}/position",
             flags::environments::rules::position::update,
         );
+        route.put(
+            "/flags/{flag}/environments/{environment}/rules/{targeting_rule}/rollout",
+            flags::environments::rules::rollout::update,
+        );
         route.get("/environments", environments::index);
         route.post("/environments", environments::store);
         route.get("/environments/create", environments::create);
         route.get("/environments/{environment}/edit", environments::edit);
         route.put("/environments/{environment}", environments::update);
         route.delete("/environments/{environment}", environments::destroy);
+        route.get("/sdk-connections", sdk_connections::index);
+        route.post("/sdk-connections", sdk_connections::store);
+        route.get("/sdk-connections/create", sdk_connections::create);
+        route.get("/sdk-connections/{sdk_connection}", sdk_connections::show);
+        route.get("/sdk-connections/{sdk_connection}/edit", sdk_connections::edit);
+        route.put("/sdk-connections/{sdk_connection}", sdk_connections::update);
+        route.delete("/sdk-connections/{sdk_connection}", sdk_connections::destroy);
+        route.get("/api-keys", api_keys::index);
+        route.post("/api-keys", api_keys::store);
+        route.get("/api-keys/create", api_keys::create);
+        route.delete("/api-keys/{api_key}", api_keys::destroy);
         route.post("/logout", session::destroy);
     });
 

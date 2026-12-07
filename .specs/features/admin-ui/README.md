@@ -70,9 +70,10 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   SDK connections and API keys. An item is current when the path is its URL or sits
   under it. The demo's team switcher returns with projects in v2.
 - **Nav items lead somewhere only once their feature ships** (CQR-200, decision 2).
-  Until then, SDK connections and API keys are links that 404 and show the starter's
-  `Error` page, outside the shell. That page is light only. Flags works since CQR-204
-  and Environments since CQR-209.
+  Until then, an item was a link that 404'd and showed the starter's `Error` page,
+  outside the shell. That page is light only. Every item works now: Flags since
+  CQR-204, Environments since CQR-209, SDK connections since CQR-225 and API keys
+  since CQR-228.
 - **The user menu holds Sign out only** (CQR-200). It shows the admin's initials, name
   and email, since users have no picture. It sits in the sidebar footer on desktop and
   behind the initials in the top bar on mobile.
@@ -143,6 +144,55 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   and why: "Off", "Rule N" as the list above numbers it, or "Default value". The
   textarea keeps its text, and anything that isn't a JSON object is an error under
   it. Nothing is saved, and other actions on the page clear the results.
+- **A rule can roll out to a share of the users it matches** (CQR-222). Below the
+  conditions, a "Roll out to a percentage of users" switch shows two fields: a
+  Percentage with a `%` suffix, a whole number from 0 to 100, and "Bucket users by", a
+  monospace attribute starting at `id`, described with `account_id` keeping accounts
+  together. Turning the switch off and saving removes the rollout. On the flag page the
+  rule's sentence ends "to 25% of users by `id`", and a rule with no conditions reads
+  "50% of users by `id` get `true`".
+- **A rollout widens from the flag page** (CQR-223). Under each rollout rule's
+  sentence, a narrow percentage field with a `%` suffix and an outline Save. Saving
+  keeps the scroll position and the typed text; an error shows under that rule only.
+  Rules without a rollout show no field: turning one on or off stays in the rule form.
+- **SDK connections are listed at `/sdk-connections` and created at
+  `/sdk-connections/create`** (CQR-225). A table with the name, the environment's key
+  as a zinc monospace badge, the client key in monospace with a Copy button, and the
+  created date, oldest first, not paginated. With none, an empty state with the
+  sidebar's code bracket icon. The form has a name, described as what reads the flags,
+  and an environment select starting on "Choose an environment", described as fixed
+  once created. Saving opens the new connection's page (CQR-226).
+- **Each SDK connection has a page at `/sdk-connections/{id}`, edited and deleted at
+  `/sdk-connections/{id}/edit`** (CQR-226). List rows link to the page. A description
+  list shows the name, the environment as a badge, the key with Copy and a note that
+  the key is public and goes into app code, the endpoint URL with Copy (CQR-229), and
+  the created time. The endpoint is absolute, from the page's own host, and wraps
+  anywhere on narrow screens. Below it, "Use it in your app" (CQR-233) says to install
+  the SDK from the repository's `sdk/` folder and shows a snippet with the app's
+  `APP_URL` and this key, with Copy beside the heading. The edit form
+  changes the name only, with the environment and key as disabled fields, and saving
+  returns to the page. Delete asks in a dialog that says apps using the key stop
+  getting flags. It can't be undone and returns to the list.
+- **Copy buttons say what happened** (CQR-225). `CopyButton` writes its text to the
+  clipboard and reads "Copied" with a check, or "Couldn't copy" with a cross, for two
+  seconds. The connection page reuses it for the key (CQR-226) and the endpoint
+  (CQR-229), and for the SDK snippet
+  (CQR-233), and the new-key callout for the secret (CQR-228) and its `curl` call
+  (CQR-232). In a linked table row it needs `relative` to sit above the row's link.
+- **API keys are listed at `/api-keys` and created at `/api-keys/create`** (CQR-228).
+  A table with the name, the environment's key as a zinc monospace badge, the prefix
+  in monospace as `sk_Ab3dE…`, the created date and a Delete button, newest first, not
+  paginated. Rows aren't links: a key has no page and no edit form. With none, an
+  empty state with the sidebar's key icon. The form has a line under the heading
+  saying what a key is for, a name described as what uses the key, and an environment
+  select described as fixed once created. Saving returns to the list with a green
+  callout above the table: the key's name, "Copy this key now. You won't see it
+  again." and the full secret with Copy. Under it, "Try it:" with its own Copy and a
+  `curl` call to `POST /api/evaluations` with the app's URL and the secret, in a
+  monospace block that scrolls sideways like the connection page's snippet (CQR-232).
+  The callout is flash data, so it's gone on the
+  next visit or a reload. Delete asks in a dialog that names the key and says backends
+  using it in its environment get a 401 from their next request. It can't be undone.
 - **No public sign-up.** The first admin comes from the `database` seeder,
   `test@example.com`, for local development only. There is no console command, so there
   is no way to create a user in production yet (CQR-201, decision 1).
@@ -213,3 +263,11 @@ Installed versions, from `package-lock.json`:
 | CQR-217 | Edit and delete a targeting rule, implemented |
 | CQR-218 | Reorder targeting rules, implemented |
 | CQR-219 | Test attributes on the flag page, implemented |
+| CQR-222 | Set a rollout in the rule form, implemented |
+| CQR-223 | Change a rollout's percentage from the flag page, implemented |
+| CQR-225 | List and create SDK connections, implemented |
+| CQR-226 | Show, rename and delete an SDK connection, implemented |
+| CQR-229 | The endpoint row on the connection page, implemented |
+| CQR-233 | The SDK snippet on the connection page, implemented |
+| CQR-228 | List, create and delete API keys, implemented |
+| CQR-232 | The `curl` call in the new-key callout, implemented |

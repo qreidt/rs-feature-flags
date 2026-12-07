@@ -25,6 +25,37 @@ export type Environment = {
     updated_at: string;
 };
 
+/** One app reading one environment's flags. The client key is public: it ships in the app's code. */
+export type SdkConnection = {
+    id: number;
+    name: string;
+    environment_id: number;
+    client_key: string;
+    created_at: string;
+    updated_at: string;
+    environment?: Environment;
+};
+
+/**
+ * A backend's secret key for one environment. Only the prefix is listed: the server keeps a hash of
+ * the secret, never the secret itself.
+ */
+export type ApiKey = {
+    id: number;
+    name: string;
+    environment_id: number;
+    prefix: string;
+    created_at: string;
+    updated_at: string;
+    environment?: Environment;
+};
+
+/** Flashed to the key list once, right after a key is issued. */
+export type IssuedKey = {
+    name: string;
+    secret: string;
+};
+
 /** A flag's state in one environment. No row means off. */
 export type FlagEnvironment = {
     id: number;
@@ -60,6 +91,10 @@ export type TargetingRule = {
     position: number;
     description: string | null;
     conditions: Condition[];
+    /** From 0 to 100. `null` serves every user who matches the conditions. */
+    rollout_percentage: number | null;
+    /** The attribute whose value picks a user's bucket. Only read when there's a percentage. */
+    hash_attribute: string;
     value: unknown;
     created_at: string;
     updated_at: string;
@@ -96,6 +131,7 @@ declare module '@inertiajs/core' {
     export interface InertiaConfig {
         flashDataType: {
             evaluations?: Evaluation[];
+            issued_key?: IssuedKey;
         };
         sharedPageProps: {
             name: string;

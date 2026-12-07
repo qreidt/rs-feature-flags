@@ -8,14 +8,15 @@ import { DescriptionDetails, DescriptionList, DescriptionTerm } from '@/componen
 import { Dialog, DialogActions, DialogDescription, DialogTitle } from '@/components/catalyst/dialog';
 import { Description, ErrorMessage, Field, Label } from '@/components/catalyst/fieldset';
 import { Heading, Subheading } from '@/components/catalyst/heading';
+import { Input, InputGroup } from '@/components/catalyst/input';
 import { Switch, SwitchField } from '@/components/catalyst/switch';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/catalyst/table';
 import { Code, Text, TextLink } from '@/components/catalyst/text';
 import { Textarea } from '@/components/catalyst/textarea';
 import { FlagTypeBadge } from '@/components/flag-type-badge';
 import AppLayout from '@/layouts/app-layout';
-import { describeCondition, describeReason } from '@/lib/targeting-rules';
-import type { Condition, Environment, Flag, FlagEnvironment, TargetingRule } from '@/types';
+import { describeCondition, describeReason, describeRollout, type SentencePart } from '@/lib/targeting-rules';
+import type { Environment, Flag, FlagEnvironment, TargetingRule } from '@/types';
 
 const dateTime = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -66,10 +67,10 @@ function ServedValue({ value }: { value: unknown }) {
     return <Code className="break-all">{JSON.stringify(value)}</Code>;
 }
 
-function ConditionText({ condition }: { condition: Condition }) {
+function Parts({ parts }: { parts: SentencePart[] }) {
     return (
         <>
-            {describeCondition(condition).map((part, index) =>
+            {parts.map((part, index) =>
                 part.code ? <Code key={index}>{part.text}</Code> : <Fragment key={index}>{part.text}</Fragment>,
             )}
         </>
@@ -77,8 +78,17 @@ function ConditionText({ condition }: { condition: Condition }) {
 }
 
 function RuleSentence({ rule }: { rule: TargetingRule }) {
+    const rollout =
+        rule.rollout_percentage === null ? null : (
+            <Parts parts={describeRollout(rule.rollout_percentage, rule.hash_attribute)} />
+        );
+
     if (rule.conditions.length === 0) {
-        return (
+        return rollout ? (
+            <>
+                {rollout} get <ServedValue value={rule.value} />
+            </>
+        ) : (
             <>
                 Everyone gets <ServedValue value={rule.value} />
             </>
@@ -91,11 +101,50 @@ function RuleSentence({ rule }: { rule: TargetingRule }) {
             {rule.conditions.map((condition, index) => (
                 <Fragment key={index}>
                     {index > 0 && ' and '}
-                    <ConditionText condition={condition} />
+                    <Parts parts={describeCondition(condition)} />
                 </Fragment>
             ))}
             , serve <ServedValue value={rule.value} />
+            {rollout && <> to {rollout}</>}
         </>
+    );
+}
+
+/** A rollout rule's percentage, saved on its own so widening a rollout never opens the rule form. */
+function RolloutControl({ url, percentage, number }: { url: string; percentage: number; number: number }) {
+    return (
+        <Form action={url} method="put" options={{ preserveScroll: true, preserveState: true }} className="mt-2">
+            {({ errors, processing }) => (
+                <Field>
+                    <div data-slot="control" className="flex items-center gap-2">
+                        <div className="w-24">
+                            <InputGroup>
+                                <Input
+                                    name="rollout_percentage"
+                                    defaultValue={percentage}
+                                    inputMode="numeric"
+                                    autoComplete="off"
+                                    aria-label={`Percentage for rule ${number}`}
+                                    invalid={Boolean(errors.rollout_percentage)}
+                                />
+                                <span data-slot="icon" className="text-center text-base/5 sm:text-sm/4">
+                                    %
+                                </span>
+                            </InputGroup>
+                        </div>
+                        <Button
+                            type="submit"
+                            outline
+                            disabled={processing}
+                            aria-label={`Save rule ${number}'s percentage`}
+                        >
+                            Save
+                        </Button>
+                    </div>
+                    {errors.rollout_percentage && <ErrorMessage>{errors.rollout_percentage}</ErrorMessage>}
+                </Field>
+            )}
+        </Form>
     );
 }
 
@@ -133,6 +182,13 @@ function EnvironmentRules({ flag, environment, row }: { flag: Flag; environment:
                                             <RuleSentence rule={rule} />
                                         </p>
                                         {rule.description && <Text>{rule.description}</Text>}
+                                        {rule.rollout_percentage !== null && (
+                                            <RolloutControl
+                                                url={`${rulesUrl}/${rule.id}/rollout`}
+                                                percentage={rule.rollout_percentage}
+                                                number={index + 1}
+                                            />
+                                        )}
                                     </div>
                                     {/* `invisible` rather than left out, so the buttons line up from rule to rule. */}
                                     <div className="-my-1.5 flex shrink-0">
