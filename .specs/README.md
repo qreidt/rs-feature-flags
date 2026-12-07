@@ -43,16 +43,17 @@ describes what the service is meant to be, what is implemented, and what is plan
   down buttons per rule, which swap it with its neighbor (CQR-218), and a "Test
   attributes" section on the flag page, showing what each environment serves a given
   user, and why (CQR-219)
-- In progress: feature 4, Percentage rollouts, as four stacked tickets, CQR-220 to
-  CQR-223. So far each targeting rule stores an optional rollout percentage from 0 to
-  100 and the attribute that picks a user's bucket, `id` by default (CQR-220), and
+- Implemented, in review: feature 4, Percentage rollouts, as four stacked PRs, #18
+  to #21, CQR-220 to CQR-223. Each targeting rule stores an optional rollout percentage
+  from 0 to 100 and the attribute that picks a user's bucket, `id` by default (CQR-220), and
   evaluation serves a rollout rule only to the users whose bucket falls inside it
   (CQR-221), and the rule form sets a rollout, which the flag page reads as "to 25% of
-  users by `id`" (CQR-222)
+  users by `id`" (CQR-222), and each rollout rule's percentage changes from the flag
+  page with its own field and Save (CQR-223)
 - Not implemented yet: the other 12 roadmap features
-- Build status, 2026-12-06, on `feat/set-a-rollout-in-the-rule-form`:
+- Build status, 2026-12-06, on `feat/change-a-rollouts-percentage-from-the-flag-page`:
   `npm run types:check`, `npm run check`, `npm test` (57 tests), `npm run build`,
-  `cargo fmt --check`, `cargo clippy --all-targets` and `cargo test` (152 tests) all
+  `cargo fmt --check`, `cargo clippy --all-targets` and `cargo test` (158 tests) all
   pass
 
 ## Document map

@@ -8,6 +8,7 @@ import { DescriptionDetails, DescriptionList, DescriptionTerm } from '@/componen
 import { Dialog, DialogActions, DialogDescription, DialogTitle } from '@/components/catalyst/dialog';
 import { Description, ErrorMessage, Field, Label } from '@/components/catalyst/fieldset';
 import { Heading, Subheading } from '@/components/catalyst/heading';
+import { Input, InputGroup } from '@/components/catalyst/input';
 import { Switch, SwitchField } from '@/components/catalyst/switch';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/catalyst/table';
 import { Code, Text, TextLink } from '@/components/catalyst/text';
@@ -109,6 +110,44 @@ function RuleSentence({ rule }: { rule: TargetingRule }) {
     );
 }
 
+/** A rollout rule's percentage, saved on its own so widening a rollout never opens the rule form. */
+function RolloutControl({ url, percentage, number }: { url: string; percentage: number; number: number }) {
+    return (
+        <Form action={url} method="put" options={{ preserveScroll: true, preserveState: true }} className="mt-2">
+            {({ errors, processing }) => (
+                <Field>
+                    <div data-slot="control" className="flex items-center gap-2">
+                        <div className="w-24">
+                            <InputGroup>
+                                <Input
+                                    name="rollout_percentage"
+                                    defaultValue={percentage}
+                                    inputMode="numeric"
+                                    autoComplete="off"
+                                    aria-label={`Percentage for rule ${number}`}
+                                    invalid={Boolean(errors.rollout_percentage)}
+                                />
+                                <span data-slot="icon" className="text-center text-base/5 sm:text-sm/4">
+                                    %
+                                </span>
+                            </InputGroup>
+                        </div>
+                        <Button
+                            type="submit"
+                            outline
+                            disabled={processing}
+                            aria-label={`Save rule ${number}'s percentage`}
+                        >
+                            Save
+                        </Button>
+                    </div>
+                    {errors.rollout_percentage && <ErrorMessage>{errors.rollout_percentage}</ErrorMessage>}
+                </Field>
+            )}
+        </Form>
+    );
+}
+
 function EnvironmentRules({ flag, environment, row }: { flag: Flag; environment: Environment; row?: FlagEnvironment }) {
     const enabled = row?.enabled ?? false;
     const rules = row?.targeting_rules ?? [];
@@ -143,6 +182,13 @@ function EnvironmentRules({ flag, environment, row }: { flag: Flag; environment:
                                             <RuleSentence rule={rule} />
                                         </p>
                                         {rule.description && <Text>{rule.description}</Text>}
+                                        {rule.rollout_percentage !== null && (
+                                            <RolloutControl
+                                                url={`${rulesUrl}/${rule.id}/rollout`}
+                                                percentage={rule.rollout_percentage}
+                                                number={index + 1}
+                                            />
+                                        )}
                                     </div>
                                     {/* `invisible` rather than left out, so the buttons line up from rule to rule. */}
                                     <div className="-my-1.5 flex shrink-0">

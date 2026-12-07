@@ -10,6 +10,7 @@ use crate::http::handlers::flags::{self, FitsValueType};
 use crate::models::{Condition, Environment, Flag, FlagEnvironment, Operator, TargetingRule};
 
 pub mod position;
+pub mod rollout;
 
 #[laravel::input]
 pub struct NewTargetingRule {
