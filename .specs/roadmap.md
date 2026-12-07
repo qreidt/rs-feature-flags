@@ -32,7 +32,9 @@ create form at `/sdk-connections`, with a key to copy and an example connection 
 seeder (CQR-225), and a page per connection with its key, renamed or deleted from its
 edit form (CQR-226), and `GET /api/sdk/{client_key}`, which serves the environment's
 flags as a cacheable payload, its URL on the connection page (CQR-229), cached on the
-server until a flag, rule or environment changes (CQR-230).
+server until a flag, rule or environment changes (CQR-230), and the TypeScript SDK
+package with an `evaluate` that agrees with the server's on every fixture case
+(CQR-231).
 
 ## Milestones
 
@@ -130,7 +132,7 @@ model, the list and forms, the connection page and the payload.
 | CQR-226 | Show, rename and delete an SDK connection                | in review, PR #24, cycle `cqr-226-show-rename-and-delete-an-sdk-connection` |
 | CQR-229 | Serve an environment's flags at `GET /api/sdk/{client_key}` | in review, PR #25, cycle `cqr-229-serve-an-environments-flags-at-the-sdk-endpoint` |
 | CQR-230 | Cache the SDK payload until a flag changes               | in review, PR #26, cycle `cqr-230-cache-the-sdk-payload-until-a-flag-changes` |
-| CQR-231 | Port evaluate to the TypeScript SDK                      | planned                   |
+| CQR-231 | Port evaluate to the TypeScript SDK                      | in review, PR #27, cycle `cqr-231-port-evaluate-to-the-typescript-sdk` |
 | CQR-233 | Load flags in the SDK client                             | planned                   |
 
 ## Roadmap risks

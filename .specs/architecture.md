@@ -11,6 +11,7 @@
 | UI              | React, TypeScript (strict)                                       | React 19.3, TypeScript 5.9                   | implemented     |
 | Styling         | Tailwind CSS v4 through `@tailwindcss/vite`, theme in `app.css`  | 4.3                                          | implemented     |
 | Build           | Vite Plus (`vp dev`, `vp build`, `vp check`)                     | `vite-plus` 1.8                              | implemented     |
+| SDK             | `@rs-feature-flags/sdk` in `sdk/`, ESM TypeScript built with `tsc`, no runtime dependencies | 0.1.0, private, not on npm | implemented, CQR-231 |
 | UI kit          | Catalyst, copied into `resources/js/components/catalyst/`, on `@headlessui/react`, `motion`, `clsx` and `@heroicons/react` | 2.2.10, 15.0.1, 2.1.1, 2.2.0. See [admin UI](./features/admin-ui/README.md) | implemented, CQR-196 and CQR-197 |
 
 The project was scaffolded by the laravel-rust installer 0.5.1, per the first commit.
@@ -32,6 +33,8 @@ From `AGENTS.md`:
 - `database/migrations/`: forward-only SQL migrations.
 - `resources/js/pages/`: Inertia page components.
 - `tests/`: feature tests with `#[laravel::test]`.
+- `sdk/`: the TypeScript SDK package, `@rs-feature-flags/sdk`. `sdk/src/evaluate.ts`
+  ports `src/evaluation.rs` (CQR-231).
 
 ## Request flow
 
@@ -552,7 +555,7 @@ merged as PR #9:
   CQR-219, through `flags::evaluations::store`.
 - `tests/fixtures/evaluation-cases.json`: 65 cases with input and expected output, 15
   of them rollouts since CQR-221. Every flag in it has the key `checkout-redesign`.
-  Feature 5's TypeScript SDK will run the same file.
+  The TypeScript SDK runs the same file since CQR-231.
 
 **Implemented (CQR-221),** built 2026-12-06 in the cycle
 [`cqr-221-bucket-users-into-rollouts-during-evaluation`](./.cycles/cqr-221-bucket-users-into-rollouts-during-evaluation/plan.md):
@@ -575,8 +578,8 @@ merged as PR #9:
   shape: the reason is `rule` with the rule's id.
 - Widening a rollout only adds users. Ids `u_1` to `u_10000` at 25% put 25.33% in.
 - `tests/fixtures/bucket-cases.json`: 13 `{ key, value, bucket }` cases computed with
-  a JavaScript port, including UTF-8, the empty text and three keys. Feature 5's SDK
-  will check its own hash against it.
+  a JavaScript port, including UTF-8, the empty text and three keys. The SDK checks
+  its own hash against it since CQR-231.
 
 **Implemented (CQR-229),** built 2026-12-06 in the cycle
 [`cqr-229-serve-an-environments-flags-at-the-sdk-endpoint`](./.cycles/cqr-229-serve-an-environments-flags-at-the-sdk-endpoint/plan.md):
@@ -597,7 +600,8 @@ merged as PR #9:
   answers a matching `If-None-Match` with 304. The 404 has neither.
 - `tests/fixtures/sdk-payload.json`: a `production` payload with four flags, one per
   value type, covering every operator, rules with and without rollouts and an off
-  flag. `Payload` round-trips it, and feature 5's TypeScript SDK will read it.
+  flag. `Payload` round-trips it. The SDK's evaluator reads the same shape (CQR-231),
+  and CQR-233's client tests will serve it.
 
 **Implemented (CQR-230),** built 2026-12-06 in the cycle
 [`cqr-230-cache-the-sdk-payload-until-a-flag-changes`](./.cycles/cqr-230-cache-the-sdk-payload-until-a-flag-changes/plan.md):
@@ -620,6 +624,32 @@ merged as PR #9:
 - `flags::environments::update` calls `bump()` itself: its `upsert` fires no model
   events.
 
+**Implemented (CQR-231),** built 2026-12-06 in the cycle
+[`cqr-231-port-evaluate-to-the-typescript-sdk`](./.cycles/cqr-231-port-evaluate-to-the-typescript-sdk/plan.md):
+
+- `sdk/src/evaluate.ts` ports `src/evaluation.rs` function for function: `evaluate`,
+  `matches`, `includes`, `text`, `number`, `bucket` and `fnv1a32`. Types mirror the
+  payload in snake_case: `Payload`, `FlagDefinition`, `RuleDefinition` (`rollout`
+  optional or `null`), `Rollout`, `Condition`, `Operator`, `Evaluation` and
+  `Attributes`, whose values are `unknown`.
+- Where JavaScript differs, the port matches what Rust receives as JSON: attributes
+  are read with `Object.hasOwn`, `NaN`, `Infinity` and `undefined` have no text, and
+  `number` rejects a parse that isn't finite, as `serde_json` refuses `1e400`. The
+  hash uses `TextEncoder`, `Math.imul` and `>>> 0`.
+- `sdk/src/evaluate.test.ts` runs every case of `evaluation-cases.json` and
+  `bucket-cases.json`, plus direct checks for own keys, values JSON can't carry and a
+  fall-through across two rollouts.
+- `sdk/package.json`: private, `type: module`, `exports` to `dist/index.js` and
+  `dist/index.d.ts`, `files: ["dist"]`, a `build` script running `tsc`, no
+  dependencies. `sdk/tsconfig.json` uses `NodeNext`, `lib` `ES2022` and `DOM`, and
+  `types: []`. `/sdk/dist` is git-ignored. Apps install the folder or a packed
+  tarball.
+- The root `tsconfig.json` includes `sdk/src/**/*.ts`, so `types:check`, `vp check`
+  and `vp test` cover the SDK.
+- Known gap: numbers JavaScript prints in exponent form (from `1e21`, below `1e-6`)
+  print in full in Rust, so such an attribute may compare differently on each side.
+  Neither fixture has one.
+
 ## Quality gates
 
 CI, `.github/workflows/ci.yml`, runs them in a Rust job and a Frontend job on every PR
@@ -630,10 +660,10 @@ and on each push to `main`.
 | `cargo test`          | Tests, 201 today: sign in, sign out, the throttle and the shared user in `tests/auth.rs` (18, CQR-201), the dashboard, the `/` redirects and history encryption in `tests/dashboard.rs` (7, CQR-200), the flag factory, unique keys and `ValueType::parse` (3, CQR-203), the flags list (5, CQR-204), the flag page (4, CQR-205), creating flags (8, CQR-206) and editing and deleting them (8, CQR-207) and the list's environment states (1, CQR-212) in `tests/flags.rs`, the environment factory, unique keys and the seeder's order (3, CQR-208) and listing and creating environments (7, CQR-209) and editing and deleting them (8, CQR-210) in `tests/environments.rs`, the per-environment state, its cascades, the seeder and the toggle in `tests/flag_environments.rs` (13, CQR-211), the targeting rules table, its cascades and serialization in `tests/targeting_rules.rs` (7, CQR-213), the rollout columns' defaults, the `rollout` state and their serialization (5, CQR-220), the flag page's rules and the seeded rules there (4, CQR-215) and adding a rule, its validation and where it lands (13, CQR-216) and editing and deleting one, and the 404 for another flag's or environment's rule (7, CQR-217) and moving one up and down, at the ends, past a gap and across environments (8, CQR-218) and saving a rollout from the form, at 0% and 100%, without one, on edit and turned off, its validation and the edit form's props (8, CQR-222) and changing a percentage alone, widening it over 1,000 ids through `evaluate`, its validation, the 404s for another flag's or environment's rule and for a rule without a rollout, and guests (6, CQR-223), every case of `tests/fixtures/evaluation-cases.json` in `tests/evaluation.rs` (1, CQR-214, no database) and every case of `tests/fixtures/bucket-cases.json`, a quarter rollout's share and widening one (3, CQR-221, no database), testing attributes over HTTP, each reason, the seeded rule, the errors and old input in `tests/evaluations.rs` (8, CQR-219) and a rollout rule and its own hash attribute there (2, CQR-221), the SDK connection factory, the generated client keys, their uniqueness, an environment's connections and the cascade in `tests/sdk_connections.rs` (7, CQR-224) and listing and creating connections, a key sent with the form, their validation, guests and the seeder (9, CQR-225) and the connection page, renaming, an update that ignores the environment and key, deleting, unknown ids and guests (8, CQR-226) and the page's endpoint (1, CQR-229), the SDK payload fixture's round trip (1, no database), every flag sorted by key, rules in position order, off and missing rows, other environments' rules, an unknown key, the cache headers and 304, and the seeded payload through `evaluate` in `tests/sdk_payloads.rs` (8, CQR-229) and a cached second request, a deleted connection's key, toggling, flag, rule, move, rollout and environment writes, and connections leaving the version alone there (10, CQR-230), and `/api/version`. The rest need PostgreSQL on port 5432: locally the `postgres` container in the Podman machine `podman-machine-default` |
 | `cargo clippy --all-targets` | Rust lint                                                                                        |
 | `cargo fmt`           | Rust format                                                                                              |
-| `npm run types:check` | `tsc --noEmit` over `resources/js/**`, strict                                                            |
+| `npm run types:check` | `tsc --noEmit` over `resources/js/**` and `sdk/src/**`, strict                                           |
 | `npm run check`       | `vp check`. Lint with `denyWarnings`, `typeAware` and `typeCheck`. Format with 4-space indent, single quotes, print width 120. Markdown and `resources/views/` are not formatted |
 | `npm run build`       | Production frontend build                                                                                |
-| `npm test`            | `vp test`, the Vitest 5.1 bundled with Vite+, run once over `resources/js/**/*.test.ts`. Unit tests only, no DOM. Today: the 15-row `isAppHref` table (CQR-198), the 9-row `defaultValueText` table (CQR-207), the 5-row `enabledEnvironmentIds` table (CQR-212), the 9-row `describeCondition` table (CQR-215) the 7-row `valuesFromText` and 4-row `valuesText` tables (CQR-216) and the 5-row `describeReason` table (CQR-219) and the 3-row `describeRollout` table (CQR-222), 57 in all. A `.claude/worktrees/` copy of the repo on disk adds its own tests to the run, so the local count can read higher |
+| `npm test`            | `vp test`, the Vitest 5.1 bundled with Vite+, run once over `resources/js/**/*.test.ts` and `sdk/src/**/*.test.ts`. Unit tests only, no DOM. Today: the 15-row `isAppHref` table (CQR-198), the 9-row `defaultValueText` table (CQR-207), the 5-row `enabledEnvironmentIds` table (CQR-212), the 9-row `describeCondition` table (CQR-215) the 7-row `valuesFromText` and 4-row `valuesText` tables (CQR-216) and the 5-row `describeReason` table (CQR-219) and the 3-row `describeRollout` table (CQR-222), and the SDK's 65 evaluation cases, 13 bucket cases and 8 direct checks in `sdk/src/evaluate.test.ts` (CQR-231), 143 in all. A `.claude/worktrees/` copy of the repo on disk adds its own tests to the run, so the local count can read higher |
 
 ## Known technical gaps
 

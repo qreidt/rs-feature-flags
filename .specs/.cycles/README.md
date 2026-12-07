@@ -469,3 +469,18 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   in all. Checked on the dev server, with a SQL write proving the cache. All Rust gates
   pass. Tasks in
   [tasks.md](./cqr-230-cache-the-sdk-payload-until-a-flag-changes/tasks.md).
+- [CQR-231](https://linear.app/cqr/issue/CQR-231/port-evaluate-to-the-typescript-sdk),
+  folder
+  [cqr-231-port-evaluate-to-the-typescript-sdk/](./cqr-231-port-evaluate-to-the-typescript-sdk/).
+  Port evaluate to the TypeScript SDK, step 6 of 7 for feature 5. **Status:
+  implemented** on 2026-12-06, branch `feat/port-evaluate-to-the-typescript-sdk`,
+  stacked on `feat/cache-the-sdk-payload-until-a-flag-changes`, in review as PR #27. No
+  question round. Built as planned in
+  [plan.md](./cqr-231-port-evaluate-to-the-typescript-sdk/plan.md): the `sdk/`
+  package `@rs-feature-flags/sdk`, `sdk/src/evaluate.ts` porting `src/evaluation.rs`
+  with the same types, and `sdk/src/evaluate.test.ts` running both shared fixtures, 86
+  tests. `npm run build` in `sdk/` writes `dist/` with declarations, and the package
+  has no dependencies. As-built notes: the root include is `sdk/src/**/*.ts`, and the
+  prototype check reads an inherited string. 143 Vitest tests in all. All seven gates
+  pass. Tasks in
+  [tasks.md](./cqr-231-port-evaluate-to-the-typescript-sdk/tasks.md).
