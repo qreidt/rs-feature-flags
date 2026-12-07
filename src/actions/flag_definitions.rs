@@ -1,0 +1,55 @@
+use std::collections::BTreeMap;
+
+use laravel::prelude::*;
+
+use crate::evaluation::{FlagDefinition, Rollout, RuleDefinition};
+use crate::models::{Environment, Flag, FlagEnvironment, TargetingRule};
+
+/// What `evaluate` needs from a flag in one environment. With no row, or an off one, the flag is
+/// off there and its rules stay out, so a payload never shows them.
+pub fn definition(flag: &Flag, row: Option<&FlagEnvironment>) -> FlagDefinition {
+    let row = row.filter(|row| row.enabled);
+    let rules = row.map(|row| &row.targeting_rules[..]).unwrap_or_default();
+
+    FlagDefinition {
+        key: flag.key.clone(),
+        enabled: row.is_some(),
+        default_value: flag.default_value.clone(),
+        rules: rules
+            .iter()
+            .map(|rule| RuleDefinition {
+                id: rule.id,
+                conditions: rule.conditions.0.clone(),
+                rollout: rule.rollout_percentage.map(|percentage| Rollout {
+                    // A negative percentage can't be saved, but if one were, it pauses the rule
+                    // rather than serving everyone.
+                    percentage: u32::try_from(percentage).unwrap_or(0),
+                    hash_attribute: rule.hash_attribute.clone(),
+                }),
+                value: rule.value.clone(),
+            })
+            .collect(),
+    }
+}
+
+/// Every flag in one environment, keyed and sorted by key. Three queries however many flags
+/// there are: the flags, their rows in this environment, and those rows' rules.
+pub async fn for_environment(environment: &Environment) -> laravel::Result<BTreeMap<String, FlagDefinition>> {
+    let flags = Flag::query()
+        .with(
+            Flag::flag_environments
+                .query(|rows| rows.filter(FlagEnvironment::environment_id.eq(environment.id)))
+                .with(FlagEnvironment::targeting_rules.query(|rules| {
+                    rules
+                        .order_by(TargetingRule::position.asc())
+                        .order_by(TargetingRule::id.asc())
+                })),
+        )
+        .get()
+        .await?;
+
+    Ok(flags
+        .iter()
+        .map(|flag| (flag.key.clone(), definition(flag, flag.flag_environments.first())))
+        .collect())
+}

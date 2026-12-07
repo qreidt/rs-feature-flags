@@ -1,0 +1,80 @@
+{
+    "environment": "production",
+    "features": {
+        "checkout-redesign": {
+            "key": "checkout-redesign",
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 4,
+                    "conditions": [{ "attribute": "country", "operator": "in", "values": ["BR", "PT"] }],
+                    "rollout": null,
+                    "value": true
+                },
+                {
+                    "id": 5,
+                    "conditions": [],
+                    "rollout": { "percentage": 25, "hash_attribute": "id" },
+                    "value": true
+                }
+            ]
+        },
+        "max-upload-mb": {
+            "key": "max-upload-mb",
+            "enabled": true,
+            "default_value": 25,
+            "rules": [
+                {
+                    "id": 7,
+                    "conditions": [
+                        { "attribute": "seats", "operator": "greater_than_or_equal", "values": ["10"] },
+                        { "attribute": "age", "operator": "greater_than", "values": ["17"] }
+                    ],
+                    "rollout": null,
+                    "value": 100
+                },
+                {
+                    "id": 8,
+                    "conditions": [
+                        { "attribute": "build", "operator": "less_than", "values": ["420"] },
+                        { "attribute": "score", "operator": "less_than_or_equal", "values": ["2.5"] }
+                    ],
+                    "rollout": { "percentage": 50, "hash_attribute": "account_id" },
+                    "value": 10.5
+                }
+            ]
+        },
+        "pricing-config": {
+            "key": "pricing-config",
+            "enabled": true,
+            "default_value": { "plans": ["free", "pro"], "trial_days": 14 },
+            "rules": [
+                {
+                    "id": 9,
+                    "conditions": [
+                        { "attribute": "email", "operator": "contains", "values": ["@acme.com"] },
+                        { "attribute": "country", "operator": "not_in", "values": ["US", "CA"] }
+                    ],
+                    "rollout": null,
+                    "value": { "plans": ["free", "pro", "enterprise"], "trial_days": 30 }
+                },
+                {
+                    "id": 10,
+                    "conditions": [
+                        { "attribute": "plan", "operator": "equals", "values": ["pro"] },
+                        { "attribute": "region", "operator": "not_equals", "values": ["eu"] }
+                    ],
+                    "rollout": null,
+                    "value": { "plans": ["pro"], "trial_days": 0 }
+                }
+            ]
+        },
+        "welcome-message": {
+            "key": "welcome-message",
+            "enabled": false,
+            "default_value": "Welcome back!",
+            "rules": []
+        }
+    }
+}

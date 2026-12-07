@@ -4,7 +4,8 @@ use laravel::validation::{Field, RuleError, ValidationRule, invalid};
 use serde::Serialize;
 use serde_json::{Map, Value};
 
-use crate::evaluation::{self, Evaluation, FlagDefinition, Rollout, RuleDefinition};
+use crate::actions::flag_definitions::definition;
+use crate::evaluation::{self, Evaluation};
 use crate::models::{Environment, Flag, FlagEnvironment, TargetingRule};
 
 const NOT_AN_OBJECT: &str = r#"Enter a JSON object, such as {"country": "BR"}."#;
@@ -72,29 +73,4 @@ pub async fn store(mut flag: Flag, Valid(input): Valid<EvaluateFlag>) -> laravel
     inertia::flash("evaluations", evaluations)?;
 
     Ok(redirect!(super::show, &flag))
-}
-
-/// What `evaluate` needs from a flag in one environment. With no row, the flag is off there.
-fn definition(flag: &Flag, row: Option<&FlagEnvironment>) -> FlagDefinition {
-    let rules = row.map(|row| &row.targeting_rules[..]).unwrap_or_default();
-
-    FlagDefinition {
-        key: flag.key.clone(),
-        enabled: row.is_some_and(|row| row.enabled),
-        default_value: flag.default_value.clone(),
-        rules: rules
-            .iter()
-            .map(|rule| RuleDefinition {
-                id: rule.id,
-                conditions: rule.conditions.0.clone(),
-                rollout: rule.rollout_percentage.map(|percentage| Rollout {
-                    // A negative percentage can't be saved, but if one were, it pauses the rule
-                    // rather than serving everyone.
-                    percentage: u32::try_from(percentage).unwrap_or(0),
-                    hash_attribute: rule.hash_attribute.clone(),
-                }),
-                value: rule.value.clone(),
-            })
-            .collect(),
-    }
 }

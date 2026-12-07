@@ -26,6 +26,8 @@ From `AGENTS.md`:
 - `src/models/`: models, with each model's factory and policy in the same file.
 - `src/config/`, `src/console/`, `src/events/`, `src/listeners/`.
 - `src/evaluation.rs`: what a user gets for a flag, plain values in and out (CQR-214).
+- `src/actions/`: work shared by handlers. `flag_definitions.rs` builds the flag
+  definitions `evaluate` reads from loaded rows (CQR-229).
 - `database/migrations/`: forward-only SQL migrations.
 - `resources/js/pages/`: Inertia page components.
 - `tests/`: feature tests with `#[laravel::test]`.
@@ -39,8 +41,9 @@ From `AGENTS.md`:
    component `resources/js/pages/<Page>.tsx`.
 5. Later visits go through Inertia's client-side router and return JSON.
 
-API routes live in `src/routes/api.rs` under `/api`. Today there is one, `GET
-/api/version`.
+API routes live in `src/routes/api.rs` under `/api`, stateless and open to any origin
+(`access-control-allow-origin: *`). Today there are two: `GET /api/version`, and
+`GET /api/sdk/{client_key}` for apps since CQR-229 (see Evaluation).
 
 ## Frontend structure
 
@@ -370,7 +373,10 @@ merged as PR #9:
   the connection's page, `destroy` on the list. Delete is permanent, and the edit
   form's dialog asks first.
 - `SdkConnections/Show.tsx`: a description list with the name, the environment, the
-  key with `CopyButton` and the public-key note, and the created time.
+  key with `CopyButton` and the public-key note, and the created time. Since CQR-229
+  an Endpoint row after the key shows the `endpoint` prop, the absolute
+  `GET /api/sdk/{client_key}` URL that `route!` builds from the request's host, with
+  `CopyButton`.
   `SdkConnections/Edit.tsx`: the name, the environment and the key as disabled
   fields, and the delete dialog. List rows link to the page, and their `CopyButton`
   is `relative`, so it sits above the row's link.
@@ -571,6 +577,27 @@ merged as PR #9:
   a JavaScript port, including UTF-8, the empty text and three keys. Feature 5's SDK
   will check its own hash against it.
 
+**Implemented (CQR-229),** built 2026-12-06 in the cycle
+[`cqr-229-serve-an-environments-flags-at-the-sdk-endpoint`](./.cycles/cqr-229-serve-an-environments-flags-at-the-sdk-endpoint/plan.md):
+
+- `src/actions/flag_definitions.rs`: `definition(flag, row)` turns a flag and its
+  optional `flag_environments` row, rules loaded, into a `FlagDefinition`. It moved
+  here from `flags::evaluations`, which still uses it. An off row gives no rules.
+  `for_environment(environment)` loads every flag with that environment's row and the
+  row's rules in position order, then `id`, in three queries whatever the number of
+  flags, and returns a `BTreeMap` by key.
+- `evaluation::Payload`: `{ environment, features }`, the environment's key and that
+  map, so features serialize sorted by key. Every flag is in it: off or with no row,
+  it's `enabled: false` with `rules: []`. A rule without a rollout has
+  `"rollout": null`.
+- `sdk_payloads::show` serves `GET /api/sdk/{sdk_connection:client_key}`, bound by the
+  client key, so an unknown key is a 404. No sign-in: the key is public.
+  `CacheHeaders` sends `cache-control: public, max-age=30` and an ETag on a 200, and
+  answers a matching `If-None-Match` with 304. The 404 has neither.
+- `tests/fixtures/sdk-payload.json`: a `production` payload with four flags, one per
+  value type, covering every operator, rules with and without rollouts and an off
+  flag. `Payload` round-trips it, and feature 5's TypeScript SDK will read it.
+
 ## Quality gates
 
 CI, `.github/workflows/ci.yml`, runs them in a Rust job and a Frontend job on every PR
@@ -578,7 +605,7 @@ and on each push to `main`.
 
 | Command               | What it checks                                                                                           |
 |-----------------------|----------------------------------------------------------------------------------------------------------|
-| `cargo test`          | Tests, 182 today: sign in, sign out, the throttle and the shared user in `tests/auth.rs` (18, CQR-201), the dashboard, the `/` redirects and history encryption in `tests/dashboard.rs` (7, CQR-200), the flag factory, unique keys and `ValueType::parse` (3, CQR-203), the flags list (5, CQR-204), the flag page (4, CQR-205), creating flags (8, CQR-206) and editing and deleting them (8, CQR-207) and the list's environment states (1, CQR-212) in `tests/flags.rs`, the environment factory, unique keys and the seeder's order (3, CQR-208) and listing and creating environments (7, CQR-209) and editing and deleting them (8, CQR-210) in `tests/environments.rs`, the per-environment state, its cascades, the seeder and the toggle in `tests/flag_environments.rs` (13, CQR-211), the targeting rules table, its cascades and serialization in `tests/targeting_rules.rs` (7, CQR-213), the rollout columns' defaults, the `rollout` state and their serialization (5, CQR-220), the flag page's rules and the seeded rules there (4, CQR-215) and adding a rule, its validation and where it lands (13, CQR-216) and editing and deleting one, and the 404 for another flag's or environment's rule (7, CQR-217) and moving one up and down, at the ends, past a gap and across environments (8, CQR-218) and saving a rollout from the form, at 0% and 100%, without one, on edit and turned off, its validation and the edit form's props (8, CQR-222) and changing a percentage alone, widening it over 1,000 ids through `evaluate`, its validation, the 404s for another flag's or environment's rule and for a rule without a rollout, and guests (6, CQR-223), every case of `tests/fixtures/evaluation-cases.json` in `tests/evaluation.rs` (1, CQR-214, no database) and every case of `tests/fixtures/bucket-cases.json`, a quarter rollout's share and widening one (3, CQR-221, no database), testing attributes over HTTP, each reason, the seeded rule, the errors and old input in `tests/evaluations.rs` (8, CQR-219) and a rollout rule and its own hash attribute there (2, CQR-221), the SDK connection factory, the generated client keys, their uniqueness, an environment's connections and the cascade in `tests/sdk_connections.rs` (7, CQR-224) and listing and creating connections, a key sent with the form, their validation, guests and the seeder (9, CQR-225) and the connection page, renaming, an update that ignores the environment and key, deleting, unknown ids and guests (8, CQR-226), and `/api/version`. The rest need PostgreSQL on port 5432: locally the `postgres` container in the Podman machine `podman-machine-default` |
+| `cargo test`          | Tests, 191 today: sign in, sign out, the throttle and the shared user in `tests/auth.rs` (18, CQR-201), the dashboard, the `/` redirects and history encryption in `tests/dashboard.rs` (7, CQR-200), the flag factory, unique keys and `ValueType::parse` (3, CQR-203), the flags list (5, CQR-204), the flag page (4, CQR-205), creating flags (8, CQR-206) and editing and deleting them (8, CQR-207) and the list's environment states (1, CQR-212) in `tests/flags.rs`, the environment factory, unique keys and the seeder's order (3, CQR-208) and listing and creating environments (7, CQR-209) and editing and deleting them (8, CQR-210) in `tests/environments.rs`, the per-environment state, its cascades, the seeder and the toggle in `tests/flag_environments.rs` (13, CQR-211), the targeting rules table, its cascades and serialization in `tests/targeting_rules.rs` (7, CQR-213), the rollout columns' defaults, the `rollout` state and their serialization (5, CQR-220), the flag page's rules and the seeded rules there (4, CQR-215) and adding a rule, its validation and where it lands (13, CQR-216) and editing and deleting one, and the 404 for another flag's or environment's rule (7, CQR-217) and moving one up and down, at the ends, past a gap and across environments (8, CQR-218) and saving a rollout from the form, at 0% and 100%, without one, on edit and turned off, its validation and the edit form's props (8, CQR-222) and changing a percentage alone, widening it over 1,000 ids through `evaluate`, its validation, the 404s for another flag's or environment's rule and for a rule without a rollout, and guests (6, CQR-223), every case of `tests/fixtures/evaluation-cases.json` in `tests/evaluation.rs` (1, CQR-214, no database) and every case of `tests/fixtures/bucket-cases.json`, a quarter rollout's share and widening one (3, CQR-221, no database), testing attributes over HTTP, each reason, the seeded rule, the errors and old input in `tests/evaluations.rs` (8, CQR-219) and a rollout rule and its own hash attribute there (2, CQR-221), the SDK connection factory, the generated client keys, their uniqueness, an environment's connections and the cascade in `tests/sdk_connections.rs` (7, CQR-224) and listing and creating connections, a key sent with the form, their validation, guests and the seeder (9, CQR-225) and the connection page, renaming, an update that ignores the environment and key, deleting, unknown ids and guests (8, CQR-226) and the page's endpoint (1, CQR-229), the SDK payload fixture's round trip (1, no database), every flag sorted by key, rules in position order, off and missing rows, other environments' rules, an unknown key, the cache headers and 304, and the seeded payload through `evaluate` in `tests/sdk_payloads.rs` (8, CQR-229), and `/api/version`. The rest need PostgreSQL on port 5432: locally the `postgres` container in the Podman machine `podman-machine-default` |
 | `cargo clippy --all-targets` | Rust lint                                                                                        |
 | `cargo fmt`           | Rust format                                                                                              |
 | `npm run types:check` | `tsc --noEmit` over `resources/js/**`, strict                                                            |

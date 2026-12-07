@@ -4,6 +4,7 @@ use app::models::{Environment, SdkConnection, User};
 use app::seeders;
 use laravel::model::{create, update};
 use laravel::testing::prelude::*;
+use laravel::url;
 
 fn assert_client_key(key: &str) {
     let random = key
@@ -373,6 +374,20 @@ async fn the_connection_page_shows_its_key(app: Application) -> laravel::Result<
         .equals("connection.name", "Web app")
         .equals("connection.client_key", connection.client_key.as_str())
         .equals("connection.environment.key", "production");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_connection_page_shows_its_endpoint(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let connection = SdkConnection::factory().create().await?;
+
+    app.get(format!("/sdk-connections/{}", connection.id))
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("endpoint", url::to(&format!("/api/sdk/{}", connection.client_key)));
 
     Ok(())
 }

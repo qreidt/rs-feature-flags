@@ -164,13 +164,16 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
 - **Each SDK connection has a page at `/sdk-connections/{id}`, edited and deleted at
   `/sdk-connections/{id}/edit`** (CQR-226). List rows link to the page. A description
   list shows the name, the environment as a badge, the key with Copy and a note that
-  the key is public and goes into app code, and the created time. The edit form
+  the key is public and goes into app code, the endpoint URL with Copy (CQR-229), and
+  the created time. The endpoint is absolute, from the page's own host, and wraps
+  anywhere on narrow screens. The edit form
   changes the name only, with the environment and key as disabled fields, and saving
   returns to the page. Delete asks in a dialog that says apps using the key stop
   getting flags. It can't be undone and returns to the list.
 - **Copy buttons say what happened** (CQR-225). `CopyButton` writes its text to the
   clipboard and reads "Copied" with a check, or "Couldn't copy" with a cross, for two
-  seconds. The connection page reuses it (CQR-226), and the SDK snippet is to
+  seconds. The connection page reuses it for the key (CQR-226) and the endpoint
+  (CQR-229), and the SDK snippet is to
   (CQR-233). In a linked table row it needs `relative` to sit above the row's link.
 - **No public sign-up.** The first admin comes from the `database` seeder,
   `test@example.com`, for local development only. There is no console command, so there
@@ -246,3 +249,4 @@ Installed versions, from `package-lock.json`:
 | CQR-223 | Change a rollout's percentage from the flag page, implemented |
 | CQR-225 | List and create SDK connections, implemented |
 | CQR-226 | Show, rename and delete an SDK connection, implemented |
+| CQR-229 | The endpoint row on the connection page, implemented |
