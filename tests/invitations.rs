@@ -313,3 +313,95 @@ async fn revoke_deletes_the_invitation(app: Application) -> laravel::Result<()> 
 
     Ok(())
 }
+
+const NEW_PASSWORD: &str = "correct horse battery";
+
+/// Issues an invitation as an admin would, and returns its link's path.
+async fn invite(email: &str, role: Role) -> laravel::Result<String> {
+    let admin = User::factory().create().await?;
+    let (_, link) = Invitation::issue(email, role, &admin).await?;
+
+    Ok(format!("/invitations/{}", token_of(&link)))
+}
+
+#[laravel::test]
+async fn a_valid_link_shows_the_form(app: Application) -> laravel::Result<()> {
+    let path = invite("lia@example.com", Role::Editor).await?;
+
+    app.get(&path)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Invitations/Accept")
+        .equals("email", "lia@example.com")
+        .equals("role", "editor");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn accepting_creates_the_user_and_signs_them_in(app: Application) -> laravel::Result<()> {
+    let path = invite("lia@example.com", Role::Editor).await?;
+
+    let accepted = app
+        .post(&path)
+        .form([
+            ("name", "Lia Martins"),
+            ("password", NEW_PASSWORD),
+            ("password_confirmation", NEW_PASSWORD),
+        ])
+        .await;
+    accepted.assert_redirect_to("/dashboard");
+
+    let user = User::first_where(User::email.eq("lia@example.com"))
+        .await?
+        .expect("the invitee has an account");
+    assert_eq!(user.name, "Lia Martins");
+    assert_eq!(user.role, Role::Editor);
+    let invitation = Invitation::first_where(Invitation::email.eq("lia@example.com"))
+        .await?
+        .expect("the invitation is kept");
+    assert!(invitation.accepted_at.is_some());
+
+    app.get("/dashboard")
+        .with_cookies_from(&accepted)
+        .await
+        .assert_inertia()
+        .equals("auth.user.email", "lia@example.com")
+        .equals("auth.user.role", "editor");
+
+    app.post("/login")
+        .form([("email", "lia@example.com"), ("password", NEW_PASSWORD)])
+        .await
+        .assert_redirect_to("/dashboard");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_signed_in_user_goes_to_the_dashboard(app: Application) -> laravel::Result<()> {
+    let path = invite("lia@example.com", Role::Editor).await?;
+    let user = User::factory().viewer().create().await?;
+
+    app.get(&path).acting_as(&user).await.assert_redirect_to("/dashboard");
+    app.post(&path)
+        .acting_as(&user)
+        .form([
+            ("name", "Lia Martins"),
+            ("password", NEW_PASSWORD),
+            ("password_confirmation", NEW_PASSWORD),
+        ])
+        .await
+        .assert_redirect_to("/dashboard");
+
+    assert!(User::first_where(User::email.eq("lia@example.com")).await?.is_none());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_invite_form_still_needs_a_signed_in_admin(app: Application) -> laravel::Result<()> {
+    app.get("/invitations/create").await.assert_redirect_to("/login");
+
+    Ok(())
+}

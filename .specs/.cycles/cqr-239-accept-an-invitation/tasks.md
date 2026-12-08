@@ -6,7 +6,7 @@ done.
 Branch: `feat/accept-an-invitation`, cut from `feat/invite-a-user`. One commit per task,
 with its checkbox update in the same commit.
 
-- [ ] **1. Accept a valid link**
+- [x] **1. Accept a valid link**
   - Move CQR-239 to In Progress in Linear when this task starts.
   - Write the tests for a valid link, accepting, the signed-in redirect and the admin
     form's route, and see them fail.
@@ -14,6 +14,16 @@ with its checkbox update in the same commit.
     to 3. Check `laravel route:list`.
   - Done when: the Rust gates pass.
   - Commit: `feat(CQR-239): accept an invitation and sign in`.
+  - Result, 2026-12-07: CQR-239 moved to In Progress. Of four new tests, the three for
+    the form, accepting and the signed-in redirect failed first; the guest-on-
+    `/invitations/create` guard passed already, as a regression check. All pass now.
+    One as-built delta, from the plan's first risk: the router refused `{token}` beside
+    `DELETE /invitations/{invitation}` ("Insertion failed due to conflict"), so the
+    acceptance routes use `{invitation}` and read it as `Params<String>`, with a comment
+    in `web.rs`. `route:list` shows `GET` and `POST /invitations/{invitation}` for
+    `invitation_acceptances`, and the guard test shows `/invitations/create` still
+    reaches the admin form. A dead link is a bare 404 until task 2. `cargo test` passes
+    282, 4 new; `clippy`, `fmt --check` and `types:check` are clean.
 
 - [ ] **2. Refuse dead links and bad input**
   - Write the tests for used, expired, revoked and unknown links and for bad input, and

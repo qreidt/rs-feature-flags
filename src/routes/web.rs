@@ -2,12 +2,18 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::http::middleware::PreventRequestForgery;
 use laravel::prelude::*;
 
-use crate::http::handlers::{api_keys, dashboard, environments, flags, invitations, sdk_connections, session, users};
+use crate::http::handlers::{
+    api_keys, dashboard, environments, flags, invitation_acceptances, invitations, sdk_connections, session, users,
+};
 
 pub fn routes(route: &mut Router) {
     route.middleware(RedirectIfAuthenticated).group(|route| {
         route.get("/login", session::create);
         route.post("/login", session::store);
+        // `{invitation}` holds the link's token here. The router allows one parameter name per
+        // position, and `DELETE /invitations/{invitation}` takes the id.
+        route.get("/invitations/{invitation}", invitation_acceptances::create);
+        route.post("/invitations/{invitation}", invitation_acceptances::store);
     });
 
     route.middleware(Authenticate).group(|route| {
