@@ -38,13 +38,7 @@ export default function Accept({ email, role }: { email: string; role: Role }) {
                         </Field>
                         <Field>
                             <Label>Name</Label>
-                            <Input
-                                name="name"
-                                autoComplete="name"
-                                autoFocus
-                                required
-                                invalid={Boolean(errors.name)}
-                            />
+                            <Input name="name" autoComplete="name" autoFocus required invalid={Boolean(errors.name)} />
                             {errors.name && <ErrorMessage>{errors.name}</ErrorMessage>}
                         </Field>
                         <Field>

@@ -53,8 +53,14 @@ impl Invitation {
         Invitation::accepted_at.is_null() & Invitation::expires_at.gt(laravel::now().timestamp())
     }
 
+    /// Locks the row, so inside a transaction a second accept of the same link waits for the
+    /// first, then finds it accepted.
     pub async fn find_pending(token: &str) -> laravel::Result<Option<Self>> {
-        Invitation::first_where(Invitation::token_hash.eq(hash(token)) & Invitation::is_pending()).await
+        Invitation::query()
+            .filter(Invitation::token_hash.eq(hash(token)) & Invitation::is_pending())
+            .lock_for_update()
+            .first()
+            .await
     }
 }
 

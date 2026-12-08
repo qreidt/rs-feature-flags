@@ -1,5 +1,6 @@
 use laravel::auth::Auth;
 use laravel::db;
+use laravel::errors::Status;
 use laravel::hash::Password;
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
@@ -7,6 +8,13 @@ use laravel::prelude::*;
 
 use crate::http::handlers::dashboard;
 use crate::models::{Invitation, User};
+
+/// Unknown, expired, revoked and used links all end here: the invitee can't tell them apart,
+/// and the fix is the same. `app.rs` renders it on the `Error` page with its message.
+#[derive(Debug, thiserror::Error, Status)]
+#[error("This invitation link is no longer valid. Ask an admin for a new one.")]
+#[status(404)]
+pub struct NoLongerValid;
 
 #[laravel::input]
 #[validate(anyone)]
@@ -64,7 +72,5 @@ pub async fn store(
 }
 
 async fn pending(token: &str) -> laravel::Result<Invitation> {
-    Invitation::find_pending(token)
-        .await?
-        .ok_or_else(|| laravel::abort(404))
+    Ok(Invitation::find_pending(token).await?.ok_or(NoLongerValid)?)
 }

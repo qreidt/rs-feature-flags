@@ -405,3 +405,93 @@ async fn the_invite_form_still_needs_a_signed_in_admin(app: Application) -> lara
 
     Ok(())
 }
+
+const NO_LONGER_VALID: &str = "This invitation link is no longer valid. Ask an admin for a new one.";
+
+fn new_account() -> [(&'static str, &'static str); 3] {
+    [
+        ("name", "Lia Martins"),
+        ("password", NEW_PASSWORD),
+        ("password_confirmation", NEW_PASSWORD),
+    ]
+}
+
+/// The page and the form answer a dead link with the same 404.
+async fn assert_no_longer_valid(app: &Application, path: &str) {
+    for response in [app.get(path).await, app.post(path).form(new_account()).await] {
+        response
+            .assert_not_found()
+            .assert_inertia()
+            .component("Error")
+            .equals("error.message", NO_LONGER_VALID);
+    }
+}
+
+#[laravel::test]
+async fn a_used_link_is_no_longer_valid(app: Application) -> laravel::Result<()> {
+    let path = invite("lia@example.com", Role::Editor).await?;
+    app.post(&path)
+        .form(new_account())
+        .await
+        .assert_redirect_to("/dashboard");
+
+    assert_no_longer_valid(&app, &path).await;
+    let accounts = User::query().filter(User::email.eq("lia@example.com")).count().await?;
+    assert_eq!(accounts, 1);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn expired_revoked_and_unknown_links_are_no_longer_valid(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().create().await?;
+
+    let (mut expired, expired_link) = Invitation::issue("expired@example.com", Role::Editor, &admin).await?;
+    update!(expired {
+        expires_at: laravel::now().minus(1.minutes()).timestamp(),
+    })
+    .await?;
+    let (revoked, revoked_link) = Invitation::issue("revoked@example.com", Role::Editor, &admin).await?;
+    revoked.delete().await?;
+
+    for link in [expired_link, revoked_link] {
+        assert_no_longer_valid(&app, &format!("/invitations/{}", token_of(&link))).await;
+    }
+    assert_no_longer_valid(&app, "/invitations/notatokenanyoneissuedforthisappatall0").await;
+
+    assert_eq!(User::query().count().await?, 1);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn bad_input_creates_nothing(app: Application) -> laravel::Result<()> {
+    let path = invite("lia@example.com", Role::Editor).await?;
+    let token = path.trim_start_matches("/invitations/");
+
+    app.post(&path)
+        .form([
+            ("name", "Lia Martins"),
+            ("password", "elevenchars"),
+            ("password_confirmation", "elevenchars"),
+        ])
+        .await
+        .assert_invalid_messages(&[("password", "Use at least 12 characters.")]);
+    app.post(&path)
+        .form([
+            ("name", "Lia Martins"),
+            ("password", NEW_PASSWORD),
+            ("password_confirmation", "correct horse battery staple"),
+        ])
+        .await
+        .assert_invalid_messages(&[("password", "The passwords don't match.")]);
+    app.post(&path)
+        .form([("password", NEW_PASSWORD), ("password_confirmation", NEW_PASSWORD)])
+        .await
+        .assert_invalid(&["name"]);
+
+    assert!(User::first_where(User::email.eq("lia@example.com")).await?.is_none());
+    assert!(Invitation::find_pending(token).await?.is_some());
+
+    Ok(())
+}
