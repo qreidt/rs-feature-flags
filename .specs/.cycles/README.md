@@ -570,3 +570,17 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   `tests/roles.rs`, 245 in all. The browser check signed in as each seeded role at
   375 px and 1280 px, light and dark. All seven gates pass. Tasks in
   [tasks.md](./cqr-235-make-viewers-read-only/tasks.md).
+- [CQR-236](https://linear.app/cqr/issue/CQR-236/protect-production-from-editors),
+  folder
+  [cqr-236-protect-production-from-editors/](./cqr-236-protect-production-from-editors/).
+  Protect production from editors, step 3 of 10 for feature 7. **Status:
+  implemented** on 2026-12-07, branch `feat/protect-production-from-editors`, stacked
+  on `feat/make-viewers-read-only`. No question round. Built as planned in
+  [plan.md](./cqr-236-protect-production-from-editors/plan.md):
+  `environments.protected`, a switch on both environment forms and a lock badge in the
+  list, `FlagPolicy::update_environment` on the six environment writes and two rule
+  form pages, `changeable_environments` on the flag page with a lock line for editors,
+  and `production` protected in the seeder. One known gap, recorded in
+  `architecture.md`: an editor still edits a flag's default value or deletes it. 10
+  tests, 255 in all. All seven gates pass. Tasks in
+  [tasks.md](./cqr-236-protect-production-from-editors/tasks.md).

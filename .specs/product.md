@@ -120,7 +120,9 @@ project, and [roadmap.md](./roadmap.md) tracks their status.
    without a role is a viewer. Viewers read everything and change nothing, editors
    change flags, rules and SDK connections, and only admins change environments and API
    keys. The server refuses a write the role doesn't allow, and pages hide its buttons
-   (CQR-235).
+   (CQR-235). An admin can mark an environment protected, and then only admins change a
+   flag's switch, rules, order or rollouts there. The seeder protects `production`
+   (CQR-236).
 8. **Revisions and audit log.** Every change starts as a draft you review and publish,
    with a history you can compare and roll back.
 9. **Saved groups.** Reusable lists of IDs or conditions that any rule can use.
@@ -147,7 +149,7 @@ project, and [roadmap.md](./roadmap.md) tracks their status.
   `checkout-redesign`.
 - **Default value:** what a flag returns when no rule matches.
 - **Environment:** an isolated copy of every flag's state and rules, such as development,
-  staging or production.
+  staging or production. A **protected** environment's flags change only by an admin.
 - **Attribute:** a fact about the user that the app sends for evaluation, such as `id`,
   `country` or `plan`.
 - **Rule:** an ordered list of conditions on attributes, all of which must match, with

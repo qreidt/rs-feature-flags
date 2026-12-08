@@ -78,11 +78,14 @@ describes what the service is meant to be, what is implemented, and what is plan
   A policy per resource refuses a write the role doesn't allow with a 403: viewers
   change nothing, editors change flags, rules and SDK connections, and admins also
   change environments and API keys. Pages read `auth.can` and hide what the role
-  can't use (CQR-235)
+  can't use (CQR-235). An admin marks an environment protected from its form, and only
+  admins then change a flag's switch, rules, order or rollouts there; the flag page
+  shows an editor a lock in their place. The seeder protects `production` (CQR-236)
 - Not implemented yet: the rest of feature 7 and the other 9 roadmap features
-- Build status, 2026-12-07, on `feat/make-viewers-read-only`: `npm run types:check`,
-  `npm run check`, `npm test` (159 tests), `npm run build`, `cargo fmt --check`,
-  `cargo clippy --all-targets` and `cargo test` (245 tests) all pass
+- Build status, 2026-12-07, on `feat/protect-production-from-editors`:
+  `npm run types:check`, `npm run check`, `npm test` (159 tests), `npm run build`,
+  `cargo fmt --check`, `cargo clippy --all-targets` and `cargo test` (255 tests) all
+  pass
 
 ## Document map
 

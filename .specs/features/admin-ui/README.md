@@ -210,6 +210,12 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   stop being links. On the flag page each switch becomes a green On or zinc Off badge,
   and Add rule, the move arrows, each rule's Edit and its rollout field go. The server
   refuses the same writes, so hiding is only for clarity.
+- **A protected environment says why it's locked** (CQR-236). The environment forms
+  have a "Protected" switch, and the list a zinc "Protected" badge with a lock beside
+  the key. On the flag page, an editor sees a protected environment's On or Off badge
+  and "Only admins can change {environment}." with a lock, where its switch and rule
+  controls would be. The page reads `changeable_environments`, which the server fills
+  from the policy.
 - **Dark mode follows the OS.** Catalyst's `dark:` variants handle it, with no toggle.
 - **`/` redirects.** Signed-in users go to `/dashboard`, guests to `/login` (CQR-202).
 - **The back button can't show admin pages after signing out** (CQR-200). Inertia
@@ -279,3 +285,4 @@ Installed versions, from `package-lock.json`:
 | CQR-228 | List, create and delete API keys, implemented |
 | CQR-232 | The `curl` call in the new-key callout, implemented |
 | CQR-235 | Hide what each role can't use, implemented |
+| CQR-236 | Protect an environment, and lock it on the flag page, implemented |
