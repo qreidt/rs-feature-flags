@@ -54,10 +54,19 @@ with its checkbox update in the same commit.
     `/users` afterwards. Gates: `cargo test` 285 (3 new), `clippy` and `fmt --check`
     clean, `types:check`, `check`, `npm test` 555 and `build` pass.
 
-- [ ] **3. Update `.specs/` to as-built (mandatory)**
+- [x] **3. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md`,
     `.cycles/README.md` and `features/admin-ui/README.md`.
   - Commit: `docs(CQR-239): record the as-built acceptance`.
+  - Result, 2026-12-07: `architecture.md` has CQR-239 under Auth (the handler, the
+    `{invitation}` parameter, `NewAccount`, the transaction, the lock and
+    `NoLongerValid` with its renderer), the 7 tests in the `cargo test` row, 285 in
+    all, and its known gaps updated: the "links lead nowhere" gap is gone, the
+    user-creation gap narrows to the first admin, who still has no way in outside the
+    seeder, and the `Error` page gap notes dead links. `product.md`, the status in
+    `.specs/README.md` and `roadmap.md` (implemented) say the invitee can accept.
+    `features/admin-ui/README.md` records the page's copy, and `.cycles/README.md` the
+    cycle with its two as-built deltas.
 
 - [ ] **4. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/invite-a-user`, stacked on #36.

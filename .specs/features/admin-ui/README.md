@@ -234,6 +234,13 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   {email}?", "The link stops working. This can't be undone." Nothing pending, no
   section. Both tables' "Actions" header is `relative`, so its `sr-only` label stays in
   the scroll box at 375 px.
+- **Accepting an invitation looks like signing in** (CQR-239). `Invitations/Accept`
+  uses the auth layout: "Create your account", "You were invited as an editor." (a
+  viewer, an admin), the email in a read-only field with `autoComplete="username"` so
+  password managers save the pair, then Name, Password and Confirm password, and a
+  full-width "Create account". The form posts to the page's own URL, so no prop repeats
+  the token, and a failed submit clears both passwords. A dead link shows the `Error`
+  page: "404 This invitation link is no longer valid. Ask an admin for a new one."
 - **Dark mode follows the OS.** Catalyst's `dark:` variants handle it, with no toggle.
 - **`/` redirects.** Signed-in users go to `/dashboard`, guests to `/login` (CQR-202).
 - **The back button can't show admin pages after signing out** (CQR-200). Inertia
@@ -306,3 +313,4 @@ Installed versions, from `package-lock.json`:
 | CQR-236 | Protect an environment, and lock it on the flag page, implemented |
 | CQR-237 | The users page and its sidebar link, implemented |
 | CQR-238 | Invite from the users page, and revoke pending invitations, implemented |
+| CQR-239 | The page that accepts an invitation, implemented |

@@ -83,12 +83,14 @@ describes what the service is meant to be, what is implemented, and what is plan
   shows an editor a lock in their place. The seeder protects `production` (CQR-236).
   Admins list users at `/users`, change roles and remove users, never their own and
   never the last admin (CQR-237). Admins invite someone by email and role, get a link
-  to send themselves that works for 7 days, and revoke pending invitations (CQR-238);
-  nobody can accept one yet
+  to send themselves that works for 7 days, and revoke pending invitations (CQR-238).
+  The invitee opens the link, picks a name and a password of at least 12 characters,
+  and lands on the dashboard signed in with the invited role; a used, expired or
+  revoked link is a 404 that says to ask for a new one (CQR-239)
 - Not implemented yet: the rest of feature 7 and the other 9 roadmap features
-- Build status, 2026-12-07, on `feat/invite-a-user`: `npm run types:check`,
+- Build status, 2026-12-07, on `feat/accept-an-invitation`: `npm run types:check`,
   `npm run check`, `npm test` (159 tests), `npm run build`, `cargo fmt --check`,
-  `cargo clippy --all-targets` and `cargo test` (278 tests) all pass
+  `cargo clippy --all-targets` and `cargo test` (285 tests) all pass
 
 ## Document map
 

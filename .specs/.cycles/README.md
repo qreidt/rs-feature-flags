@@ -607,3 +607,16 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   the "Actions" headers on `/users` are `relative` so the page fits 375 px. 14 tests
   in `tests/invitations.rs`, 278 in all. All seven gates pass. Tasks in
   [tasks.md](./cqr-238-invite-a-user/tasks.md).
+- [CQR-239](https://linear.app/cqr/issue/CQR-239/accept-an-invitation-and-set-a-password),
+  folder [cqr-239-accept-an-invitation/](./cqr-239-accept-an-invitation/). Accept an
+  invitation and set a password, step 6 of 10 for feature 7. **Status: implemented**
+  on 2026-12-07, branch `feat/accept-an-invitation`, stacked on `feat/invite-a-user`.
+  No question round. Built per [plan.md](./cqr-239-accept-an-invitation/plan.md): the
+  `invitation_acceptances` handler for guests, `Invitations/Accept`, one transaction
+  that creates the user and marks the invitation accepted, then sign-in. Two as-built
+  deltas, both the plan's named risks: the routes use `{invitation}` for the token,
+  since the router allows one parameter name per position, and a dead link is a
+  `NoLongerValid` error that `src/app.rs` renders on the `Error` page with its
+  message, since a 404 page otherwise shows only "Not Found". `find_pending` takes a
+  row lock. 7 tests in `tests/invitations.rs`, 285 in all. All seven gates pass. Tasks
+  in [tasks.md](./cqr-239-accept-an-invitation/tasks.md).
