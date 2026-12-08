@@ -5,7 +5,7 @@ use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 use serde_json::{Number, Value, json};
 
-use crate::models::{FlagEnvironment, User};
+use crate::models::{Environment, FlagEnvironment, User};
 
 #[model(route_key = "key")]
 pub struct Flag {
@@ -72,6 +72,12 @@ impl FlagPolicy {
 
     pub fn delete(user: &User, _flag: &Flag) -> bool {
         user.can_edit()
+    }
+
+    /// A flag's switch, rules, order and rollouts in one environment. A protected environment is
+    /// for admins only.
+    pub fn update_environment(user: &User, _flag: &Flag, environment: &Environment) -> bool {
+        user.is_admin() || (user.can_edit() && !environment.protected)
     }
 }
 

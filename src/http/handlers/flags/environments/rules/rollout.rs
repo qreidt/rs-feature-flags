@@ -8,7 +8,7 @@ use crate::models::{Environment, Flag, FlagPolicy, TargetingRule};
 const NOT_A_PERCENTAGE: &str = "Enter a whole number from 0 to 100.";
 
 #[laravel::input]
-#[validate(authorize(FlagPolicy::update, route("flag")))]
+#[validate(authorize(FlagPolicy::update_environment, route("flag"), route("environment")))]
 pub struct NewRollout {
     // Text, as on the rule form, so `2.5` gets this message rather than a decoding error.
     #[validate(

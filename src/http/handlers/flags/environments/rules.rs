@@ -78,8 +78,9 @@ pub struct NewCondition {
 impl ValidatesRequest for NewTargetingRule {
     async fn authorize(request: &Request) -> laravel::Result<bool> {
         let flag: Flag = request.model("flag").await?;
+        let environment: Environment = request.model("environment").await?;
 
-        request.can(FlagPolicy::update, &flag).await
+        request.can(FlagPolicy::update_environment, (&flag, &environment)).await
     }
 
     async fn rules(&self, request: &Request, rules: Rules) -> laravel::Result<Rules> {
@@ -135,7 +136,8 @@ impl ValidationRule for FitsOperator {
 }
 
 pub async fn create(user: Authenticated<User>, flag: Flag, environment: Environment) -> laravel::Result<Page> {
-    user.authorize(FlagPolicy::update, &flag).await?;
+    user.authorize(FlagPolicy::update_environment, (&flag, &environment))
+        .await?;
 
     Ok(inertia::render("Flags/Rules/Create", props! { flag, environment }))
 }
@@ -178,7 +180,8 @@ pub async fn edit(
     environment: Environment,
     rule: TargetingRule,
 ) -> laravel::Result<Page> {
-    user.authorize(FlagPolicy::update, &flag).await?;
+    user.authorize(FlagPolicy::update_environment, (&flag, &environment))
+        .await?;
     ensure_rule_of(&flag, &environment, &rule).await?;
 
     Ok(inertia::render("Flags/Rules/Edit", props! { flag, environment, rule }))
@@ -213,7 +216,8 @@ pub async fn destroy(
     environment: Environment,
     rule: TargetingRule,
 ) -> laravel::Result<Redirect> {
-    user.authorize(FlagPolicy::update, &flag).await?;
+    user.authorize(FlagPolicy::update_environment, (&flag, &environment))
+        .await?;
     ensure_rule_of(&flag, &environment, &rule).await?;
     rule.delete().await?;
 

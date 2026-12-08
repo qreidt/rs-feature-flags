@@ -24,7 +24,7 @@ One commit per task, with its checkbox update in the same commit.
     the switch decodes as a checkbox does. `cargo test` passes 251, 6 of them new.
     `clippy`, `fmt --check`, `types:check` and `check` are clean.
 
-- [ ] **2. Keep editors out of protected environments**
+- [x] **2. Keep editors out of protected environments**
   - Write the `tests/roles.rs` tests of approach 6 and see them fail.
   - Add `FlagPolicy::update_environment`, swap it into the six checks, and add
     `changeable_environments` and the lock line, per approaches 3 and 4.
@@ -32,6 +32,17 @@ One commit per task, with its checkbox update in the same commit.
     1280 px, light and dark.
   - Done when: all seven gates pass.
   - Commit: `feat(CQR-236): keep editors out of protected environments`.
+  - Result, 2026-12-07: the four `tests/roles.rs` tests went in first. The two
+    "changes" tests failed with a 404 at first for a reason of their own: the rule
+    update saves the rule without a rollout, so the rollout write now comes before it.
+    Then only the 403 and prop tests failed, as intended. Built as planned, settling
+    the second risk: `route("flag"), route("environment")` works in
+    `#[validate(authorize(..))]`. In the browser, with `production` protected: the
+    editor saw switches and Add rule on development and staging, and on production the
+    Off badge and "Only admins can change production." with the lock, at 1280 px light
+    and 375 px dark. The viewer saw no lock line and no switch; the admin saw all three
+    switches and Add rule buttons. `cargo test` passes 255, 4 of them new. All seven
+    gates pass.
 
 - [ ] **3. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md`,

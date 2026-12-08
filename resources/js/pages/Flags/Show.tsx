@@ -1,4 +1,4 @@
-import { ArrowDownIcon, ArrowUpIcon } from '@heroicons/react/16/solid';
+import { ArrowDownIcon, ArrowUpIcon, LockClosedIcon } from '@heroicons/react/16/solid';
 import { Form, Head, router, usePage } from '@inertiajs/react';
 import clsx from 'clsx';
 import { Fragment, useState } from 'react';
@@ -149,7 +149,7 @@ function RolloutControl({ url, percentage, number }: { url: string; percentage: 
     );
 }
 
-/** What a viewer sees in place of the switch: the state, with nothing to press. */
+/** What someone who can't change an environment sees in place of the switch: the state, with nothing to press. */
 function EnvironmentState({ environment, enabled }: { environment: Environment; enabled: boolean }) {
     return (
         <div>
@@ -164,9 +164,16 @@ function EnvironmentState({ environment, enabled }: { environment: Environment; 
     );
 }
 
-type EnvironmentRulesProps = { flag: Flag; environment: Environment; row?: FlagEnvironment; canEdit: boolean };
+type EnvironmentRulesProps = {
+    flag: Flag;
+    environment: Environment;
+    row?: FlagEnvironment;
+    canChange: boolean;
+    /** Someone who changes flags elsewhere, kept out of this environment by its protection. */
+    locked: boolean;
+};
 
-function EnvironmentRules({ flag, environment, row, canEdit }: EnvironmentRulesProps) {
+function EnvironmentRules({ flag, environment, row, canChange, locked }: EnvironmentRulesProps) {
     const enabled = row?.enabled ?? false;
     const rules = row?.targeting_rules ?? [];
     const rulesUrl = `/flags/${flag.key}/environments/${environment.key}/rules`;
@@ -178,7 +185,7 @@ function EnvironmentRules({ flag, environment, row, canEdit }: EnvironmentRulesP
 
     return (
         <li className="py-6">
-            {canEdit ? (
+            {canChange ? (
                 <SwitchField>
                     <Label className="font-mono">{environment.key}</Label>
                     {environment.description && <Description>{environment.description}</Description>}
@@ -186,6 +193,14 @@ function EnvironmentRules({ flag, environment, row, canEdit }: EnvironmentRulesP
                 </SwitchField>
             ) : (
                 <EnvironmentState environment={environment} enabled={enabled} />
+            )}
+            {locked && (
+                <Text className="mt-4 flex items-center gap-2">
+                    <LockClosedIcon className="size-4 shrink-0 fill-zinc-500 dark:fill-zinc-400" />
+                    <span>
+                        Only admins can change <span className="font-mono">{environment.key}</span>.
+                    </span>
+                </Text>
             )}
             {!enabled && <Text className="mt-4">Off. Apps get no value here, whatever the rules say.</Text>}
             <div className={clsx('mt-4', !enabled && 'opacity-50')}>
@@ -204,7 +219,7 @@ function EnvironmentRules({ flag, environment, row, canEdit }: EnvironmentRulesP
                                             <RuleSentence rule={rule} />
                                         </p>
                                         {rule.description && <Text>{rule.description}</Text>}
-                                        {canEdit && rule.rollout_percentage !== null && (
+                                        {canChange && rule.rollout_percentage !== null && (
                                             <RolloutControl
                                                 url={`${rulesUrl}/${rule.id}/rollout`}
                                                 percentage={rule.rollout_percentage}
@@ -213,7 +228,7 @@ function EnvironmentRules({ flag, environment, row, canEdit }: EnvironmentRulesP
                                         )}
                                     </div>
                                     {/* `invisible` rather than left out, so the buttons line up from rule to rule. */}
-                                    {canEdit && (
+                                    {canChange && (
                                         <div className="-my-1.5 flex shrink-0">
                                             <Button
                                                 plain
@@ -249,7 +264,7 @@ function EnvironmentRules({ flag, environment, row, canEdit }: EnvironmentRulesP
                     </>
                 )}
             </div>
-            {canEdit && (
+            {canChange && (
                 <Button outline className="mt-4" href={`${rulesUrl}/create`}>
                     Add rule
                 </Button>
@@ -258,7 +273,9 @@ function EnvironmentRules({ flag, environment, row, canEdit }: EnvironmentRulesP
     );
 }
 
-function Environments({ flag, environments, canEdit }: { flag: Flag; environments: Environment[]; canEdit: boolean }) {
+type EnvironmentsProps = { flag: Flag; environments: Environment[]; changeable: string[]; canEdit: boolean };
+
+function Environments({ flag, environments, changeable, canEdit }: EnvironmentsProps) {
     const rows = new Map(flag.flag_environments?.map((row) => [row.environment_id, row]));
 
     return (
@@ -275,15 +292,20 @@ function Environments({ flag, environments, canEdit }: { flag: Flag; environment
                 </Text>
             ) : (
                 <ul className="mt-6 max-w-2xl divide-y divide-zinc-950/5 border-t border-zinc-950/5 dark:divide-white/5 dark:border-white/5">
-                    {environments.map((environment) => (
-                        <EnvironmentRules
-                            key={environment.id}
-                            flag={flag}
-                            environment={environment}
-                            row={rows.get(environment.id)}
-                            canEdit={canEdit}
-                        />
-                    ))}
+                    {environments.map((environment) => {
+                        const canChange = changeable.includes(environment.key);
+
+                        return (
+                            <EnvironmentRules
+                                key={environment.id}
+                                flag={flag}
+                                environment={environment}
+                                row={rows.get(environment.id)}
+                                canChange={canChange}
+                                locked={canEdit && !canChange}
+                            />
+                        );
+                    })}
                 </ul>
             )}
         </section>
@@ -363,7 +385,14 @@ function TestAttributes({ flag, environments }: { flag: Flag; environments: Envi
     );
 }
 
-export default function Show({ flag, environments }: { flag: Flag; environments: Environment[] }) {
+type ShowProps = {
+    flag: Flag;
+    environments: Environment[];
+    /** Keys of the environments where the signed-in user may change this flag. */
+    changeable_environments: string[];
+};
+
+export default function Show({ flag, environments, changeable_environments }: ShowProps) {
     const canEdit = usePage().props.auth.can.manage_flags;
 
     return (
@@ -400,7 +429,12 @@ export default function Show({ flag, environments }: { flag: Flag; environments:
                 <DescriptionTerm>Updated</DescriptionTerm>
                 <DescriptionDetails>{dateTime.format(new Date(flag.updated_at))}</DescriptionDetails>
             </DescriptionList>
-            <Environments flag={flag} environments={environments} canEdit={canEdit} />
+            <Environments
+                flag={flag}
+                environments={environments}
+                changeable={changeable_environments}
+                canEdit={canEdit}
+            />
             <TestAttributes flag={flag} environments={environments} />
         </>
     );

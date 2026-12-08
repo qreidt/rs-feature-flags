@@ -1,6 +1,6 @@
 use app::models::{ApiKey, Environment, Flag, FlagEnvironment, SdkConnection, TargetingRule, User};
 use laravel::db::Json;
-use laravel::model::create;
+use laravel::model::{create, update};
 use laravel::testing::TestRequest;
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
@@ -349,6 +349,107 @@ async fn pages_share_what_each_role_can_manage(app: Application) -> laravel::Res
             "manage_api_keys": false,
         }),
     );
+
+    Ok(())
+}
+
+async fn protect_staging() -> laravel::Result<()> {
+    let mut staging = Environment::first_where(Environment::key.eq("staging"))
+        .await?
+        .expect("staging");
+    update!(staging { protected: true }).await?;
+
+    Ok(())
+}
+
+/// Every write on one environment of a flag: its switch, its rules, their order and rollouts.
+/// The delete comes last, so each succeeds for someone allowed.
+fn staging_writes(app: &Application, world: &World) -> Vec<TestRequest> {
+    let rule = rule_url(world);
+
+    vec![
+        app.put("/flags/checkout/environments/staging")
+            .json(json!({ "enabled": true })),
+        app.post(RULES).json(new_rule()),
+        // Before the rule's update, which saves it without a rollout.
+        app.put(format!("{rule}/rollout"))
+            .json(json!({ "rollout_percentage": "50" })),
+        app.put(format!("{rule}/position")).json(json!({ "direction": "down" })),
+        app.put(&rule).json(new_rule()),
+        app.delete(&rule),
+    ]
+}
+
+/// Fails unless every one of `staging_writes` took effect.
+async fn assert_staging_changed(world: &World) -> laravel::Result<()> {
+    assert!(FlagEnvironment::query().first().await?.expect("the row").enabled);
+    assert!(TargetingRule::find(world.rule.id).await?.is_none());
+    assert_eq!(TargetingRule::query().count().await?, 1);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_editor_gets_a_403_in_a_protected_environment(app: Application) -> laravel::Result<()> {
+    let editor = User::factory().editor().create().await?;
+    let world = world().await?;
+    protect_staging().await?;
+
+    let pages = [
+        app.get(format!("{RULES}/create")),
+        app.get(format!("{}/edit", rule_url(&world))),
+    ];
+    for request in staging_writes(&app, &world).into_iter().chain(pages) {
+        request.acting_as(&editor).await.assert_forbidden();
+    }
+
+    assert_unchanged(&world).await
+}
+
+#[laravel::test]
+async fn an_editor_still_changes_an_unprotected_environment(app: Application) -> laravel::Result<()> {
+    let editor = User::factory().editor().create().await?;
+    let world = world().await?;
+    create!(Environment::factory().protected() { key: "production" }).await?;
+
+    for request in staging_writes(&app, &world) {
+        request.acting_as(&editor).await.assert_redirect_to("/flags/checkout");
+    }
+
+    assert_staging_changed(&world).await
+}
+
+#[laravel::test]
+async fn an_admin_changes_a_protected_environment(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().create().await?;
+    let world = world().await?;
+    protect_staging().await?;
+
+    for request in staging_writes(&app, &world) {
+        request.acting_as(&admin).await.assert_redirect_to("/flags/checkout");
+    }
+
+    assert_staging_changed(&world).await
+}
+
+#[laravel::test]
+async fn the_flag_page_lists_the_environments_each_role_can_change(app: Application) -> laravel::Result<()> {
+    world().await?;
+    create!(Environment::factory().protected() { key: "production" }).await?;
+
+    let cases = [
+        (User::factory().viewer().create().await?, json!([])),
+        (User::factory().editor().create().await?, json!(["staging"])),
+        (User::factory().create().await?, json!(["staging", "production"])),
+    ];
+
+    for (user, changeable) in cases {
+        app.get("/flags/checkout")
+            .acting_as(&user)
+            .await
+            .assert_inertia()
+            .equals("changeable_environments", changeable);
+    }
 
     Ok(())
 }

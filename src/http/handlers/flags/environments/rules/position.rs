@@ -7,7 +7,7 @@ use crate::http::handlers::flags;
 use crate::models::{Environment, Flag, FlagPolicy, TargetingRule};
 
 #[laravel::input]
-#[validate(authorize(FlagPolicy::update, route("flag")))]
+#[validate(authorize(FlagPolicy::update_environment, route("flag"), route("environment")))]
 pub struct MoveRule {
     #[validate(required)]
     pub direction: Direction,

@@ -112,7 +112,7 @@ pub async fn store(Valid(input): Valid<NewFlag>) -> laravel::Result<Redirect> {
     Ok(redirect!(show, &flag))
 }
 
-pub async fn show(mut flag: Flag) -> laravel::Result<Page> {
+pub async fn show(user: Authenticated<User>, mut flag: Flag) -> laravel::Result<Page> {
     flag.load(
         Flag::flag_environments
             .query(|rows| rows.order_by(FlagEnvironment::id.asc()))
@@ -125,7 +125,18 @@ pub async fn show(mut flag: Flag) -> laravel::Result<Page> {
     .await?;
     let environments = Environment::query().order_by(Environment::id.asc()).get().await?;
 
-    Ok(inertia::render("Flags/Show", props! { flag, environments }))
+    // The policy decides, so the page never has to know what protection means.
+    let mut changeable_environments = Vec::new();
+    for environment in &environments {
+        if user.can(FlagPolicy::update_environment, (&flag, environment)).await? {
+            changeable_environments.push(environment.key.clone());
+        }
+    }
+
+    Ok(inertia::render(
+        "Flags/Show",
+        props! { flag, environments, changeable_environments },
+    ))
 }
 
 pub async fn edit(user: Authenticated<User>, flag: Flag) -> laravel::Result<Page> {

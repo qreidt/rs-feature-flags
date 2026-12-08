@@ -7,7 +7,7 @@ use crate::models::{Environment, Flag, FlagEnvironment, FlagPolicy};
 pub mod rules;
 
 #[laravel::input]
-#[validate(authorize(FlagPolicy::update, route("flag")))]
+#[validate(authorize(FlagPolicy::update_environment, route("flag"), route("environment")))]
 pub struct ToggleEnvironment {
     #[validate(required)]
     pub enabled: bool,
