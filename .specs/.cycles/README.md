@@ -575,8 +575,8 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   [cqr-236-protect-production-from-editors/](./cqr-236-protect-production-from-editors/).
   Protect production from editors, step 3 of 10 for feature 7. **Status:
   implemented** on 2026-12-07, branch `feat/protect-production-from-editors`, stacked
-  on `feat/make-viewers-read-only`. No question round. Built as planned in
-  [plan.md](./cqr-236-protect-production-from-editors/plan.md):
+  on `feat/make-viewers-read-only`, in review as PR #34. No question round. Built as
+  planned in [plan.md](./cqr-236-protect-production-from-editors/plan.md):
   `environments.protected`, a switch on both environment forms and a lock badge in the
   list, `FlagPolicy::update_environment` on the six environment writes and two rule
   form pages, `changeable_environments` on the flag page with a lock line for editors,

@@ -55,7 +55,10 @@ One commit per task, with its checkbox update in the same commit.
     this branch, `.cycles/README.md` the cycle entry, and `features/admin-ui/README.md`
     a design decision on the lock.
 
-- [ ] **4. Open the PR and update Linear**
+- [x] **4. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/make-viewers-read-only`, stacked on #33.
   - Move CQR-236 to In Review and link the PR.
   - Commit: `docs(CQR-236): hand off the cycle`.
+  - Result, 2026-12-07: PR #34, https://github.com/qreidt/rs-feature-flags/pull/34,
+    against `feat/make-viewers-read-only`, stacked on #33. CQR-236 is In Review with the
+    PR linked. `roadmap.md` and `.cycles/README.md` record the PR.
