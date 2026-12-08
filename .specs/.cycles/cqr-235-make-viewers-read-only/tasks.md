@@ -49,8 +49,11 @@ commit per task, with its checkbox update in the same commit.
     status and build status on this branch, `.cycles/README.md` the cycle entry, and
     `features/admin-ui/README.md` a design decision on hiding controls by role.
 
-- [ ] **4. Open the PR and update Linear**
+- [x] **4. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/add-a-role-to-every-user`, stacked on
     #32.
   - Move CQR-235 to In Review and link the PR.
   - Commit: `docs(CQR-235): hand off the cycle`.
+  - Result, 2026-12-07: PR #33, https://github.com/qreidt/rs-feature-flags/pull/33,
+    against `feat/add-a-role-to-every-user`, stacked on #32. CQR-235 is In Review with
+    the PR linked. `roadmap.md` and `.cycles/README.md` record the PR.
