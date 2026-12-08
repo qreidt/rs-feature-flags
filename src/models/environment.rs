@@ -1,7 +1,8 @@
+use laravel::auth::policy;
 use laravel::model::{Faker, HasMany, IntoCreate, create, factory, model};
 use laravel::time::Timestamp;
 
-use crate::models::SdkConnection;
+use crate::models::{SdkConnection, User};
 
 #[model(route_key = "key")]
 pub struct Environment {
@@ -13,6 +14,24 @@ pub struct Environment {
 
     #[has_many]
     pub sdk_connections: HasMany<SdkConnection>,
+}
+
+/// Only admins add, change or remove environments: each one changes what every app reads.
+pub struct EnvironmentPolicy;
+
+#[policy]
+impl EnvironmentPolicy {
+    pub fn create(user: &User) -> bool {
+        user.is_admin()
+    }
+
+    pub fn update(user: &User, _environment: &Environment) -> bool {
+        user.is_admin()
+    }
+
+    pub fn delete(user: &User, _environment: &Environment) -> bool {
+        user.is_admin()
+    }
 }
 
 #[factory(Environment)]

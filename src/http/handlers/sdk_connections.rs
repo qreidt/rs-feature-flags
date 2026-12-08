@@ -3,11 +3,11 @@ use laravel::model::{create, update};
 use laravel::prelude::*;
 
 use crate::http::handlers::sdk_payloads;
-use crate::models::{Environment, SdkConnection};
+use crate::models::{Environment, SdkConnection, SdkConnectionPolicy, User};
 
 /// The client key isn't here: the model's `creating` hook generates it.
 #[laravel::input(fills = SdkConnection)]
-#[validate(authenticated)]
+#[validate(authorize(SdkConnectionPolicy::create))]
 pub struct NewSdkConnection {
     #[validate(required, max_length(64))]
     pub name: String,
@@ -18,7 +18,7 @@ pub struct NewSdkConnection {
 /// The environment and the key are fixed once a connection exists, so this input has no field that
 /// could write them.
 #[laravel::input(fills = SdkConnection)]
-#[validate(authenticated)]
+#[validate(authorize(SdkConnectionPolicy::update, route("sdk_connection")))]
 pub struct EditSdkConnection {
     #[validate(required, max_length(64))]
     pub name: String,
@@ -34,7 +34,8 @@ pub async fn index() -> laravel::Result<Page> {
     Ok(inertia::render("SdkConnections/Index", props! { connections }))
 }
 
-pub async fn create() -> laravel::Result<Page> {
+pub async fn create(user: Authenticated<User>) -> laravel::Result<Page> {
+    user.authorize(SdkConnectionPolicy::create, ()).await?;
     let environments = Environment::query().order_by(Environment::id.asc()).get().await?;
 
     Ok(inertia::render("SdkConnections/Create", props! { environments }))
@@ -59,7 +60,8 @@ pub async fn show(mut connection: SdkConnection) -> laravel::Result<Page> {
     ))
 }
 
-pub async fn edit(mut connection: SdkConnection) -> laravel::Result<Page> {
+pub async fn edit(user: Authenticated<User>, mut connection: SdkConnection) -> laravel::Result<Page> {
+    user.authorize(SdkConnectionPolicy::update, &connection).await?;
     connection.load(SdkConnection::environment).await?;
 
     Ok(inertia::render("SdkConnections/Edit", props! { connection }))
@@ -74,7 +76,8 @@ pub async fn update(
     Ok(redirect!(show, &connection))
 }
 
-pub async fn destroy(connection: SdkConnection) -> laravel::Result<Redirect> {
+pub async fn destroy(user: Authenticated<User>, connection: SdkConnection) -> laravel::Result<Redirect> {
+    user.authorize(SdkConnectionPolicy::delete, &connection).await?;
     connection.delete().await?;
 
     Ok(redirect!(index))

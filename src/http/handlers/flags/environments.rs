@@ -2,12 +2,12 @@ use laravel::model::row;
 use laravel::prelude::*;
 
 use crate::listeners::sdk_payloads;
-use crate::models::{Environment, Flag, FlagEnvironment};
+use crate::models::{Environment, Flag, FlagEnvironment, FlagPolicy};
 
 pub mod rules;
 
 #[laravel::input]
-#[validate(authenticated)]
+#[validate(authorize(FlagPolicy::update, route("flag")))]
 pub struct ToggleEnvironment {
     #[validate(required)]
     pub enabled: bool,

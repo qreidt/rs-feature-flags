@@ -1,0 +1,354 @@
+use app::models::{ApiKey, Environment, Flag, FlagEnvironment, SdkConnection, TargetingRule, User};
+use laravel::db::Json;
+use laravel::model::create;
+use laravel::testing::TestRequest;
+use laravel::testing::prelude::*;
+use serde_json::{Value, json};
+
+/// A flag with one rule in `staging`, a connection and a key there: one record of everything a
+/// role might change.
+struct World {
+    flag: Flag,
+    rule: TargetingRule,
+    connection: SdkConnection,
+    key: ApiKey,
+}
+
+async fn world() -> laravel::Result<World> {
+    let staging = create!(Environment::factory() { key: "staging" }).await?;
+    let flag = create!(Flag::factory() {
+        key: "checkout",
+        description: "The checkout flow.",
+    })
+    .await?;
+    let row = create!(FlagEnvironment {
+        flag: &flag,
+        environment: &staging,
+        enabled: false,
+    })
+    .await?;
+    let rule = create!(TargetingRule::factory().rollout(25) {
+        flag_environment: &row,
+        conditions: Json(vec![]),
+    })
+    .await?;
+    let connection = create!(SdkConnection::factory() {
+        name: "Web app",
+        environment: &staging,
+    })
+    .await?;
+    let (key, _) = ApiKey::issue(&staging, "Checkout service").await?;
+
+    Ok(World {
+        flag,
+        rule,
+        connection,
+        key,
+    })
+}
+
+const RULES: &str = "/flags/checkout/environments/staging/rules";
+
+fn rule_url(world: &World) -> String {
+    format!("{RULES}/{}", world.rule.id)
+}
+
+fn new_rule() -> Value {
+    json!({ "conditions": [], "value": "true" })
+}
+
+/// Every route that writes, each with a body that would succeed for an admin.
+fn writes(app: &Application, world: &World) -> Vec<TestRequest> {
+    let rule = rule_url(world);
+    let connection = format!("/sdk-connections/{}", world.connection.id);
+
+    vec![
+        app.post("/flags")
+            .json(json!({ "key": "new-flag", "value_type": "boolean", "default_value": "false" })),
+        app.put("/flags/checkout")
+            .json(json!({ "description": "Changed.", "default_value": "true" })),
+        app.delete("/flags/checkout"),
+        app.put("/flags/checkout/environments/staging")
+            .json(json!({ "enabled": true })),
+        app.post(RULES).json(new_rule()),
+        app.put(&rule).json(new_rule()),
+        app.delete(&rule),
+        app.put(format!("{rule}/position")).json(json!({ "direction": "down" })),
+        app.put(format!("{rule}/rollout"))
+            .json(json!({ "rollout_percentage": "50" })),
+        app.post("/environments").json(json!({ "key": "qa" })),
+        app.put("/environments/staging")
+            .json(json!({ "description": "Changed." })),
+        app.delete("/environments/staging"),
+        app.post("/sdk-connections")
+            .json(json!({ "name": "Other app", "environment_id": world.key.environment_id })),
+        app.put(&connection).json(json!({ "name": "Renamed" })),
+        app.delete(&connection),
+        app.post("/api-keys")
+            .json(json!({ "name": "Other service", "environment_id": world.key.environment_id })),
+        app.delete(format!("/api-keys/{}", world.key.id)),
+    ]
+}
+
+fn form_pages(app: &Application, world: &World) -> Vec<TestRequest> {
+    vec![
+        app.get("/flags/create"),
+        app.get("/flags/checkout/edit"),
+        app.get(format!("{RULES}/create")),
+        app.get(format!("{}/edit", rule_url(world))),
+        app.get("/environments/create"),
+        app.get("/environments/staging/edit"),
+        app.get("/sdk-connections/create"),
+        app.get(format!("/sdk-connections/{}/edit", world.connection.id)),
+        app.get("/api-keys/create"),
+    ]
+}
+
+/// Fails if any of the world's records changed or went away, or if anything was added.
+async fn assert_unchanged(world: &World) -> laravel::Result<()> {
+    let flag = Flag::find_or_fail(world.flag.id).await?;
+    assert_eq!(flag.description.as_deref(), Some("The checkout flow."));
+    assert_eq!(Flag::query().count().await?, 1);
+
+    let rule = TargetingRule::find_or_fail(world.rule.id).await?;
+    assert_eq!(rule.rollout_percentage, Some(25));
+    assert_eq!(TargetingRule::query().count().await?, 1);
+    assert!(!FlagEnvironment::query().first().await?.expect("the row").enabled);
+
+    let environment = Environment::first_where(Environment::key.eq("staging")).await?;
+    assert!(environment.is_some_and(|environment| environment.description.is_some()));
+    assert_eq!(Environment::query().count().await?, 1);
+
+    assert_eq!(SdkConnection::find_or_fail(world.connection.id).await?.name, "Web app");
+    assert_eq!(SdkConnection::query().count().await?, 1);
+    assert_eq!(ApiKey::query().count().await?, 1);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_viewer_gets_a_403_from_every_write_route(app: Application) -> laravel::Result<()> {
+    let viewer = User::factory().viewer().create().await?;
+    let world = world().await?;
+
+    for request in writes(&app, &world) {
+        request.acting_as(&viewer).await.assert_forbidden();
+    }
+
+    assert_unchanged(&world).await
+}
+
+#[laravel::test]
+async fn a_viewer_gets_a_403_from_every_form_page(app: Application) -> laravel::Result<()> {
+    let viewer = User::factory().viewer().create().await?;
+    let world = world().await?;
+
+    for request in form_pages(&app, &world) {
+        request.acting_as(&viewer).await.assert_forbidden();
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_viewer_still_reads_every_page(app: Application) -> laravel::Result<()> {
+    let viewer = User::factory().viewer().create().await?;
+    let world = world().await?;
+
+    for url in [
+        "/dashboard".to_string(),
+        "/flags".to_string(),
+        "/flags/checkout".to_string(),
+        "/environments".to_string(),
+        "/sdk-connections".to_string(),
+        format!("/sdk-connections/{}", world.connection.id),
+        "/api-keys".to_string(),
+    ] {
+        app.get(&url).acting_as(&viewer).await.assert_ok();
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_viewer_can_still_test_attributes(app: Application) -> laravel::Result<()> {
+    let viewer = User::factory().viewer().create().await?;
+    world().await?;
+
+    app.post("/flags/checkout/evaluations")
+        .acting_as(&viewer)
+        .json(json!({ "attributes": r#"{"id": "u_1"}"# }))
+        .follow_redirects()
+        .await
+        .assert_inertia()
+        .component("Flags/Show")
+        .flash("evaluations.0.reason", "off");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_editor_changes_flags_rules_and_connections(app: Application) -> laravel::Result<()> {
+    let editor = User::factory().editor().create().await?;
+    let world = world().await?;
+    let rule = rule_url(&world);
+
+    let pages = [
+        app.get("/flags/create"),
+        app.get("/flags/checkout/edit"),
+        app.get(format!("{RULES}/create")),
+        app.get(format!("{rule}/edit")),
+        app.get("/sdk-connections/create"),
+        app.get(format!("/sdk-connections/{}/edit", world.connection.id)),
+    ];
+    for request in pages {
+        request.acting_as(&editor).await.assert_ok();
+    }
+
+    let writes = [
+        app.post("/flags")
+            .json(json!({ "key": "new-flag", "value_type": "boolean", "default_value": "false" })),
+        app.put("/flags/checkout")
+            .json(json!({ "description": "Changed.", "default_value": "true" })),
+        app.put("/flags/checkout/environments/staging")
+            .json(json!({ "enabled": true })),
+        app.post(RULES).json(new_rule()),
+        app.put(&rule).json(new_rule()),
+        app.put(format!("{rule}/position")).json(json!({ "direction": "down" })),
+        app.post("/sdk-connections")
+            .json(json!({ "name": "Other app", "environment_id": world.key.environment_id })),
+        app.put(format!("/sdk-connections/{}", world.connection.id))
+            .json(json!({ "name": "Renamed" })),
+        app.delete(format!("/sdk-connections/{}", world.connection.id)),
+        app.delete(&rule),
+        app.delete("/flags/new-flag"),
+    ];
+    for request in writes {
+        request.acting_as(&editor).await.assert_redirect();
+    }
+
+    let flag = Flag::find_or_fail(world.flag.id).await?;
+    assert_eq!(flag.description.as_deref(), Some("Changed."));
+    assert!(Flag::first_where(Flag::key.eq("new-flag")).await?.is_none());
+    assert!(FlagEnvironment::query().first().await?.expect("the row").enabled);
+    assert_eq!(TargetingRule::query().count().await?, 1);
+    assert_eq!(SdkConnection::query().count().await?, 1);
+    assert_eq!(
+        SdkConnection::query().first().await?.expect("a connection").name,
+        "Other app"
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_editor_changes_a_rollout(app: Application) -> laravel::Result<()> {
+    let editor = User::factory().editor().create().await?;
+    let world = world().await?;
+
+    app.put(format!("{}/rollout", rule_url(&world)))
+        .acting_as(&editor)
+        .json(json!({ "rollout_percentage": "50" }))
+        .await
+        .assert_redirect_to("/flags/checkout");
+
+    assert_eq!(
+        TargetingRule::find_or_fail(world.rule.id).await?.rollout_percentage,
+        Some(50)
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_editor_gets_a_403_from_environment_and_api_key_writes(app: Application) -> laravel::Result<()> {
+    let editor = User::factory().editor().create().await?;
+    let world = world().await?;
+
+    let denied = [
+        app.get("/environments/create"),
+        app.post("/environments").json(json!({ "key": "qa" })),
+        app.get("/environments/staging/edit"),
+        app.put("/environments/staging")
+            .json(json!({ "description": "Changed." })),
+        app.delete("/environments/staging"),
+        app.get("/api-keys/create"),
+        app.post("/api-keys")
+            .json(json!({ "name": "Other service", "environment_id": world.key.environment_id })),
+        app.delete(format!("/api-keys/{}", world.key.id)),
+    ];
+
+    for request in denied {
+        request.acting_as(&editor).await.assert_forbidden();
+    }
+
+    assert_unchanged(&world).await
+}
+
+#[laravel::test]
+async fn an_admin_changes_environments_and_api_keys(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().create().await?;
+    let world = world().await?;
+
+    app.post("/environments")
+        .acting_as(&admin)
+        .json(json!({ "key": "qa" }))
+        .await
+        .assert_redirect_to("/environments");
+    app.put("/environments/qa")
+        .acting_as(&admin)
+        .json(json!({ "description": "Manual checks." }))
+        .await
+        .assert_redirect_to("/environments");
+    app.post("/api-keys")
+        .acting_as(&admin)
+        .json(json!({ "name": "Other service", "environment_id": world.key.environment_id }))
+        .await
+        .assert_redirect_to("/api-keys");
+    app.delete(format!("/api-keys/{}", world.key.id))
+        .acting_as(&admin)
+        .await
+        .assert_redirect_to("/api-keys");
+    app.delete("/environments/qa")
+        .acting_as(&admin)
+        .await
+        .assert_redirect_to("/environments");
+
+    assert_eq!(Environment::query().count().await?, 1);
+    assert_eq!(ApiKey::query().count().await?, 1);
+    assert_eq!(ApiKey::query().first().await?.expect("a key").name, "Other service");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn pages_share_what_each_role_can_manage(app: Application) -> laravel::Result<()> {
+    let cases = [
+        (User::factory().viewer().create().await?, [false, false, false, false]),
+        (User::factory().editor().create().await?, [true, false, true, false]),
+        (User::factory().create().await?, [true, true, true, true]),
+    ];
+
+    for (user, [flags, environments, connections, keys]) in cases {
+        app.get("/dashboard")
+            .acting_as(&user)
+            .await
+            .assert_inertia()
+            .equals("auth.can.manage_flags", flags)
+            .equals("auth.can.manage_environments", environments)
+            .equals("auth.can.manage_sdk_connections", connections)
+            .equals("auth.can.manage_api_keys", keys);
+    }
+
+    app.get("/login").await.assert_inertia().equals(
+        "auth.can",
+        json!({
+            "manage_flags": false,
+            "manage_environments": false,
+            "manage_sdk_connections": false,
+            "manage_api_keys": false,
+        }),
+    );
+
+    Ok(())
+}

@@ -2,7 +2,7 @@ use laravel::inertia::{self, Props, props};
 use laravel::prelude::*;
 use serde_json::json;
 
-use crate::models::User;
+use crate::models::{ApiKeyPolicy, EnvironmentPolicy, FlagPolicy, SdkConnectionPolicy, User};
 
 pub struct HandleInertiaRequests;
 
@@ -20,6 +20,14 @@ impl inertia::Middleware for HandleInertiaRequests {
                     "email": user.email,
                     "role": user.role,
                 })),
+                // From the policies rather than the role, so pages can't drift from what the
+                // server allows. A hidden button is a courtesy: every write checks again.
+                "can": {
+                    "manage_flags": request.can(FlagPolicy::create, ()).await?,
+                    "manage_environments": request.can(EnvironmentPolicy::create, ()).await?,
+                    "manage_sdk_connections": request.can(SdkConnectionPolicy::create, ()).await?,
+                    "manage_api_keys": request.can(ApiKeyPolicy::create, ()).await?,
+                },
             }),
         })
     }

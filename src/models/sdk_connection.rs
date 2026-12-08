@@ -1,8 +1,9 @@
+use laravel::auth::policy;
 use laravel::model::{BelongsTo, Draft, Faker, Hooks, IntoCreate, create, factory, model};
 use laravel::str;
 use laravel::time::Timestamp;
 
-use crate::models::Environment;
+use crate::models::{Environment, User};
 
 /// An app that reads one environment's flags. Its client key is public: it ships in the
 /// app's code.
@@ -24,6 +25,24 @@ impl Hooks for SdkConnection {
         connection.set(SdkConnection::client_key, format!("sdk-{}", str::random(16)));
 
         Ok(())
+    }
+}
+
+/// Editors and admins manage connections: their keys are public and read flags only.
+pub struct SdkConnectionPolicy;
+
+#[policy]
+impl SdkConnectionPolicy {
+    pub fn create(user: &User) -> bool {
+        user.can_edit()
+    }
+
+    pub fn update(user: &User, _connection: &SdkConnection) -> bool {
+        user.can_edit()
+    }
+
+    pub fn delete(user: &User, _connection: &SdkConnection) -> bool {
+        user.can_edit()
     }
 }
 

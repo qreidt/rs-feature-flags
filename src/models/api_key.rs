@@ -1,11 +1,11 @@
-use laravel::auth::Authenticatable;
+use laravel::auth::{Authenticatable, policy};
 use laravel::hash::PasswordHash;
 use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
 use laravel::str;
 use laravel::time::Timestamp;
 use sha2::{Digest, Sha256};
 
-use crate::models::Environment;
+use crate::models::{Environment, User};
 
 /// A backend's credential for one environment's flag values. The table keeps only the
 /// secret's hash and first characters: the secret itself exists once, when it's issued.
@@ -60,6 +60,20 @@ impl Authenticatable for ApiKey {
 
     fn remember_token(&self) -> Option<&str> {
         None
+    }
+}
+
+/// Only admins issue and revoke secret keys.
+pub struct ApiKeyPolicy;
+
+#[policy]
+impl ApiKeyPolicy {
+    pub fn create(user: &User) -> bool {
+        user.is_admin()
+    }
+
+    pub fn delete(user: &User, _key: &ApiKey) -> bool {
+        user.is_admin()
     }
 }
 

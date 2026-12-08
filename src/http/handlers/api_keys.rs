@@ -2,11 +2,11 @@ use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use serde::Serialize;
 
-use crate::models::{ApiKey, Environment};
+use crate::models::{ApiKey, ApiKeyPolicy, Environment, User};
 
 /// No `fills`: `ApiKey::issue` makes the row, with a secret the form never sees.
 #[laravel::input]
-#[validate(authenticated)]
+#[validate(authorize(ApiKeyPolicy::create))]
 pub struct NewApiKey {
     #[validate(required, max_length(100))]
     pub name: String,
@@ -36,7 +36,8 @@ pub async fn index() -> laravel::Result<Page> {
     Ok(inertia::render("ApiKeys/Index", props! { keys, app_url }))
 }
 
-pub async fn create() -> laravel::Result<Page> {
+pub async fn create(user: Authenticated<User>) -> laravel::Result<Page> {
+    user.authorize(ApiKeyPolicy::create, ()).await?;
     let environments = Environment::query().order_by(Environment::id.asc()).get().await?;
 
     Ok(inertia::render("ApiKeys/Create", props! { environments }))
@@ -51,7 +52,8 @@ pub async fn store(Valid(input): Valid<NewApiKey>) -> laravel::Result<Redirect> 
     Ok(redirect!(index))
 }
 
-pub async fn destroy(api_key: ApiKey) -> laravel::Result<Redirect> {
+pub async fn destroy(user: Authenticated<User>, api_key: ApiKey) -> laravel::Result<Redirect> {
+    user.authorize(ApiKeyPolicy::delete, &api_key).await?;
     api_key.delete().await?;
 
     Ok(redirect!(index))

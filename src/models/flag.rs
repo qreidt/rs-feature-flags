@@ -1,10 +1,11 @@
+use laravel::auth::policy;
 use laravel::model::{Faker, HasMany, IntoCreate, create, factory, model};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 use serde_json::{Number, Value, json};
 
-use crate::models::FlagEnvironment;
+use crate::models::{FlagEnvironment, User};
 
 #[model(route_key = "key")]
 pub struct Flag {
@@ -52,6 +53,25 @@ impl ValueType {
             Self::Number => "a number",
             Self::Json => "valid JSON",
         }
+    }
+}
+
+/// Editors and admins change flags, and everything on a flag's page that saves: switches, rules,
+/// their order and rollouts.
+pub struct FlagPolicy;
+
+#[policy]
+impl FlagPolicy {
+    pub fn create(user: &User) -> bool {
+        user.can_edit()
+    }
+
+    pub fn update(user: &User, _flag: &Flag) -> bool {
+        user.can_edit()
+    }
+
+    pub fn delete(user: &User, _flag: &Flag) -> bool {
+        user.can_edit()
     }
 }
 

@@ -4,10 +4,10 @@ use laravel::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::http::handlers::flags;
-use crate::models::{Environment, Flag, TargetingRule};
+use crate::models::{Environment, Flag, FlagPolicy, TargetingRule};
 
 #[laravel::input]
-#[validate(authenticated)]
+#[validate(authorize(FlagPolicy::update, route("flag")))]
 pub struct MoveRule {
     #[validate(required)]
     pub direction: Direction,

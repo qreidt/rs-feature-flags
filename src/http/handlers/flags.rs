@@ -3,13 +3,13 @@ use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::validation::{Field, Rule, RuleError, Rules, ValidatesRequest, ValidationRule, invalid};
 
-use crate::models::{Environment, Flag, FlagEnvironment, TargetingRule, ValueType};
+use crate::models::{Environment, Flag, FlagEnvironment, FlagPolicy, TargetingRule, User, ValueType};
 
 pub mod environments;
 pub mod evaluations;
 
 #[laravel::input(fills = Flag)]
-#[validate(authenticated)]
+#[validate(authorize(FlagPolicy::create))]
 pub struct NewFlag {
     #[validate(
         bail,
@@ -42,7 +42,9 @@ pub struct EditFlag {
 
 impl ValidatesRequest for EditFlag {
     async fn authorize(request: &Request) -> laravel::Result<bool> {
-        request.authenticated().await
+        let flag: Flag = request.model("flag").await?;
+
+        request.can(FlagPolicy::update, &flag).await
     }
 
     async fn rules(&self, request: &Request, rules: Rules) -> laravel::Result<Rules> {
@@ -88,8 +90,10 @@ pub async fn index() -> laravel::Result<Page> {
     Ok(inertia::render("Flags/Index", props! { flags, environments }))
 }
 
-pub async fn create() -> Page {
-    inertia::render("Flags/Create", ())
+pub async fn create(user: Authenticated<User>) -> laravel::Result<Page> {
+    user.authorize(FlagPolicy::create, ()).await?;
+
+    Ok(inertia::render("Flags/Create", ()))
 }
 
 pub async fn store(Valid(input): Valid<NewFlag>) -> laravel::Result<Redirect> {
@@ -124,8 +128,10 @@ pub async fn show(mut flag: Flag) -> laravel::Result<Page> {
     Ok(inertia::render("Flags/Show", props! { flag, environments }))
 }
 
-pub async fn edit(flag: Flag) -> Page {
-    inertia::render("Flags/Edit", props! { flag })
+pub async fn edit(user: Authenticated<User>, flag: Flag) -> laravel::Result<Page> {
+    user.authorize(FlagPolicy::update, &flag).await?;
+
+    Ok(inertia::render("Flags/Edit", props! { flag }))
 }
 
 pub async fn update(mut flag: Flag, Valid(input): Valid<EditFlag>) -> laravel::Result<Redirect> {
@@ -144,7 +150,8 @@ pub async fn update(mut flag: Flag, Valid(input): Valid<EditFlag>) -> laravel::R
     Ok(redirect!(show, &flag))
 }
 
-pub async fn destroy(flag: Flag) -> laravel::Result<Redirect> {
+pub async fn destroy(user: Authenticated<User>, flag: Flag) -> laravel::Result<Redirect> {
+    user.authorize(FlagPolicy::delete, &flag).await?;
     flag.delete().await?;
 
     Ok(redirect!(index))
