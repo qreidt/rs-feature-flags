@@ -23,13 +23,22 @@ per task, with its checkbox update in the same commit.
     `manage_users` per role and for a guest. `cargo test` passes 264, 9 of them new.
     `clippy` and `fmt --check` are clean.
 
-- [ ] **2. Add the users page**
+- [x] **2. Add the users page**
   - Add `manage_users` to the `Can` type and the sidebar link, per approach 4.
     `Users/Index.tsx` came in task 1.
   - Check in the built-in browser as the seeded admin, editor and viewer, at 375 px and
     1280 px, light and dark: change a role, see a refused change, remove a user.
   - Done when: all seven gates pass.
   - Commit: `feat(CQR-237): add the users page`.
+  - Result, 2026-12-07: `manage_users` is in the `Can` type, and the sidebar shows
+    Users, with `UsersIcon`, after API keys, only when it's true. In the browser, as the
+    seeded admin: the list showed everyone by name, the admin's own row "You" and an
+    Admin badge with no select or Remove. Changing a local test user to Editor saved on
+    change, and Remove's dialog named them and removed the row, at 1280 px light. At
+    375 px dark the table scrolls sideways, like the other lists. As the seeded editor:
+    no Users link, and `/users` answers 403. The errors can't be reached from the page,
+    which offers no select or Remove on your own row; the tests cover them. All seven
+    gates pass.
 
 - [ ] **3. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md`,

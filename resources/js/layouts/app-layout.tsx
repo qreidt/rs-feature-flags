@@ -1,5 +1,12 @@
 import { ArrowRightStartOnRectangleIcon, ChevronUpIcon } from '@heroicons/react/16/solid';
-import { CodeBracketSquareIcon, FlagIcon, HomeIcon, KeyIcon, Square3Stack3DIcon } from '@heroicons/react/20/solid';
+import {
+    CodeBracketSquareIcon,
+    FlagIcon,
+    HomeIcon,
+    KeyIcon,
+    Square3Stack3DIcon,
+    UsersIcon,
+} from '@heroicons/react/20/solid';
 import { usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { Avatar } from '@/components/catalyst/avatar';
@@ -22,6 +29,7 @@ const navigation = [
     { name: 'Environments', href: '/environments', icon: Square3Stack3DIcon },
     { name: 'SDK connections', href: '/sdk-connections', icon: CodeBracketSquareIcon },
     { name: 'API keys', href: '/api-keys', icon: KeyIcon },
+    { name: 'Users', href: '/users', icon: UsersIcon, adminOnly: true },
 ];
 
 function isCurrent(url: string, href: string) {
@@ -56,6 +64,7 @@ function AccountMenu({ anchor }: { anchor: 'top start' | 'bottom end' }) {
 export default function AppLayout({ children }: { children: ReactNode }) {
     const { url, props } = usePage();
     const user = props.auth.user;
+    const links = navigation.filter((item) => !item.adminOnly || props.auth.can.manage_users);
 
     return (
         <SidebarLayout
@@ -85,7 +94,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
 
                     <SidebarBody>
                         <SidebarSection>
-                            {navigation.map((item) => (
+                            {links.map((item) => (
                                 <SidebarItem key={item.href} href={item.href} current={isCurrent(url, item.href)}>
                                     <item.icon />
                                     <SidebarLabel>{item.name}</SidebarLabel>

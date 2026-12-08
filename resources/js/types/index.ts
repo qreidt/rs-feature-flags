@@ -14,6 +14,7 @@ export type Can = {
     manage_environments: boolean;
     manage_sdk_connections: boolean;
     manage_api_keys: boolean;
+    manage_users: boolean;
 };
 
 export type ValueType = 'boolean' | 'string' | 'number' | 'json';
