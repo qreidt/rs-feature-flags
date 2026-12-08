@@ -551,7 +551,7 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   [cqr-234-add-a-role-to-every-user/](./cqr-234-add-a-role-to-every-user/).
   Add a role to every user, step 1 of 10 for feature 7, Projects and roles.
   **Status: implemented** on 2026-12-07, branch `feat/add-a-role-to-every-user`, cut
-  from `main` after feature 6's squash merges. No question round. Built as planned in
+  from `main` after feature 6's squash merges, in review as PR #32. No question round. Built as planned in
   [plan.md](./cqr-234-add-a-role-to-every-user/plan.md): `users.role`, default
   `viewer`, with existing users set to `admin` in the same migration, the `Role` enum
   with `can_edit` and `is_admin`, factory states, `role` in `auth.user`, and an editor

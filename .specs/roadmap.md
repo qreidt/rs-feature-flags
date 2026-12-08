@@ -171,7 +171,7 @@ the roles table, the users and invitations pages, projects and the flag page per
 
 | Ticket  | Step                                                     | Status                    |
 |---------|----------------------------------------------------------|---------------------------|
-| CQR-234 | Add a role to every user                                 | implemented, cycle `cqr-234-add-a-role-to-every-user` |
+| CQR-234 | Add a role to every user                                 | in review, PR #32, cycle `cqr-234-add-a-role-to-every-user` |
 | CQR-235 | Make viewers read-only                                   | planned                   |
 | CQR-236 | Protect production from editors                          | planned                   |
 | CQR-237 | Manage users at `/users`                                 | planned                   |

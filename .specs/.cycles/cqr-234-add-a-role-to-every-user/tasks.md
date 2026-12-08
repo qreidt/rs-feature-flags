@@ -38,7 +38,10 @@ checkbox update in the same commit.
     build status to this branch. `.cycles/README.md` gains this cycle and marks PRs #18
     to #31 merged. `features/admin-ui/README.md` is unchanged: no page changed.
 
-- [ ] **3. Open the PR and update Linear**
+- [x] **3. Open the PR and update Linear**
   - Push the branch and open a PR against `main`.
   - Move CQR-234 to In Review and link the PR.
   - Commit: `docs(CQR-234): hand off the cycle`.
+  - Result, 2026-12-07: PR #32, https://github.com/qreidt/rs-feature-flags/pull/32,
+    against `main`. CQR-234 is In Review with the PR linked. `roadmap.md` and
+    `.cycles/README.md` record the PR.
