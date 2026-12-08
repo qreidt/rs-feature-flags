@@ -117,8 +117,10 @@ project, and [roadmap.md](./roadmap.md) tracks their status.
 7. **Projects and roles.** Flags are grouped by project, and roles (viewer, editor,
    admin) control who can change production. In progress: every user has a role, and
    every page knows it (CQR-234). Users from before roles are admins, and a user created
-   without a role is a viewer. Nothing enforces roles yet: CQR-235 makes viewers
-   read-only.
+   without a role is a viewer. Viewers read everything and change nothing, editors
+   change flags, rules and SDK connections, and only admins change environments and API
+   keys. The server refuses a write the role doesn't allow, and pages hide its buttons
+   (CQR-235).
 8. **Revisions and audit log.** Every change starts as a draft you review and publish,
    with a history you can compare and roll back.
 9. **Saved groups.** Reusable lists of IDs or conditions that any rule can use.

@@ -46,7 +46,9 @@ user's attributes and returns every flag of the key's environment evaluated, wit
 
 Feature 7, Projects and roles, is in progress in ten stacked tickets, CQR-234 to
 CQR-243, the first against `main`. So far every user has a role, viewer, editor or
-admin, which every page knows (CQR-234).
+admin, which every page knows (CQR-234), and the server and the pages hold each role to
+what it may change: viewers nothing, editors flags and connections, admins everything
+(CQR-235).
 
 ## Milestones
 
@@ -172,7 +174,7 @@ the roles table, the users and invitations pages, projects and the flag page per
 | Ticket  | Step                                                     | Status                    |
 |---------|----------------------------------------------------------|---------------------------|
 | CQR-234 | Add a role to every user                                 | in review, PR #32, cycle `cqr-234-add-a-role-to-every-user` |
-| CQR-235 | Make viewers read-only                                   | planned                   |
+| CQR-235 | Make viewers read-only                                   | implemented, cycle `cqr-235-make-viewers-read-only` |
 | CQR-236 | Protect production from editors                          | planned                   |
 | CQR-237 | Manage users at `/users`                                 | planned                   |
 | CQR-238 | Invite a user from `/users`                              | planned                   |

@@ -39,10 +39,15 @@ commit per task, with its checkbox update in the same commit.
     everything. `types:check`, `check`, `npm test` and `build` pass. The Rust code didn't
     change since task 1, so its three gates stand.
 
-- [ ] **3. Update `.specs/` to as-built (mandatory)**
+- [x] **3. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md`,
     `.cycles/README.md` and `features/admin-ui/README.md`.
   - Commit: `docs(CQR-235): record the as-built roles`.
+  - Result, 2026-12-07: `architecture.md` has a CQR-235 block under Auth, `auth.can` in
+    the request flow and 245 tests in the gates. `product.md` says what each role may
+    change, and `roadmap.md` marks CQR-235 implemented. `.specs/README.md` has the
+    status and build status on this branch, `.cycles/README.md` the cycle entry, and
+    `features/admin-ui/README.md` a design decision on hiding controls by role.
 
 - [ ] **4. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/add-a-role-to-every-user`, stacked on

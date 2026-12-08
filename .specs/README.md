@@ -74,11 +74,15 @@ describes what the service is meant to be, what is implemented, and what is plan
 - In progress: feature 7, Projects and roles, CQR-234 to CQR-243, as stacked PRs, the
   first against `main`. Every user has a role, viewer, editor or admin, shared with
   every page as `auth.user.role`. Users from before the column are admins, a user
-  created without a role is a viewer, and the seeder adds one user per role (CQR-234)
+  created without a role is a viewer, and the seeder adds one user per role (CQR-234).
+  A policy per resource refuses a write the role doesn't allow with a 403: viewers
+  change nothing, editors change flags, rules and SDK connections, and admins also
+  change environments and API keys. Pages read `auth.can` and hide what the role
+  can't use (CQR-235)
 - Not implemented yet: the rest of feature 7 and the other 9 roadmap features
-- Build status, 2026-12-07, on `feat/add-a-role-to-every-user`: `npm run types:check`,
+- Build status, 2026-12-07, on `feat/make-viewers-read-only`: `npm run types:check`,
   `npm run check`, `npm test` (159 tests), `npm run build`, `cargo fmt --check`,
-  `cargo clippy --all-targets` and `cargo test` (236 tests) all pass
+  `cargo clippy --all-targets` and `cargo test` (245 tests) all pass
 
 ## Document map
 

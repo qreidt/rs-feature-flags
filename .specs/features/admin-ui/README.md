@@ -202,7 +202,14 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   credentials and the lockout after 5 failed attempts in a minute show as errors under
   the email field.
 - **Every page knows who is signed in** (CQR-201). The shared prop `auth.user` holds the
-  `id`, `name` and `email`, or `null`. The sidebar's user menu reads it (CQR-200).
+  `id`, `name` and `email`, or `null`, and `role` since CQR-234. The sidebar's user menu
+  reads it (CQR-200).
+- **A role sees only what it can use** (CQR-235). The shared prop `auth.can` says which
+  resources the user manages. Without it a page drops its Create, Edit and Delete
+  buttons, the empty state keeps its text but loses its button, and environment rows
+  stop being links. On the flag page each switch becomes a green On or zinc Off badge,
+  and Add rule, the move arrows, each rule's Edit and its rollout field go. The server
+  refuses the same writes, so hiding is only for clarity.
 - **Dark mode follows the OS.** Catalyst's `dark:` variants handle it, with no toggle.
 - **`/` redirects.** Signed-in users go to `/dashboard`, guests to `/login` (CQR-202).
 - **The back button can't show admin pages after signing out** (CQR-200). Inertia
@@ -271,3 +278,4 @@ Installed versions, from `package-lock.json`:
 | CQR-233 | The SDK snippet on the connection page, implemented |
 | CQR-228 | List, create and delete API keys, implemented |
 | CQR-232 | The `curl` call in the new-key callout, implemented |
+| CQR-235 | Hide what each role can't use, implemented |

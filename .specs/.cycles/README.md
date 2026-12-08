@@ -558,3 +558,15 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   and a viewer in the seeder. 7 tests in `tests/users.rs`, 236 in all. The migration
   ran on the local database, where the existing user came out an admin. All seven
   gates pass. Tasks in [tasks.md](./cqr-234-add-a-role-to-every-user/tasks.md).
+- [CQR-235](https://linear.app/cqr/issue/CQR-235/make-viewers-read-only), folder
+  [cqr-235-make-viewers-read-only/](./cqr-235-make-viewers-read-only/).
+  Make viewers read-only, step 2 of 10 for feature 7. **Status: implemented** on
+  2026-12-07, branch `feat/make-viewers-read-only`, stacked on
+  `feat/add-a-role-to-every-user`. No question round. Built per
+  [plan.md](./cqr-235-make-viewers-read-only/plan.md): `FlagPolicy`,
+  `EnvironmentPolicy`, `SdkConnectionPolicy` and `ApiKeyPolicy`, a check on all 17
+  writes and 9 form pages, `auth.can`, and pages that hide what a role can't use. One
+  as-built delta: `ApiKeyPolicy` has no `update`, since nothing edits a key. 9 tests in
+  `tests/roles.rs`, 245 in all. The browser check signed in as each seeded role at
+  375 px and 1280 px, light and dark. All seven gates pass. Tasks in
+  [tasks.md](./cqr-235-make-viewers-read-only/tasks.md).
