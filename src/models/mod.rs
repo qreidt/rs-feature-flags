@@ -12,4 +12,4 @@ pub use flag::{Flag, FlagFactory, FlagPolicy, ValueType};
 pub use flag_environment::{FlagEnvironment, FlagEnvironmentFactory};
 pub use sdk_connection::{SdkConnection, SdkConnectionFactory, SdkConnectionPolicy};
 pub use targeting_rule::{Condition, Operator, TargetingRule, TargetingRuleFactory};
-pub use user::{Role, User, UserFactory};
+pub use user::{Role, User, UserFactory, UserPolicy};

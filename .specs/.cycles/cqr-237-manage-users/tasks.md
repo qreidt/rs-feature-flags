@@ -6,17 +6,26 @@ done.
 Branch: `feat/manage-users`, cut from `feat/protect-production-from-editors`. One commit
 per task, with its checkbox update in the same commit.
 
-- [ ] **1. Let admins change roles and remove users**
+- [x] **1. Let admins change roles and remove users**
   - Move CQR-237 to In Progress in Linear when this task starts.
   - Write the tests of approach 5 and see them fail.
   - Add `UserPolicy`, `is_last_admin`, the `users` handler, its routes and
     `auth.can.manage_users`, per approaches 1 to 3.
   - Done when: `cargo test`, `cargo clippy --all-targets` and `cargo fmt --check` pass.
   - Commit: `feat(CQR-237): let admins change roles and remove users`.
+  - Result, 2026-12-07: CQR-237 moved to In Progress. The 9 new `tests/users.rs` tests
+    failed first, to compile. Built as planned, and both risks came out fine:
+    `lock_for_update` and `pluck` work on a model query, and `invalid!` inside
+    `db::transaction` rolls back and comes out as a field error. As-built delta: the
+    page moved into this task. The list test asserts the `Users/Index` component, and
+    the framework checks that its file exists, so `cargo test` can't pass without it.
+    Task 2 keeps the sidebar link and the browser check. `tests/roles.rs` checks
+    `manage_users` per role and for a guest. `cargo test` passes 264, 9 of them new.
+    `clippy` and `fmt --check` are clean.
 
 - [ ] **2. Add the users page**
-  - Add `Users/Index.tsx`, `manage_users` in the `Can` type and the sidebar link, per
-    approach 4.
+  - Add `manage_users` to the `Can` type and the sidebar link, per approach 4.
+    `Users/Index.tsx` came in task 1.
   - Check in the built-in browser as the seeded admin, editor and viewer, at 375 px and
     1280 px, light and dark: change a role, see a refused change, remove a user.
   - Done when: all seven gates pass.

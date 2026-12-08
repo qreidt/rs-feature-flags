@@ -1,4 +1,4 @@
-use laravel::auth::{Authenticatable, RememberToken};
+use laravel::auth::{Authenticatable, RememberToken, policy};
 use laravel::hash::PasswordHash;
 use laravel::model::{Faker, IntoCreate, create, factory, model};
 use laravel::prelude::*;
@@ -39,6 +39,37 @@ impl User {
 
     pub fn is_admin(&self) -> bool {
         self.role == Role::Admin
+    }
+
+    /// Whether this user is the only admin, read from the database rather than this copy. It locks
+    /// the admins' rows, so two admins demoting or removing each other at once can't both pass:
+    /// call it in the transaction that makes the change.
+    pub async fn is_last_admin(&self) -> laravel::Result<bool> {
+        let admins = User::query()
+            .filter(User::role.eq(Role::Admin))
+            .lock_for_update()
+            .pluck(User::id)
+            .await?;
+
+        Ok(admins == [self.id])
+    }
+}
+
+/// Only admins see who has access, change a role or remove someone.
+pub struct UserPolicy;
+
+#[policy]
+impl UserPolicy {
+    pub fn view_any(user: &User) -> bool {
+        user.is_admin()
+    }
+
+    pub fn update(user: &User, _other: &User) -> bool {
+        user.is_admin()
+    }
+
+    pub fn delete(user: &User, _other: &User) -> bool {
+        user.is_admin()
     }
 }
 

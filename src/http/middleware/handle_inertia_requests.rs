@@ -2,7 +2,7 @@ use laravel::inertia::{self, Props, props};
 use laravel::prelude::*;
 use serde_json::json;
 
-use crate::models::{ApiKeyPolicy, EnvironmentPolicy, FlagPolicy, SdkConnectionPolicy, User};
+use crate::models::{ApiKeyPolicy, EnvironmentPolicy, FlagPolicy, SdkConnectionPolicy, User, UserPolicy};
 
 pub struct HandleInertiaRequests;
 
@@ -27,6 +27,7 @@ impl inertia::Middleware for HandleInertiaRequests {
                     "manage_environments": request.can(EnvironmentPolicy::create, ()).await?,
                     "manage_sdk_connections": request.can(SdkConnectionPolicy::create, ()).await?,
                     "manage_api_keys": request.can(ApiKeyPolicy::create, ()).await?,
+                    "manage_users": request.can(UserPolicy::view_any, ()).await?,
                 },
             }),
         })
