@@ -57,7 +57,9 @@ checkbox update in the same commit.
     now. `features/admin-ui/README.md` records the pages' copy, and
     `.cycles/README.md` the cycle with its two as-built deltas.
 
-- [ ] **4. Open the PR and update Linear**
+- [x] **4. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/manage-users`, stacked on #35.
   - Move CQR-238 to In Review and link the PR.
   - Commit: `docs(CQR-238): hand off the cycle`.
+  - Result, 2026-12-07: PR #36 against `feat/manage-users`, stacked on #35. CQR-238 is
+    In Review with the PR linked. `roadmap.md` and `.cycles/README.md` name the PR.

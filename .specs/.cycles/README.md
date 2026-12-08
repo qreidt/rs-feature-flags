@@ -597,7 +597,8 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
 - [CQR-238](https://linear.app/cqr/issue/CQR-238/invite-a-user-from-users), folder
   [cqr-238-invite-a-user/](./cqr-238-invite-a-user/). Invite a user from `/users`, step
   5 of 10 for feature 7. **Status: implemented** on 2026-12-07, branch
-  `feat/invite-a-user`, stacked on `feat/manage-users`. No question round. Built per
+  `feat/invite-a-user`, stacked on `feat/manage-users`, in review as PR #36. No
+  question round. Built per
   [plan.md](./cqr-238-invite-a-user/plan.md): the `invitations` table holding a token's
   SHA-256 only, `Invitation::issue`, `is_pending` and `find_pending`,
   `InvitationPolicy`, the `invitations` handler, `Invitations/Create`, and on

@@ -179,7 +179,7 @@ the roles table, the users and invitations pages, projects and the flag page per
 | CQR-235 | Make viewers read-only                                   | in review, PR #33, cycle `cqr-235-make-viewers-read-only` |
 | CQR-236 | Protect production from editors                          | in review, PR #34, cycle `cqr-236-protect-production-from-editors` |
 | CQR-237 | Manage users at `/users`                                 | in review, PR #35, cycle `cqr-237-manage-users` |
-| CQR-238 | Invite a user from `/users`                              | implemented, cycle `cqr-238-invite-a-user` |
+| CQR-238 | Invite a user from `/users`                              | in review, PR #36, cycle `cqr-238-invite-a-user` |
 | CQR-239 | Accept an invitation and set a password                  | planned                   |
 | CQR-240 | Add the projects table and Project model                 | planned                   |
 | CQR-241 | List, create, edit and delete projects at `/projects`    | planned                   |
