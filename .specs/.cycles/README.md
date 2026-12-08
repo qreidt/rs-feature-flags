@@ -610,8 +610,8 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
 - [CQR-239](https://linear.app/cqr/issue/CQR-239/accept-an-invitation-and-set-a-password),
   folder [cqr-239-accept-an-invitation/](./cqr-239-accept-an-invitation/). Accept an
   invitation and set a password, step 6 of 10 for feature 7. **Status: implemented**
-  on 2026-12-07, branch `feat/accept-an-invitation`, stacked on `feat/invite-a-user`.
-  No question round. Built per [plan.md](./cqr-239-accept-an-invitation/plan.md): the
+  on 2026-12-07, branch `feat/accept-an-invitation`, stacked on `feat/invite-a-user`,
+  in review as PR #37. No question round. Built per [plan.md](./cqr-239-accept-an-invitation/plan.md): the
   `invitation_acceptances` handler for guests, `Invitations/Accept`, one transaction
   that creates the user and marks the invitation accepted, then sign-in. Two as-built
   deltas, both the plan's named risks: the routes use `{invitation}` for the token,

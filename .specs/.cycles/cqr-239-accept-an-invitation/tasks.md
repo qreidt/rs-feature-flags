@@ -68,7 +68,9 @@ with its checkbox update in the same commit.
     `features/admin-ui/README.md` records the page's copy, and `.cycles/README.md` the
     cycle with its two as-built deltas.
 
-- [ ] **4. Open the PR and update Linear**
+- [x] **4. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/invite-a-user`, stacked on #36.
   - Move CQR-239 to In Review and link the PR.
   - Commit: `docs(CQR-239): hand off the cycle`.
+  - Result, 2026-12-07: PR #37 against `feat/invite-a-user`, stacked on #36. CQR-239 is
+    In Review with the PR linked. `roadmap.md` and `.cycles/README.md` name the PR.
