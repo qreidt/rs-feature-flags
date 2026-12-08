@@ -216,6 +216,13 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   and "Only admins can change {environment}." with a lock, where its switch and rule
   controls would be. The page reads `changeable_environments`, which the server fills
   from the policy.
+- **Users is the one admin-only page** (CQR-237). The sidebar shows Users, after API
+  keys, only when `auth.can.manage_users`. `/users` lists name, email, role and date
+  added. Your own row reads "You" with your role as a badge; every other row has a
+  native role select that saves on change, its value from the server so a refused
+  change snaps back, and Remove behind a dialog: "Remove {name}?", "They lose access on
+  their next request. This can't be undone." An error from either shows above the
+  table.
 - **Dark mode follows the OS.** Catalyst's `dark:` variants handle it, with no toggle.
 - **`/` redirects.** Signed-in users go to `/dashboard`, guests to `/login` (CQR-202).
 - **The back button can't show admin pages after signing out** (CQR-200). Inertia
@@ -286,3 +293,4 @@ Installed versions, from `package-lock.json`:
 | CQR-232 | The `curl` call in the new-key callout, implemented |
 | CQR-235 | Hide what each role can't use, implemented |
 | CQR-236 | Protect an environment, and lock it on the flag page, implemented |
+| CQR-237 | The users page and its sidebar link, implemented |

@@ -122,7 +122,9 @@ project, and [roadmap.md](./roadmap.md) tracks their status.
    keys. The server refuses a write the role doesn't allow, and pages hide its buttons
    (CQR-235). An admin can mark an environment protected, and then only admins change a
    flag's switch, rules, order or rollouts there. The seeder protects `production`
-   (CQR-236).
+   (CQR-236). Admins see everyone at `/users`, change a role from a select, and remove
+   a user, who is signed out on their next request. Nobody changes their own role or
+   removes themself, and there is always an admin left (CQR-237).
 8. **Revisions and audit log.** Every change starts as a draft you review and publish,
    with a history you can compare and roll back.
 9. **Saved groups.** Reusable lists of IDs or conditions that any rule can use.

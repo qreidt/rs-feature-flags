@@ -80,12 +80,13 @@ describes what the service is meant to be, what is implemented, and what is plan
   change environments and API keys. Pages read `auth.can` and hide what the role
   can't use (CQR-235). An admin marks an environment protected from its form, and only
   admins then change a flag's switch, rules, order or rollouts there; the flag page
-  shows an editor a lock in their place. The seeder protects `production` (CQR-236)
+  shows an editor a lock in their place. The seeder protects `production` (CQR-236).
+  Admins list users at `/users`, change roles and remove users, never their own and
+  never the last admin (CQR-237)
 - Not implemented yet: the rest of feature 7 and the other 9 roadmap features
-- Build status, 2026-12-07, on `feat/protect-production-from-editors`:
-  `npm run types:check`, `npm run check`, `npm test` (159 tests), `npm run build`,
-  `cargo fmt --check`, `cargo clippy --all-targets` and `cargo test` (255 tests) all
-  pass
+- Build status, 2026-12-07, on `feat/manage-users`: `npm run types:check`,
+  `npm run check`, `npm test` (159 tests), `npm run build`, `cargo fmt --check`,
+  `cargo clippy --all-targets` and `cargo test` (264 tests) all pass
 
 ## Document map
 

@@ -40,10 +40,15 @@ per task, with its checkbox update in the same commit.
     which offers no select or Remove on your own row; the tests cover them. All seven
     gates pass.
 
-- [ ] **3. Update `.specs/` to as-built (mandatory)**
+- [x] **3. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md`,
     `.cycles/README.md` and `features/admin-ui/README.md`.
   - Commit: `docs(CQR-237): record the as-built users page`.
+  - Result, 2026-12-07: `architecture.md` has a CQR-237 block under Auth and 264 tests
+    in the gates. `product.md` adds users to feature 7, and `roadmap.md` marks CQR-237
+    implemented. `.specs/README.md` has the status and build status on this branch,
+    `.cycles/README.md` the cycle entry, and `features/admin-ui/README.md` a design
+    decision on the users page.
 
 - [ ] **4. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/protect-production-from-editors`,

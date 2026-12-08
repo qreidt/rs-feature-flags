@@ -584,3 +584,13 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   `architecture.md`: an editor still edits a flag's default value or deletes it. 10
   tests, 255 in all. All seven gates pass. Tasks in
   [tasks.md](./cqr-236-protect-production-from-editors/tasks.md).
+- [CQR-237](https://linear.app/cqr/issue/CQR-237/manage-users-at-users), folder
+  [cqr-237-manage-users/](./cqr-237-manage-users/). Manage users at `/users`, step 4 of
+  10 for feature 7. **Status: implemented** on 2026-12-07, branch `feat/manage-users`,
+  stacked on `feat/protect-production-from-editors`. No question round. Built per
+  [plan.md](./cqr-237-manage-users/plan.md): `UserPolicy`, `User::is_last_admin` with a
+  row lock inside the write's transaction, the `users` handler, `auth.can.manage_users`
+  and an admin-only Users link, and `Users/Index` with a role select and a Remove
+  dialog. One as-built delta: the page came with task 1, since the list test needs its
+  file. 9 tests in `tests/users.rs`, 264 in all. All seven gates pass. Tasks in
+  [tasks.md](./cqr-237-manage-users/tasks.md).
