@@ -6,7 +6,7 @@ done.
 Branch: `feat/add-a-role-to-every-user`, cut from `main`. One commit per task, with its
 checkbox update in the same commit.
 
-- [ ] **1. Add the role column, `Role`, and the shared role**
+- [x] **1. Add the role column, `Role`, and the shared role**
   - Move CQR-234 to In Progress in Linear when this task starts.
   - Write the tests of approach 5 and see them fail to compile.
   - Generate the migration and fill it per approach 1. Add `Role`, the helpers and the
@@ -15,6 +15,16 @@ checkbox update in the same commit.
   - Run `laravel migrate` on the local database and check `test@example.com` is an admin.
   - Done when: all seven gates pass.
   - Commit: `feat(CQR-234): add a role to every user`.
+  - Result, 2026-12-07: CQR-234 moved to In Progress. The 7 tests of approach 5 in
+    `tests/users.rs` failed to compile first: no `Role`, no `role` field, no `editor()`
+    or `viewer()`. The migration is `2026_12_08_015421_add_role_to_users_table.rs`, its
+    timestamp in UTC. Neither risk happened: `#[default]` works on the enum field with
+    no `Default` derive, and a row holding `owner` makes `User::find` return an error.
+    `laravel migrate` ran it on the local database, where `test@example.com` came out
+    `admin`. The local database then got `editor@example.com` and `viewer@example.com`
+    by hand, with the test user's password hash, since the seeder can't run twice.
+    `cargo test` passes 236, 7 of them new. `clippy` and `fmt --check` are clean, and
+    the four npm gates pass.
 
 - [ ] **2. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md` and

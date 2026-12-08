@@ -10,9 +10,20 @@ use crate::models::{
 pub async fn database() -> laravel::Result<()> {
     // User::factory().count(10).create().await?;
 
+    // One user per role, password `password`, for checking what each can do.
     create!(User::factory() {
         name: "Test User",
         email: "test@example.com",
+    })
+    .await?;
+    create!(User::factory().editor() {
+        name: "Ana Souza",
+        email: "editor@example.com",
+    })
+    .await?;
+    create!(User::factory().viewer() {
+        name: "Bruno Lima",
+        email: "viewer@example.com",
     })
     .await?;
 

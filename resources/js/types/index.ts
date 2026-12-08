@@ -1,7 +1,11 @@
+/** Viewers read, editors change flags, admins also run environments, keys and users. */
+export type Role = 'viewer' | 'editor' | 'admin';
+
 export type User = {
     id: number;
     name: string;
     email: string;
+    role: Role;
 };
 
 export type ValueType = 'boolean' | 'string' | 'number' | 'json';
