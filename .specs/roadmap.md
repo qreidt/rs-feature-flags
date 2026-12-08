@@ -1,6 +1,6 @@
 # Roadmap spec
 
-Snapshot date: 2026-12-06. The Linear project
+Snapshot date: 2026-12-07. The Linear project
 [rs-feature-flags](https://linear.app/cqr/project/rs-feature-flags-d369576b8d31) (P-CQR-5)
 has one milestone per phase. Technical tickets are created under a milestone when work on
 that phase starts.
@@ -19,14 +19,14 @@ flags list (CQR-212). Feature 3, Targeting rules, is done too, merged as PRs #11
 `TargetingRule` model (CQR-213), `evaluate`, which decides what a user gets
 (CQR-214), the rules on the flag page (CQR-215), the form to add one (CQR-216),
 editing and deleting one (CQR-217), reordering them (CQR-218), and testing a user's
-attributes on the flag page (CQR-219). Feature 4, Percentage rollouts, is implemented in
-four stacked tickets, CQR-220 to CQR-223, in review as PRs #18 to #21: each targeting rule stores an
+attributes on the flag page (CQR-219). Feature 4, Percentage rollouts, is done too, in
+four stacked tickets, CQR-220 to CQR-223, merged as PRs #18 to #21: each targeting rule stores an
 optional rollout percentage and the attribute that picks a user's bucket (CQR-220),
 evaluation serves a rollout rule only to the users whose bucket falls inside it
 (CQR-221), the rule form sets a rollout that the flag page shows (CQR-222), and each
 rollout rule's percentage changes from the flag page on its own (CQR-223). Feature 5,
-SDK connections, is implemented in seven stacked tickets, CQR-224 to CQR-233, in review
-as PRs #22 to #28, the first stacked on feature 4's last branch: the `sdk_connections` table and `SdkConnection`
+SDK connections, is done, in seven stacked tickets, CQR-224 to CQR-233, merged as PRs
+#22 to #28: the `sdk_connections` table and `SdkConnection`
 model, each connection with a generated public client key (CQR-224), and the list and
 create form at `/sdk-connections`, with a key to copy and an example connection in the
 seeder (CQR-225), and a page per connection with its key, renamed or deleted from its
@@ -36,20 +36,24 @@ server until a flag, rule or environment changes (CQR-230), and the TypeScript S
 package with an `evaluate` that agrees with the server's on every fixture case
 (CQR-231), and its client, which loads the payload once and checks flags locally, with
 a snippet on the connection page (CQR-233). Feature 6, Server-side evaluation API, is
-implemented in three stacked tickets, CQR-227, CQR-228 and CQR-232, in review as PRs
-#29 to #31, the first stacked on feature 5's last branch:
+done, in three stacked tickets, CQR-227, CQR-228 and CQR-232, squash-merged as PRs #29
+to #31:
 the `api_keys` table and `ApiKey` model, each key a hashed secret for one environment
 (CQR-227), the list, create form and delete at `/api-keys`, where a new key's secret
 shows once (CQR-228), and `POST /api/evaluations`, which takes a bearer key and a
 user's attributes and returns every flag of the key's environment evaluated, with a
 `curl` call to try it beside a new secret (CQR-232). That completes v1 · Core.
 
+Feature 7, Projects and roles, is in progress in ten stacked tickets, CQR-234 to
+CQR-243, the first against `main`. So far every user has a role, viewer, editor or
+admin, which every page knows (CQR-234).
+
 ## Milestones
 
 | Milestone               | Features                                                                                                   | Status  |
 |-------------------------|------------------------------------------------------------------------------------------------------------|---------|
-| v1 · Core               | 1 Feature flags, 2 Environments, 3 Targeting rules, 4 Percentage rollouts, 5 SDK connections, 6 Server-side evaluation API | built, features 1 to 3 done, features 4 to 6 in review |
-| v2 · Team features      | 7 Projects and roles, 8 Revisions and audit log, 9 Saved groups, 10 Attribute schema, 11 Live updates      | planned |
+| v1 · Core               | 1 Feature flags, 2 Environments, 3 Targeting rules, 4 Percentage rollouts, 5 SDK connections, 6 Server-side evaluation API | done |
+| v2 · Team features      | 7 Projects and roles, 8 Revisions and audit log, 9 Saved groups, 10 Attribute schema, 11 Live updates      | ticketed, feature 7 in progress |
 | Later · Experimentation | 12 A/B experiments, 13 Event ingestion, 14 Stats engine, 15 Scheduled and prerequisite rules, 16 Management API and stale flags | planned |
 
 [product.md](./product.md) describes each feature.
@@ -120,10 +124,10 @@ the columns, the bucket hash with real buckets, the rule form and the flag page.
 
 | Ticket  | Step                                              | Status                    |
 |---------|---------------------------------------------------|---------------------------|
-| CQR-220 | Add rollout columns to targeting_rules            | in review, PR #18, cycle `cqr-220-add-rollout-columns-to-targeting-rules` |
-| CQR-221 | Bucket users into rollouts during evaluation      | in review, PR #19, cycle `cqr-221-bucket-users-into-rollouts-during-evaluation` |
-| CQR-222 | Set a rollout in the rule form                    | in review, PR #20, cycle `cqr-222-set-a-rollout-in-the-rule-form` |
-| CQR-223 | Change a rollout's percentage from the flag page  | in review, PR #21, cycle `cqr-223-change-a-rollouts-percentage-from-the-flag-page` |
+| CQR-220 | Add rollout columns to targeting_rules            | done, merged as PR #18, cycle `cqr-220-add-rollout-columns-to-targeting-rules` |
+| CQR-221 | Bucket users into rollouts during evaluation      | done, merged as PR #19, cycle `cqr-221-bucket-users-into-rollouts-during-evaluation` |
+| CQR-222 | Set a rollout in the rule form                    | done, merged as PR #20, cycle `cqr-222-set-a-rollout-in-the-rule-form` |
+| CQR-223 | Change a rollout's percentage from the flag page  | done, merged as PR #21, cycle `cqr-223-change-a-rollouts-percentage-from-the-flag-page` |
 
 ## Feature 5 in v1 · Core
 
@@ -135,13 +139,13 @@ model, the list and forms, the connection page and the payload.
 
 | Ticket  | Step                                                     | Status                    |
 |---------|----------------------------------------------------------|---------------------------|
-| CQR-224 | Add the sdk_connections table and SdkConnection model    | in review, PR #22, cycle `cqr-224-add-the-sdk-connections-table-and-sdk-connection-model` |
-| CQR-225 | List and create SDK connections at `/sdk-connections`    | in review, PR #23, cycle `cqr-225-list-and-create-sdk-connections` |
-| CQR-226 | Show, rename and delete an SDK connection                | in review, PR #24, cycle `cqr-226-show-rename-and-delete-an-sdk-connection` |
-| CQR-229 | Serve an environment's flags at `GET /api/sdk/{client_key}` | in review, PR #25, cycle `cqr-229-serve-an-environments-flags-at-the-sdk-endpoint` |
-| CQR-230 | Cache the SDK payload until a flag changes               | in review, PR #26, cycle `cqr-230-cache-the-sdk-payload-until-a-flag-changes` |
-| CQR-231 | Port evaluate to the TypeScript SDK                      | in review, PR #27, cycle `cqr-231-port-evaluate-to-the-typescript-sdk` |
-| CQR-233 | Load flags in the SDK client                             | in review, PR #28, cycle `cqr-233-load-flags-in-the-sdk-client` |
+| CQR-224 | Add the sdk_connections table and SdkConnection model    | done, merged as PR #22, cycle `cqr-224-add-the-sdk-connections-table-and-sdk-connection-model` |
+| CQR-225 | List and create SDK connections at `/sdk-connections`    | done, merged as PR #23, cycle `cqr-225-list-and-create-sdk-connections` |
+| CQR-226 | Show, rename and delete an SDK connection                | done, merged as PR #24, cycle `cqr-226-show-rename-and-delete-an-sdk-connection` |
+| CQR-229 | Serve an environment's flags at `GET /api/sdk/{client_key}` | done, merged as PR #25, cycle `cqr-229-serve-an-environments-flags-at-the-sdk-endpoint` |
+| CQR-230 | Cache the SDK payload until a flag changes               | done, merged as PR #26, cycle `cqr-230-cache-the-sdk-payload-until-a-flag-changes` |
+| CQR-231 | Port evaluate to the TypeScript SDK                      | done, merged as PR #27, cycle `cqr-231-port-evaluate-to-the-typescript-sdk` |
+| CQR-233 | Load flags in the SDK client                             | done, merged as PR #28, cycle `cqr-233-load-flags-in-the-sdk-client` |
 
 ## Feature 6 in v1 · Core
 
@@ -153,9 +157,30 @@ model, the key list and forms, and the endpoint.
 
 | Ticket  | Step                                                     | Status                    |
 |---------|----------------------------------------------------------|---------------------------|
-| CQR-227 | Add the api_keys table and ApiKey model                  | in review, PR #29, cycle `cqr-227-add-the-api-keys-table-and-api-key-model` |
-| CQR-228 | List, create and delete API keys at `/api-keys`          | in review, PR #30, cycle `cqr-228-list-create-and-delete-api-keys` |
-| CQR-232 | Evaluate every flag at `POST /api/evaluations`           | in review, PR #31, cycle `cqr-232-evaluate-every-flag-at-post-api-evaluations` |
+| CQR-227 | Add the api_keys table and ApiKey model                  | done, merged as PR #29, cycle `cqr-227-add-the-api-keys-table-and-api-key-model` |
+| CQR-228 | List, create and delete API keys at `/api-keys`          | done, merged as PR #30, cycle `cqr-228-list-create-and-delete-api-keys` |
+| CQR-232 | Evaluate every flag at `POST /api/evaluations`           | done, merged as PR #31, cycle `cqr-232-evaluate-every-flag-at-post-api-evaluations` |
+
+## Feature 7 in v2 · Team features
+
+Feature 7, Projects and roles. Ten stacked tickets, each PR against the previous
+ticket's branch, the first against `main`. Feature 8 waits on two of them: CQR-245 on
+CQR-236, and CQR-248 on CQR-243. The
+[Projects and Roles spec](https://claude.ai/artifact/YLTcGqkmvYqBpLJ4Pgn55f) sketches
+the roles table, the users and invitations pages, projects and the flag page per role.
+
+| Ticket  | Step                                                     | Status                    |
+|---------|----------------------------------------------------------|---------------------------|
+| CQR-234 | Add a role to every user                                 | implemented, cycle `cqr-234-add-a-role-to-every-user` |
+| CQR-235 | Make viewers read-only                                   | planned                   |
+| CQR-236 | Protect production from editors                          | planned                   |
+| CQR-237 | Manage users at `/users`                                 | planned                   |
+| CQR-238 | Invite a user from `/users`                              | planned                   |
+| CQR-239 | Accept an invitation and set a password                  | planned                   |
+| CQR-240 | Add the projects table and Project model                 | planned                   |
+| CQR-241 | List, create, edit and delete projects at `/projects`    | planned                   |
+| CQR-242 | Put flags in projects and filter the flags list          | planned                   |
+| CQR-243 | Limit an SDK connection or API key to one project        | planned                   |
 
 ## Roadmap risks
 

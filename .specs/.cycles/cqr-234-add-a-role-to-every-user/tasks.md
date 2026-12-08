@@ -26,10 +26,17 @@ checkbox update in the same commit.
     `cargo test` passes 236, 7 of them new. `clippy` and `fmt --check` are clean, and
     the four npm gates pass.
 
-- [ ] **2. Update `.specs/` to as-built (mandatory)**
+- [x] **2. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md` and
     `.cycles/README.md`. Record features 4 to 6 as merged, PRs #18 to #31.
   - Commit: `docs(CQR-234): record the as-built user roles`.
+  - Result, 2026-12-07: `architecture.md` adds a CQR-234 block under Auth and counts
+    236 tests. `product.md` marks features 1 to 6 merged and feature 7 in progress, and
+    adds Role to the glossary. `roadmap.md` marks v1 · Core done, every feature 4 to 6
+    ticket merged, and adds a Feature 7 table. `README.md` moves features 4 to 6 to
+    done, adds feature 7 in progress and the Projects and Roles spec, and moves the
+    build status to this branch. `.cycles/README.md` gains this cycle and marks PRs #18
+    to #31 merged. `features/admin-ui/README.md` is unchanged: no page changed.
 
 - [ ] **3. Open the PR and update Linear**
   - Push the branch and open a PR against `main`.

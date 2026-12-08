@@ -26,8 +26,8 @@ server-side API. A later phase adds A/B experiments with results computed in-hou
 
 ## Feature set
 
-Features 1 to 3 are **implemented** and merged (CQR-203 to CQR-219). Features 4 to 6
-are **implemented** and in review (CQR-220 to CQR-233). The other 10 are **planned**. They are grouped into the milestones of the Linear
+Features 1 to 6 are **implemented** and merged (CQR-203 to CQR-233). Feature 7 is
+**intended**, in progress since CQR-234. The other 9 are **planned**. They are grouped into the milestones of the Linear
 project, and [roadmap.md](./roadmap.md) tracks their status.
 
 ### v1 · Core
@@ -115,7 +115,10 @@ project, and [roadmap.md](./roadmap.md) tracks their status.
 ### v2 · Team features
 
 7. **Projects and roles.** Flags are grouped by project, and roles (viewer, editor,
-   admin) control who can change production.
+   admin) control who can change production. In progress: every user has a role, and
+   every page knows it (CQR-234). Users from before roles are admins, and a user created
+   without a role is a viewer. Nothing enforces roles yet: CQR-235 makes viewers
+   read-only.
 8. **Revisions and audit log.** Every change starts as a draft you review and publish,
    with a history you can compare and roll back.
 9. **Saved groups.** Reusable lists of IDs or conditions that any rule can use.
@@ -165,6 +168,8 @@ project, and [roadmap.md](./roadmap.md) tracks their status.
 - **API key:** a backend's secret key for one environment's evaluations, `sk_` and 40
   letters and digits. The server stores its SHA-256 hash and its **prefix**, the first
   8 characters, never the secret itself.
+- **Role:** what a user may do. A **viewer** reads, an **editor** also changes flags and
+  SDK connections, and an **admin** also runs environments, API keys and users.
 - **Saved group:** a reusable list of IDs or conditions.
 - **Revision:** a versioned set of changes to a flag, drafted then published.
 - **Experiment:** a rule that splits users across **variations** and records which one

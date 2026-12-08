@@ -1,6 +1,6 @@
 # rs-feature-flags canonical spec
 
-Snapshot date: 2026-12-06. First snapshot 2026-12-04, seeded by the CQR-196 cycle.
+Snapshot date: 2026-12-07. First snapshot 2026-12-04, seeded by the CQR-196 cycle.
 
 This directory is the canonical product and architecture spec for `rs-feature-flags`. It
 describes what the service is meant to be, what is implemented, and what is planned.
@@ -43,15 +43,15 @@ describes what the service is meant to be, what is implemented, and what is plan
   down buttons per rule, which swap it with its neighbor (CQR-218), and a "Test
   attributes" section on the flag page, showing what each environment serves a given
   user, and why (CQR-219)
-- Implemented, in review: feature 4, Percentage rollouts, as four stacked PRs, #18
-  to #21, CQR-220 to CQR-223. Each targeting rule stores an optional rollout percentage
+- Done: feature 4, Percentage rollouts, CQR-220 to CQR-223, merged into `main` as PRs
+  #18 to #21. Each targeting rule stores an optional rollout percentage
   from 0 to 100 and the attribute that picks a user's bucket, `id` by default (CQR-220), and
   evaluation serves a rollout rule only to the users whose bucket falls inside it
   (CQR-221), and the rule form sets a rollout, which the flag page reads as "to 25% of
   users by `id`" (CQR-222), and each rollout rule's percentage changes from the flag
   page with its own field and Save (CQR-223)
-- Implemented, in review: feature 5, SDK connections, as seven stacked PRs, #22 to #28,
-  CQR-224 to CQR-233, stacked on feature 4: the `sdk_connections` table and
+- Done: feature 5, SDK connections, CQR-224 to CQR-233, merged into `main` as PRs #22
+  to #28: the `sdk_connections` table and
   `SdkConnection` model, one app reading one environment, with a public client key that
   a model hook generates on create (CQR-224), and the list and create form at
   `/sdk-connections`, where each key has a Copy button (CQR-225), and a page per
@@ -62,9 +62,8 @@ describes what the service is meant to be, what is implemented, and what is plan
   `sdk/`, whose `evaluate` passes the same fixtures as the server's (CQR-231), and its
   client, which loads the payload once and checks flags with no request each, shown as a
   snippet on the connection page (CQR-233)
-- Implemented, in review: feature 6, Server-side evaluation API, as three stacked
-  tickets, CQR-227, CQR-228 and CQR-232, PRs #29 to #31,
-  stacked on feature 5: the `api_keys` table and `ApiKey` model, one backend's secret
+- Done: feature 6, Server-side evaluation API, CQR-227, CQR-228 and CQR-232, merged
+  into `main` as PRs #29 to #31, which completes v1 · Core: the `api_keys` table and `ApiKey` model, one backend's secret
   key for one environment, of which the table keeps only a SHA-256 hash and the first
   8 characters (CQR-227), and the list at `/api-keys`, newest first, each key shown by
   its prefix, the create form, after which the list shows the secret once with Copy,
@@ -72,11 +71,14 @@ describes what the service is meant to be, what is implemented, and what is plan
   secret as a bearer token and a user's attributes, returns every flag of the key's
   environment as the flag page would evaluate it, and answers a bad key with a JSON
   401, with a `curl` call to try it beside a new secret (CQR-232)
-- Not implemented yet: the other 10 roadmap features
-- Build status, 2026-12-06, on
-  `feat/evaluate-every-flag-at-post-api-evaluations`: `npm run types:check`,
+- In progress: feature 7, Projects and roles, CQR-234 to CQR-243, as stacked PRs, the
+  first against `main`. Every user has a role, viewer, editor or admin, shared with
+  every page as `auth.user.role`. Users from before the column are admins, a user
+  created without a role is a viewer, and the seeder adds one user per role (CQR-234)
+- Not implemented yet: the rest of feature 7 and the other 9 roadmap features
+- Build status, 2026-12-07, on `feat/add-a-role-to-every-user`: `npm run types:check`,
   `npm run check`, `npm test` (159 tests), `npm run build`, `cargo fmt --check`,
-  `cargo clippy --all-targets` and `cargo test` (229 tests) all pass
+  `cargo clippy --all-targets` and `cargo test` (236 tests) all pass
 
 ## Document map
 
@@ -109,6 +111,9 @@ describes what the service is meant to be, what is implemented, and what is plan
 - The [Evaluation API spec](https://claude.ai/artifact/LWvGkaUHB8PxsC1EMkZVkZ) holds the
   `ApiKey` model, the key list and forms, and `POST /api/evaluations` behind CQR-227,
   CQR-228 and CQR-232.
+- The [Projects and Roles spec](https://claude.ai/artifact/YLTcGqkmvYqBpLJ4Pgn55f) holds
+  the roles table, the users and invitations pages, projects and the flag page per role
+  behind CQR-234 to CQR-243.
 
 ## Source of truth rules
 
