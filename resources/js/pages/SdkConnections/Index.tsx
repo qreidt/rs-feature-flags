@@ -1,5 +1,5 @@
 import { CodeBracketSquareIcon } from '@heroicons/react/24/outline';
-import { Head } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
 import { Badge } from '@/components/catalyst/badge';
 import { Button } from '@/components/catalyst/button';
 import { Heading } from '@/components/catalyst/heading';
@@ -12,12 +12,14 @@ import type { SdkConnection } from '@/types';
 const date = new Intl.DateTimeFormat('en', { dateStyle: 'medium' });
 
 export default function Index({ connections }: { connections: SdkConnection[] }) {
+    const { can } = usePage().props.auth;
+
     return (
         <>
             <Head title="SDK connections" />
             <div className="flex flex-wrap items-end justify-between gap-4">
                 <Heading>SDK connections</Heading>
-                <Button href="/sdk-connections/create">Create connection</Button>
+                {can.manage_sdk_connections && <Button href="/sdk-connections/create">Create connection</Button>}
             </div>
             {connections.length === 0 ? (
                 <EmptyState
@@ -25,7 +27,9 @@ export default function Index({ connections }: { connections: SdkConnection[] })
                     icon={CodeBracketSquareIcon}
                     title="No SDK connections yet"
                     description="A connection gives one app a public key to read one environment's flags. Create one for each app that reads them."
-                    action={<Button href="/sdk-connections/create">Create connection</Button>}
+                    action={
+                        can.manage_sdk_connections && <Button href="/sdk-connections/create">Create connection</Button>
+                    }
                 />
             ) : (
                 <Table className="mt-8">

@@ -1,5 +1,5 @@
 import { FlagIcon } from '@heroicons/react/24/outline';
-import { Head } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
 import { Badge } from '@/components/catalyst/badge';
 import { Button } from '@/components/catalyst/button';
 import { Heading } from '@/components/catalyst/heading';
@@ -33,12 +33,14 @@ function EnvironmentBadges({ flag, environments }: { flag: Flag; environments: E
 }
 
 export default function Index({ flags, environments }: { flags: PaginatorData<Flag>; environments: Environment[] }) {
+    const { can } = usePage().props.auth;
+
     return (
         <>
             <Head title="Flags" />
             <div className="flex flex-wrap items-end justify-between gap-4">
                 <Heading>Flags</Heading>
-                <Button href="/flags/create">Create flag</Button>
+                {can.manage_flags && <Button href="/flags/create">Create flag</Button>}
             </div>
             {flags.total === 0 ? (
                 <EmptyState
@@ -46,7 +48,7 @@ export default function Index({ flags, environments }: { flags: PaginatorData<Fl
                     icon={FlagIcon}
                     title="No flags yet"
                     description="Create a flag to turn a feature on or off without a deploy."
-                    action={<Button href="/flags/create">Create flag</Button>}
+                    action={can.manage_flags && <Button href="/flags/create">Create flag</Button>}
                 />
             ) : (
                 <>

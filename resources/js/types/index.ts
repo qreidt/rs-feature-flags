@@ -8,6 +8,14 @@ export type User = {
     role: Role;
 };
 
+/** What the signed-in user may change, from the server's policies. All false for a guest. */
+export type Can = {
+    manage_flags: boolean;
+    manage_environments: boolean;
+    manage_sdk_connections: boolean;
+    manage_api_keys: boolean;
+};
+
 export type ValueType = 'boolean' | 'string' | 'number' | 'json';
 
 export type Flag = {
@@ -140,7 +148,7 @@ declare module '@inertiajs/core' {
         sharedPageProps: {
             name: string;
             status: string | null;
-            auth: { user: User | null };
+            auth: { user: User | null; can: Can };
         };
     }
 }

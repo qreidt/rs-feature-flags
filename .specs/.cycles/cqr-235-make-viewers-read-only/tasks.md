@@ -24,12 +24,20 @@ commit per task, with its checkbox update in the same commit.
     middleware's `json!`. `cargo test` passes 245, 9 of them new. `clippy` and
     `fmt --check` are clean.
 
-- [ ] **2. Hide what each role can't use**
+- [x] **2. Hide what each role can't use**
   - Add `Can` to the types and change the pages per approach 4.
   - Check in the built-in browser as the seeded admin, editor and viewer, at 375 px and
     1280 px, light and dark.
   - Done when: all seven gates pass.
   - Commit: `feat(CQR-235): hide controls a role can't use`.
+  - Result, 2026-12-07: `Can` is in `types/index.ts` and the six pages follow approach 4.
+    On the flag page a new `EnvironmentState` shows the key and an On or Off badge
+    where the switch was; the rule sentence stays and its rollout field goes. In the
+    browser the viewer saw no Create, Edit, Delete, switch, Add rule or move buttons and
+    no edit links on environments, at 375 px and 1280 px, light and dark. The editor saw
+    the flag and connection controls and none for environments or keys. The admin saw
+    everything. `types:check`, `check`, `npm test` and `build` pass. The Rust code didn't
+    change since task 1, so its three gates stand.
 
 - [ ] **3. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md`,

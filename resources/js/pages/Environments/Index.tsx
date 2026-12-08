@@ -1,5 +1,5 @@
 import { Square3Stack3DIcon } from '@heroicons/react/24/outline';
-import { Head } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
 import { Button } from '@/components/catalyst/button';
 import { Heading } from '@/components/catalyst/heading';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/catalyst/table';
@@ -10,12 +10,14 @@ import type { Environment } from '@/types';
 const date = new Intl.DateTimeFormat('en', { dateStyle: 'medium' });
 
 export default function Index({ environments }: { environments: Environment[] }) {
+    const { can } = usePage().props.auth;
+
     return (
         <>
             <Head title="Environments" />
             <div className="flex flex-wrap items-end justify-between gap-4">
                 <Heading>Environments</Heading>
-                <Button href="/environments/create">Create environment</Button>
+                {can.manage_environments && <Button href="/environments/create">Create environment</Button>}
             </div>
             {environments.length === 0 ? (
                 <EmptyState
@@ -23,7 +25,7 @@ export default function Index({ environments }: { environments: Environment[] })
                     icon={Square3Stack3DIcon}
                     title="No environments yet"
                     description="Create an environment, like staging or production, to give each flag its own state there."
-                    action={<Button href="/environments/create">Create environment</Button>}
+                    action={can.manage_environments && <Button href="/environments/create">Create environment</Button>}
                 />
             ) : (
                 <Table className="mt-8">
@@ -38,7 +40,7 @@ export default function Index({ environments }: { environments: Environment[] })
                         {environments.map((environment) => (
                             <TableRow
                                 key={environment.id}
-                                href={`/environments/${environment.key}/edit`}
+                                href={can.manage_environments ? `/environments/${environment.key}/edit` : undefined}
                                 title={environment.key}
                             >
                                 <TableCell className="font-mono font-medium">{environment.key}</TableCell>

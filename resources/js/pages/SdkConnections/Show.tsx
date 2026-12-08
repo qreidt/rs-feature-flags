@@ -1,4 +1,4 @@
-import { Head } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
 import { BackLink } from '@/components/back-link';
 import { Badge } from '@/components/catalyst/badge';
 import { Button } from '@/components/catalyst/button';
@@ -16,6 +16,7 @@ type Props = { connection: SdkConnection; endpoint: string; app_url: string };
 
 export default function Show({ connection, endpoint, app_url }: Props) {
     const snippet = sdkSnippet(app_url, connection.client_key);
+    const { can } = usePage().props.auth;
 
     return (
         <>
@@ -23,9 +24,11 @@ export default function Show({ connection, endpoint, app_url }: Props) {
             <BackLink href="/sdk-connections">SDK connections</BackLink>
             <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
                 <Heading>{connection.name}</Heading>
-                <Button outline href={`/sdk-connections/${connection.id}/edit`}>
-                    Edit
-                </Button>
+                {can.manage_sdk_connections && (
+                    <Button outline href={`/sdk-connections/${connection.id}/edit`}>
+                        Edit
+                    </Button>
+                )}
             </div>
             <DescriptionList className="mt-10">
                 <DescriptionTerm>Name</DescriptionTerm>
