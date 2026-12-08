@@ -50,8 +50,11 @@ per task, with its checkbox update in the same commit.
     `.cycles/README.md` the cycle entry, and `features/admin-ui/README.md` a design
     decision on the users page.
 
-- [ ] **4. Open the PR and update Linear**
+- [x] **4. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/protect-production-from-editors`,
     stacked on #34.
   - Move CQR-237 to In Review and link the PR.
   - Commit: `docs(CQR-237): hand off the cycle`.
+  - Result, 2026-12-07: PR #35, https://github.com/qreidt/rs-feature-flags/pull/35,
+    against `feat/protect-production-from-editors`, stacked on #34. CQR-237 is In
+    Review with the PR linked. `roadmap.md` and `.cycles/README.md` record the PR.
