@@ -35,12 +35,12 @@ pub async fn database() -> laravel::Result<()> {
 #[seeder(without_events)]
 pub async fn environments() -> laravel::Result<()> {
     // One insert each, so the ids follow this order, which is the order the admin lists them in.
-    for (key, description) in [
-        ("development", "Local machines and preview builds."),
-        ("staging", "Pre-release checks."),
-        ("production", "Live traffic."),
+    for (key, description, protected) in [
+        ("development", "Local machines and preview builds.", false),
+        ("staging", "Pre-release checks.", false),
+        ("production", "Live traffic.", true),
     ] {
-        create!(Environment::factory() { key, description }).await?;
+        create!(Environment::factory() { key, description, protected }).await?;
     }
 
     Ok(())

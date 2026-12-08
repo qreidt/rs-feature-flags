@@ -6,7 +6,7 @@ done.
 Branch: `feat/protect-production-from-editors`, cut from `feat/make-viewers-read-only`.
 One commit per task, with its checkbox update in the same commit.
 
-- [ ] **1. Let admins protect an environment**
+- [x] **1. Let admins protect an environment**
   - Move CQR-236 to In Progress in Linear when this task starts.
   - Write the `tests/environments.rs` tests of approach 6 and see them fail.
   - Add the migration, the model field and factory state, the inputs, the form switch,
@@ -15,6 +15,14 @@ One commit per task, with its checkbox update in the same commit.
   - Check the forms in the built-in browser as the seeded admin.
   - Done when: the Rust gates pass, and `types:check` and `check`.
   - Commit: `feat(CQR-236): let admins protect an environment`.
+  - Result, 2026-12-07: CQR-236 moved to In Progress. The six `tests/environments.rs`
+    tests failed first, to compile, then passed, sending `protected=on` form-encoded as
+    the browser does. Built as planned. The local migration ran, leaving all three
+    environments unprotected. In the browser, as the seeded admin, the edit form saved
+    `production` protected, the list showed its lock badge at 1280 px light and 375 px
+    dark, and the edit form reopened with the switch on. That settles the first risk:
+    the switch decodes as a checkbox does. `cargo test` passes 251, 6 of them new.
+    `clippy`, `fmt --check`, `types:check` and `check` are clean.
 
 - [ ] **2. Keep editors out of protected environments**
   - Write the `tests/roles.rs` tests of approach 6 and see them fail.

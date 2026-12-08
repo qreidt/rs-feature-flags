@@ -4,6 +4,7 @@ import { Button } from '@/components/catalyst/button';
 import { Description, ErrorMessage, Field, FieldGroup, Fieldset, Label } from '@/components/catalyst/fieldset';
 import { Heading } from '@/components/catalyst/heading';
 import { Input } from '@/components/catalyst/input';
+import { Switch, SwitchField } from '@/components/catalyst/switch';
 import { Textarea } from '@/components/catalyst/textarea';
 import AppLayout from '@/layouts/app-layout';
 
@@ -40,6 +41,11 @@ export default function Create() {
                                     <Textarea name="description" rows={3} invalid={Boolean(errors.description)} />
                                     {errors.description && <ErrorMessage>{errors.description}</ErrorMessage>}
                                 </Field>
+                                <SwitchField>
+                                    <Label>Protected</Label>
+                                    <Description>Only admins can change flags here.</Description>
+                                    <Switch name="protected" />
+                                </SwitchField>
                             </FieldGroup>
                         </Fieldset>
                         <div className="mt-10 flex justify-end gap-4">

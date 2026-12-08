@@ -33,6 +33,8 @@ export type Environment = {
     id: number;
     key: string;
     description: string | null;
+    /** Only admins change a flag's switch, rules, order or rollouts here. */
+    protected: boolean;
     created_at: string;
     updated_at: string;
 };

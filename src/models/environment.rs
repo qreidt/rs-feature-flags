@@ -9,6 +9,9 @@ pub struct Environment {
     pub id: u64,
     pub key: String,
     pub description: Option<String>,
+    /// Only admins change a flag's switch, rules, order or rollouts here.
+    #[default]
+    pub protected: bool,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 
@@ -43,5 +46,9 @@ impl EnvironmentFactory {
             key: fake.unique().slug(),
             description: fake.sentence(),
         })
+    }
+
+    pub fn protected(self) -> Self {
+        self.state(|environment, _| environment.protected(true))
     }
 }

@@ -20,6 +20,9 @@ pub struct NewEnvironment {
     pub key: String,
     #[validate(max_length(1000))]
     pub description: Option<String>,
+    // A browser leaves an unticked switch out of the form.
+    #[serde(default)]
+    pub protected: bool,
 }
 
 /// The key is fixed once an environment exists, so this input has no field that could write it.
@@ -28,6 +31,8 @@ pub struct NewEnvironment {
 pub struct EditEnvironment {
     #[validate(max_length(1000))]
     pub description: Option<String>,
+    #[serde(default)]
+    pub protected: bool,
 }
 
 pub async fn index() -> laravel::Result<Page> {

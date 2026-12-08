@@ -6,6 +6,7 @@ import { Dialog, DialogActions, DialogDescription, DialogTitle } from '@/compone
 import { Description, ErrorMessage, Field, FieldGroup, Fieldset, Label } from '@/components/catalyst/fieldset';
 import { Heading } from '@/components/catalyst/heading';
 import { Input } from '@/components/catalyst/input';
+import { Switch, SwitchField } from '@/components/catalyst/switch';
 import { Textarea } from '@/components/catalyst/textarea';
 import AppLayout from '@/layouts/app-layout';
 import type { Environment } from '@/types';
@@ -74,6 +75,11 @@ export default function Edit({ environment }: { environment: Environment }) {
                                     />
                                     {errors.description && <ErrorMessage>{errors.description}</ErrorMessage>}
                                 </Field>
+                                <SwitchField>
+                                    <Label>Protected</Label>
+                                    <Description>Only admins can change flags here.</Description>
+                                    <Switch name="protected" defaultChecked={environment.protected} />
+                                </SwitchField>
                             </FieldGroup>
                         </Fieldset>
                         <div className="mt-10 flex justify-end gap-4">

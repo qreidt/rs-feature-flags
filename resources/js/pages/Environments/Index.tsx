@@ -1,5 +1,7 @@
+import { LockClosedIcon } from '@heroicons/react/16/solid';
 import { Square3Stack3DIcon } from '@heroicons/react/24/outline';
 import { Head, usePage } from '@inertiajs/react';
+import { Badge } from '@/components/catalyst/badge';
 import { Button } from '@/components/catalyst/button';
 import { Heading } from '@/components/catalyst/heading';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/catalyst/table';
@@ -43,7 +45,17 @@ export default function Index({ environments }: { environments: Environment[] })
                                 href={can.manage_environments ? `/environments/${environment.key}/edit` : undefined}
                                 title={environment.key}
                             >
-                                <TableCell className="font-mono font-medium">{environment.key}</TableCell>
+                                <TableCell>
+                                    <span className="flex items-center gap-2">
+                                        <span className="font-mono font-medium">{environment.key}</span>
+                                        {environment.protected && (
+                                            <Badge>
+                                                <LockClosedIcon className="size-3" />
+                                                Protected
+                                            </Badge>
+                                        )}
+                                    </span>
+                                </TableCell>
                                 <TableCell className="max-w-md truncate text-zinc-500 dark:text-zinc-400">
                                     {environment.description ?? '—'}
                                 </TableCell>
