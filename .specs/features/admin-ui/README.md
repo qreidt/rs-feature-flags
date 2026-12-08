@@ -223,6 +223,17 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   change snaps back, and Remove behind a dialog: "Remove {name}?", "They lose access on
   their next request. This can't be undone." An error from either shows above the
   table.
+- **An invitation link shows once, like an API key's secret** (CQR-238). "Invite user"
+  in the `/users` header opens `/invitations/create`: email, and a role select with
+  Viewer first under the hint "Viewers read. Editors change flags. Admins also run
+  environments, keys and users." "Create link" lands back on
+  `/users` with a green callout, "Invitation for {email}", "Send this link yourself.
+  You won't see it again. It expires on {date}.", the link and Copy. Under the users,
+  "Pending invitations" lists email, role, invited by ("Someone removed" when the
+  inviter is gone) and expiry, with Revoke behind a dialog: "Revoke the invitation for
+  {email}?", "The link stops working. This can't be undone." Nothing pending, no
+  section. Both tables' "Actions" header is `relative`, so its `sr-only` label stays in
+  the scroll box at 375 px.
 - **Dark mode follows the OS.** Catalyst's `dark:` variants handle it, with no toggle.
 - **`/` redirects.** Signed-in users go to `/dashboard`, guests to `/login` (CQR-202).
 - **The back button can't show admin pages after signing out** (CQR-200). Inertia
@@ -294,3 +305,4 @@ Installed versions, from `package-lock.json`:
 | CQR-235 | Hide what each role can't use, implemented |
 | CQR-236 | Protect an environment, and lock it on the flag page, implemented |
 | CQR-237 | The users page and its sidebar link, implemented |
+| CQR-238 | Invite from the users page, and revoke pending invitations, implemented |

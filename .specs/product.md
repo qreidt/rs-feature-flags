@@ -124,7 +124,10 @@ project, and [roadmap.md](./roadmap.md) tracks their status.
    flag's switch, rules, order or rollouts there. The seeder protects `production`
    (CQR-236). Admins see everyone at `/users`, change a role from a select, and remove
    a user, who is signed out on their next request. Nobody changes their own role or
-   removes themself, and there is always an admin left (CQR-237).
+   removes themself, and there is always an admin left (CQR-237). An admin invites
+   someone with an email and a role and gets a link to send them, shown once and good
+   for 7 days; pending invitations list under the users, where an admin revokes them
+   (CQR-238).
 8. **Revisions and audit log.** Every change starts as a draft you review and publish,
    with a history you can compare and roll back.
 9. **Saved groups.** Reusable lists of IDs or conditions that any rule can use.

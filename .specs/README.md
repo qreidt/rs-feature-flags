@@ -82,11 +82,13 @@ describes what the service is meant to be, what is implemented, and what is plan
   admins then change a flag's switch, rules, order or rollouts there; the flag page
   shows an editor a lock in their place. The seeder protects `production` (CQR-236).
   Admins list users at `/users`, change roles and remove users, never their own and
-  never the last admin (CQR-237)
+  never the last admin (CQR-237). Admins invite someone by email and role, get a link
+  to send themselves that works for 7 days, and revoke pending invitations (CQR-238);
+  nobody can accept one yet
 - Not implemented yet: the rest of feature 7 and the other 9 roadmap features
-- Build status, 2026-12-07, on `feat/manage-users`: `npm run types:check`,
+- Build status, 2026-12-07, on `feat/invite-a-user`: `npm run types:check`,
   `npm run check`, `npm test` (159 tests), `npm run build`, `cargo fmt --check`,
-  `cargo clippy --all-targets` and `cargo test` (264 tests) all pass
+  `cargo clippy --all-targets` and `cargo test` (278 tests) all pass
 
 ## Document map
 

@@ -45,10 +45,17 @@ checkbox update in the same commit.
     it was. Gates: `cargo test` 278 (8 new), `clippy` and `fmt --check` clean,
     `types:check`, `check`, `npm test` 555 and `build` pass.
 
-- [ ] **3. Update `.specs/` to as-built (mandatory)**
+- [x] **3. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md`,
     `.cycles/README.md` and `features/admin-ui/README.md`.
   - Commit: `docs(CQR-238): record the as-built invitations`.
+  - Result, 2026-12-07: `architecture.md` has CQR-238 under Auth (policy, handler,
+    lowercasing, the one-time flash) and Data (the table, the model, the factory), the
+    14 tests in the `cargo test` row, 278 in all, and two new known gaps: links lead
+    nowhere until CQR-239, and `/api-keys` overflows at 375 px. `product.md`, the
+    status in `.specs/README.md` and `roadmap.md` (implemented) say what admins can do
+    now. `features/admin-ui/README.md` records the pages' copy, and
+    `.cycles/README.md` the cycle with its two as-built deltas.
 
 - [ ] **4. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/manage-users`, stacked on #35.

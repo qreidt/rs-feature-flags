@@ -594,3 +594,15 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   dialog. One as-built delta: the page came with task 1, since the list test needs its
   file. 9 tests in `tests/users.rs`, 264 in all. All seven gates pass. Tasks in
   [tasks.md](./cqr-237-manage-users/tasks.md).
+- [CQR-238](https://linear.app/cqr/issue/CQR-238/invite-a-user-from-users), folder
+  [cqr-238-invite-a-user/](./cqr-238-invite-a-user/). Invite a user from `/users`, step
+  5 of 10 for feature 7. **Status: implemented** on 2026-12-07, branch
+  `feat/invite-a-user`, stacked on `feat/manage-users`. No question round. Built per
+  [plan.md](./cqr-238-invite-a-user/plan.md): the `invitations` table holding a token's
+  SHA-256 only, `Invitation::issue`, `is_pending` and `find_pending`,
+  `InvitationPolicy`, the `invitations` handler, `Invitations/Create`, and on
+  `Users/Index` the link's one-time callout and pending invitations with Revoke. Two
+  as-built deltas: `inviter` is `BelongsTo<Option<User>>` for the nullable column, and
+  the "Actions" headers on `/users` are `relative` so the page fits 375 px. 14 tests
+  in `tests/invitations.rs`, 278 in all. All seven gates pass. Tasks in
+  [tasks.md](./cqr-238-invite-a-user/tasks.md).
