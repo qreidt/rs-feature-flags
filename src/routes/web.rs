@@ -2,7 +2,7 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::http::middleware::PreventRequestForgery;
 use laravel::prelude::*;
 
-use crate::http::handlers::{api_keys, dashboard, environments, flags, sdk_connections, session, users};
+use crate::http::handlers::{api_keys, dashboard, environments, flags, invitations, sdk_connections, session, users};
 
 pub fn routes(route: &mut Router) {
     route.middleware(RedirectIfAuthenticated).group(|route| {
@@ -70,6 +70,9 @@ pub fn routes(route: &mut Router) {
         route.get("/users", users::index);
         route.put("/users/{user}", users::update);
         route.delete("/users/{user}", users::destroy);
+        route.get("/invitations/create", invitations::create);
+        route.post("/invitations", invitations::store);
+        route.delete("/invitations/{invitation}", invitations::destroy);
         route.post("/logout", session::destroy);
     });
 

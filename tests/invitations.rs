@@ -127,3 +127,189 @@ async fn token_hashes_are_unique(_app: Application) -> laravel::Result<()> {
 
     Ok(())
 }
+
+#[laravel::test]
+async fn only_admins_invite_and_revoke(app: Application) -> laravel::Result<()> {
+    let invitation = Invitation::factory().create().await?;
+
+    for user in [
+        User::factory().viewer().create().await?,
+        User::factory().editor().create().await?,
+    ] {
+        app.get("/invitations/create").acting_as(&user).await.assert_forbidden();
+        app.post("/invitations")
+            .acting_as(&user)
+            .form([("email", "lia@example.com"), ("role", "editor")])
+            .await
+            .assert_forbidden();
+        app.delete(format!("/invitations/{}", invitation.id))
+            .acting_as(&user)
+            .await
+            .assert_forbidden();
+    }
+
+    assert_eq!(Invitation::query().count().await?, 1);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_form_renders_for_an_admin(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().create().await?;
+
+    app.get("/invitations/create")
+        .acting_as(&admin)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Invitations/Create");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn saving_shows_the_link_once(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().create().await?;
+
+    let page = app
+        .post("/invitations")
+        .acting_as(&admin)
+        .form([("email", "Lia@Example.com"), ("role", "editor")])
+        .follow_redirects()
+        .await
+        .assert_ok()
+        .assert_inertia();
+
+    page.component("Users/Index")
+        .flash("issued_invitation.email", "lia@example.com")
+        .equals("invitations.0.email", "lia@example.com")
+        .missing("invitations.0.token_hash");
+
+    let link = page.page().flash["issued_invitation"]["link"]
+        .as_str()
+        .expect("the flash has the link")
+        .to_owned();
+    let found = Invitation::find_pending(token_of(&link))
+        .await?
+        .expect("the flashed link finds the invitation");
+    assert_eq!(found.email, "lia@example.com");
+    assert_eq!(found.role, Role::Editor);
+    assert_eq!(found.invited_by, Some(admin.id));
+
+    page.reload()
+        .await
+        .component("Users/Index")
+        .missing_flash("issued_invitation");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_users_email_is_a_field_error(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().create().await?;
+    create!(User::factory() { email: "ana@example.com" }).await?;
+
+    app.post("/invitations")
+        .acting_as(&admin)
+        .form([("email", "ANA@example.com"), ("role", "viewer")])
+        .await
+        .assert_invalid_messages(&[("email", "Someone already uses this email.")]);
+
+    assert_eq!(Invitation::query().count().await?, 0);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_pending_invitations_email_is_a_field_error(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().create().await?;
+    create!(Invitation::factory() { email: "lia@example.com" }).await?;
+    create!(Invitation::factory().expired() { email: "old@example.com" }).await?;
+
+    app.post("/invitations")
+        .acting_as(&admin)
+        .form([("email", "lia@example.com"), ("role", "viewer")])
+        .await
+        .assert_invalid_messages(&[("email", "There's already a pending invitation for this email.")]);
+
+    app.post("/invitations")
+        .acting_as(&admin)
+        .form([("email", "old@example.com"), ("role", "viewer")])
+        .await
+        .assert_redirect_to("/users");
+
+    assert_eq!(Invitation::query().count().await?, 3);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn bad_input_is_rejected(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().create().await?;
+
+    let cases = [
+        ([("email", ""), ("role", "viewer")], "email"),
+        ([("email", "not an email"), ("role", "viewer")], "email"),
+        ([("email", "lia@example.com"), ("role", "owner")], "role"),
+    ];
+
+    for (form, field) in cases {
+        app.post("/invitations")
+            .acting_as(&admin)
+            .form(form)
+            .await
+            .assert_invalid(&[field]);
+    }
+
+    assert_eq!(Invitation::query().count().await?, 0);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_users_page_lists_pending_invitations(app: Application) -> laravel::Result<()> {
+    let admin = create!(User::factory() { name: "Test User" }).await?;
+    create!(Invitation::factory() {
+        email: "later@example.com",
+        invited_by: Some(admin.id),
+        expires_at: laravel::now().plus(6.days()).timestamp(),
+    })
+    .await?;
+    create!(Invitation::factory() {
+        email: "sooner@example.com",
+        role: Role::Viewer,
+        invited_by: Some(admin.id),
+        expires_at: laravel::now().plus(2.days()).timestamp(),
+    })
+    .await?;
+    Invitation::factory().expired().create().await?;
+    Invitation::factory().accepted().create().await?;
+
+    app.get("/users")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .has_count("invitations", 2)
+        .equals("invitations.0.email", "sooner@example.com")
+        .equals("invitations.0.role", "viewer")
+        .equals("invitations.0.inviter.name", "Test User")
+        .equals("invitations.1.email", "later@example.com")
+        .missing("invitations.0.token_hash");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn revoke_deletes_the_invitation(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().create().await?;
+    let invitation = Invitation::factory().create().await?;
+
+    app.delete(format!("/invitations/{}", invitation.id))
+        .acting_as(&admin)
+        .await
+        .assert_redirect_to("/users");
+
+    assert!(Invitation::find(invitation.id).await?.is_none());
+
+    Ok(())
+}

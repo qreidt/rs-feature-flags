@@ -4,7 +4,7 @@ use laravel::model::update;
 use laravel::prelude::*;
 use laravel::validation::invalid;
 
-use crate::models::{Role, User, UserPolicy};
+use crate::models::{Invitation, Role, User, UserPolicy};
 
 #[laravel::input]
 #[validate(authorize(UserPolicy::update, route("user")))]
@@ -17,8 +17,14 @@ pub async fn index(admin: Authenticated<User>) -> laravel::Result<Page> {
     admin.authorize(UserPolicy::view_any, ()).await?;
 
     let users = User::query().order_by(User::name.asc()).get().await?;
+    let invitations = Invitation::query()
+        .filter(Invitation::is_pending())
+        .with(Invitation::inviter)
+        .order_by(Invitation::expires_at.asc())
+        .get()
+        .await?;
 
-    Ok(inertia::render("Users/Index", props! { users }))
+    Ok(inertia::render("Users/Index", props! { users, invitations }))
 }
 
 pub async fn update(

@@ -65,6 +65,27 @@ export type ApiKey = {
     environment?: Environment;
 };
 
+/** Someone asked to create an account with a role. The link's token never comes back. */
+export type Invitation = {
+    id: number;
+    email: string;
+    role: Role;
+    invited_by: number | null;
+    expires_at: string;
+    accepted_at: string | null;
+    created_at: string;
+    updated_at: string;
+    /** Null once the admin who sent it is removed. */
+    inviter?: User | null;
+};
+
+/** Flashed to the users page once, right after an invitation is saved. */
+export type IssuedInvitation = {
+    email: string;
+    link: string;
+    expires_at: string;
+};
+
 /** Flashed to the key list once, right after a key is issued. */
 export type IssuedKey = {
     name: string;
@@ -147,6 +168,7 @@ declare module '@inertiajs/core' {
         flashDataType: {
             evaluations?: Evaluation[];
             issued_key?: IssuedKey;
+            issued_invitation?: IssuedInvitation;
         };
         sharedPageProps: {
             name: string;

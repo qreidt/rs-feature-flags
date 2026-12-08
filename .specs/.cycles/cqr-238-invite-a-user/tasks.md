@@ -22,7 +22,7 @@ checkbox update in the same commit.
     migration ran. `cargo test` passes 270, 6 of them new. `clippy` and `fmt --check`
     are clean.
 
-- [ ] **2. Invite and revoke from /users**
+- [x] **2. Invite and revoke from /users**
   - Write the HTTP tests of approach 4 and see them fail.
   - Add the `invitations` handler, its routes, `invitations` on `/users`, and the
     pages, per approaches 2 and 3.
@@ -30,6 +30,20 @@ checkbox update in the same commit.
     dark: invite, copy the link, see it gone after a reload, revoke.
   - Done when: all seven gates pass.
   - Commit: `feat(CQR-238): invite and revoke from the users page`.
+  - Result, 2026-12-07: eight HTTP tests failed first, then passed: non-admins get 403
+    on all three routes, the form renders, saving flashes a link that finds the
+    lowercased invitation and is gone after a reload, taken and pending emails are field
+    errors, bad input is rejected, `/users` lists pending invitations without their
+    hash, and revoking deletes one. Built as planned. Browser check as the seeded admin at 1280 px
+    light and 375 px dark: an existing user's email got "Someone already uses this
+    email.", a new one showed the callout with the link and Copy, a reload dropped it,
+    and Revoke emptied the list. The Copy button is the existing `CopyButton`; its
+    clipboard write was not exercised in the pane. One as-built fix: at 375 px the
+    `sr-only` "Actions" header escaped the table's scroll box and widened the page to
+    624 px, which pushed the Revoke dialog off-screen. `relative` on that header fixes
+    both tables on `/users`. `/api-keys` has the same overflow (491 px) and is left as
+    it was. Gates: `cargo test` 278 (8 new), `clippy` and `fmt --check` clean,
+    `types:check`, `check`, `npm test` 555 and `build` pass.
 
 - [ ] **3. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md`,

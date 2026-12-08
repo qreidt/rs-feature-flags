@@ -3,6 +3,7 @@ pub mod dashboard;
 pub mod environments;
 pub mod evaluations;
 pub mod flags;
+pub mod invitations;
 pub mod sdk_connections;
 pub mod sdk_payloads;
 pub mod session;

@@ -3,11 +3,13 @@ import { useState } from 'react';
 import { Badge } from '@/components/catalyst/badge';
 import { Button } from '@/components/catalyst/button';
 import { Dialog, DialogActions, DialogDescription, DialogTitle } from '@/components/catalyst/dialog';
-import { Heading } from '@/components/catalyst/heading';
+import { Heading, Subheading } from '@/components/catalyst/heading';
 import { Select } from '@/components/catalyst/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/catalyst/table';
+import { Text } from '@/components/catalyst/text';
+import { CopyButton } from '@/components/copy-button';
 import AppLayout from '@/layouts/app-layout';
-import type { Role, User } from '@/types';
+import type { Invitation, IssuedInvitation, Role, User } from '@/types';
 
 type ListedUser = User & { created_at: string };
 
@@ -70,14 +72,111 @@ function RemoveUser({ user }: { user: ListedUser }) {
     );
 }
 
-export default function Index({ users }: { users: ListedUser[] }) {
+function IssuedInvitationCallout({ issued }: { issued: IssuedInvitation }) {
+    return (
+        <div className="mt-8 rounded-lg bg-green-50 p-4 ring-1 ring-green-600/20 dark:bg-green-500/10 dark:ring-green-500/25">
+            <Subheading>Invitation for {issued.email}</Subheading>
+            <Text className="mt-1">
+                Send this link yourself. You won't see it again. It expires on{' '}
+                {date.format(new Date(issued.expires_at))}.
+            </Text>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+                <code className="min-w-0 rounded-md bg-white px-2 py-1 font-mono text-sm break-all text-zinc-950 ring-1 ring-zinc-950/10 dark:bg-zinc-900 dark:text-white dark:ring-white/10">
+                    {issued.link}
+                </code>
+                <CopyButton text={issued.link} />
+            </div>
+        </div>
+    );
+}
+
+function RevokeInvitation({ invitation }: { invitation: Invitation }) {
+    const [open, setOpen] = useState(false);
+    const [revoking, setRevoking] = useState(false);
+
+    const revoke = () =>
+        router.delete(`/invitations/${invitation.id}`, {
+            preserveScroll: true,
+            onStart: () => setRevoking(true),
+            onFinish: () => {
+                setRevoking(false);
+                setOpen(false);
+            },
+        });
+
+    return (
+        <>
+            <Button outline onClick={() => setOpen(true)}>
+                Revoke
+            </Button>
+            <Dialog open={open} onClose={setOpen}>
+                <DialogTitle>Revoke the invitation for {invitation.email}?</DialogTitle>
+                <DialogDescription>The link stops working. This can't be undone.</DialogDescription>
+                <DialogActions>
+                    <Button plain onClick={() => setOpen(false)}>
+                        Cancel
+                    </Button>
+                    <Button color="red" disabled={revoking} onClick={revoke}>
+                        Revoke
+                    </Button>
+                </DialogActions>
+            </Dialog>
+        </>
+    );
+}
+
+function PendingInvitations({ invitations }: { invitations: Invitation[] }) {
+    return (
+        <section className="mt-12">
+            <Subheading>Pending invitations</Subheading>
+            <Table className="mt-4">
+                <TableHead>
+                    <TableRow>
+                        <TableHeader>Email</TableHeader>
+                        <TableHeader>Role</TableHeader>
+                        <TableHeader>Invited by</TableHeader>
+                        <TableHeader>Expires</TableHeader>
+                        {/* relative keeps the sr-only label inside the table's scroll box on narrow screens */}
+                        <TableHeader className="relative">
+                            <span className="sr-only">Actions</span>
+                        </TableHeader>
+                    </TableRow>
+                </TableHead>
+                <TableBody>
+                    {invitations.map((invitation) => (
+                        <TableRow key={invitation.id}>
+                            <TableCell className="font-medium">{invitation.email}</TableCell>
+                            <TableCell>{roles[invitation.role]}</TableCell>
+                            <TableCell className="text-zinc-500 dark:text-zinc-400">
+                                {invitation.inviter?.name ?? 'Someone removed'}
+                            </TableCell>
+                            <TableCell className="text-zinc-500 dark:text-zinc-400">
+                                {date.format(new Date(invitation.expires_at))}
+                            </TableCell>
+                            <TableCell className="text-right">
+                                <RevokeInvitation invitation={invitation} />
+                            </TableCell>
+                        </TableRow>
+                    ))}
+                </TableBody>
+            </Table>
+        </section>
+    );
+}
+
+export default function Index({ users, invitations }: { users: ListedUser[]; invitations: Invitation[] }) {
     const { auth, errors } = usePage().props;
+    const { issued_invitation } = usePage().flash;
     const error = errors.role ?? errors.user;
 
     return (
         <>
             <Head title="Users" />
-            <Heading>Users</Heading>
+            <div className="flex flex-wrap items-end justify-between gap-4">
+                <Heading>Users</Heading>
+                <Button href="/invitations/create">Invite user</Button>
+            </div>
+            {issued_invitation && <IssuedInvitationCallout issued={issued_invitation} />}
             {error && (
                 <p role="alert" className="mt-6 text-base/6 text-red-600 sm:text-sm/6 dark:text-red-500">
                     {error}
@@ -90,7 +189,8 @@ export default function Index({ users }: { users: ListedUser[] }) {
                         <TableHeader>Email</TableHeader>
                         <TableHeader>Role</TableHeader>
                         <TableHeader>Added</TableHeader>
-                        <TableHeader>
+                        {/* relative keeps the sr-only label inside the table's scroll box on narrow screens */}
+                        <TableHeader className="relative">
                             <span className="sr-only">Actions</span>
                         </TableHeader>
                     </TableRow>
@@ -124,6 +224,7 @@ export default function Index({ users }: { users: ListedUser[] }) {
                     })}
                 </TableBody>
             </Table>
+            {invitations.length > 0 && <PendingInvitations invitations={invitations} />}
         </>
     );
 }
