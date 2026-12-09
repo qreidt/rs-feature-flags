@@ -15,6 +15,7 @@ export type Can = {
     manage_sdk_connections: boolean;
     manage_api_keys: boolean;
     manage_users: boolean;
+    manage_projects: boolean;
 };
 
 export type ValueType = 'boolean' | 'string' | 'number' | 'json';
@@ -38,6 +39,18 @@ export type Environment = {
     protected: boolean;
     created_at: string;
     updated_at: string;
+};
+
+/** A group of related flags. A flag is in at most one. */
+export type Project = {
+    id: number;
+    key: string;
+    name: string;
+    description: string | null;
+    created_at: string;
+    updated_at: string;
+    /** Only when the server counted them. */
+    flags_count?: number;
 };
 
 /** One app reading one environment's flags. The client key is public: it ships in the app's code. */

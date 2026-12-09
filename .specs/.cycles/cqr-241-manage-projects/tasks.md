@@ -6,7 +6,7 @@ done.
 Branch: `feat/manage-projects`, cut from `feat/add-the-projects-table`. One commit per
 task, with its checkbox update in the same commit.
 
-- [ ] **1. List and create projects**
+- [x] **1. List and create projects**
   - Move CQR-241 to In Progress in Linear when this task starts.
   - Write the tests for guests on the list and create routes, the list, the create
     form, creating, bad input and non-admins creating, plus `manage_projects` in
@@ -16,6 +16,20 @@ task, with its checkbox update in the same commit.
     to 3.
   - Done when: the Rust gates pass.
   - Commit: `feat(CQR-241): list and create projects`.
+  - Result, 2026-12-09: CQR-241 moved to In Progress. Seven new tests in
+    `tests/projects.rs` failed first, then passed: guests sent to sign in from the list,
+    the form and the store, the list by name with `flags_count` for a viewer and
+    without the flags themselves, an empty list, the create form, creating with a
+    description and with an empty one saved as null, the environment key's seven bad
+    cases plus a missing and a long name with nothing saved, and editors and viewers
+    reading the list but getting 403 from the form and the store. `tests/roles.rs`'
+    shared-abilities test checks `manage_projects` per role and for a guest; that run
+    stopped at the projects failures, so its own red wasn't seen. Built as planned:
+    `ProjectPolicy`, `auth.can.manage_projects`, `projects::index`, `create` and
+    `store`, `Projects/Index` with the count linking to `/flags?project={key}` above
+    the admin's row link, `Projects/Create`, the `Project` type and a Projects sidebar
+    link with `FolderIcon`. `cargo test` passes 300, 7 new; `clippy`, `fmt --check`,
+    `types:check` and `check` are clean. The browser check comes with task 2.
 
 - [ ] **2. Edit and delete projects**
   - Write the tests for guests on the edit routes, the edit form, updating, the fixed

@@ -326,16 +326,16 @@ async fn pages_share_what_each_role_can_manage(app: Application) -> laravel::Res
     let cases = [
         (
             User::factory().viewer().create().await?,
-            [false, false, false, false, false],
+            [false, false, false, false, false, false],
         ),
         (
             User::factory().editor().create().await?,
-            [true, false, true, false, false],
+            [true, false, true, false, false, false],
         ),
-        (User::factory().create().await?, [true, true, true, true, true]),
+        (User::factory().create().await?, [true, true, true, true, true, true]),
     ];
 
-    for (user, [flags, environments, connections, keys, users]) in cases {
+    for (user, [flags, environments, connections, keys, users, projects]) in cases {
         app.get("/dashboard")
             .acting_as(&user)
             .await
@@ -344,7 +344,8 @@ async fn pages_share_what_each_role_can_manage(app: Application) -> laravel::Res
             .equals("auth.can.manage_environments", environments)
             .equals("auth.can.manage_sdk_connections", connections)
             .equals("auth.can.manage_api_keys", keys)
-            .equals("auth.can.manage_users", users);
+            .equals("auth.can.manage_users", users)
+            .equals("auth.can.manage_projects", projects);
     }
 
     app.get("/login").await.assert_inertia().equals(
@@ -355,6 +356,7 @@ async fn pages_share_what_each_role_can_manage(app: Application) -> laravel::Res
             "manage_sdk_connections": false,
             "manage_api_keys": false,
             "manage_users": false,
+            "manage_projects": false,
         }),
     );
 

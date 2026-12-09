@@ -3,7 +3,8 @@ use laravel::http::middleware::PreventRequestForgery;
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    api_keys, dashboard, environments, flags, invitation_acceptances, invitations, sdk_connections, session, users,
+    api_keys, dashboard, environments, flags, invitation_acceptances, invitations, projects, sdk_connections, session,
+    users,
 };
 
 pub fn routes(route: &mut Router) {
@@ -56,6 +57,9 @@ pub fn routes(route: &mut Router) {
             "/flags/{flag}/environments/{environment}/rules/{targeting_rule}/rollout",
             flags::environments::rules::rollout::update,
         );
+        route.get("/projects", projects::index);
+        route.post("/projects", projects::store);
+        route.get("/projects/create", projects::create);
         route.get("/environments", environments::index);
         route.post("/environments", environments::store);
         route.get("/environments/create", environments::create);

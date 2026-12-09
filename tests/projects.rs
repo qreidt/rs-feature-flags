@@ -1,4 +1,4 @@
-use app::models::{Flag, Project};
+use app::models::{Flag, Project, User};
 use app::seeders;
 use laravel::model::create;
 use laravel::testing::prelude::*;
@@ -133,6 +133,162 @@ async fn the_flags_seeder_works_alone(app: Application) -> laravel::Result<()> {
         .await?;
 
     assert_eq!(redesign.project_id, None);
+
+    Ok(())
+}
+
+async fn find(key: &str) -> laravel::Result<Project> {
+    Project::query().filter(Project::key.eq(key)).first_or_fail().await
+}
+
+#[laravel::test]
+async fn a_guest_is_sent_from_the_list_and_create_routes_to_sign_in(app: Application) {
+    app.get("/projects").await.assert_redirect_to("/login").assert_guest();
+    app.get("/projects/create")
+        .await
+        .assert_redirect_to("/login")
+        .assert_guest();
+    app.post("/projects")
+        .form([("key", "checkout"), ("name", "Checkout")])
+        .await
+        .assert_redirect_to("/login");
+}
+
+#[laravel::test]
+async fn projects_are_listed_by_name_with_their_flag_counts(app: Application) -> laravel::Result<()> {
+    let viewer = User::factory().viewer().create().await?;
+    let search = create!(Project::factory() { key: "search", name: "Search" }).await?;
+    let checkout = create!(Project::factory() { key: "checkout", name: "Checkout" }).await?;
+    for _ in 0..3 {
+        create!(Flag::factory() { project_id: Some(checkout.id) }).await?;
+    }
+    create!(Flag::factory() { project_id: Some(search.id) }).await?;
+    Flag::factory().create().await?;
+
+    app.get("/projects")
+        .acting_as(&viewer)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Projects/Index")
+        .has_count("projects", 2)
+        .equals("projects.0.key", "checkout")
+        .equals("projects.0.flags_count", 3)
+        .equals("projects.1.key", "search")
+        .equals("projects.1.flags_count", 1)
+        .missing("projects.0.flags");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_empty_list_has_no_projects(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().create().await?;
+
+    app.get("/projects")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .component("Projects/Index")
+        .has_count("projects", 0);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_create_form_renders(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().create().await?;
+
+    app.get("/projects/create")
+        .acting_as(&admin)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Projects/Create");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn creating_saves_and_returns_to_the_list(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().create().await?;
+
+    app.post("/projects")
+        .acting_as(&admin)
+        .form([
+            ("key", "checkout"),
+            ("name", "Checkout"),
+            ("description", "Cart, payment and order pages."),
+        ])
+        .await
+        .assert_redirect_to("/projects");
+    app.post("/projects")
+        .acting_as(&admin)
+        .form([("key", "search"), ("name", "Search"), ("description", "")])
+        .await
+        .assert_redirect_to("/projects");
+
+    let checkout = find("checkout").await?;
+    assert_eq!(checkout.name, "Checkout");
+    assert_eq!(checkout.description.as_deref(), Some("Cart, payment and order pages."));
+    assert_eq!(find("search").await?.description, None);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn bad_input_is_rejected(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().create().await?;
+    create!(Project::factory() { key: "taken" }).await?;
+
+    let long_key = "a".repeat(65);
+    let keys = [
+        ("Checkout", "lowercase letters"),
+        ("1-shop", "start with a letter"),
+        ("has space", "lowercase letters"),
+        ("create", "The key create is reserved."),
+        ("taken", "already been taken"),
+        ("", "required"),
+        (long_key.as_str(), "64"),
+    ];
+    for (key, message) in keys {
+        app.post("/projects")
+            .acting_as(&admin)
+            .form([("key", key), ("name", "Shop")])
+            .await
+            .assert_invalid_messages(&[("key", message)]);
+    }
+
+    let long_name = "a".repeat(101);
+    for (name, message) in [("", "required"), (long_name.as_str(), "100")] {
+        app.post("/projects")
+            .acting_as(&admin)
+            .form([("key", "shop"), ("name", name)])
+            .await
+            .assert_invalid_messages(&[("name", message)]);
+    }
+
+    app.assert_database_count("projects", 1).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn only_admins_create_projects(app: Application) -> laravel::Result<()> {
+    for user in [
+        User::factory().viewer().create().await?,
+        User::factory().editor().create().await?,
+    ] {
+        app.get("/projects").acting_as(&user).await.assert_ok();
+        app.get("/projects/create").acting_as(&user).await.assert_forbidden();
+        app.post("/projects")
+            .acting_as(&user)
+            .form([("key", "checkout"), ("name", "Checkout")])
+            .await
+            .assert_forbidden();
+    }
+
+    app.assert_database_count("projects", 0).await;
 
     Ok(())
 }
