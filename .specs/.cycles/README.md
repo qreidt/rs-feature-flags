@@ -624,7 +624,7 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   folder [cqr-240-add-the-projects-table/](./cqr-240-add-the-projects-table/). Add the
   projects table and Project model, step 7 of 10 for feature 7. **Status:
   implemented** on 2026-12-09, branch `feat/add-the-projects-table`, stacked on
-  `feat/accept-an-invitation`. No question round. Built per
+  `feat/accept-an-invitation`, in review as PR #38. No question round. Built per
   [plan.md](./cqr-240-add-the-projects-table/plan.md) with no as-built deltas: the
   `projects` table, `flags.project_id` refusing a used project's delete, `Project` with
   `flags`, `Flag::project`, `ProjectFactory`, and a `projects` seeder whose `checkout`

@@ -183,7 +183,7 @@ the roles table, the users and invitations pages, projects and the flag page per
 | CQR-237 | Manage users at `/users`                                 | in review, PR #35, cycle `cqr-237-manage-users` |
 | CQR-238 | Invite a user from `/users`                              | in review, PR #36, cycle `cqr-238-invite-a-user` |
 | CQR-239 | Accept an invitation and set a password                  | in review, PR #37, cycle `cqr-239-accept-an-invitation` |
-| CQR-240 | Add the projects table and Project model                 | implemented, cycle `cqr-240-add-the-projects-table` |
+| CQR-240 | Add the projects table and Project model                 | in review, PR #38, cycle `cqr-240-add-the-projects-table` |
 | CQR-241 | List, create, edit and delete projects at `/projects`    | planned                   |
 | CQR-242 | Put flags in projects and filter the flags list          | planned                   |
 | CQR-243 | Limit an SDK connection or API key to one project        | planned                   |

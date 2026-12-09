@@ -48,7 +48,10 @@ per task, with its checkbox update in the same commit.
     `.cycles/README.md` records the cycle. No `features/admin-ui/README.md` change:
     nothing on a page moved.
 
-- [ ] **4. Open the PR and update Linear**
+- [x] **4. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/accept-an-invitation`, stacked on #37.
   - Move CQR-240 to In Review and link the PR.
   - Commit: `docs(CQR-240): hand off the cycle`.
+  - Result, 2026-12-09: PR #38 against `feat/accept-an-invitation`, stacked on #37.
+    CQR-240 is In Review with the PR linked. `roadmap.md` and `.cycles/README.md` name
+    the PR.
