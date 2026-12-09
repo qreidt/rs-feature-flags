@@ -37,10 +37,16 @@ per task, with its checkbox update in the same commit.
     the seeder would. Gates: `cargo test` 293 (8 new in all), `clippy` and
     `fmt --check` clean, `types:check`, `check`, `npm test` 555 and `build` pass.
 
-- [ ] **3. Update `.specs/` to as-built (mandatory)**
+- [x] **3. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md` and
     `.cycles/README.md`.
   - Commit: `docs(CQR-240): record the as-built projects table`.
+  - Result, 2026-12-09: `architecture.md` has CQR-240 under Data (the table, the
+    foreign key, both models, the factory and the seeders) and the 8 tests in the
+    `cargo test` row, 293 in all. `product.md`, the status in `.specs/README.md` and
+    `roadmap.md` (implemented) say a flag may belong to a project, with no page yet.
+    `.cycles/README.md` records the cycle. No `features/admin-ui/README.md` change:
+    nothing on a page moved.
 
 - [ ] **4. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/accept-an-invitation`, stacked on #37.

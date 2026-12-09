@@ -86,11 +86,13 @@ describes what the service is meant to be, what is implemented, and what is plan
   to send themselves that works for 7 days, and revoke pending invitations (CQR-238).
   The invitee opens the link, picks a name and a password of at least 12 characters,
   and lands on the dashboard signed in with the invited role; a used, expired or
-  revoked link is a 404 that says to ask for a new one (CQR-239)
+  revoked link is a 404 that says to ask for a new one (CQR-239). A flag may belong
+  to one project, and a project with flags can't be deleted; the seeder puts
+  `checkout-redesign` in `checkout`. No page shows projects yet (CQR-240)
 - Not implemented yet: the rest of feature 7 and the other 9 roadmap features
-- Build status, 2026-12-07, on `feat/accept-an-invitation`: `npm run types:check`,
+- Build status, 2026-12-09, on `feat/add-the-projects-table`: `npm run types:check`,
   `npm run check`, `npm test` (159 tests), `npm run build`, `cargo fmt --check`,
-  `cargo clippy --all-targets` and `cargo test` (285 tests) all pass
+  `cargo clippy --all-targets` and `cargo test` (293 tests) all pass
 
 ## Document map
 

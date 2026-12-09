@@ -128,7 +128,9 @@ project, and [roadmap.md](./roadmap.md) tracks their status.
    someone with an email and a role and gets a link to send them, shown once and good
    for 7 days; pending invitations list under the users, where an admin revokes them
    (CQR-238). The invitee opens the link, picks a name and a password, and lands on
-   the dashboard with the invited role. A link works once (CQR-239).
+   the dashboard with the invited role. A link works once (CQR-239). Flags can belong
+   to a project, such as checkout, which the seed data starts with; the pages that
+   show projects come next (CQR-240).
 8. **Revisions and audit log.** Every change starts as a draft you review and publish,
    with a history you can compare and roll back.
 9. **Saved groups.** Reusable lists of IDs or conditions that any rule can use.

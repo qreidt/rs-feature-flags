@@ -620,3 +620,13 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   message, since a 404 page otherwise shows only "Not Found". `find_pending` takes a
   row lock. 7 tests in `tests/invitations.rs`, 285 in all. All seven gates pass. Tasks
   in [tasks.md](./cqr-239-accept-an-invitation/tasks.md).
+- [CQR-240](https://linear.app/cqr/issue/CQR-240/add-the-projects-table-and-project-model),
+  folder [cqr-240-add-the-projects-table/](./cqr-240-add-the-projects-table/). Add the
+  projects table and Project model, step 7 of 10 for feature 7. **Status:
+  implemented** on 2026-12-09, branch `feat/add-the-projects-table`, stacked on
+  `feat/accept-an-invitation`. No question round. Built per
+  [plan.md](./cqr-240-add-the-projects-table/plan.md) with no as-built deltas: the
+  `projects` table, `flags.project_id` refusing a used project's delete, `Project` with
+  `flags`, `Flag::project`, `ProjectFactory`, and a `projects` seeder whose `checkout`
+  holds `checkout-redesign`. 8 tests in `tests/projects.rs`, 293 in all. All seven
+  gates pass. Tasks in [tasks.md](./cqr-240-add-the-projects-table/tasks.md).
