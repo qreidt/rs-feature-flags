@@ -31,7 +31,7 @@ task, with its checkbox update in the same commit.
     link with `FolderIcon`. `cargo test` passes 300, 7 new; `clippy`, `fmt --check`,
     `types:check` and `check` are clean. The browser check comes with task 2.
 
-- [ ] **2. Edit and delete projects**
+- [x] **2. Edit and delete projects**
   - Write the tests for guests on the edit routes, the edit form, updating, the fixed
     key, deleting, the refused delete, non-admins editing and deleting, and unknown
     keys, and see them fail.
@@ -42,6 +42,23 @@ task, with its checkbox update in the same commit.
     project, and the editor's read-only list.
   - Done when: all seven gates pass.
   - Commit: `feat(CQR-241): edit and delete projects`.
+  - Result, 2026-12-09: seven new tests. Six failed first; the unknown-keys test
+    passed before the routes existed, since an unknown path is already a 404, and now
+    covers the bound routes. Built as planned: `edit` with `load_count`, `update`
+    through `EditProject`, which has no key field, and `destroy`, which answers a
+    project with flags with a `project` error, "Move or delete its 3 flags first." (or
+    "its 1 flag"). `Projects/Edit` shows that error above the form for the case where
+    a flag joins after the page loaded; that banner wasn't seen in the browser, only
+    the test covers the server side. Browser, as the seeded admin: a duplicate key
+    showed "The key has already been taken." with the input kept; `onboarding` was
+    created, listed by name with "0 flags", renamed with the key unchanged, and
+    deleted from a 375 px dark dialog titled "Delete Onboarding flow?". `checkout`'s
+    dialog lists "1 flag" as a link and offers only Close. At 1280 px the count link
+    wins over the row link and the name opens the edit form; at 375 px the table
+    scrolls inside its box and the page stays 375 px wide. Checked light and dark at
+    both sizes. As the seeded editor: Projects in the sidebar, no Create, no row links,
+    the count link kept, and the edit URL a 403. Gates: `cargo test` 307, `clippy`,
+    `fmt --check`, `types:check`, `check`, `npm test` 555 and `build` all pass.
 
 - [ ] **3. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md`,

@@ -1,6 +1,7 @@
 use laravel::inertia::{self, Page, props};
-use laravel::model::create;
+use laravel::model::{create, update};
 use laravel::prelude::*;
+use laravel::validation::invalid;
 
 use crate::models::{Project, ProjectPolicy, User};
 
@@ -25,6 +26,16 @@ pub struct NewProject {
     pub description: Option<String>,
 }
 
+/// The key is fixed once a project exists, so this input has no field that could write it.
+#[laravel::input(fills = Project)]
+#[validate(authorize(ProjectPolicy::update, route("project")))]
+pub struct EditProject {
+    #[validate(required, max_length(100))]
+    pub name: String,
+    #[validate(max_length(1000))]
+    pub description: Option<String>,
+}
+
 pub async fn index() -> laravel::Result<Page> {
     let projects = Project::query()
         .with_count(Project::flags)
@@ -43,6 +54,37 @@ pub async fn create(user: Authenticated<User>) -> laravel::Result<Page> {
 
 pub async fn store(Valid(input): Valid<NewProject>) -> laravel::Result<Redirect> {
     create!(Project { ..input }).await?;
+
+    Ok(redirect!(index))
+}
+
+pub async fn edit(user: Authenticated<User>, mut project: Project) -> laravel::Result<Page> {
+    user.authorize(ProjectPolicy::update, &project).await?;
+    project.load_count(Project::flags).await?;
+
+    Ok(inertia::render("Projects/Edit", props! { project }))
+}
+
+pub async fn update(mut project: Project, Valid(input): Valid<EditProject>) -> laravel::Result<Redirect> {
+    update!(project { ..input }).await?;
+
+    Ok(redirect!(index))
+}
+
+pub async fn destroy(user: Authenticated<User>, project: Project) -> laravel::Result<Redirect> {
+    user.authorize(ProjectPolicy::delete, &project).await?;
+
+    // The foreign key refuses the delete anyway; this says why, and what to do.
+    let flags = project.flags().count().await?;
+    if flags > 0 {
+        let flags = if flags == 1 {
+            "1 flag".to_owned()
+        } else {
+            format!("{flags} flags")
+        };
+        invalid!(project => format!("Move or delete its {flags} first."));
+    }
+    project.delete().await?;
 
     Ok(redirect!(index))
 }

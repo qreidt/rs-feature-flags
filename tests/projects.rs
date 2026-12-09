@@ -292,3 +292,152 @@ async fn only_admins_create_projects(app: Application) -> laravel::Result<()> {
 
     Ok(())
 }
+
+#[laravel::test]
+async fn a_guest_is_sent_from_the_edit_routes_to_sign_in(app: Application) -> laravel::Result<()> {
+    create!(Project::factory() { key: "checkout" }).await?;
+
+    app.get("/projects/checkout/edit").await.assert_redirect_to("/login");
+    app.put("/projects/checkout")
+        .form([("name", "Shop")])
+        .await
+        .assert_redirect_to("/login");
+    app.delete("/projects/checkout").await.assert_redirect_to("/login");
+
+    app.assert_database_count("projects", 1).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_edit_form_renders_with_the_flag_count(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().create().await?;
+    let checkout = create!(Project::factory() { key: "checkout", name: "Checkout" }).await?;
+    for _ in 0..2 {
+        create!(Flag::factory() { project_id: Some(checkout.id) }).await?;
+    }
+
+    app.get("/projects/checkout/edit")
+        .acting_as(&admin)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Projects/Edit")
+        .equals("project.key", "checkout")
+        .equals("project.name", "Checkout")
+        .equals("project.flags_count", 2);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_update_renames_and_the_key_cannot_change(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().create().await?;
+    create!(Project::factory() { key: "checkout", name: "Checkout" }).await?;
+
+    app.put("/projects/checkout")
+        .acting_as(&admin)
+        .form([("key", "shop"), ("name", "Shop"), ("description", "")])
+        .await
+        .assert_redirect_to("/projects");
+
+    let project = find("checkout").await?;
+    assert_eq!(project.name, "Shop");
+    assert_eq!(project.description, None);
+    app.assert_database_count("projects", 1).await;
+
+    app.put("/projects/checkout")
+        .acting_as(&admin)
+        .form([("name", "")])
+        .await
+        .assert_invalid_messages(&[("name", "required")]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn deleting_an_empty_project_returns_to_the_list(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().create().await?;
+    create!(Project::factory() { key: "checkout" }).await?;
+
+    app.delete("/projects/checkout")
+        .acting_as(&admin)
+        .await
+        .assert_redirect_to("/projects");
+
+    app.assert_database_count("projects", 0).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_project_with_flags_is_not_deleted(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().create().await?;
+    let checkout = create!(Project::factory() { key: "checkout" }).await?;
+    let search = create!(Project::factory() { key: "search" }).await?;
+    for _ in 0..3 {
+        create!(Flag::factory() { project_id: Some(checkout.id) }).await?;
+    }
+    create!(Flag::factory() { project_id: Some(search.id) }).await?;
+
+    for (key, message) in [
+        ("checkout", "Move or delete its 3 flags first."),
+        ("search", "Move or delete its 1 flag first."),
+    ] {
+        app.delete(format!("/projects/{key}"))
+            .acting_as(&admin)
+            .await
+            .assert_invalid_messages(&[("project", message)]);
+    }
+
+    app.assert_database_count("projects", 2).await;
+    app.assert_database_count("flags", 4).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn only_admins_edit_and_delete_projects(app: Application) -> laravel::Result<()> {
+    create!(Project::factory() { key: "checkout", name: "Checkout" }).await?;
+
+    for user in [
+        User::factory().viewer().create().await?,
+        User::factory().editor().create().await?,
+    ] {
+        app.get("/projects/checkout/edit")
+            .acting_as(&user)
+            .await
+            .assert_forbidden();
+        app.put("/projects/checkout")
+            .acting_as(&user)
+            .form([("name", "Shop")])
+            .await
+            .assert_forbidden();
+        app.delete("/projects/checkout")
+            .acting_as(&user)
+            .await
+            .assert_forbidden();
+    }
+
+    assert_eq!(find("checkout").await?.name, "Checkout");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn unknown_keys_are_not_found(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().create().await?;
+
+    app.get("/projects/nope/edit")
+        .acting_as(&admin)
+        .await
+        .assert_not_found();
+    app.put("/projects/nope")
+        .acting_as(&admin)
+        .form([("name", "Shop")])
+        .await
+        .assert_not_found();
+    app.delete("/projects/nope").acting_as(&admin).await.assert_not_found();
+
+    Ok(())
+}

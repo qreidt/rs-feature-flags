@@ -60,6 +60,9 @@ pub fn routes(route: &mut Router) {
         route.get("/projects", projects::index);
         route.post("/projects", projects::store);
         route.get("/projects/create", projects::create);
+        route.get("/projects/{project}/edit", projects::edit);
+        route.put("/projects/{project}", projects::update);
+        route.delete("/projects/{project}", projects::destroy);
         route.get("/environments", environments::index);
         route.post("/environments", environments::store);
         route.get("/environments/create", environments::create);
