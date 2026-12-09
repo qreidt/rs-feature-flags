@@ -630,3 +630,16 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   `flags`, `Flag::project`, `ProjectFactory`, and a `projects` seeder whose `checkout`
   holds `checkout-redesign`. 8 tests in `tests/projects.rs`, 293 in all. All seven
   gates pass. Tasks in [tasks.md](./cqr-240-add-the-projects-table/tasks.md).
+- [CQR-241](https://linear.app/cqr/issue/CQR-241/list-create-edit-and-delete-projects-at-projects),
+  folder [cqr-241-manage-projects/](./cqr-241-manage-projects/). List, create, edit and
+  delete projects at `/projects`, step 8 of 10 for feature 7. **Status: implemented**
+  on 2026-12-09, branch `feat/manage-projects`, stacked on
+  `feat/add-the-projects-table`, in review as PR #39. No question round. Built per
+  [plan.md](./cqr-241-manage-projects/plan.md) with no as-built deltas:
+  `ProjectPolicy`, `auth.can.manage_projects`, the `projects` handler, `Projects/Index`
+  with each count linking to `/flags?project={key}`, `Projects/Create`,
+  `Projects/Edit` whose delete dialog lists what blocks it, and Projects in the
+  sidebar. The plan's risk didn't happen: a `relative` count link sits above the row
+  link. 14 new tests in `tests/projects.rs`, 22 there and 307 in all. All seven gates
+  pass. Tasks in
+  [tasks.md](./cqr-241-manage-projects/tasks.md).

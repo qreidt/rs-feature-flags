@@ -88,11 +88,13 @@ describes what the service is meant to be, what is implemented, and what is plan
   and lands on the dashboard signed in with the invited role; a used, expired or
   revoked link is a 404 that says to ask for a new one (CQR-239). A flag may belong
   to one project, and a project with flags can't be deleted; the seeder puts
-  `checkout-redesign` in `checkout`. No page shows projects yet (CQR-240)
+  `checkout-redesign` in `checkout` (CQR-240). Everyone reads `/projects`, each
+  project's flag count linking to the flags list; admins create, rename and delete
+  projects there, and one with flags can't be deleted until they move (CQR-241)
 - Not implemented yet: the rest of feature 7 and the other 9 roadmap features
-- Build status, 2026-12-09, on `feat/add-the-projects-table`: `npm run types:check`,
+- Build status, 2026-12-09, on `feat/manage-projects`: `npm run types:check`,
   `npm run check`, `npm test` (159 tests), `npm run build`, `cargo fmt --check`,
-  `cargo clippy --all-targets` and `cargo test` (293 tests) all pass
+  `cargo clippy --all-targets` and `cargo test` (307 tests) all pass
 
 ## Document map
 

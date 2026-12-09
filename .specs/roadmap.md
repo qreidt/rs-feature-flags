@@ -51,8 +51,9 @@ what it may change: viewers nothing, editors flags and connections, admins every
 (CQR-235), admins can protect an environment, `production` in the seeder, from
 editors (CQR-236), admins manage users and their roles at `/users` (CQR-237),
 admins invite people there with a one-time link (CQR-238), the invitee accepts it
-by picking a name and a password (CQR-239), and a flag may belong to a project, with
-`checkout` seeded (CQR-240).
+by picking a name and a password (CQR-239), a flag may belong to a project, with
+`checkout` seeded (CQR-240), and admins manage projects at `/projects`, which everyone
+reads (CQR-241).
 
 ## Milestones
 
@@ -184,7 +185,7 @@ the roles table, the users and invitations pages, projects and the flag page per
 | CQR-238 | Invite a user from `/users`                              | in review, PR #36, cycle `cqr-238-invite-a-user` |
 | CQR-239 | Accept an invitation and set a password                  | in review, PR #37, cycle `cqr-239-accept-an-invitation` |
 | CQR-240 | Add the projects table and Project model                 | in review, PR #38, cycle `cqr-240-add-the-projects-table` |
-| CQR-241 | List, create, edit and delete projects at `/projects`    | planned                   |
+| CQR-241 | List, create, edit and delete projects at `/projects`    | in review, PR #39, cycle `cqr-241-manage-projects` |
 | CQR-242 | Put flags in projects and filter the flags list          | planned                   |
 | CQR-243 | Limit an SDK connection or API key to one project        | planned                   |
 

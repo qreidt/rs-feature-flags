@@ -241,6 +241,15 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   full-width "Create account". The form posts to the page's own URL, so no prop repeats
   the token, and a failed submit clears both passwords. A dead link shows the `Error`
   page: "404 This invitation link is no longer valid. Ask an admin for a new one."
+- **Projects read like environments** (CQR-241). Projects sits between Flags and
+  Environments in the sidebar for every role. `/projects` lists Name, Key (mono),
+  Description and Flags by name; the count, "3 flags", "1 flag" or "0 flags", links to
+  `/flags?project={key}` and is `relative` so it wins over the row link. Admins get
+  "Create project", rows that open the edit form, and the empty state "No projects
+  yet". The forms copy the environment forms: key on create only, then Name and
+  Description. Delete opens "Delete {name}?": with flags, "Move or delete what uses it
+  first:", the count as a link and Close; without, "This can't be undone.", Cancel and
+  "Delete project". A refused delete from the server shows red above the form.
 - **Dark mode follows the OS.** Catalyst's `dark:` variants handle it, with no toggle.
 - **`/` redirects.** Signed-in users go to `/dashboard`, guests to `/login` (CQR-202).
 - **The back button can't show admin pages after signing out** (CQR-200). Inertia
@@ -314,3 +323,4 @@ Installed versions, from `package-lock.json`:
 | CQR-237 | The users page and its sidebar link, implemented |
 | CQR-238 | Invite from the users page, and revoke pending invitations, implemented |
 | CQR-239 | The page that accepts an invitation, implemented |
+| CQR-241 | The projects pages and their sidebar link, implemented |

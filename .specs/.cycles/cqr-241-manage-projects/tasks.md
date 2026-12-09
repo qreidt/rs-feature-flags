@@ -60,10 +60,15 @@ task, with its checkbox update in the same commit.
     the count link kept, and the edit URL a 403. Gates: `cargo test` 307, `clippy`,
     `fmt --check`, `types:check`, `check`, `npm test` 555 and `build` all pass.
 
-- [ ] **3. Update `.specs/` to as-built (mandatory)**
+- [x] **3. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md`,
     `.cycles/README.md` and `features/admin-ui/README.md`.
   - Commit: `docs(CQR-241): record the as-built projects pages`.
+  - Result, 2026-12-09: all six updated. `architecture.md` gains a CQR-241 block under
+    the CQR-240 one, the sidebar's full nav (it still listed five items, without Users
+    since CQR-237), the later `auth.can` keys, and the test count, 307.
+    `admin-ui/README.md` describes the pages, the counts and both dialog states.
+    `roadmap.md` marks CQR-241 in review as PR #39, the number `gh` gives next.
 
 - [ ] **4. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/add-the-projects-table`, stacked on
