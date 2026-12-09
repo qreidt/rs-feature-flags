@@ -6,13 +6,23 @@ done.
 Branch: `feat/add-the-projects-table`, cut from `feat/accept-an-invitation`. One commit
 per task, with its checkbox update in the same commit.
 
-- [ ] **1. Store projects and a flag's project**
+- [x] **1. Store projects and a flag's project**
   - Move CQR-240 to In Progress in Linear when this task starts.
   - Write the model tests of approach 4, all but the seeder ones, and see them fail.
   - Add both migrations, `Project`, `ProjectFactory` and `Flag::project`, per approaches
     1 and 2. Run the migrations locally.
   - Done when: the Rust gates pass.
   - Commit: `feat(CQR-240): add projects and a flag's project`.
+  - Result, 2026-12-09: CQR-240 moved to In Progress. Six tests in `tests/projects.rs`
+    failed first, to compile, then passed: the factory's slug key, name and
+    description, unique keys, a flag with no project, both relationships loading,
+    unloaded relationships out of the JSON with `project_id` in it, and a project with
+    a flag refusing its delete while an empty one deletes. Built as planned; the plan's
+    `constrained()` risk didn't happen, and the local `flags` table shows
+    `flags_project_id_foreign` referencing `projects(id)`. The route key isn't tested
+    here: no route binds a project until CQR-241. `cargo test` passes 291, 6 new, so
+    no existing test minded `project_id` in a flag's JSON. `clippy` and `fmt --check`
+    are clean.
 
 - [ ] **2. Seed the checkout project**
   - Write the two seeder tests and see them fail.
