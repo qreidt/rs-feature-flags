@@ -24,11 +24,18 @@ per task, with its checkbox update in the same commit.
     no existing test minded `project_id` in a flag's JSON. `clippy` and `fmt --check`
     are clean.
 
-- [ ] **2. Seed the checkout project**
+- [x] **2. Seed the checkout project**
   - Write the two seeder tests and see them fail.
   - Add the `projects` seeder and give `checkout-redesign` its project, per approach 3.
   - Done when: all seven gates pass.
   - Commit: `feat(CQR-240): seed the checkout project`.
+  - Result, 2026-12-09: both seeder tests failed first, to compile, since
+    `seeders::projects` didn't exist, then passed: `checkout` holds only
+    `checkout-redesign`, with its name and description, and the `flags` seeder alone
+    leaves it without a project. Built as planned. Locally, `laravel db:seed projects`
+    added `checkout`, and one `UPDATE` put the existing `checkout-redesign` in it, as
+    the seeder would. Gates: `cargo test` 293 (8 new in all), `clippy` and
+    `fmt --check` clean, `types:check`, `check`, `npm test` 555 and `build` pass.
 
 - [ ] **3. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md` and

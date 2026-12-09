@@ -1,4 +1,5 @@
 use app::models::{Flag, Project};
+use app::seeders;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 
@@ -99,6 +100,39 @@ async fn a_project_with_flags_cant_be_deleted(_app: Application) -> laravel::Res
 
     empty.clone().delete().await?;
     assert!(Project::find(empty.id).await?.is_none());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_seeder_puts_checkout_redesign_in_checkout(app: Application) -> laravel::Result<()> {
+    app.seed(seeders::projects).await;
+    app.seed(seeders::flags).await;
+
+    let checkout = Project::query()
+        .with(Project::flags)
+        .filter(Project::key.eq("checkout"))
+        .first_or_fail()
+        .await?;
+
+    assert_eq!(checkout.name, "Checkout");
+    assert_eq!(checkout.description.as_deref(), Some("Cart, payment and order pages."));
+    let keys: Vec<_> = checkout.flags.iter().map(|flag| flag.key.as_str()).collect();
+    assert_eq!(keys, ["checkout-redesign"]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_flags_seeder_works_alone(app: Application) -> laravel::Result<()> {
+    app.seed(seeders::flags).await;
+
+    let redesign = Flag::query()
+        .filter(Flag::key.eq("checkout-redesign"))
+        .first_or_fail()
+        .await?;
+
+    assert_eq!(redesign.project_id, None);
 
     Ok(())
 }

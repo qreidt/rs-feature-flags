@@ -3,7 +3,7 @@ use laravel::model::create;
 use serde_json::json;
 
 use crate::models::{
-    Condition, Environment, Flag, FlagEnvironment, Operator, SdkConnection, TargetingRule, User, ValueType,
+    Condition, Environment, Flag, FlagEnvironment, Operator, Project, SdkConnection, TargetingRule, User, ValueType,
 };
 
 #[seeder(default, without_events)]
@@ -28,6 +28,7 @@ pub async fn database() -> laravel::Result<()> {
     .await?;
 
     environments().await?;
+    projects().await?;
     flags().await?;
     sdk_connections().await
 }
@@ -47,11 +48,27 @@ pub async fn environments() -> laravel::Result<()> {
 }
 
 #[seeder(without_events)]
+pub async fn projects() -> laravel::Result<()> {
+    create!(Project::factory() {
+        key: "checkout",
+        name: "Checkout",
+        description: "Cart, payment and order pages.",
+    })
+    .await?;
+
+    Ok(())
+}
+
+#[seeder(without_events)]
 pub async fn flags() -> laravel::Result<()> {
+    // Only when the projects seeder ran, so `db:seed flags` still works without it.
+    let checkout = Project::query().filter(Project::key.eq("checkout")).first().await?;
+
     let flags = create!([
         Flag::factory() {
             key: "checkout-redesign",
             description: "Serves the new checkout flow.",
+            project_id: checkout.map(|project| project.id),
             value_type: ValueType::Boolean,
             default_value: json!(false),
         },
