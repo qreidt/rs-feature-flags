@@ -70,8 +70,13 @@ task, with its checkbox update in the same commit.
     `admin-ui/README.md` describes the pages, the counts and both dialog states.
     `roadmap.md` marks CQR-241 in review as PR #39, the number `gh` gives next.
 
-- [ ] **4. Open the PR and update Linear**
+- [x] **4. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/add-the-projects-table`, stacked on
     #38.
   - Move CQR-241 to In Review and link the PR.
   - Commit: `docs(CQR-241): hand off the cycle`.
+  - Result, 2026-12-09: pushed `feat/manage-projects` and opened
+    [PR #39](https://github.com/qreidt/rs-feature-flags/pull/39) against
+    `feat/add-the-projects-table`, its body saying it is stacked on #38 and that the
+    refused-delete banner wasn't seen in the browser. CQR-241 is In Review with the PR
+    linked.
