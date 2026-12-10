@@ -6,7 +6,7 @@ done.
 Branch: `feat/record-audit-events`, cut from `feat/history-and-restore`. One commit
 per task, with its checkbox update in the same commit.
 
-- [ ] **1. Record flag and revision changes**
+- [x] **1. Record flag and revision changes**
   - Move CQR-248 to In Progress in Linear when this task starts.
   - Write the flag, revision, denied-write and removed-user tests in
     `tests/audit_log.rs`, and see them fail.
@@ -15,6 +15,7 @@ per task, with its checkbox update in the same commit.
     per approaches 1 and 2 and the table's first rows.
   - Done when: the Rust gates pass.
   - Commit: `feat(CQR-248): record flag and revision changes`.
+  - Result, 2026-12-10: five tests in `tests/audit_log.rs` pass. `#[model]` took a model with `created_at` alone; `record` sets it. `Audited` is written by a small `audited!` macro. A restore records `revision.restored` with both numbers, not a `revision.opened` too; `revisions::draft` records the openings. A publish wraps `revisions::publish` and its record in an outer transaction, which nests as a savepoint. `flags::update` records `flag.updated` only when a label changed. 380 cargo tests pass, with the Rust gates.
 
 - [ ] **2. Record every other admin change**
   - Write the environment, connection, project, API key, user and invitation tests,

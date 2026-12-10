@@ -3,8 +3,9 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 use laravel::db;
 use laravel::model::{create, update};
 use serde::Serialize;
-use serde_json::Value;
+use serde_json::{Value, json};
 
+use crate::actions::audit;
 use crate::evaluation::Rollout;
 use crate::models::{Condition, Environment, Flag, FlagEnvironment, FlagRevision, RevisionStatus, TargetingRule, User};
 
@@ -56,7 +57,10 @@ pub async fn draft(flag: &Flag, user: &User) -> laravel::Result<FlagRevision> {
     }
 
     let live = FlagRevision::find_or_fail(flag.live_revision_id()?).await?;
-    open_copy(&flag, &live, user).await
+    let draft = open_copy(&flag, &live, user).await?;
+    audit::record(user, "revision.opened", &flag, json!({ "number": draft.number })).await?;
+
+    Ok(draft)
 }
 
 /// Opens a draft copied from a past revision, by `user`. It isn't published: it's reviewed like any
@@ -66,7 +70,11 @@ pub async fn restore(flag: &Flag, revision: &FlagRevision, user: &User) -> larav
         let flag = lock(flag).await?;
         laravel::abort_if(open_draft(&flag).await?.is_some(), 409)?;
 
-        open_copy(&flag, revision, user).await
+        let draft = open_copy(&flag, revision, user).await?;
+        let details = json!({ "number": draft.number, "restored": revision.number });
+        audit::record(user, "revision.restored", &flag, details).await?;
+
+        Ok(draft)
     })
     .await
 }

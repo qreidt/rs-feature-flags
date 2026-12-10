@@ -1,9 +1,14 @@
+use std::collections::BTreeMap;
+
+use laravel::db;
 use laravel::inertia;
 use laravel::prelude::*;
 
-use crate::actions::revisions;
+use serde_json::json;
+
+use crate::actions::{audit, revisions};
 use crate::http::handlers::flags;
-use crate::models::{Flag, FlagPolicy, FlagRevision, RevisionStatus, User};
+use crate::models::{Environment, Flag, FlagPolicy, FlagRevision, RevisionStatus, User};
 
 #[laravel::input]
 #[validate(authorize(FlagPolicy::update, route("flag")))]
@@ -28,7 +33,23 @@ pub async fn store(
     user.authorize(FlagPolicy::publish, (&flag, &review.protected[..]))
         .await?;
 
-    revisions::publish(&flag, &revision, &user, input.comment).await?;
+    let keys: BTreeMap<u64, String> = Environment::query()
+        .get()
+        .await?
+        .into_iter()
+        .map(|environment| (environment.id, environment.key))
+        .collect();
+    let details = json!({
+        "number": revision.number,
+        "comment": input.comment,
+        "summary": revisions::summarize(&review.changes, &keys),
+    });
+
+    db::transaction(async |_| {
+        revisions::publish(&flag, &revision, &user, input.comment).await?;
+        audit::record(&user, "revision.published", &flag, details).await
+    })
+    .await?;
     inertia::flash("published", revision.number)?;
 
     Ok(redirect!(flags::show, &flag))
