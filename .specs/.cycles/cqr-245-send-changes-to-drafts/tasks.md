@@ -43,7 +43,11 @@ per task, with its checkbox update in the same commit.
   - Commit: `docs(CQR-245): record the as-built drafts`.
   - Result, 2026-12-10: `architecture.md` has a CQR-245 block under Data, notes on the CQR-236 policy and the CQR-230 listeners it replaces, 357 cargo tests, and the gaps rewritten: protected environments now wait in the draft, and until CQR-246 a draft can only wait or be discarded. `product.md`, `roadmap.md` (CQR-244 in review as #43, CQR-245 built) and `.specs/README.md` describe drafts. `.cycles/README.md` adds this cycle; `features/admin-ui/README.md` the banner, tabs and Discard, and the protected badge in place of the lock.
 
-- [ ] **5. Open the PR and update Linear**
+- [x] **5. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/add-flag-revisions`, stacked on #43.
   - Move CQR-245 to In Review and link the PR.
   - Commit: `docs(CQR-245): hand off the cycle`.
+  - Result, 2026-12-10: pushed `feat/send-changes-to-drafts` and opened
+    [PR #44](https://github.com/qreidt/rs-feature-flags/pull/44) against
+    `feat/add-flag-revisions`, stacked on #43. CQR-245 is In Review with the PR linked.
+    Not merged.
