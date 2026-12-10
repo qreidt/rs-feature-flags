@@ -84,7 +84,8 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   badge, the default value as JSON and the last update, newest update first, 50 per page.
   An Environments column after the type (CQR-212) has a badge per environment, oldest
   first, green when the flag is on there and zinc when off, with the state in
-  screen-reader text too. The badges wrap on a narrow table, and the column is left out
+  screen-reader text too. Since CQR-244 the badges, like the flag page's environments
+  and Test attributes, show the published revision, with no visible change. The badges wrap on a narrow table, and the column is left out
   when there are no environments. Switching stays on the flag page.
   With no flags, the same empty state as the dashboard. Its "Create flag" button opens
   the form.
@@ -346,3 +347,4 @@ Installed versions, from `package-lock.json`:
 | CQR-241 | The projects pages and their sidebar link, implemented |
 | CQR-242 | The project filter, column, form field and flag page link, implemented |
 | CQR-243 | The project on connection and key forms, lists and pages, and the delete dialog's uses, implemented |
+| CQR-244 | The flag page, its Test attributes and the list's badges read the published revision, no visible change, implemented |

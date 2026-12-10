@@ -96,11 +96,17 @@ describes what the service is meant to be, what is implemented, and what is plan
   narrows the list, from a filter beside the heading (CQR-242). An SDK connection or
   API key may be limited to one project when it's created: its payload or
   evaluations then hold only that project's flags, a badge shows the project on the
-  lists, and a project a connection or key reads can't be deleted (CQR-243)
-- Not implemented yet: the other 9 roadmap features
-- Build status, 2026-12-09, on `feat/scope-connections-and-keys`: `npm run types:check`,
-  `npm run check`, `npm test` (159 tests), `npm run build`, `cargo fmt --check`,
-  `cargo clippy --all-targets` and `cargo test` (329 tests) all pass
+  lists, and a project a connection or key reads can't be deleted (CQR-243). The ten
+  PRs were closed in favor of one, #42
+- In progress: feature 8, Revisions and audit log, CQR-244 to CQR-249, as stacked PRs,
+  the first against `feat/projects-and-roles`. Each flag's default value, switches and
+  rules belong to a numbered revision, every flag starts with revision 1 published,
+  and payloads, the API, the flag page, the list and Test attributes read the
+  published one, naming each rule by its `origin_id` (CQR-244)
+- Not implemented yet: the rest of feature 8 and the other 8 roadmap features
+- Build status, 2026-12-10, on `feat/add-flag-revisions`: `npm run types:check`,
+  `npm run check`, `npm test` (160 tests), `npm run build`, `cargo fmt --check`,
+  `cargo clippy --all-targets` and `cargo test` (341 tests) all pass
 
 ## Document map
 

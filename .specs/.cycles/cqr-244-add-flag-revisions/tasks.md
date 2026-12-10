@@ -31,10 +31,19 @@ commit per task, with its checkbox update in the same commit.
   - Commit: `feat(CQR-244): read live state from the published revision`.
   - Result, 2026-12-10: four tests in `tests/flag_revisions.rs` (a draft changes no payload, API answer, flag page, list badge or Test attributes; rules go out under their origin ids; editing the default value updates the live revision) and one in `tests/sdk_payloads.rs` (the seeded development payload, as served before). They were written after the code, so the origin id test was checked to fail with `rule.id` put back. `Flag::flag_environments` is gone; `Flag::live_rows()` reads the loaded live revision's rows. The flag page gets a `live` prop. 341 cargo tests and 556 npm tests pass, with all seven gates. The scratch database's three payloads and the local database's two are byte for byte the same after migrating. The flags list, the flag page and Test attributes look as before at 1024 px, with no console errors.
 
-- [ ] **3. Update `.specs/` to as-built (mandatory)**
+- [x] **3. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md`,
     `.cycles/README.md` and `features/admin-ui/README.md`.
   - Commit: `docs(CQR-244): record the as-built revisions`.
+  - Result, 2026-12-10: `architecture.md` has a CQR-244 block under Data and one under
+    Evaluation, notes in the older blocks it changes, 341 cargo and 160 npm tests, and
+    two known gaps: a just-created flag's model has no pointer yet, and `flags::update`
+    writes the default value twice until CQR-246. `product.md`, `roadmap.md` (a feature 8
+    table, and feature 7 as one PR) and `.specs/README.md` say feature 8 is in progress.
+    `.cycles/README.md` adds this cycle, `features/admin-ui/README.md` a line on the
+    badges. Feature 7's PRs #32 to #41 were closed in favor of #42,
+    `feat/projects-and-roles`, which ends at the same commit, so task 4's PR targets
+    that branch instead.
 
 - [ ] **4. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/scope-connections-and-keys`, stacked

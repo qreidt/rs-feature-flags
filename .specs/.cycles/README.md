@@ -669,3 +669,20 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   and `/api-keys` now fits at 375 px, closing the gap from CQR-238. 14 new tests, 329
   in all. All seven gates pass. Tasks in
   [tasks.md](./cqr-243-scope-connections-and-keys/tasks.md).
+- [CQR-244](https://linear.app/cqr/issue/CQR-244/add-flag-revisions-and-read-live-state-from-the-published-one),
+  folder [cqr-244-add-flag-revisions/](./cqr-244-add-flag-revisions/). Add flag
+  revisions and read live state from the published one, step 1 of 6 for feature 8.
+  **Status: implemented** on 2026-12-10, branch `feat/add-flag-revisions`, cut from
+  `feat/scope-connections-and-keys` at `ca0c51d`, the tip of feature 7's single PR
+  #42, which the PR targets. No question round. Built per
+  [plan.md](./cqr-244-add-flag-revisions/plan.md): `flag_revisions`, the live pointer,
+  `flag_revision_id` on rows, `origin_id` on rules filled by a trigger, a backfill to
+  revision 1, `create_first` on every new flag, and every live read and write moved onto
+  the published revision. The plan's two risks didn't happen: `create!` reads the
+  trigger's `origin_id` back, and deleting a flag cascades past its own pointer.
+  As-built deltas: pointing a new flag at revision 1 is a query update keeping
+  `updated_at`, since a model update refreshed it; `Flag::live_rows()` reads the
+  loaded live revision's rows; the PR stacks on #42, since #32 to #41 were closed in
+  its favor. The backfill left three scratch payloads and two local ones byte for byte
+  the same. 12 new tests, 341 in all. All seven gates pass. Tasks in
+  [tasks.md](./cqr-244-add-flag-revisions/tasks.md).
