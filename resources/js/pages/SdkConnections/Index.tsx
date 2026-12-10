@@ -6,6 +6,7 @@ import { Heading } from '@/components/catalyst/heading';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/catalyst/table';
 import { CopyButton } from '@/components/copy-button';
 import { EmptyState } from '@/components/empty-state';
+import { ProjectBadge } from '@/components/project-badge';
 import AppLayout from '@/layouts/app-layout';
 import type { SdkConnection } from '@/types';
 
@@ -50,7 +51,10 @@ export default function Index({ connections }: { connections: SdkConnection[] })
                             >
                                 <TableCell className="font-medium">{connection.name}</TableCell>
                                 <TableCell>
-                                    <Badge className="font-mono">{connection.environment?.key}</Badge>
+                                    <div className="flex flex-wrap gap-1">
+                                        <Badge className="font-mono">{connection.environment?.key}</Badge>
+                                        {connection.project && <ProjectBadge project={connection.project} />}
+                                    </div>
                                 </TableCell>
                                 <TableCell>
                                     <div className="flex items-center gap-2">

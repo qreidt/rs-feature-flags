@@ -31,7 +31,7 @@ pub async fn store(
     key.load(ApiKey::environment).await?;
     let attributes = input.attributes.unwrap_or_default();
 
-    let features = flag_definitions::for_environment(&key.environment)
+    let features = flag_definitions::for_environment(&key.environment, None)
         .await?
         .into_iter()
         .map(|(flag, definition)| {

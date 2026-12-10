@@ -3,7 +3,7 @@ use laravel::model::{create, update};
 use laravel::prelude::*;
 
 use crate::http::handlers::sdk_payloads;
-use crate::models::{Environment, SdkConnection, SdkConnectionPolicy, User};
+use crate::models::{Environment, Project, SdkConnection, SdkConnectionPolicy, User};
 
 /// The client key isn't here: the model's `creating` hook generates it.
 #[laravel::input(fills = SdkConnection)]
@@ -13,10 +13,13 @@ pub struct NewSdkConnection {
     pub name: String,
     #[validate(required, exists(Environment::id), label = "environment")]
     pub environment_id: u64,
+    /// `None` reads every flag.
+    #[validate(exists(Project::id).message("Choose a project from the list."))]
+    pub project_id: Option<u64>,
 }
 
-/// The environment and the key are fixed once a connection exists, so this input has no field that
-/// could write them.
+/// The environment, the project and the key are fixed once a connection exists, so this input has
+/// no field that could write them.
 #[laravel::input(fills = SdkConnection)]
 #[validate(authorize(SdkConnectionPolicy::update, route("sdk_connection")))]
 pub struct EditSdkConnection {
@@ -27,6 +30,7 @@ pub struct EditSdkConnection {
 pub async fn index() -> laravel::Result<Page> {
     let connections = SdkConnection::query()
         .with(SdkConnection::environment)
+        .with(SdkConnection::project)
         .order_by(SdkConnection::id.asc())
         .get()
         .await?;
@@ -37,8 +41,12 @@ pub async fn index() -> laravel::Result<Page> {
 pub async fn create(user: Authenticated<User>) -> laravel::Result<Page> {
     user.authorize(SdkConnectionPolicy::create, ()).await?;
     let environments = Environment::query().order_by(Environment::id.asc()).get().await?;
+    let projects = Project::query().order_by(Project::name.asc()).get().await?;
 
-    Ok(inertia::render("SdkConnections/Create", props! { environments }))
+    Ok(inertia::render(
+        "SdkConnections/Create",
+        props! { environments, projects },
+    ))
 }
 
 pub async fn store(Valid(input): Valid<NewSdkConnection>) -> laravel::Result<Redirect> {
@@ -49,6 +57,7 @@ pub async fn store(Valid(input): Valid<NewSdkConnection>) -> laravel::Result<Red
 
 pub async fn show(mut connection: SdkConnection) -> laravel::Result<Page> {
     connection.load(SdkConnection::environment).await?;
+    connection.load(SdkConnection::project).await?;
     // Passing the model would fill the parameter with its id, not its key.
     let endpoint = route!(sdk_payloads::show, connection.client_key.as_str())?;
     // The snippet is pasted into app code, so it names the public address, however the admin got here.
@@ -63,6 +72,7 @@ pub async fn show(mut connection: SdkConnection) -> laravel::Result<Page> {
 pub async fn edit(user: Authenticated<User>, mut connection: SdkConnection) -> laravel::Result<Page> {
     user.authorize(SdkConnectionPolicy::update, &connection).await?;
     connection.load(SdkConnection::environment).await?;
+    connection.load(SdkConnection::project).await?;
 
     Ok(inertia::render("SdkConnections/Edit", props! { connection }))
 }

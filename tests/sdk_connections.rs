@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 
-use app::models::{Environment, SdkConnection, User};
+use app::models::{Environment, Project, SdkConnection, User};
 use app::seeders;
 use laravel::model::{create, update};
 use laravel::testing::prelude::*;
@@ -529,6 +529,130 @@ async fn delete_removes_the_connection(app: Application) -> laravel::Result<()> 
 
     app.assert_model_missing(&gone).await;
     app.assert_database_count("sdk_connections", 1).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_create_form_lists_projects_by_name(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    create!(Project::factory() { key: "search", name: "Search" }).await?;
+    create!(Project::factory() { key: "checkout", name: "Checkout" }).await?;
+
+    app.get("/sdk-connections/create")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .has_count("projects", 2)
+        .equals("projects.0.key", "checkout")
+        .equals("projects.1.key", "search");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_connection_saves_with_a_project_or_for_all(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let production = Environment::factory().create().await?;
+    let checkout = create!(Project::factory() { key: "checkout" }).await?;
+
+    let environment_id = production.id.to_string();
+    let project_id = checkout.id.to_string();
+    for (name, project) in [("Checkout web", project_id.as_str()), ("Main web", "")] {
+        app.post("/sdk-connections")
+            .acting_as(&user)
+            .form([
+                ("name", name),
+                ("environment_id", environment_id.as_str()),
+                ("project_id", project),
+            ])
+            .await
+            .assert_redirect();
+    }
+
+    let scoped = SdkConnection::first_where(SdkConnection::name.eq("Checkout web"))
+        .await?
+        .expect("saved");
+    let everything = SdkConnection::first_where(SdkConnection::name.eq("Main web"))
+        .await?
+        .expect("saved");
+    assert_eq!(scoped.project_id, Some(checkout.id));
+    assert_eq!(everything.project_id, None);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_unknown_project_is_rejected(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let production = Environment::factory().create().await?;
+
+    let environment_id = production.id.to_string();
+    app.post("/sdk-connections")
+        .acting_as(&user)
+        .form([
+            ("name", "Web app"),
+            ("environment_id", environment_id.as_str()),
+            ("project_id", "999999"),
+        ])
+        .await
+        .assert_invalid_messages(&[("project_id", "Choose a project from the list.")]);
+
+    app.assert_database_count("sdk_connections", 0).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_update_ignores_the_project(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let checkout = create!(Project::factory() { key: "checkout" }).await?;
+    let search = create!(Project::factory() { key: "search" }).await?;
+    let scoped = create!(SdkConnection::factory() { name: "Checkout web", project_id: Some(checkout.id) }).await?;
+    let everything = create!(SdkConnection::factory() { name: "Main web" }).await?;
+
+    let search_id = search.id.to_string();
+    for connection in [&scoped, &everything] {
+        app.put(format!("/sdk-connections/{}", connection.id))
+            .acting_as(&user)
+            .form([("name", connection.name.as_str()), ("project_id", search_id.as_str())])
+            .await
+            .assert_redirect();
+    }
+
+    assert_eq!(
+        SdkConnection::find_or_fail(scoped.id).await?.project_id,
+        Some(checkout.id)
+    );
+    assert_eq!(SdkConnection::find_or_fail(everything.id).await?.project_id, None);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_list_page_and_edit_form_carry_the_project(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let checkout = create!(Project::factory() { key: "checkout", name: "Checkout" }).await?;
+    let scoped = create!(SdkConnection::factory() { name: "Checkout web", project_id: Some(checkout.id) }).await?;
+    create!(SdkConnection::factory() { name: "Main web" }).await?;
+
+    app.get("/sdk-connections")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("connections.0.project.name", "Checkout")
+        .equals("connections.1.project", serde_json::Value::Null);
+
+    for path in [
+        format!("/sdk-connections/{}", scoped.id),
+        format!("/sdk-connections/{}/edit", scoped.id),
+    ] {
+        app.get(path)
+            .acting_as(&user)
+            .await
+            .assert_inertia()
+            .equals("connection.project.key", "checkout");
+    }
 
     Ok(())
 }

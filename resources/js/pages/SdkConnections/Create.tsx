@@ -5,10 +5,11 @@ import { Description, ErrorMessage, Field, FieldGroup, Fieldset, Label } from '@
 import { Heading } from '@/components/catalyst/heading';
 import { Input } from '@/components/catalyst/input';
 import { Select } from '@/components/catalyst/select';
+import { ProjectSelect } from '@/components/project-select';
 import AppLayout from '@/layouts/app-layout';
-import type { Environment } from '@/types';
+import type { Environment, Project } from '@/types';
 
-export default function Create({ environments }: { environments: Environment[] }) {
+export default function Create({ environments, projects }: { environments: Environment[]; projects: Project[] }) {
     return (
         <>
             <Head title="Create connection" />
@@ -57,6 +58,12 @@ export default function Create({ environments }: { environments: Environment[] }
                                     </Select>
                                     {errors.environment_id && <ErrorMessage>{errors.environment_id}</ErrorMessage>}
                                 </Field>
+                                <ProjectSelect
+                                    projects={projects}
+                                    error={errors.project_id}
+                                    none="All projects"
+                                    hint="Only that project's flags reach the app. Fixed once created, like the environment."
+                                />
                             </FieldGroup>
                         </Fieldset>
                         <div className="mt-10 flex justify-end gap-4">

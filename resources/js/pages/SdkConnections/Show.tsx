@@ -6,6 +6,7 @@ import { DescriptionDetails, DescriptionList, DescriptionTerm } from '@/componen
 import { Heading, Subheading } from '@/components/catalyst/heading';
 import { Code, Text } from '@/components/catalyst/text';
 import { CopyButton } from '@/components/copy-button';
+import { ProjectBadge } from '@/components/project-badge';
 import AppLayout from '@/layouts/app-layout';
 import { sdkSnippet } from '@/lib/sdk-snippet';
 import type { SdkConnection } from '@/types';
@@ -36,6 +37,10 @@ export default function Show({ connection, endpoint, app_url }: Props) {
                 <DescriptionTerm>Environment</DescriptionTerm>
                 <DescriptionDetails>
                     <Badge className="font-mono">{connection.environment?.key}</Badge>
+                </DescriptionDetails>
+                <DescriptionTerm>Project</DescriptionTerm>
+                <DescriptionDetails>
+                    {connection.project ? <ProjectBadge project={connection.project} /> : 'All projects'}
                 </DescriptionDetails>
                 <DescriptionTerm>Client key</DescriptionTerm>
                 <DescriptionDetails>

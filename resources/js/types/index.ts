@@ -61,10 +61,13 @@ export type SdkConnection = {
     id: number;
     name: string;
     environment_id: number;
+    /** `null` reads every flag. */
+    project_id: number | null;
     client_key: string;
     created_at: string;
     updated_at: string;
     environment?: Environment;
+    project?: Project | null;
 };
 
 /**

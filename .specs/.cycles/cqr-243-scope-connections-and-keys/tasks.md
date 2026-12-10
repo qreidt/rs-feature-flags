@@ -6,7 +6,7 @@ done.
 Branch: `feat/scope-connections-and-keys`, cut from `feat/flags-in-projects`. One
 commit per task, with its checkbox update in the same commit.
 
-- [ ] **1. Scope an SDK connection to a project**
+- [x] **1. Scope an SDK connection to a project**
   - Move CQR-243 to In Progress in Linear when this task starts.
   - Write the `tests/sdk_payloads.rs` and `tests/sdk_connections.rs` tests from the
     plan, and see them fail.
@@ -15,6 +15,23 @@ commit per task, with its checkbox update in the same commit.
     the list, page and edit form, per approaches 1 to 3.
   - Done when: the Rust gates pass.
   - Commit: `feat(CQR-243): scope an SDK connection to a project`.
+  - Result, 2026-12-09: CQR-243 moved to In Progress. Seven new tests didn't compile
+    first, with no `project_id` on `SdkConnection`, then passed. `tests/sdk_payloads.rs`:
+    a scoped connection serves only its project's flags while an unscoped one in the
+    same environment serves all three, asked scoped first, with both cache keys
+    present; and moving a flag out of the project and back through the flag form drops
+    it from the next payload and adds it again. The plan's separate "cache apart" test
+    became those cache assertions. `a_second_request_comes_from_the_cache` now checks
+    the `:all:` key. `tests/sdk_connections.rs`: the form's projects by name, saving
+    with a project and with an empty value as every flag, an unknown project refused,
+    an update ignoring a sent `project_id` for a scoped and an unscoped connection,
+    and the project on the list, page and edit form. The plan's risk didn't happen:
+    the test cache keeps payloads between requests. Built as planned, with
+    `for_environment` taking `project_id: Option<u64>` rather than a `Project`, since
+    the connection and key already hold the id; evaluations pass `None` until task 2.
+    `ProjectSelect` takes `none` and `hint`, and `components/project-badge.tsx` is a
+    sky badge with a folder icon. `cargo test` passes 322, 7 new; `clippy`,
+    `fmt --check`, `types:check` and `check` are clean.
 
 - [ ] **2. Scope an API key to a project**
   - Write the `tests/api_evaluations.rs` and `tests/api_keys.rs` tests from the plan,

@@ -3,21 +3,25 @@ use laravel::model::{BelongsTo, Draft, Faker, Hooks, IntoCreate, create, factory
 use laravel::str;
 use laravel::time::Timestamp;
 
-use crate::models::{Environment, User};
+use crate::models::{Environment, Project, User};
 
-/// An app that reads one environment's flags. Its client key is public: it ships in the
-/// app's code.
+/// An app that reads one environment's flags, or one project's flags there. Its client key is
+/// public: it ships in the app's code.
 #[model(hooks)]
 pub struct SdkConnection {
     pub id: u64,
     pub name: String,
     pub environment_id: u64,
+    /// `None` reads every flag.
+    pub project_id: Option<u64>,
     pub client_key: String,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 
     #[belongs_to]
     pub environment: BelongsTo<Environment>,
+    #[belongs_to]
+    pub project: BelongsTo<Option<Project>>,
 }
 
 impl Hooks for SdkConnection {
