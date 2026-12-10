@@ -103,7 +103,8 @@ export default function Index({ keys, app_url }: { keys: ApiKey[]; app_url: stri
                             <TableHeader>Key</TableHeader>
                             <TableHeader>Created</TableHeader>
                             {can.manage_api_keys && (
-                                <TableHeader>
+                                // relative keeps the sr-only label inside the table's scroll box on narrow screens
+                                <TableHeader className="relative">
                                     <span className="sr-only">Actions</span>
                                 </TableHeader>
                             )}

@@ -54,6 +54,8 @@ export type Project = {
     updated_at: string;
     /** Only when the server counted them. */
     flags_count?: number;
+    sdk_connections_count?: number;
+    api_keys_count?: number;
 };
 
 /** One app reading one environment's flags. The client key is public: it ships in the app's code. */

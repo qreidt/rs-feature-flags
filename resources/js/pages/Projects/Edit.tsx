@@ -11,14 +11,26 @@ import { Textarea } from '@/components/catalyst/textarea';
 import AppLayout from '@/layouts/app-layout';
 import type { Project } from '@/types';
 
-function flagCount(count: number) {
-    return count === 1 ? '1 flag' : `${count} flags`;
+/** Everything that keeps the project from being deleted, with where to deal with it. */
+function usesOf(project: Project) {
+    return [
+        { count: project.flags_count ?? 0, one: 'flag', many: 'flags', href: `/flags?project=${project.key}` },
+        {
+            count: project.sdk_connections_count ?? 0,
+            one: 'SDK connection',
+            many: 'SDK connections',
+            href: '/sdk-connections',
+        },
+        { count: project.api_keys_count ?? 0, one: 'API key', many: 'API keys', href: '/api-keys' },
+    ]
+        .filter((use) => use.count > 0)
+        .map((use) => ({ label: use.count === 1 ? `1 ${use.one}` : `${use.count} ${use.many}`, href: use.href }));
 }
 
 function DeleteProject({ project }: { project: Project }) {
     const [open, setOpen] = useState(false);
     const [deleting, setDeleting] = useState(false);
-    const flags = project.flags_count ?? 0;
+    const uses = usesOf(project);
 
     const destroy = () =>
         router.delete(`/projects/${project.key}`, {
@@ -36,16 +48,18 @@ function DeleteProject({ project }: { project: Project }) {
             </Button>
             <Dialog open={open} onClose={setOpen}>
                 <DialogTitle>Delete {project.name}?</DialogTitle>
-                {flags > 0 ? (
+                {uses.length > 0 ? (
                     <>
                         <DialogDescription>Move or delete what uses it first:</DialogDescription>
                         <DialogBody>
                             <ul className="list-disc pl-5">
-                                <li>
-                                    <Text>
-                                        <TextLink href={`/flags?project=${project.key}`}>{flagCount(flags)}</TextLink>
-                                    </Text>
-                                </li>
+                                {uses.map((use) => (
+                                    <li key={use.href}>
+                                        <Text>
+                                            <TextLink href={use.href}>{use.label}</TextLink>
+                                        </Text>
+                                    </li>
+                                ))}
                             </ul>
                         </DialogBody>
                         <DialogActions>

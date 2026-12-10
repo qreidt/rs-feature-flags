@@ -1,4 +1,4 @@
-use app::models::{Flag, Project, User};
+use app::models::{ApiKey, Environment, Flag, Project, SdkConnection, User};
 use app::seeders;
 use laravel::model::create;
 use laravel::testing::prelude::*;
@@ -439,6 +439,67 @@ async fn unknown_keys_are_not_found(app: Application) -> laravel::Result<()> {
         .await
         .assert_not_found();
     app.delete("/projects/nope").acting_as(&admin).await.assert_not_found();
+
+    Ok(())
+}
+
+/// `flags` flags, `connections` SDK connections and `keys` API keys in a new project.
+async fn used_project(key: &str, flags: usize, connections: usize, keys: usize) -> laravel::Result<Project> {
+    let project = create!(Project::factory() { key }).await?;
+    let environment = Environment::factory().create().await?;
+    for _ in 0..flags {
+        create!(Flag::factory() { project_id: Some(project.id) }).await?;
+    }
+    for _ in 0..connections {
+        create!(SdkConnection::factory() { environment: &environment, project_id: Some(project.id) }).await?;
+    }
+    for _ in 0..keys {
+        ApiKey::issue(&environment, Some(&project), "Checkout service").await?;
+    }
+
+    Ok(project)
+}
+
+#[laravel::test]
+async fn a_project_used_by_a_connection_or_key_is_not_deleted(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().create().await?;
+    used_project("web", 0, 1, 0).await?;
+    used_project("backend", 0, 1, 2).await?;
+    used_project("checkout", 3, 1, 1).await?;
+
+    for (key, message) in [
+        ("web", "Move or delete its 1 SDK connection first."),
+        ("backend", "Move or delete its 1 SDK connection and 2 API keys first."),
+        (
+            "checkout",
+            "Move or delete its 3 flags, 1 SDK connection and 1 API key first.",
+        ),
+    ] {
+        app.delete(format!("/projects/{key}"))
+            .acting_as(&admin)
+            .await
+            .assert_invalid_messages(&[("project", message)]);
+    }
+
+    app.assert_database_count("projects", 3).await;
+    app.assert_database_count("sdk_connections", 3).await;
+    app.assert_database_count("api_keys", 3).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_edit_form_counts_what_uses_the_project(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().create().await?;
+    used_project("checkout", 3, 1, 2).await?;
+
+    app.get("/projects/checkout/edit")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .equals("project.flags_count", 3)
+        .equals("project.sdk_connections_count", 1)
+        .equals("project.api_keys_count", 2);
 
     Ok(())
 }

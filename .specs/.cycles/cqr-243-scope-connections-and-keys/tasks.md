@@ -53,7 +53,7 @@ commit per task, with its checkbox update in the same commit.
     no edit form, so "fixed once created" needs no update test. `cargo test` passes
     327, 5 new; `clippy`, `fmt --check`, `types:check` and `check` are clean.
 
-- [ ] **3. Keep a used project from being deleted**
+- [x] **3. Keep a used project from being deleted**
   - Write the `tests/projects.rs` tests from the plan, and see them fail.
   - Widen `projects::destroy` and `edit`, and the dialog, per approach 4.
   - Run the migrations locally. Check in the built-in browser as the seeded admin, at
@@ -62,6 +62,25 @@ commit per task, with its checkbox update in the same commit.
     delete the throwaway connection and key.
   - Done when: all seven gates pass.
   - Commit: `feat(CQR-243): keep a used project from being deleted`.
+  - Result, 2026-12-09: two new tests failed first. Deleting a project used only by a
+    connection returned a 500 from `sdk_connections_project_id_foreign`, and the edit
+    page had no `sdk_connections_count`. `destroy` now counts flags, SDK connections
+    and API keys and names only the ones in use, joined as a sentence: "Move or delete
+    its 3 flags, 1 SDK connection and 1 API key first." `edit` loads all three counts
+    with one `load_count` tuple, and the dialog lists each use with a link to
+    `/flags?project=key`, `/sdk-connections` or `/api-keys`. Both migrations ran
+    locally. In the browser as the seeded admin, a throwaway "Checkout web" connection
+    and "Checkout service" key in `development` and `checkout` showed the Checkout
+    badge on the create forms, both lists, the connection page and its read-only edit
+    field. The connection's payload held only `checkout-redesign` while the seeded
+    unscoped connection in `development` held both flags, and the key evaluated only
+    `checkout-redesign`. The `checkout` dialog listed 1 flag, 1 SDK connection and
+    1 API key. Both throwaways were deleted, after which it listed only the flag.
+    Checked at 1280 px light, and at 375 px dark and light. At 375 px `/api-keys` was
+    still 524 px wide, the known gap from CQR-238: its `sr-only` Actions header now
+    gets `relative`, as on `/users`, and the page fits at 375 px. `cargo test` passes
+    329, 2 new; `clippy`, `fmt --check`, `types:check`, `check`, `npm test` (555)
+    and `npm run build` are clean.
 
 - [ ] **4. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md`,

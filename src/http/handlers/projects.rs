@@ -61,7 +61,9 @@ pub async fn store(Valid(input): Valid<NewProject>) -> laravel::Result<Redirect>
 
 pub async fn edit(user: Authenticated<User>, mut project: Project) -> laravel::Result<Page> {
     user.authorize(ProjectPolicy::update, &project).await?;
-    project.load_count(Project::flags).await?;
+    project
+        .load_count((Project::flags, Project::sdk_connections, Project::api_keys))
+        .await?;
 
     Ok(inertia::render("Projects/Edit", props! { project }))
 }
@@ -75,17 +77,39 @@ pub async fn update(mut project: Project, Valid(input): Valid<EditProject>) -> l
 pub async fn destroy(user: Authenticated<User>, project: Project) -> laravel::Result<Redirect> {
     user.authorize(ProjectPolicy::delete, &project).await?;
 
-    // The foreign key refuses the delete anyway; this says why, and what to do.
-    let flags = project.flags().count().await?;
-    if flags > 0 {
-        let flags = if flags == 1 {
-            "1 flag".to_owned()
+    // The foreign keys refuse the delete anyway; this says why, and what to do.
+    let uses: Vec<String> = [
+        (project.flags().count().await?, "flag", "flags"),
+        (
+            project.sdk_connections().count().await?,
+            "SDK connection",
+            "SDK connections",
+        ),
+        (project.api_keys().count().await?, "API key", "API keys"),
+    ]
+    .into_iter()
+    .filter(|(count, ..)| *count > 0)
+    .map(|(count, one, many)| {
+        if count == 1 {
+            format!("1 {one}")
         } else {
-            format!("{flags} flags")
-        };
-        invalid!(project => format!("Move or delete its {flags} first."));
+            format!("{count} {many}")
+        }
+    })
+    .collect();
+    if !uses.is_empty() {
+        invalid!(project => format!("Move or delete its {} first.", sentence(&uses)));
     }
     project.delete().await?;
 
     Ok(redirect!(index))
+}
+
+/// "a", "a and b", or "a, b and c".
+fn sentence(parts: &[String]) -> String {
+    match parts.split_last() {
+        Some((last, [])) => last.clone(),
+        Some((last, rest)) => format!("{} and {last}", rest.join(", ")),
+        None => String::new(),
+    }
 }
