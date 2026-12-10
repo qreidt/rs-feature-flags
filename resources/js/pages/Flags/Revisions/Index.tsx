@@ -25,7 +25,8 @@ type HistoryRow = {
 };
 
 function people({ creator, publisher }: HistoryRow): string {
-    const made = creator ?? 'Someone';
+    // Revision 1 of a flag from before revisions has nobody's name.
+    const made = creator ?? 'Unknown';
 
     return publisher ? `${made}, published by ${publisher}` : made;
 }
@@ -61,12 +62,15 @@ export default function Index({ flag, revisions }: { flag: Flag; revisions: Hist
                             <TableCell>
                                 <RevisionStatusBadge flag={flag} revision={revision} />
                             </TableCell>
-                            <TableCell>{people(revision)}</TableCell>
+                            <TableCell className="min-w-40 whitespace-normal">{people(revision)}</TableCell>
                             <TableCell className="text-zinc-500 dark:text-zinc-400">
                                 {date.format(new Date(revision.published_at ?? revision.created_at))}
                             </TableCell>
-                            <TableCell>{revision.comment}</TableCell>
-                            <TableCell className="text-zinc-500 dark:text-zinc-400">{revision.summary}</TableCell>
+                            {/* These wrap, like the names, so long text doesn't push the table sideways. */}
+                            <TableCell className="min-w-48 whitespace-normal">{revision.comment}</TableCell>
+                            <TableCell className="min-w-56 whitespace-normal text-zinc-500 dark:text-zinc-400">
+                                {revision.summary}
+                            </TableCell>
                         </TableRow>
                     ))}
                 </TableBody>

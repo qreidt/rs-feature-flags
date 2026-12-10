@@ -12,6 +12,7 @@ use crate::models::{
 };
 
 pub mod publications;
+pub mod restorations;
 
 /// One row of a flag's history: what's needed to list a revision, without its rows.
 #[derive(Serialize)]
@@ -104,10 +105,13 @@ pub async fn show(user: Authenticated<User>, flag: Flag, mut revision: FlagRevis
     };
     let base = review.base;
     let changes = review.changes;
+    // A past published revision may be restored, once no draft is open.
+    let restorable = revision.status == RevisionStatus::Published && flag.published_revision_id != Some(revision.id);
+    let open_draft = revisions::open_draft(&flag).await?.map(|draft| draft.number);
 
     Ok(inertia::render(
         "Flags/Revisions/Show",
-        props! { flag, revision, base, changes, environments, blocked_by },
+        props! { flag, revision, base, changes, environments, blocked_by, restorable, open_draft },
     ))
 }
 

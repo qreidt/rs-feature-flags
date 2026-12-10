@@ -39,6 +39,10 @@ pub fn routes(route: &mut Router) {
             "/flags/{flag}/revisions/{flag_revision:number}/publications",
             flags::revisions::publications::store,
         );
+        route.post(
+            "/flags/{flag}/revisions/{flag_revision:number}/restorations",
+            flags::revisions::restorations::store,
+        );
         route.put("/flags/{flag}/environments/{environment}", flags::environments::update);
         route.get(
             "/flags/{flag}/environments/{environment}/rules/create",

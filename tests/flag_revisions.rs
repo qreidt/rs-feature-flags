@@ -1,4 +1,4 @@
-use app::actions::revisions;
+use app::actions::revisions::{self, Snapshot};
 use app::evaluation::Payload;
 use app::listeners::sdk_payloads;
 use app::models::{
@@ -1085,6 +1085,117 @@ async fn a_past_revision_compares_with_the_one_published_before_it(app: Applicat
         .has_count("changes", 3)
         .equals("changes.0.kind", "switch")
         .equals("changes.1.kind", "rule_added");
+
+    Ok(())
+}
+
+fn restore(app: &Application, number: i32) -> TestRequest {
+    app.post(format!("/flags/checkout-redesign/revisions/{number}/restorations"))
+}
+
+#[laravel::test]
+async fn restoring_opens_a_draft_equal_to_the_old_revision(app: Application) -> laravel::Result<()> {
+    let editor = User::factory().editor().create().await?;
+    let admin = User::factory().create().await?;
+    let (flag, rules) = checkout_live().await?;
+    let staging = environment("staging").await?;
+    let first = payload(&app, &staging).await?;
+    toggle_staging(&app).acting_as(&editor).await;
+    publish(&app, 2).acting_as(&admin).await;
+
+    restore(&app, 1)
+        .acting_as(&editor)
+        .await
+        .assert_redirect_to("/flags/checkout-redesign/revisions/3");
+
+    let draft = draft_of(&flag).await?;
+    assert_eq!(draft.number, 3);
+    assert_eq!(draft.created_by, Some(editor.id));
+    let one = flag
+        .revisions()
+        .filter(FlagRevision::number.eq(1))
+        .first_or_fail()
+        .await?;
+    let one = FlagRevision::find_with_rows(one.id).await?;
+    assert_eq!(revisions::diff(&Snapshot::from(&one), &Snapshot::from(&draft)), []);
+    for rule in &rules {
+        assert!(copy_of(&draft, rule).is_some(), "the restored rule keeps its origin");
+    }
+    app.get("/flags/checkout-redesign/revisions/3")
+        .acting_as(&editor)
+        .await
+        .assert_inertia()
+        .equals("base.number", 2)
+        .has_count("changes", 1)
+        .equals("changes.0.kind", "switch")
+        .equals("changes.0.to", false);
+
+    publish(&app, 3)
+        .acting_as(&editor)
+        .await
+        .assert_redirect_to("/flags/checkout-redesign");
+    let again = payload(&app, &staging).await?;
+    assert_eq!(again.features["checkout-redesign"], first.features["checkout-redesign"]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn only_a_past_published_revision_can_be_restored_and_only_without_a_draft(
+    app: Application,
+) -> laravel::Result<()> {
+    let editor = User::factory().editor().create().await?;
+    let admin = User::factory().create().await?;
+    let viewer = User::factory().viewer().create().await?;
+    let (flag, _) = checkout_live().await?;
+    toggle_staging(&app).acting_as(&editor).await;
+    publish(&app, 2).acting_as(&admin).await;
+
+    restore(&app, 1).acting_as(&viewer).await.assert_forbidden();
+    restore(&app, 2).acting_as(&editor).await.assert_not_found();
+    restore(&app, 9).acting_as(&editor).await.assert_not_found();
+
+    app.put("/flags/checkout-redesign/environments/production")
+        .acting_as(&editor)
+        .json(json!({ "enabled": false }))
+        .await;
+    restore(&app, 1).acting_as(&editor).await.assert_status(409);
+    restore(&app, 3).acting_as(&editor).await.assert_not_found();
+    app.delete("/flags/checkout-redesign/revisions/3")
+        .acting_as(&editor)
+        .await;
+    restore(&app, 3).acting_as(&editor).await.assert_not_found();
+
+    assert_eq!(revisions_of(&flag).await?.len(), 3);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_review_page_offers_restore_on_a_past_published_revision(app: Application) -> laravel::Result<()> {
+    let editor = User::factory().editor().create().await?;
+    let admin = User::factory().create().await?;
+    checkout_live().await?;
+    toggle_staging(&app).acting_as(&editor).await;
+    publish(&app, 2).acting_as(&admin).await;
+    let page = |number: i32| {
+        app.get(format!("/flags/checkout-redesign/revisions/{number}"))
+            .acting_as(&editor)
+    };
+
+    page(1)
+        .await
+        .assert_inertia()
+        .equals("restorable", true)
+        .equals("open_draft", Value::Null);
+    page(2).await.assert_inertia().equals("restorable", false);
+
+    toggle_staging(&app).acting_as(&editor).await;
+    app.put("/flags/checkout-redesign/environments/staging")
+        .acting_as(&editor)
+        .json(json!({ "enabled": false }))
+        .await;
+    page(1).await.assert_inertia().equals("open_draft", 3);
 
     Ok(())
 }

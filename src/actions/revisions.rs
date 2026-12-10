@@ -50,29 +50,52 @@ pub async fn current(flag: &Flag) -> laravel::Result<FlagRevision> {
 /// inside the write's transaction: it locks the flag's row, so two first changes at once open one
 /// draft between them.
 pub async fn draft(flag: &Flag, user: &User) -> laravel::Result<FlagRevision> {
-    let flag = Flag::query()
-        .filter(Flag::id.eq(flag.id))
-        .lock_for_update()
-        .first_or_fail()
-        .await?;
+    let flag = lock(flag).await?;
     if let Some(draft) = open_draft(&flag).await? {
         return Ok(draft);
     }
 
-    let live = FlagRevision::find_with_rows(flag.live_revision_id()?).await?;
+    let live = FlagRevision::find_or_fail(flag.live_revision_id()?).await?;
+    open_copy(&flag, &live, user).await
+}
+
+/// Opens a draft copied from a past revision, by `user`. It isn't published: it's reviewed like any
+/// other draft. With a draft already open, that one has to go first: a 409.
+pub async fn restore(flag: &Flag, revision: &FlagRevision, user: &User) -> laravel::Result<FlagRevision> {
+    db::transaction(async |_| {
+        let flag = lock(flag).await?;
+        laravel::abort_if(open_draft(&flag).await?.is_some(), 409)?;
+
+        open_copy(&flag, revision, user).await
+    })
+    .await
+}
+
+async fn lock(flag: &Flag) -> laravel::Result<Flag> {
+    Flag::query()
+        .filter(Flag::id.eq(flag.id))
+        .lock_for_update()
+        .first_or_fail()
+        .await
+}
+
+/// Opens the flag's next draft as a copy of `from`'s default value, rows and rules, each rule keeping
+/// its `origin_id`. The caller holds the flag's lock and knows no draft is open.
+async fn open_copy(flag: &Flag, from: &FlagRevision, user: &User) -> laravel::Result<FlagRevision> {
+    let from = FlagRevision::find_with_rows(from.id).await?;
     let newest = flag.revisions().max(FlagRevision::number).await?.unwrap_or(0);
     let draft = create!(FlagRevision {
-        flag: &flag,
+        flag,
         number: newest + 1,
         status: RevisionStatus::Draft,
-        default_value: live.default_value.clone(),
+        default_value: from.default_value.clone(),
         creator: user,
     })
     .await?;
 
-    for row in &live.flag_environments {
+    for row in &from.flag_environments {
         let copy = create!(FlagEnvironment {
-            flag: &flag,
+            flag,
             flag_revision: &draft,
             environment_id: row.environment_id,
             enabled: row.enabled,
@@ -327,11 +350,7 @@ pub async fn publish(
     comment: Option<String>,
 ) -> laravel::Result<()> {
     db::transaction(async |_| {
-        let mut flag = Flag::query()
-            .filter(Flag::id.eq(flag.id))
-            .lock_for_update()
-            .first_or_fail()
-            .await?;
+        let mut flag = lock(flag).await?;
         let mut revision = FlagRevision::find_or_fail(revision.id).await?;
         laravel::abort_if(revision.status != RevisionStatus::Draft, 404)?;
 
