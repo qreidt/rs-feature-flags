@@ -172,7 +172,8 @@ type ShowProps = {
     flag: Flag;
     /** With its creator. */
     revision: FlagRevision;
-    live_number: number;
+    /** The revision published just before it, which it's compared with. Null for revision 1. */
+    base: FlagRevision | null;
     /** What publishing this revision would change, against the live one. */
     changes: Change[];
     environments: Environment[];
@@ -180,7 +181,15 @@ type ShowProps = {
     blocked_by: string[];
 };
 
-export default function Show({ flag, revision, live_number, changes, environments, blocked_by }: ShowProps) {
+function comparedWith(flag: Flag, base: FlagRevision | null): string {
+    if (!base) {
+        return "The flag's first revision.";
+    }
+
+    return `Compared with revision ${base.number}, ${base.id === flag.published_revision_id ? 'live' : 'published before it'}.`;
+}
+
+export default function Show({ flag, revision, base, changes, environments, blocked_by }: ShowProps) {
     const canEdit = usePage().props.auth.can.manage_flags;
     const byEnvironment = changesByEnvironment(changes);
     const defaultValue = defaultValueChange(changes);
@@ -196,7 +205,7 @@ export default function Show({ flag, revision, live_number, changes, environment
             </div>
             <Text className="mt-1">
                 {isDraft ? 'Opened' : 'Created'} by {revision.creator?.name ?? 'someone since removed'} on{' '}
-                {date.format(new Date(revision.created_at))}. Compared with revision {live_number}, live.
+                {date.format(new Date(revision.created_at))}. {comparedWith(flag, base)}
             </Text>
             <section className="mt-10 max-w-2xl">
                 <Subheading>Default value</Subheading>
@@ -230,11 +239,11 @@ export default function Show({ flag, revision, live_number, changes, environment
                     ))}
                 </ul>
             </section>
-            {isDraft && canEdit && (
+            {isDraft && canEdit && base && (
                 <Publish
                     flag={flag}
                     revision={revision}
-                    liveNumber={live_number}
+                    liveNumber={base.number}
                     changes={changes.length}
                     blockedBy={blocked_by}
                 />

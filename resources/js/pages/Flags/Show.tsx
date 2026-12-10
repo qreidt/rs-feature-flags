@@ -482,7 +482,8 @@ export default function Show({ flag, live, draft, changes, environments }: ShowP
                             <TextLink href={`/flags?project=${flag.project.key}`}>{flag.project.name}</TextLink>
                         ) : (
                             'No project'
-                        )}
+                        )}{' '}
+                        · Live: <TextLink href={`/flags/${flag.key}/revisions`}>revision {live.number}</TextLink>
                     </Text>
                 </div>
                 {canEdit && (

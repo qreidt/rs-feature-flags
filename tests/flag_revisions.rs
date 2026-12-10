@@ -960,7 +960,7 @@ async fn the_review_page_lists_the_drafts_changes_by_environment(app: Applicatio
         .equals("revision.number", 2)
         .equals("revision.status", "draft")
         .equals("revision.creator.name", editor.name.as_str())
-        .equals("live_number", 1)
+        .equals("base.number", 1)
         .has_count("changes", 2)
         .equals("changes.0.kind", "rule_edited")
         .equals("changes.0.number", 1)
@@ -1001,6 +1001,90 @@ async fn the_review_page_names_the_protected_environments_an_editor_cant_publish
             .assert_inertia()
             .equals("blocked_by", blocked_by);
     }
+
+    Ok(())
+}
+
+/// Revision 2 published by the admin, 3 discarded, and draft 4 open, all from `checkout_live`.
+async fn checkout_with_a_history(
+    app: &Application,
+    editor: &User,
+    admin: &User,
+) -> laravel::Result<Vec<TargetingRule>> {
+    let (_, rules) = checkout_live().await?;
+    toggle_staging(app).acting_as(editor).await;
+    publish(app, 2).acting_as(admin).await;
+    app.put(format!("{PRODUCTION_RULES}/{}", rules[0].id))
+        .acting_as(editor)
+        .json(json!({ "conditions": [], "value": "false" }))
+        .await;
+    app.delete("/flags/checkout-redesign/revisions/3")
+        .acting_as(editor)
+        .await;
+    app.put("/flags/checkout-redesign/environments/production")
+        .acting_as(editor)
+        .json(json!({ "enabled": false }))
+        .await;
+
+    Ok(rules)
+}
+
+#[laravel::test]
+async fn the_history_lists_every_revision_newest_first(app: Application) -> laravel::Result<()> {
+    let editor = User::factory().editor().create().await?;
+    let admin = create!(User::factory() { name: "Test User" }).await?;
+    let viewer = User::factory().viewer().create().await?;
+    checkout_with_a_history(&app, &editor, &admin).await?;
+
+    app.get("/flags/checkout-redesign/revisions")
+        .acting_as(&viewer)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Flags/Revisions/Index")
+        .equals("flag.key", "checkout-redesign")
+        .has_count("revisions", 4)
+        .equals("revisions.0.number", 4)
+        .equals("revisions.0.status", "draft")
+        .equals("revisions.0.creator", editor.name.as_str())
+        .equals("revisions.0.summary", "production: switched off")
+        .equals("revisions.1.number", 3)
+        .equals("revisions.1.status", "discarded")
+        .equals("revisions.1.summary", "production: 1 rule changed")
+        .equals("revisions.2.number", 2)
+        .equals("revisions.2.status", "published")
+        .equals("revisions.2.publisher", "Test User")
+        .equals("revisions.2.comment", "Turn on in staging")
+        .equals("revisions.2.summary", "staging: switched on")
+        .equals("revisions.3.number", 1)
+        .equals("revisions.3.creator", Value::Null)
+        .equals("revisions.3.summary", "Created");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_past_revision_compares_with_the_one_published_before_it(app: Application) -> laravel::Result<()> {
+    let editor = User::factory().editor().create().await?;
+    let admin = User::factory().create().await?;
+    checkout_with_a_history(&app, &editor, &admin).await?;
+
+    app.get("/flags/checkout-redesign/revisions/3")
+        .acting_as(&editor)
+        .await
+        .assert_inertia()
+        .equals("revision.status", "discarded")
+        .equals("base.number", 2)
+        .has_count("changes", 1)
+        .equals("changes.0.kind", "rule_edited");
+    app.get("/flags/checkout-redesign/revisions/1")
+        .acting_as(&editor)
+        .await
+        .assert_inertia()
+        .equals("base", Value::Null)
+        .has_count("changes", 3)
+        .equals("changes.0.kind", "switch")
+        .equals("changes.1.kind", "rule_added");
 
     Ok(())
 }

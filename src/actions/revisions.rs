@@ -162,6 +162,17 @@ impl From<&TargetingRule> for RuleState {
     }
 }
 
+impl Snapshot {
+    /// What revision 1 is compared with: nothing on, and its own default value, so the comparison
+    /// lists what it set up.
+    pub fn first(revision: &Snapshot) -> Self {
+        Self {
+            default_value: revision.default_value.clone(),
+            environments: BTreeMap::new(),
+        }
+    }
+}
+
 /// Reads the revision's loaded rows and their rules, which must be in position order.
 impl From<&FlagRevision> for Snapshot {
     fn from(revision: &FlagRevision) -> Self {
@@ -266,18 +277,32 @@ pub fn reached(to: &Snapshot, changes: &[Change]) -> BTreeSet<u64> {
     reached
 }
 
-/// What publishing a revision would change for apps, against the live revision.
+/// The revision published just before this one, which it's compared with: none for revision 1.
+/// The newest published revision is always the live one, so an open draft's base is live.
+pub async fn base_of(flag: &Flag, revision: &FlagRevision) -> laravel::Result<Option<FlagRevision>> {
+    flag.revisions()
+        .filter(FlagRevision::number.lt(revision.number) & FlagRevision::status.eq(RevisionStatus::Published))
+        .order_by(FlagRevision::number.desc())
+        .first()
+        .await
+}
+
+/// A revision against its base: what it changes, and the protected environments that reaches.
+/// For the open draft, that's what publishing it would change for apps.
 pub struct Review {
-    pub live: FlagRevision,
+    pub base: Option<FlagRevision>,
     pub changes: Vec<Change>,
     /// The protected environments the changes reach, which only an admin may publish to.
     pub protected: Vec<Environment>,
 }
 
 pub async fn review(flag: &Flag, revision: &FlagRevision) -> laravel::Result<Review> {
-    let live = FlagRevision::find_with_rows(flag.live_revision_id()?).await?;
+    let base = match base_of(flag, revision).await? {
+        Some(base) => Some(FlagRevision::find_with_rows(base.id).await?),
+        None => None,
+    };
     let to = Snapshot::from(&FlagRevision::find_with_rows(revision.id).await?);
-    let changes = diff(&Snapshot::from(&live), &to);
+    let changes = diff(&base.as_ref().map_or_else(|| Snapshot::first(&to), Snapshot::from), &to);
     let reached: Vec<u64> = reached(&to, &changes).into_iter().collect();
     let protected = Environment::query()
         .filter(Environment::id.is_in(&reached) & Environment::protected.eq(true))
@@ -286,7 +311,7 @@ pub async fn review(flag: &Flag, revision: &FlagRevision) -> laravel::Result<Rev
         .await?;
 
     Ok(Review {
-        live,
+        base,
         changes,
         protected,
     })
@@ -326,6 +351,45 @@ pub async fn publish(
         Ok(())
     })
     .await
+}
+
+/// One line for the history: "default value changed · staging: switched on · production: 2 rules
+/// changed", environments in id order. Every rule change counts once. `keys` names environments
+/// by id; one it doesn't name, since deleted, is left out.
+pub fn summarize(changes: &[Change], keys: &BTreeMap<u64, String>) -> String {
+    let mut parts = Vec::new();
+    if changes
+        .iter()
+        .any(|change| matches!(change, Change::DefaultValue { .. }))
+    {
+        parts.push("default value changed".to_owned());
+    }
+
+    for (id, key) in keys {
+        let mut said = Vec::new();
+        let mut rules = 0;
+        for change in changes.iter().filter(|change| change.environment_id() == Some(*id)) {
+            match change {
+                Change::Switch { to: true, .. } => said.push("switched on".to_owned()),
+                Change::Switch { to: false, .. } => said.push("switched off".to_owned()),
+                _ => rules += 1,
+            }
+        }
+        match rules {
+            0 => {}
+            1 => said.push("1 rule changed".to_owned()),
+            _ => said.push(format!("{rules} rules changed")),
+        }
+        if !said.is_empty() {
+            parts.push(format!("{key}: {}", said.join(", ")));
+        }
+    }
+
+    if parts.is_empty() {
+        "No changes".to_owned()
+    } else {
+        parts.join(" · ")
+    }
 }
 
 /// What changes from one revision to the next: the default value, then each environment's switch

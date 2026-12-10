@@ -6,7 +6,7 @@ done.
 Branch: `feat/history-and-restore`, cut from `feat/review-and-publish`. One commit per
 task, with its checkbox update in the same commit.
 
-- [ ] **1. List a flag's revisions**
+- [x] **1. List a flag's revisions**
   - Move CQR-247 to In Progress in Linear when this task starts.
   - Write the `summarize` tests, the history test and the past-revision comparison
     test, and see them fail.
@@ -15,6 +15,7 @@ task, with its checkbox update in the same commit.
     live revision link, per approaches 1 to 3 and 5.
   - Done when: the gates pass.
   - Commit: `feat(CQR-247): list a flag's revisions`.
+  - Result, 2026-12-10: three `summarize` tests in `tests/revision_diff.rs` and two tests in `tests/flag_revisions.rs` (the history, and a past revision against its base) pass; the CQR-246 review test reads `base.number` now. The history sends lean rows (names, dates, comment, summary) rather than revisions with their rows. `Snapshot::first` gives revision 1 its comparison with nothing. `RevisionStatusBadge` takes any `{ id, status }`. 372 cargo tests pass, with all seven gates; the browser check comes with Restore in task 2.
 
 - [ ] **2. Restore a past revision**
   - Write the restore tests and see them fail.
