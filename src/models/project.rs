@@ -2,7 +2,7 @@ use laravel::auth::policy;
 use laravel::model::{Faker, HasMany, IntoCreate, create, factory, model};
 use laravel::time::Timestamp;
 
-use crate::models::{Flag, SdkConnection, User};
+use crate::models::{ApiKey, Flag, SdkConnection, User};
 
 /// A group of related flags, like everything for checkout. A flag is in at most one, and a
 /// project can't be deleted while a flag is in it.
@@ -19,6 +19,8 @@ pub struct Project {
     pub flags: HasMany<Flag>,
     #[has_many]
     pub sdk_connections: HasMany<SdkConnection>,
+    #[has_many]
+    pub api_keys: HasMany<ApiKey>,
 }
 
 /// Everyone reads projects. Only admins add, change or remove them.

@@ -37,7 +37,7 @@ async fn world() -> laravel::Result<World> {
         environment: &staging,
     })
     .await?;
-    let (key, _) = ApiKey::issue(&staging, "Checkout service").await?;
+    let (key, _) = ApiKey::issue(&staging, None, "Checkout service").await?;
 
     Ok(World {
         flag,

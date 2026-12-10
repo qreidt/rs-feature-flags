@@ -9,6 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Text } from '@/components/catalyst/text';
 import { CopyButton } from '@/components/copy-button';
 import { EmptyState } from '@/components/empty-state';
+import { ProjectBadge } from '@/components/project-badge';
 import { evaluationCurl } from '@/lib/evaluation-curl';
 import AppLayout from '@/layouts/app-layout';
 import type { ApiKey, IssuedKey } from '@/types';
@@ -113,7 +114,10 @@ export default function Index({ keys, app_url }: { keys: ApiKey[]; app_url: stri
                             <TableRow key={apiKey.id}>
                                 <TableCell className="font-medium">{apiKey.name}</TableCell>
                                 <TableCell>
-                                    <Badge className="font-mono">{apiKey.environment?.key}</Badge>
+                                    <div className="flex flex-wrap gap-1">
+                                        <Badge className="font-mono">{apiKey.environment?.key}</Badge>
+                                        {apiKey.project && <ProjectBadge project={apiKey.project} />}
+                                    </div>
                                 </TableCell>
                                 <TableCell className="font-mono">{apiKey.prefix}…</TableCell>
                                 <TableCell className="text-zinc-500 dark:text-zinc-400">

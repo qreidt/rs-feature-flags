@@ -33,13 +33,25 @@ commit per task, with its checkbox update in the same commit.
     sky badge with a folder icon. `cargo test` passes 322, 7 new; `clippy`,
     `fmt --check`, `types:check` and `check` are clean.
 
-- [ ] **2. Scope an API key to a project**
+- [x] **2. Scope an API key to a project**
   - Write the `tests/api_evaluations.rs` and `tests/api_keys.rs` tests from the plan,
     and see them fail.
   - Add the `api_keys` migration, `ApiKey::project`, `issue`'s project, the scoped
     evaluation, the create form's select and the list's badge, per approaches 1 to 3.
   - Done when: the Rust gates pass.
   - Commit: `feat(CQR-243): scope an API key to a project`.
+  - Result, 2026-12-09: five new tests didn't compile first, with `issue` taking no
+    project, then passed. `tests/api_evaluations.rs`: a key in `checkout` gets only
+    `checkout-redesign` back, and an unscoped key in the same environment all three.
+    `tests/api_keys.rs`: `issue` keeps the project or none, the form lists projects by
+    name, the form saves a key with a project and with an empty value as every flag,
+    with the project on the list, and an unknown project is refused. Every existing
+    `ApiKey::issue` call, in the handler and in `tests/api_evaluations.rs`,
+    `tests/api_keys.rs` and `tests/roles.rs`, now passes `None`. The migration's file
+    name was written by hand with the CLI's timestamp format, since `laravel
+    make:migration` compiles the app and the app didn't compile mid-change. Keys have
+    no edit form, so "fixed once created" needs no update test. `cargo test` passes
+    327, 5 new; `clippy`, `fmt --check`, `types:check` and `check` are clean.
 
 - [ ] **3. Keep a used project from being deleted**
   - Write the `tests/projects.rs` tests from the plan, and see them fail.

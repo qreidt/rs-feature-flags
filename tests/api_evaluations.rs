@@ -1,5 +1,5 @@
 use app::evaluation::bucket;
-use app::models::{ApiKey, Condition, Environment, Flag, FlagEnvironment, Operator, TargetingRule, User};
+use app::models::{ApiKey, Condition, Environment, Flag, FlagEnvironment, Operator, Project, TargetingRule, User};
 use app::seeders;
 use laravel::db::Json;
 use laravel::model::create;
@@ -17,7 +17,7 @@ async fn environment(key: &str) -> laravel::Result<Environment> {
 
 /// A secret for the environment with this key.
 async fn secret_for(key: &str) -> laravel::Result<String> {
-    let (_, secret) = ApiKey::issue(&environment(key).await?, "Checkout service").await?;
+    let (_, secret) = ApiKey::issue(&environment(key).await?, None, "Checkout service").await?;
 
     Ok(secret)
 }
@@ -237,9 +237,9 @@ async fn a_staging_key_sees_only_staging(app: Application) -> laravel::Result<()
 #[laravel::test]
 async fn a_missing_wrong_or_deleted_key_is_a_json_401(app: Application) -> laravel::Result<()> {
     let production = create!(Environment::factory() { key: "production" }).await?;
-    let (deleted, deleted_secret) = ApiKey::issue(&production, "Old service").await?;
+    let (deleted, deleted_secret) = ApiKey::issue(&production, None, "Old service").await?;
     deleted.delete().await?;
-    let (_, live_secret) = ApiKey::issue(&production, "Checkout service").await?;
+    let (_, live_secret) = ApiKey::issue(&production, None, "Checkout service").await?;
     let body = json!({ "attributes": { "id": "u_1" } });
 
     let secrets = [
@@ -341,6 +341,40 @@ async fn an_admin_session_is_not_a_key(app: Application) -> laravel::Result<()> 
         .json(json!({ "attributes": {} }))
         .await
         .assert_unauthorized();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_scoped_key_evaluates_only_its_projects_flags(app: Application) -> laravel::Result<()> {
+    let production = create!(Environment::factory() { key: "production" }).await?;
+    let checkout = create!(Project::factory() { key: "checkout" }).await?;
+    let search = create!(Project::factory() { key: "search" }).await?;
+    create!(Flag::factory() { key: "checkout-redesign", project_id: Some(checkout.id) }).await?;
+    create!(Flag::factory() { key: "fuzzy-search", project_id: Some(search.id) }).await?;
+    create!(Flag::factory() { key: "max-upload-mb" }).await?;
+    let (_, scoped) = ApiKey::issue(&production, Some(&checkout), "Checkout service").await?;
+    let (_, everything) = ApiKey::issue(&production, None, "Platform service").await?;
+
+    app.post(EVALUATIONS)
+        .token(scoped)
+        .json(json!({ "attributes": {} }))
+        .await
+        .assert_ok()
+        .assert_json_path("environment", "production")
+        .assert_json_path(
+            "features",
+            json!({ "checkout-redesign": { "value": null, "reason": "off" } }),
+        );
+
+    app.post(EVALUATIONS)
+        .token(everything)
+        .json(json!({ "attributes": {} }))
+        .await
+        .assert_ok()
+        .assert_json_path("features.checkout-redesign.reason", "off")
+        .assert_json_path("features.fuzzy-search.reason", "off")
+        .assert_json_path("features.max-upload-mb.reason", "off");
 
     Ok(())
 }

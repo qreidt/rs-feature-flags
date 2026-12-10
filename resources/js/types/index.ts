@@ -78,10 +78,13 @@ export type ApiKey = {
     id: number;
     name: string;
     environment_id: number;
+    /** `null` evaluates every flag. */
+    project_id: number | null;
     prefix: string;
     created_at: string;
     updated_at: string;
     environment?: Environment;
+    project?: Project | null;
 };
 
 /** Someone asked to create an account with a role. The link's token never comes back. */
