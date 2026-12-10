@@ -644,3 +644,142 @@ async fn labels_save_at_once_and_a_new_default_value_goes_to_the_draft(app: Appl
 
     Ok(())
 }
+
+#[laravel::test]
+async fn discarding_leaves_the_live_revision_and_the_next_change_opens_a_new_draft(
+    app: Application,
+) -> laravel::Result<()> {
+    let editor = User::factory().editor().create().await?;
+    let (flag, _) = checkout_live().await?;
+    toggle_staging(&app).acting_as(&editor).await;
+    let version = sdk_payloads::version().await?;
+
+    app.delete("/flags/checkout-redesign/revisions/2")
+        .acting_as(&editor)
+        .await
+        .assert_redirect_to("/flags/checkout-redesign");
+
+    let statuses: Vec<_> = revisions_of(&flag)
+        .await?
+        .into_iter()
+        .map(|revision| revision.status)
+        .collect();
+    assert_eq!(statuses, [RevisionStatus::Published, RevisionStatus::Discarded]);
+    assert!(revisions::open_draft(&flag).await?.is_none());
+    let live = FlagRevision::find_with_rows(flag.live_revision_id()?).await?;
+    assert_eq!(rows_of(&live).len(), 1);
+    assert_eq!(sdk_payloads::version().await?, version);
+
+    toggle_staging(&app).acting_as(&editor).await;
+
+    assert_eq!(draft_of(&flag).await?.number, 3);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn only_an_open_draft_can_be_discarded(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().create().await?;
+    let viewer = User::factory().viewer().create().await?;
+    let (flag, _) = checkout_live().await?;
+    let other = create!(Flag::factory() { key: "other" }).await?;
+    create!(FlagRevision {
+        flag: &other,
+        number: 2,
+        status: RevisionStatus::Draft,
+        default_value: json!(false),
+    })
+    .await?;
+
+    for number in [1, 2, 9] {
+        app.delete(format!("/flags/checkout-redesign/revisions/{number}"))
+            .acting_as(&admin)
+            .await
+            .assert_not_found();
+    }
+
+    toggle_staging(&app).acting_as(&admin).await;
+    app.delete("/flags/checkout-redesign/revisions/2")
+        .acting_as(&viewer)
+        .await
+        .assert_forbidden();
+
+    assert_eq!(draft_of(&flag).await?.number, 2);
+    assert!(revisions::open_draft(&other).await?.is_some());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_flag_page_shows_the_draft_and_how_many_changes_it_holds(app: Application) -> laravel::Result<()> {
+    let user = User::factory().editor().create().await?;
+    let (_, rules) = checkout_live().await?;
+
+    app.get("/flags/checkout-redesign")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("draft", Value::Null)
+        .equals("changes", 0);
+
+    toggle_staging(&app).acting_as(&user).await;
+    app.put(format!("{PRODUCTION_RULES}/{}", rules[0].id))
+        .acting_as(&user)
+        .json(json!({ "conditions": [], "value": "false" }))
+        .await;
+
+    app.get("/flags/checkout-redesign")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("draft.number", 2)
+        .equals("draft.status", "draft")
+        .has_count("draft.flag_environments", 2)
+        .equals("draft.flag_environments.0.targeting_rules.0.value", false)
+        .equals("changes", 2)
+        .equals("live.number", 1)
+        .has_count("live.flag_environments", 1);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn test_attributes_evaluate_the_revision_of_the_open_tab(app: Application) -> laravel::Result<()> {
+    let user = User::factory().editor().create().await?;
+    checkout_live().await?;
+    toggle_staging(&app).acting_as(&user).await;
+    app.put("/flags/checkout-redesign")
+        .acting_as(&user)
+        .json(json!({ "default_value": "true" }))
+        .await;
+    let (production, staging) = (environment("production").await?, environment("staging").await?);
+    let evaluate = |revision: Option<i32>| {
+        let mut body = json!({ "attributes": r#"{"country": "US"}"# });
+        if let Some(number) = revision {
+            body["revision"] = json!(number);
+        }
+
+        app.post("/flags/checkout-redesign/evaluations")
+            .acting_as(&user)
+            .json(body)
+            .follow_redirects()
+    };
+
+    evaluate(None).await.assert_inertia().flash(
+        "evaluations",
+        json!([
+            { "environment_id": production.id, "value": false, "reason": "default" },
+            { "environment_id": staging.id, "value": null, "reason": "off" },
+        ]),
+    );
+    evaluate(Some(2)).await.assert_inertia().flash(
+        "evaluations",
+        json!([
+            { "environment_id": production.id, "value": true, "reason": "default" },
+            { "environment_id": staging.id, "value": true, "reason": "default" },
+        ]),
+    );
+    evaluate(Some(9)).await.assert_not_found();
+
+    Ok(())
+}

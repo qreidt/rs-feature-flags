@@ -21,12 +21,118 @@ import type { Environment, Flag, FlagEnvironment, FlagRevision, TargetingRule } 
 
 const dateTime = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' });
 
-function DefaultValue({ flag }: { flag: Flag }) {
+function DefaultValue({ flag, value }: { flag: Flag; value: unknown }) {
     if (flag.value_type === 'json') {
-        return <pre className="overflow-x-auto font-mono text-sm/6">{JSON.stringify(flag.default_value, null, 2)}</pre>;
+        return <pre className="overflow-x-auto font-mono text-sm/6">{JSON.stringify(value, null, 2)}</pre>;
     }
 
-    return <span className="font-mono">{JSON.stringify(flag.default_value)}</span>;
+    return <span className="font-mono">{JSON.stringify(value)}</span>;
+}
+
+/** "no changes", "1 change" or "3 changes". */
+function changeCount(changes: number): string {
+    if (changes === 0) {
+        return 'no changes';
+    }
+
+    return changes === 1 ? '1 change' : `${changes} changes`;
+}
+
+type DraftBannerProps = { flag: Flag; draft: FlagRevision; live: FlagRevision; changes: number };
+
+/** The open draft: what it holds, and Discard for those who change flags. */
+function DraftBanner({ flag, draft, live, changes }: DraftBannerProps) {
+    const canEdit = usePage().props.auth.can.manage_flags;
+    const [open, setOpen] = useState(false);
+    const [discarding, setDiscarding] = useState(false);
+
+    const discard = () =>
+        router.delete(`/flags/${flag.key}/revisions/${draft.number}`, {
+            preserveScroll: true,
+            onStart: () => setDiscarding(true),
+            onFinish: () => setDiscarding(false),
+        });
+
+    return (
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg bg-amber-50 px-4 py-3 ring-1 ring-amber-600/20 ring-inset dark:bg-amber-400/10 dark:ring-amber-400/20">
+            <p className="text-base/6 text-amber-900 sm:text-sm/6 dark:text-amber-200">
+                <span className="font-semibold">Draft revision {draft.number}</span> · {changeCount(changes)} · not live
+                yet
+            </p>
+            {canEdit && (
+                <>
+                    <Button plain onClick={() => setOpen(true)}>
+                        Discard
+                    </Button>
+                    <Dialog open={open} onClose={setOpen}>
+                        <DialogTitle>Discard revision {draft.number}?</DialogTitle>
+                        <DialogDescription>
+                            {changes === 0
+                                ? 'It holds no changes.'
+                                : changes === 1
+                                  ? 'Its one change is dropped.'
+                                  : `Its ${changes} changes are dropped.`}{' '}
+                            Apps keep revision {live.number}. The draft stays in the history as Discarded.
+                        </DialogDescription>
+                        <DialogActions>
+                            <Button plain onClick={() => setOpen(false)}>
+                                Cancel
+                            </Button>
+                            <Button color="red" disabled={discarding} onClick={discard}>
+                                Discard
+                            </Button>
+                        </DialogActions>
+                    </Dialog>
+                </>
+            )}
+        </div>
+    );
+}
+
+type Tab = 'draft' | 'live';
+
+/** Draft and Live, as two tabs over the same sections. */
+function RevisionTabs({
+    draft,
+    live,
+    tab,
+    onChange,
+}: {
+    draft: FlagRevision;
+    live: FlagRevision;
+    tab: Tab;
+    onChange: (tab: Tab) => void;
+}) {
+    const tabs: [Tab, string][] = [
+        ['draft', `Draft · revision ${draft.number}`],
+        ['live', `Live · revision ${live.number}`],
+    ];
+
+    return (
+        <div
+            role="tablist"
+            aria-label="Revision shown"
+            className="mt-6 flex gap-6 border-b border-zinc-950/10 dark:border-white/10"
+        >
+            {tabs.map(([value, label]) => (
+                <button
+                    key={value}
+                    type="button"
+                    role="tab"
+                    aria-selected={tab === value}
+                    onClick={() => onChange(value)}
+                    className={clsx(
+                        '-mb-px border-b-2 py-2 text-base/6 font-medium sm:text-sm/6',
+                        tab === value
+                            ? 'border-zinc-950 text-zinc-950 dark:border-white dark:text-white'
+                            : 'border-transparent text-zinc-500 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200',
+                    )}
+                >
+                    {label}
+                </button>
+            ))}
+        </div>
+    );
 }
 
 function DeleteFlag({ flag }: { flag: Flag }) {
@@ -149,6 +255,11 @@ function RolloutControl({ url, percentage, number }: { url: string; percentage: 
     );
 }
 
+/** Admins publish changes to a protected environment. */
+function ProtectedBadge({ environment }: { environment: Environment }) {
+    return environment.protected ? <Badge className="ml-2 font-sans">Protected</Badge> : null;
+}
+
 /** What someone who can't change an environment sees in place of the switch: the state, with nothing to press. */
 function EnvironmentState({ environment, enabled }: { environment: Environment; enabled: boolean }) {
     return (
@@ -156,6 +267,7 @@ function EnvironmentState({ environment, enabled }: { environment: Environment; 
             <div className="flex items-center justify-between gap-4">
                 <span className="font-mono text-base/6 font-medium text-zinc-950 sm:text-sm/6 dark:text-white">
                     {environment.key}
+                    <ProtectedBadge environment={environment} />
                 </span>
                 <Badge color={enabled ? 'green' : 'zinc'}>{enabled ? 'On' : 'Off'}</Badge>
             </div>
@@ -168,10 +280,12 @@ type EnvironmentRulesProps = {
     flag: Flag;
     environment: Environment;
     row?: FlagEnvironment;
+    /** The shown revision's, served when no rule matches. */
+    defaultValue: unknown;
     canChange: boolean;
 };
 
-function EnvironmentRules({ flag, environment, row, canChange }: EnvironmentRulesProps) {
+function EnvironmentRules({ flag, environment, row, defaultValue, canChange }: EnvironmentRulesProps) {
     const enabled = row?.enabled ?? false;
     const rules = row?.targeting_rules ?? [];
     const rulesUrl = `/flags/${flag.key}/environments/${environment.key}/rules`;
@@ -185,7 +299,10 @@ function EnvironmentRules({ flag, environment, row, canChange }: EnvironmentRule
         <li className="py-6">
             {canChange ? (
                 <SwitchField>
-                    <Label className="font-mono">{environment.key}</Label>
+                    <Label className="font-mono">
+                        {environment.key}
+                        <ProtectedBadge environment={environment} />
+                    </Label>
                     {environment.description && <Description>{environment.description}</Description>}
                     <Switch color="green" checked={enabled} onChange={toggle} />
                 </SwitchField>
@@ -249,7 +366,7 @@ function EnvironmentRules({ flag, environment, row, canChange }: EnvironmentRule
                             ))}
                         </ol>
                         <Text className="mt-4">
-                            Everyone else gets <ServedValue value={flag.default_value} />
+                            Everyone else gets <ServedValue value={defaultValue} />
                         </Text>
                     </>
                 )}
@@ -293,6 +410,7 @@ function Environments({ flag, revision, environments, canEdit }: EnvironmentsPro
                             flag={flag}
                             environment={environment}
                             row={rows.get(environment.id)}
+                            defaultValue={revision.default_value}
                             canChange={canEdit}
                         />
                     ))}
@@ -302,10 +420,19 @@ function Environments({ flag, revision, environments, canEdit }: EnvironmentsPro
     );
 }
 
-type TestAttributesProps = { flag: Flag; revision: FlagRevision; environments: Environment[] };
+type TestAttributesProps = {
+    flag: Flag;
+    /** The revision of the open tab, which the attributes run against. */
+    revision: FlagRevision;
+    /** Only with a draft open, to say which tab the results are for. */
+    which?: string;
+    environments: Environment[];
+};
 
-function TestAttributes({ flag, revision, environments }: TestAttributesProps) {
+function TestAttributes({ flag, revision, which, environments }: TestAttributesProps) {
     const { evaluations } = usePage().flash;
+    // Results belong to the revision they ran on, so switching tabs hides them until the next run.
+    const [evaluated, setEvaluated] = useState<number | null>(null);
     const keys = new Map(environments.map((environment) => [environment.id, environment.key]));
     const rows = new Map(revision.flag_environments?.map((row) => [row.environment_id, row]));
 
@@ -314,17 +441,19 @@ function TestAttributes({ flag, revision, environments }: TestAttributesProps) {
             <Subheading>Test attributes</Subheading>
             <Text>
                 Type a user's attributes as a JSON object to see what each environment serves them, and why. Nothing is
-                saved.
+                saved.{which && ` Evaluates ${which}.`}
             </Text>
             {/* Kept state keeps the uncontrolled textarea's text through the redirect back here. */}
             <Form
                 action={`/flags/${flag.key}/evaluations`}
                 method="post"
                 options={{ preserveScroll: true, preserveState: true }}
+                onSuccess={() => setEvaluated(revision.number)}
                 className="mt-6"
             >
                 {({ errors, processing }) => (
                     <>
+                        <input type="hidden" name="revision" value={revision.number} />
                         <Field>
                             <Label>Attributes</Label>
                             <Textarea
@@ -342,7 +471,7 @@ function TestAttributes({ flag, revision, environments }: TestAttributesProps) {
                     </>
                 )}
             </Form>
-            {evaluations && evaluations.length > 0 && (
+            {evaluated === revision.number && evaluations && evaluations.length > 0 && (
                 <Table className="mt-8">
                     <TableHead>
                         <TableRow>
@@ -381,11 +510,19 @@ type ShowProps = {
     flag: Flag;
     /** The published revision, with its rows and their rules in order. */
     live: FlagRevision;
+    /** The open draft, loaded like `live`. Every change goes here. */
+    draft: FlagRevision | null;
+    /** How many changes the draft holds over `live`. */
+    changes: number;
     environments: Environment[];
 };
 
-export default function Show({ flag, live, environments }: ShowProps) {
+export default function Show({ flag, live, draft, changes, environments }: ShowProps) {
     const canEdit = usePage().props.auth.can.manage_flags;
+    const [tab, setTab] = useState<Tab>('draft');
+    const shown = draft && tab === 'draft' ? draft : live;
+    // With a draft open, the Live tab is read-only: every change goes to the draft.
+    const editable = canEdit && shown === (draft ?? live);
 
     return (
         <>
@@ -414,7 +551,13 @@ export default function Show({ flag, live, environments }: ShowProps) {
                     </div>
                 )}
             </div>
-            <DescriptionList className="mt-10">
+            {draft && (
+                <>
+                    <DraftBanner flag={flag} draft={draft} live={live} changes={changes} />
+                    <RevisionTabs draft={draft} live={live} tab={tab} onChange={setTab} />
+                </>
+            )}
+            <DescriptionList className={draft ? 'mt-8' : 'mt-10'}>
                 <DescriptionTerm>Description</DescriptionTerm>
                 <DescriptionDetails>
                     {flag.description ?? <span className="text-zinc-500 dark:text-zinc-400">No description</span>}
@@ -423,15 +566,20 @@ export default function Show({ flag, live, environments }: ShowProps) {
                 <DescriptionDetails>{flag.value_type}</DescriptionDetails>
                 <DescriptionTerm>Default value</DescriptionTerm>
                 <DescriptionDetails>
-                    <DefaultValue flag={flag} />
+                    <DefaultValue flag={flag} value={shown.default_value} />
                 </DescriptionDetails>
                 <DescriptionTerm>Created</DescriptionTerm>
                 <DescriptionDetails>{dateTime.format(new Date(flag.created_at))}</DescriptionDetails>
                 <DescriptionTerm>Updated</DescriptionTerm>
                 <DescriptionDetails>{dateTime.format(new Date(flag.updated_at))}</DescriptionDetails>
             </DescriptionList>
-            <Environments flag={flag} revision={live} environments={environments} canEdit={canEdit} />
-            <TestAttributes flag={flag} revision={live} environments={environments} />
+            <Environments flag={flag} revision={shown} environments={environments} canEdit={editable} />
+            <TestAttributes
+                flag={flag}
+                revision={shown}
+                which={draft ? (shown === draft ? 'the draft' : 'the live revision') : undefined}
+                environments={environments}
+            />
         </>
     );
 }

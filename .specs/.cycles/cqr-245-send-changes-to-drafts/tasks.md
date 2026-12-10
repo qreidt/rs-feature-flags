@@ -25,7 +25,7 @@ per task, with its checkbox update in the same commit.
   - Commit: `feat(CQR-245): send every flag change to a draft`.
   - Result, 2026-12-10: six draft tests in `tests/flag_revisions.rs` and the protected-environment test in `tests/roles.rs` pass; the CQR-244 test that wrote the default value to the live revision is gone. `revisions::current` joins the plan's functions: the open draft, or the live revision, for the rule edit form, the flag edit form and the default value check. The payload listeners are a second macro, `bump_if_live_on!`, for rows and rules. 20 older tests read back the draft now, through small helpers in their files, and three payload tests became "waits in the draft" tests with version checks. `changeable_environments` and the page's lock are gone. 353 cargo tests and 556 npm tests pass, with all seven gates.
 
-- [ ] **3. Discard a draft, and show it on the flag page**
+- [x] **3. Discard a draft, and show it on the flag page**
   - Write the discard and flag page tests, and see them fail.
   - Add `flags::revisions::destroy` and its route, `draft` and `changes` on the flag
     page, the banner, tabs and Discard dialog, Test attributes per tab, and the rule
@@ -35,6 +35,7 @@ per task, with its checkbox update in the same commit.
     each, discard.
   - Done when: all seven gates pass.
   - Commit: `feat(CQR-245): show the draft on the flag page`.
+  - Result, 2026-12-10: four tests in `tests/flag_revisions.rs` pass (discard and the next draft, only an open draft discarded and not by a viewer, the page's `draft` and `changes`, Test attributes per revision), and the move test checks the order on the `draft` prop again. `definition` takes the key and default value, so Test attributes reads the shown revision's. Test attributes keeps its results with the revision they ran on, so switching tabs hides them until the next run. "Review and publish" waits for CQR-246, which adds its page. Checked in the built-in browser as the seeded editor on the local database at 1280 px light and dark and 375 px light and dark, with no sideways scroll: turning `staging` on opened draft 2 ("1 change") and left both local payloads byte for byte the same; the editor gets switches in protected `production`; Test attributes served `staging` on the Draft tab and off on the Live tab, which is read-only; Discard's dialog dropped the draft. The local database keeps that discarded revision 2 of `checkout-redesign`. 357 cargo tests and 556 npm tests pass, with all seven gates.
 
 - [ ] **4. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md`,

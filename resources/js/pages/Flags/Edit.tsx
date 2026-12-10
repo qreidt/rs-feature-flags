@@ -4,6 +4,7 @@ import { Button } from '@/components/catalyst/button';
 import { Description, ErrorMessage, Field, FieldGroup, Fieldset, Label } from '@/components/catalyst/fieldset';
 import { Heading } from '@/components/catalyst/heading';
 import { Input } from '@/components/catalyst/input';
+import { Text } from '@/components/catalyst/text';
 import { Textarea } from '@/components/catalyst/textarea';
 import { DefaultValueInput } from '@/components/default-value-input';
 import { ProjectSelect } from '@/components/project-select';
@@ -26,6 +27,10 @@ export default function Edit({ flag, default_value, projects }: EditProps) {
             <Head title={`Edit ${flag.key}`} />
             <BackLink href={href}>{flag.key}</BackLink>
             <Heading className="mt-4">Edit flag</Heading>
+            <Text className="mt-2 max-w-xl">
+                The description and project save at once. A new default value goes to the flag's draft, and apps keep
+                the live one until the draft is published.
+            </Text>
             <Form action={href} method="put" className="mt-10 max-w-xl">
                 {({ errors, processing }) => (
                     <>

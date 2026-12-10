@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
 
 use laravel::prelude::*;
+use serde_json::Value;
 
 use crate::evaluation::{FlagDefinition, RuleDefinition};
 use crate::models::{Environment, Flag, FlagEnvironment, FlagRevision, TargetingRule};
@@ -8,14 +9,14 @@ use crate::models::{Environment, Flag, FlagEnvironment, FlagRevision, TargetingR
 /// What `evaluate` needs from a flag in one environment. With no row, or an off one, the flag is
 /// off there and its rules stay out, so a payload never shows them. A rule goes out under its
 /// origin id, so apps see one id for it however many revisions copy it.
-pub fn definition(flag: &Flag, row: Option<&FlagEnvironment>) -> FlagDefinition {
+pub fn definition(key: &str, default_value: &Value, row: Option<&FlagEnvironment>) -> FlagDefinition {
     let row = row.filter(|row| row.enabled);
     let rules = row.map(|row| &row.targeting_rules[..]).unwrap_or_default();
 
     FlagDefinition {
-        key: flag.key.clone(),
+        key: key.to_owned(),
         enabled: row.is_some(),
-        default_value: flag.default_value.clone(),
+        default_value: default_value.clone(),
         rules: rules
             .iter()
             .map(|rule| RuleDefinition {
@@ -54,6 +55,10 @@ pub async fn for_environment(
 
     Ok(flags
         .iter()
-        .map(|flag| (flag.key.clone(), definition(flag, flag.live_rows().first())))
+        .map(|flag| {
+            let definition = definition(&flag.key, &flag.default_value, flag.live_rows().first());
+
+            (flag.key.clone(), definition)
+        })
         .collect())
 }

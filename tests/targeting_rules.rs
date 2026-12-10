@@ -1110,6 +1110,14 @@ async fn moving_up_swaps_with_the_rule_above(app: Application) -> laravel::Resul
 
     assert_eq!(positions(&rules).await?, [1, 3, 2]);
 
+    app.get("/flags/checkout-redesign")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("draft.flag_environments.0.targeting_rules.0.origin_id", rules[0].id)
+        .equals("draft.flag_environments.0.targeting_rules.1.origin_id", rules[2].id)
+        .equals("draft.flag_environments.0.targeting_rules.2.origin_id", rules[1].id);
+
     Ok(())
 }
 

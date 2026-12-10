@@ -5,11 +5,13 @@ use laravel::prelude::*;
 use laravel::validation::{Field, Rule, RuleError, Rules, ValidatesRequest, ValidationRule, invalid};
 use serde::Serialize;
 
-use crate::actions::revisions;
+use crate::actions;
+use crate::actions::revisions::Snapshot;
 use crate::models::{Environment, Flag, FlagPolicy, FlagRevision, Project, User, ValueType};
 
 pub mod environments;
 pub mod evaluations;
+pub mod revisions;
 
 #[laravel::input(fills = Flag)]
 #[validate(authorize(FlagPolicy::create))]
@@ -159,19 +161,30 @@ pub async fn store(
     Ok(redirect!(show, &flag))
 }
 
+/// The live revision, and the draft with how many changes it holds when one is open.
 pub async fn show(mut flag: Flag) -> laravel::Result<Page> {
     flag.load(Flag::project).await?;
     let live = FlagRevision::find_with_rows(flag.live_revision_id()?).await?;
+    let draft = match actions::revisions::open_draft(&flag).await? {
+        Some(draft) => Some(FlagRevision::find_with_rows(draft.id).await?),
+        None => None,
+    };
+    let changes = draft.as_ref().map_or(0, |draft| {
+        actions::revisions::diff(&Snapshot::from(&live), &Snapshot::from(draft)).len()
+    });
     let environments = Environment::query().order_by(Environment::id.asc()).get().await?;
 
-    Ok(inertia::render("Flags/Show", props! { flag, live, environments }))
+    Ok(inertia::render(
+        "Flags/Show",
+        props! { flag, live, draft, changes, environments },
+    ))
 }
 
 /// The form shows the default value the flag page does: the draft's when a draft is open.
 pub async fn edit(user: Authenticated<User>, flag: Flag) -> laravel::Result<Page> {
     user.authorize(FlagPolicy::update, &flag).await?;
     let projects = projects().await?;
-    let default_value = revisions::current(&flag).await?.default_value;
+    let default_value = actions::revisions::current(&flag).await?.default_value;
 
     Ok(inertia::render("Flags/Edit", props! { flag, default_value, projects }))
 }
@@ -192,8 +205,8 @@ pub async fn update(
     db::transaction(async |_| {
         update!(flag { ..&input }).await?;
 
-        if revisions::current(&flag).await?.default_value != default_value {
-            let mut draft = revisions::draft(&flag, &user).await?;
+        if actions::revisions::current(&flag).await?.default_value != default_value {
+            let mut draft = actions::revisions::draft(&flag, &user).await?;
             update!(draft { default_value }).await?;
         }
 
