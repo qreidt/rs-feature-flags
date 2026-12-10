@@ -227,6 +227,22 @@ export type Evaluation = {
     rule_id?: number;
 };
 
+/** One change someone made in the admin, as `audit::record` wrote it. */
+export type AuditEvent = {
+    id: number;
+    /** Null once the user is removed: `user_name` keeps their name. */
+    user_id: number | null;
+    user_name: string;
+    /** Such as `flag.created` or `revision.published`. */
+    action: string;
+    subject_type: string;
+    subject_id: number;
+    /** The subject's key or name at the time. */
+    subject_label: string;
+    details: Record<string, unknown>;
+    created_at: string;
+};
+
 export type PaginatorLink = {
     url: string | null;
     label: string;

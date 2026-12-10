@@ -1,5 +1,6 @@
 import { ArrowRightStartOnRectangleIcon, ChevronUpIcon } from '@heroicons/react/16/solid';
 import {
+    ClockIcon,
     CodeBracketSquareIcon,
     FlagIcon,
     FolderIcon,
@@ -32,6 +33,7 @@ const navigation = [
     { name: 'SDK connections', href: '/sdk-connections', icon: CodeBracketSquareIcon },
     { name: 'API keys', href: '/api-keys', icon: KeyIcon },
     { name: 'Users', href: '/users', icon: UsersIcon, adminOnly: true },
+    { name: 'Audit log', href: '/audit-log', icon: ClockIcon },
 ];
 
 function isCurrent(url: string, href: string) {
