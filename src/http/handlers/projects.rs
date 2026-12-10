@@ -8,7 +8,8 @@ use crate::models::{Project, ProjectPolicy, User};
 #[laravel::input(fills = Project)]
 #[validate(authorize(ProjectPolicy::create))]
 pub struct NewProject {
-    // The environment key's rules, with `create` kept free for the form's URL.
+    // The environment key's rules, with `create` kept free for the form's URL and `none`
+    // for the flags list's `?project=none`.
     #[validate(
         bail,
         required,
@@ -16,7 +17,7 @@ pub struct NewProject {
         regex(r"\A[a-z][a-z0-9_.-]*\z").message(
             "The key may only use lowercase letters, digits, dashes, underscores and dots, and must start with a letter."
         ),
-        not_one_of("create").message("The key create is reserved."),
+        not_one_of("create", "none").message("The keys create and none are reserved."),
         unique(Project::key),
     )]
     pub key: String,

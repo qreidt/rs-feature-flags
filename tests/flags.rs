@@ -741,3 +741,103 @@ async fn the_flag_page_carries_its_project(app: Application) -> laravel::Result<
 
     Ok(())
 }
+
+#[laravel::test]
+async fn the_list_filters_by_project(app: Application) -> laravel::Result<()> {
+    let user = User::factory().viewer().create().await?;
+    let (checkout, search) = checkout_and_search().await?;
+    Flag::factory()
+        .create()
+        .key("checkout-redesign")
+        .project_id(Some(checkout.id))
+        .await?;
+    Flag::factory()
+        .create()
+        .key("one-click-pay")
+        .project_id(Some(checkout.id))
+        .await?;
+    Flag::factory()
+        .create()
+        .key("fuzzy-search")
+        .project_id(Some(search.id))
+        .await?;
+    Flag::factory().create().key("max-upload-mb").await?;
+
+    app.get("/flags")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("flags.total", 4)
+        .has_count("projects", 2)
+        .equals("projects.0.key", "checkout")
+        .equals("projects.1.key", "search");
+
+    app.get("/flags?project=checkout")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("filter.project", "checkout")
+        .equals("flags.total", 2)
+        .each("flags.data", |flag| flag.equals("project_id", checkout.id).etc());
+
+    app.get("/flags?project=none")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("filter.project", "none")
+        .equals("flags.total", 1)
+        .equals("flags.data.0.key", "max-upload-mb");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_unknown_project_lists_nothing(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    Flag::factory().create().await?;
+
+    app.get("/flags?project=nope")
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Flags/Index")
+        .equals("filter.project", "nope")
+        .equals("flags.total", 0);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_filtered_list_keeps_its_filter_on_page_two(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let (checkout, _) = checkout_and_search().await?;
+    let id = checkout.id;
+    Flag::factory()
+        .count(51)
+        .state(move |flag, _| flag.project_id(Some(id)))
+        .create()
+        .await?;
+    Flag::factory().create().await?;
+
+    app.get("/flags?project=checkout")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("flags.total", 51)
+        .satisfies("flags.links", |links: Vec<serde_json::Value>| {
+            links.iter().any(|link| {
+                link["url"]
+                    .as_str()
+                    .is_some_and(|url| url.contains("project=checkout") && url.contains("page=2"))
+            })
+        });
+
+    app.get("/flags?project=checkout&page=2")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .has_count("flags.data", 1);
+
+    Ok(())
+}

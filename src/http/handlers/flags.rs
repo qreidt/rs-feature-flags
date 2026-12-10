@@ -2,6 +2,7 @@ use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::validation::{Field, Rule, RuleError, Rules, ValidatesRequest, ValidationRule, invalid};
+use serde::Serialize;
 
 use crate::models::{Environment, Flag, FlagEnvironment, FlagPolicy, Project, TargetingRule, User, ValueType};
 
@@ -83,16 +84,35 @@ impl ValidationRule for FitsValueType {
     }
 }
 
-pub async fn index() -> laravel::Result<Page> {
-    let flags = Flag::query()
-        .with(Flag::flag_environments)
+/// `?project=checkout` lists one project's flags and `?project=none` the flags in none.
+#[laravel::query]
+#[derive(Serialize)]
+pub struct FlagFilter {
+    #[validate(max_length(64))]
+    pub project: Option<String>,
+}
+
+pub async fn index(Query(filter): Query<FlagFilter>) -> laravel::Result<Page> {
+    let mut flags = Flag::query().with(Flag::flag_environments);
+    flags = match filter.project.as_deref() {
+        None => flags,
+        Some("none") => flags.filter(Flag::project_id.is_null()),
+        // An unknown key matches no flag, and the page says so.
+        Some(key) => flags.has_where(Flag::project, Project::key.eq(key)),
+    };
+    let flags = flags
         .order_by(Flag::updated_at.desc())
         .order_by(Flag::id.desc())
         .paginate(50)
-        .await?;
+        .await?
+        .appends(&filter);
     let environments = Environment::query().order_by(Environment::id.asc()).get().await?;
+    let projects = projects().await?;
 
-    Ok(inertia::render("Flags/Index", props! { flags, environments }))
+    Ok(inertia::render(
+        "Flags/Index",
+        props! { flags, environments, projects, filter },
+    ))
 }
 
 async fn projects() -> laravel::Result<Vec<Project>> {
