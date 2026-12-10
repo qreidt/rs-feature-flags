@@ -1,7 +1,11 @@
+use laravel::db;
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
 
+use serde_json::json;
+
+use crate::actions::audit;
 use crate::http::handlers::sdk_payloads;
 use crate::models::{Environment, Project, SdkConnection, SdkConnectionPolicy, User};
 
@@ -49,8 +53,22 @@ pub async fn create(user: Authenticated<User>) -> laravel::Result<Page> {
     ))
 }
 
-pub async fn store(Valid(input): Valid<NewSdkConnection>) -> laravel::Result<Redirect> {
-    let connection = create!(SdkConnection { ..input }).await?;
+pub async fn store(
+    Authenticated(user): Authenticated<User>,
+    Valid(input): Valid<NewSdkConnection>,
+) -> laravel::Result<Redirect> {
+    let connection = db::transaction(async |_| {
+        let mut connection = create!(SdkConnection { ..input }).await?;
+        connection
+            .load((SdkConnection::environment, SdkConnection::project))
+            .await?;
+        let project = connection.project.as_ref().map(|project| project.key.clone());
+        let details = json!({ "environment": connection.environment.key, "project": project });
+        audit::record(&user, "sdk_connection.created", &connection, details).await?;
+
+        Ok(connection)
+    })
+    .await?;
 
     Ok(redirect!(show, &connection))
 }
@@ -78,17 +96,33 @@ pub async fn edit(user: Authenticated<User>, mut connection: SdkConnection) -> l
 }
 
 pub async fn update(
+    Authenticated(user): Authenticated<User>,
     mut connection: SdkConnection,
     Valid(input): Valid<EditSdkConnection>,
 ) -> laravel::Result<Redirect> {
-    update!(connection { ..input }).await?;
+    let changes = audit::changes().field("name", &connection.name, &input.name);
+
+    db::transaction(async |_| {
+        update!(connection { ..input }).await?;
+        if !changes.is_empty() {
+            audit::record(&user, "sdk_connection.updated", &connection, changes.into_value()).await?;
+        }
+
+        Ok(())
+    })
+    .await?;
 
     Ok(redirect!(show, &connection))
 }
 
-pub async fn destroy(user: Authenticated<User>, connection: SdkConnection) -> laravel::Result<Redirect> {
+pub async fn destroy(Authenticated(user): Authenticated<User>, connection: SdkConnection) -> laravel::Result<Redirect> {
     user.authorize(SdkConnectionPolicy::delete, &connection).await?;
-    connection.delete().await?;
+
+    db::transaction(async |_| {
+        audit::record(&user, "sdk_connection.deleted", &connection, json!({})).await?;
+        connection.delete().await
+    })
+    .await?;
 
     Ok(redirect!(index))
 }

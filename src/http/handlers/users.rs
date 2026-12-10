@@ -4,6 +4,9 @@ use laravel::model::update;
 use laravel::prelude::*;
 use laravel::validation::invalid;
 
+use serde_json::json;
+
+use crate::actions::audit;
 use crate::models::{Invitation, Role, User, UserPolicy};
 
 #[laravel::input]
@@ -40,7 +43,11 @@ pub async fn update(
         if input.role != Role::Admin && user.is_last_admin().await? {
             invalid!(role => "Keep at least one admin.");
         }
+        let role = audit::changes().field("role", &user.role, &input.role);
         update!(user { role: input.role }).await?;
+        if !role.is_empty() {
+            audit::record(&admin, "user.role_changed", &user, role.into_value()).await?;
+        }
 
         Ok(())
     })
@@ -62,6 +69,7 @@ pub async fn destroy(admin: Authenticated<User>, user: User) -> laravel::Result<
         if user.is_last_admin().await? {
             invalid!(user => "Keep at least one admin.");
         }
+        audit::record(&admin, "user.removed", &user, json!({})).await?;
         user.delete().await?;
 
         Ok(())

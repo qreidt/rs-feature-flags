@@ -1,7 +1,10 @@
+use laravel::db;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use serde::Serialize;
+use serde_json::json;
 
+use crate::actions::audit;
 use crate::models::{ApiKey, ApiKeyPolicy, Environment, Project, User};
 
 /// No `fills`: `ApiKey::issue` makes the row, with a secret the form never sees.
@@ -48,22 +51,41 @@ pub async fn create(user: Authenticated<User>) -> laravel::Result<Page> {
     Ok(inertia::render("ApiKeys/Create", props! { environments, projects }))
 }
 
-pub async fn store(Valid(input): Valid<NewApiKey>) -> laravel::Result<Redirect> {
+pub async fn store(
+    Authenticated(user): Authenticated<User>,
+    Valid(input): Valid<NewApiKey>,
+) -> laravel::Result<Redirect> {
     let environment = Environment::find_or_fail(input.environment_id).await?;
     let project = match input.project_id {
         Some(id) => Some(Project::find_or_fail(id).await?),
         None => None,
     };
-    let (key, secret) = ApiKey::issue(&environment, project.as_ref(), &input.name).await?;
+    // The secret is never recorded: only where the key works.
+    let (key, secret) = db::transaction(async |_| {
+        let (key, secret) = ApiKey::issue(&environment, project.as_ref(), &input.name).await?;
+        let details = json!({
+            "environment": environment.key,
+            "project": project.as_ref().map(|project| project.key.clone()),
+        });
+        audit::record(&user, "api_key.created", &key, details).await?;
+
+        Ok((key, secret))
+    })
+    .await?;
 
     inertia::flash("issued_key", IssuedKey { name: key.name, secret })?;
 
     Ok(redirect!(index))
 }
 
-pub async fn destroy(user: Authenticated<User>, api_key: ApiKey) -> laravel::Result<Redirect> {
+pub async fn destroy(Authenticated(user): Authenticated<User>, api_key: ApiKey) -> laravel::Result<Redirect> {
     user.authorize(ApiKeyPolicy::delete, &api_key).await?;
-    api_key.delete().await?;
+
+    db::transaction(async |_| {
+        audit::record(&user, "api_key.deleted", &api_key, json!({})).await?;
+        api_key.delete().await
+    })
+    .await?;
 
     Ok(redirect!(index))
 }

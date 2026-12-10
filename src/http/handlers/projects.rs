@@ -1,8 +1,12 @@
+use laravel::db;
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::validation::invalid;
 
+use serde_json::json;
+
+use crate::actions::audit;
 use crate::models::{Project, ProjectPolicy, User};
 
 #[laravel::input(fills = Project)]
@@ -53,8 +57,15 @@ pub async fn create(user: Authenticated<User>) -> laravel::Result<Page> {
     Ok(inertia::render("Projects/Create", ()))
 }
 
-pub async fn store(Valid(input): Valid<NewProject>) -> laravel::Result<Redirect> {
-    create!(Project { ..input }).await?;
+pub async fn store(
+    Authenticated(user): Authenticated<User>,
+    Valid(input): Valid<NewProject>,
+) -> laravel::Result<Redirect> {
+    db::transaction(async |_| {
+        let project = create!(Project { ..input }).await?;
+        audit::record(&user, "project.created", &project, json!({})).await
+    })
+    .await?;
 
     Ok(redirect!(index))
 }
@@ -68,13 +79,31 @@ pub async fn edit(user: Authenticated<User>, mut project: Project) -> laravel::R
     Ok(inertia::render("Projects/Edit", props! { project }))
 }
 
-pub async fn update(mut project: Project, Valid(input): Valid<EditProject>) -> laravel::Result<Redirect> {
-    update!(project { ..input }).await?;
+pub async fn update(
+    Authenticated(user): Authenticated<User>,
+    mut project: Project,
+    Valid(input): Valid<EditProject>,
+) -> laravel::Result<Redirect> {
+    let changes = audit::changes().field("name", &project.name, &input.name).field(
+        "description",
+        &project.description,
+        &input.description,
+    );
+
+    db::transaction(async |_| {
+        update!(project { ..input }).await?;
+        if !changes.is_empty() {
+            audit::record(&user, "project.updated", &project, changes.into_value()).await?;
+        }
+
+        Ok(())
+    })
+    .await?;
 
     Ok(redirect!(index))
 }
 
-pub async fn destroy(user: Authenticated<User>, project: Project) -> laravel::Result<Redirect> {
+pub async fn destroy(Authenticated(user): Authenticated<User>, project: Project) -> laravel::Result<Redirect> {
     user.authorize(ProjectPolicy::delete, &project).await?;
 
     // The foreign keys refuse the delete anyway; this says why, and what to do.
@@ -100,7 +129,12 @@ pub async fn destroy(user: Authenticated<User>, project: Project) -> laravel::Re
     if !uses.is_empty() {
         invalid!(project => format!("Move or delete its {} first.", sentence(&uses)));
     }
-    project.delete().await?;
+
+    db::transaction(async |_| {
+        audit::record(&user, "project.deleted", &project, json!({})).await?;
+        project.delete().await
+    })
+    .await?;
 
     Ok(redirect!(index))
 }
