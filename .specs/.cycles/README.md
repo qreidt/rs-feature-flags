@@ -643,3 +643,15 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   link. 14 new tests in `tests/projects.rs`, 22 there and 307 in all. All seven gates
   pass. Tasks in
   [tasks.md](./cqr-241-manage-projects/tasks.md).
+- [CQR-242](https://linear.app/cqr/issue/CQR-242/put-flags-in-projects-and-filter-the-flags-list),
+  folder [cqr-242-flags-in-projects/](./cqr-242-flags-in-projects/). Put flags in
+  projects and filter the flags list, step 9 of 10 for feature 7. **Status:
+  implemented** on 2026-12-09, branch `feat/flags-in-projects`, stacked on
+  `feat/manage-projects`, in review as PR #40. No question round. Built per
+  [plan.md](./cqr-242-flags-in-projects/plan.md): `project_id` on both flag inputs,
+  `FlagFilter` with `none` and `has_where`, the filter select, the Project column, the
+  filtered empty states, the project under the flag page's title, and `none` reserved
+  as a project key. Neither named risk happened. One as-built delta: the select is a
+  shared `components/project-select.tsx`. 8 new tests in `tests/flags.rs`, 315 in
+  all. All seven gates pass. Tasks in
+  [tasks.md](./cqr-242-flags-in-projects/tasks.md).

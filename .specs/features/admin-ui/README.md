@@ -250,6 +250,16 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   Description. Delete opens "Delete {name}?": with flags, "Move or delete what uses it
   first:", the count as a link and Close; without, "This can't be undone.", Cancel and
   "Delete project". A refused delete from the server shows red above the form.
+- **The flags list filters by project** (CQR-242). A select beside the heading, shown
+  when there are projects or a filter is set, offers "All projects", each project by
+  name and "No project"; choosing one visits `/flags?project={key}` or `?project=none`,
+  so the view can be shared, and an unknown key stays shown in it. A Project column,
+  when there are projects, shows the name or "—". With nothing to list: "No project
+  called {key}", "No flags outside a project" or "No flags in {name} yet", each with
+  "Show all flags" (or Create flag in a known project, for editors). The flag forms
+  add Project after Description, "No project" first, hint "Group it with related
+  flags. You can change it later." The flag page shows the project's name under the
+  title, linking to its list, or "No project".
 - **Dark mode follows the OS.** Catalyst's `dark:` variants handle it, with no toggle.
 - **`/` redirects.** Signed-in users go to `/dashboard`, guests to `/login` (CQR-202).
 - **The back button can't show admin pages after signing out** (CQR-200). Inertia
@@ -324,3 +334,4 @@ Installed versions, from `package-lock.json`:
 | CQR-238 | Invite from the users page, and revoke pending invitations, implemented |
 | CQR-239 | The page that accepts an invitation, implemented |
 | CQR-241 | The projects pages and their sidebar link, implemented |
+| CQR-242 | The project filter, column, form field and flag page link, implemented |

@@ -132,7 +132,9 @@ project, and [roadmap.md](./roadmap.md) tracks their status.
    to a project, such as checkout, which the seed data starts with (CQR-240).
    Everyone sees the projects at `/projects` with how many flags each holds, and
    admins create, rename and delete them; a project still holding flags can't be
-   deleted (CQR-241).
+   deleted (CQR-241). Editors put a flag in a project when they create or edit it,
+   and anyone narrows the flags list to one project, or to the flags in none, with a
+   link they can share (CQR-242).
 8. **Revisions and audit log.** Every change starts as a draft you review and publish,
    with a history you can compare and roll back.
 9. **Saved groups.** Reusable lists of IDs or conditions that any rule can use.

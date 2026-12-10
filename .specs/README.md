@@ -90,11 +90,14 @@ describes what the service is meant to be, what is implemented, and what is plan
   to one project, and a project with flags can't be deleted; the seeder puts
   `checkout-redesign` in `checkout` (CQR-240). Everyone reads `/projects`, each
   project's flag count linking to the flags list; admins create, rename and delete
-  projects there, and one with flags can't be deleted until they move (CQR-241)
+  projects there, and one with flags can't be deleted until they move (CQR-241).
+  Editors choose a flag's project on its forms and can move it later, the flag page
+  links to its project's flags, and `/flags?project=checkout` or `?project=none`
+  narrows the list, from a filter beside the heading (CQR-242)
 - Not implemented yet: the rest of feature 7 and the other 9 roadmap features
-- Build status, 2026-12-09, on `feat/manage-projects`: `npm run types:check`,
+- Build status, 2026-12-09, on `feat/flags-in-projects`: `npm run types:check`,
   `npm run check`, `npm test` (159 tests), `npm run build`, `cargo fmt --check`,
-  `cargo clippy --all-targets` and `cargo test` (307 tests) all pass
+  `cargo clippy --all-targets` and `cargo test` (315 tests) all pass
 
 ## Document map
 

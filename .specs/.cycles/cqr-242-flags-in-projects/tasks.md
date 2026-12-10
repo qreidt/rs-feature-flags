@@ -62,10 +62,14 @@ task, with its checkbox update in the same commit.
     315, `clippy`, `fmt --check`, `types:check`, `check`, `npm test` 555 and `build`
     all pass.
 
-- [ ] **3. Update `.specs/` to as-built (mandatory)**
+- [x] **3. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md`,
     `.cycles/README.md` and `features/admin-ui/README.md`.
   - Commit: `docs(CQR-242): record the as-built project filter`.
+  - Result, 2026-12-09: all six updated. `architecture.md` gains a CQR-242 block under
+    CQR-241's and the test count, 315. `admin-ui/README.md` describes the filter, the
+    column, the empty states, the form field and the flag page's line. `roadmap.md`
+    marks CQR-242 in review as PR #40, the number `gh` gives next.
 
 - [ ] **4. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/manage-projects`, stacked on #39.
