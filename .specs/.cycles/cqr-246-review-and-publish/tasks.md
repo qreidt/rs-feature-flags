@@ -1,0 +1,40 @@
+# Tasks: Review and publish a draft
+
+CQR-246. See [`plan.md`](./plan.md). Markers: `[ ]` to do, `[-]` in progress, `[x]`
+done.
+
+Branch: `feat/review-and-publish`, cut from `feat/send-changes-to-drafts`. One commit
+per task, with its checkbox update in the same commit.
+
+- [ ] **1. Publish a draft**
+  - Move CQR-246 to In Progress in Linear when this task starts.
+  - Write the `reached` tests in `tests/revision_diff.rs` and the publish tests in
+    `tests/flag_revisions.rs`, and see them fail.
+  - Add `reached`, `Change::environment_id`, `FlagPolicy::publish`,
+    `revisions::publish` and `flags::revisions::publications::store` with its route,
+    per approaches 1 to 3.
+  - Done when: the Rust gates pass.
+  - Commit: `feat(CQR-246): publish a draft`.
+
+- [ ] **2. Review a revision before publishing**
+  - Write the review page tests and the `revision-changes.test.ts` rows, and see them
+    fail.
+  - Add `flags::revisions::show` and its route, `Flags/Revisions/Show`, the shared
+    `rule-sentence` and `discard-draft` components, `lib/revision-changes.ts`, Review
+    and publish on the banner and the published notice, per approaches 4 and 5.
+  - Check in the built-in browser as the seeded editor and admin, at 375 px and
+    1280 px, light and dark: review a draft, see Publish blocked by `production` as the
+    editor, publish as the admin, and see the flag page after it.
+  - Done when: all seven gates pass.
+  - Commit: `feat(CQR-246): review a draft before publishing it`.
+
+- [ ] **3. Update `.specs/` to as-built (mandatory)**
+  - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md`,
+    `.cycles/README.md` and `features/admin-ui/README.md`.
+  - Commit: `docs(CQR-246): record the as-built review and publish`.
+
+- [ ] **4. Open the PR and update Linear**
+  - Push the branch and open a PR against `feat/send-changes-to-drafts`, stacked on
+    #44.
+  - Move CQR-246 to In Review and link the PR.
+  - Commit: `docs(CQR-246): hand off the cycle`.
