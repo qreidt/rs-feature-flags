@@ -6,11 +6,12 @@ import { Heading } from '@/components/catalyst/heading';
 import { Input } from '@/components/catalyst/input';
 import { Textarea } from '@/components/catalyst/textarea';
 import { DefaultValueInput } from '@/components/default-value-input';
+import { ProjectSelect } from '@/components/project-select';
 import AppLayout from '@/layouts/app-layout';
 import { defaultValueText } from '@/lib/default-value';
-import type { Flag } from '@/types';
+import type { Flag, Project } from '@/types';
 
-export default function Edit({ flag }: { flag: Flag }) {
+export default function Edit({ flag, projects }: { flag: Flag; projects: Project[] }) {
     const href = `/flags/${flag.key}`;
 
     return (
@@ -43,6 +44,7 @@ export default function Edit({ flag }: { flag: Flag }) {
                                     />
                                     {errors.description && <ErrorMessage>{errors.description}</ErrorMessage>}
                                 </Field>
+                                <ProjectSelect projects={projects} start={flag.project_id} error={errors.project_id} />
                                 <DefaultValueInput
                                     type={flag.value_type}
                                     start={defaultValueText(flag.value_type, flag.default_value)}

@@ -6,7 +6,7 @@ done.
 Branch: `feat/flags-in-projects`, cut from `feat/manage-projects`. One commit per
 task, with its checkbox update in the same commit.
 
-- [ ] **1. Choose a flag's project**
+- [x] **1. Choose a flag's project**
   - Move CQR-242 to In Progress in Linear when this task starts.
   - Write the tests for the forms' `projects`, saving with a project or none,
     changing it on edit, an unknown project, and the flag page's project, and see them
@@ -16,6 +16,18 @@ task, with its checkbox update in the same commit.
     flag page, per approach 1.
   - Done when: the Rust gates pass.
   - Commit: `feat(CQR-242): choose a flag's project`.
+  - Result, 2026-12-09: CQR-242 moved to In Progress. Five new tests in
+    `tests/flags.rs` failed first, then passed: both forms list projects by name, a
+    flag saves with a project and with an empty value as none, an edit moves it to
+    another project and then out, an unknown id is "Choose a project from the list."
+    on create and edit with nothing saved or changed, and the flag page carries
+    `flag.project`, null with none. The plan's first risk didn't happen: an empty
+    value reaches `Option<u64>` as `None`. One addition: the select is a shared
+    `components/project-select.tsx`, beside `default-value-input.tsx`, since both
+    forms use it. `Flag` in TypeScript gains `project_id` and an optional `project`,
+    and the `flag-environments` test fixture its `project_id: null`. `cargo test`
+    passes 312, 5 new; `clippy`, `fmt --check`, `types:check` and `check` are clean.
+    The browser check comes with task 2.
 
 - [ ] **2. Filter the flags list by project**
   - Write the tests for the filter, an unknown key, page 2 keeping the filter, and

@@ -400,9 +400,18 @@ export default function Show({ flag, environments, changeable_environments }: Sh
             <Head title={flag.key} />
             <BackLink href="/flags">Flags</BackLink>
             <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                    <Heading className="font-mono">{flag.key}</Heading>
-                    <FlagTypeBadge type={flag.value_type} />
+                <div>
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                        <Heading className="font-mono">{flag.key}</Heading>
+                        <FlagTypeBadge type={flag.value_type} />
+                    </div>
+                    <Text className="mt-1">
+                        {flag.project ? (
+                            <TextLink href={`/flags?project=${flag.project.key}`}>{flag.project.name}</TextLink>
+                        ) : (
+                            'No project'
+                        )}
+                    </Text>
                 </div>
                 {canEdit && (
                     <div className="flex gap-4">

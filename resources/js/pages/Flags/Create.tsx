@@ -8,8 +8,9 @@ import { Input } from '@/components/catalyst/input';
 import { Select } from '@/components/catalyst/select';
 import { Textarea } from '@/components/catalyst/textarea';
 import { DefaultValueInput } from '@/components/default-value-input';
+import { ProjectSelect } from '@/components/project-select';
 import AppLayout from '@/layouts/app-layout';
-import type { ValueType } from '@/types';
+import type { Project, ValueType } from '@/types';
 
 const types: { value: ValueType; label: string }[] = [
     { value: 'boolean', label: 'Boolean' },
@@ -18,7 +19,7 @@ const types: { value: ValueType; label: string }[] = [
     { value: 'json', label: 'JSON' },
 ];
 
-export default function Create() {
+export default function Create({ projects }: { projects: Project[] }) {
     const [valueType, setValueType] = useState<ValueType>('boolean');
 
     return (
@@ -70,6 +71,7 @@ export default function Create() {
                                     <Textarea name="description" rows={3} invalid={Boolean(errors.description)} />
                                     {errors.description && <ErrorMessage>{errors.description}</ErrorMessage>}
                                 </Field>
+                                <ProjectSelect projects={projects} error={errors.project_id} />
                                 <DefaultValueInput key={valueType} type={valueType} error={errors.default_value} />
                             </FieldGroup>
                         </Fieldset>

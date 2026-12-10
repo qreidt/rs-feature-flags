@@ -19,6 +19,7 @@ const flag = (flag_environments?: FlagEnvironment[]): Flag => ({
     value_type: 'boolean',
     description: null,
     default_value: false,
+    project_id: null,
     created_at: '2026-12-05T00:00:00Z',
     updated_at: '2026-12-05T00:00:00Z',
     flag_environments,

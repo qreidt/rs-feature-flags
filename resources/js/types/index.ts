@@ -26,9 +26,12 @@ export type Flag = {
     value_type: ValueType;
     description: string | null;
     default_value: unknown;
+    project_id: number | null;
     created_at: string;
     updated_at: string;
     flag_environments?: FlagEnvironment[];
+    /** Only when the server loaded it: null for a flag in no project. */
+    project?: Project | null;
 };
 
 export type Environment = {
