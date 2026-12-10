@@ -71,7 +71,11 @@ task, with its checkbox update in the same commit.
     column, the empty states, the form field and the flag page's line. `roadmap.md`
     marks CQR-242 in review as PR #40, the number `gh` gives next.
 
-- [ ] **4. Open the PR and update Linear**
+- [x] **4. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/manage-projects`, stacked on #39.
   - Move CQR-242 to In Review and link the PR.
   - Commit: `docs(CQR-242): hand off the cycle`.
+  - Result, 2026-12-09: pushed `feat/flags-in-projects` and opened
+    [PR #40](https://github.com/qreidt/rs-feature-flags/pull/40) against
+    `feat/manage-projects`, its body saying it is stacked on #39. CQR-242 is In Review
+    with the PR linked.
