@@ -30,10 +30,11 @@ per task, with its checkbox update in the same commit.
   - Commit: `feat(CQR-246): review a draft before publishing it`.
   - Result, 2026-12-10: two review page tests in `tests/flag_revisions.rs` and ten rows in `resources/js/lib/revision-changes.test.ts` pass; the Vitest rows were written with the code. `revision-changes.ts` also has `rolloutText` and `blockedMessage`; `components/revision-status-badge.tsx` (Live, Draft, Published, Discarded) joins the plan's shared components for CQR-247. The banner shows viewers "Review changes". Checked in the built-in browser on the local database at 1280 px and 375 px, light and dark, with no sideways scroll: as the editor, draft 3 turned `staging` and protected `production` on, and its review listed both switches, "Unchanged" for development, and Publish disabled with "An admin has to publish changes to production"; as the admin, Publish with a comment opened the flag page on "Published revision 3" and the staging payload served the flag. Draft 4 turned both back off and the admin published it, so both local payloads are byte for byte as before the cycle; the local database keeps revisions 3 and 4. The dev server's Tailwind missed classes from files created while it ran until they were touched; the production build had them. 367 cargo tests and 170 npm tests pass, with all seven gates.
 
-- [ ] **3. Update `.specs/` to as-built (mandatory)**
+- [x] **3. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md`,
     `.cycles/README.md` and `features/admin-ui/README.md`.
   - Commit: `docs(CQR-246): record the as-built review and publish`.
+  - Result, 2026-12-10: `architecture.md` has a CQR-246 block under Data, 367 cargo and 170 npm tests, the protection gap closed for the default value, and two new gaps: the review always compares with the live revision, and the dev server's Tailwind can miss classes in new files. `product.md`, `roadmap.md` (CQR-245 in review as #44, CQR-246 built) and `.specs/README.md` describe review and publish. `.cycles/README.md` adds this cycle; `features/admin-ui/README.md` the review page and the published notice.
 
 - [ ] **4. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/send-changes-to-drafts`, stacked on

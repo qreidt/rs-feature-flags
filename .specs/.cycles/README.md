@@ -702,3 +702,18 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   functions; "Review and publish" waits for CQR-246's page; Test attributes hides
   results from the other tab. 16 more tests on balance, 357 in all. All seven gates pass. Tasks in
   [tasks.md](./cqr-245-send-changes-to-drafts/tasks.md).
+- [CQR-246](https://linear.app/cqr/issue/CQR-246/review-and-publish-a-draft), folder
+  [cqr-246-review-and-publish/](./cqr-246-review-and-publish/). Review and publish a
+  draft, step 3 of 6 for feature 8. **Status: implemented** on 2026-12-10, branch
+  `feat/review-and-publish`, stacked on `feat/send-changes-to-drafts` (PR #44). No
+  question round. Built per [plan.md](./cqr-246-review-and-publish/plan.md):
+  `revisions::reached` and `review`, `FlagPolicy::publish` taking the protected
+  environments reached, `revisions::publish` in one transaction and one bump, the
+  publications handler, and the review page with shared rule sentence, discard and
+  status badge components. Neither planned risk happened: the policy takes a slice, and
+  the row lock serializes publishes. As-built deltas: `diff` came from CQR-245, so this
+  cycle ran about an hour under the ticket; `PublishRevision` authorizes itself, so a
+  viewer gets a 403 before any 404 or 422; viewers get "Review changes" on the banner;
+  `RevisionStatusBadge` is ready for CQR-247. 10 more cargo tests, 367 in all, and 10
+  Vitest rows, 170 in all. All seven gates pass. Tasks in
+  [tasks.md](./cqr-246-review-and-publish/tasks.md).

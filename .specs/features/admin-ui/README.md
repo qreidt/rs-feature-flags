@@ -226,8 +226,15 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   draft stays in the history as Discarded."), and Draft and Live tabs below it. The
   Draft tab edits; the Live tab shows On and Off badges and no controls. Test
   attributes says which tab it evaluates and hides results from the other one. The
-  flag edit form and the rule pages say a save changes the draft. "Review and publish"
-  comes with CQR-246.
+  flag edit form and the rule pages say a save changes the draft.
+- **A draft is reviewed, then published** (CQR-246). "Review and publish" on the banner
+  opens `/flags/{flag}/revisions/{number}`: "Revision 3" with a Draft badge, who opened
+  it, the default value, and each environment as "Unchanged" or its changes, one per
+  line with a green, red or amber left border and the old value struck through. Below,
+  a Comment field, Discard, and Publish, disabled for an editor with "An admin has to
+  publish changes to production". With no changes the page says there's nothing to
+  publish and offers Discard. After Publish the flag page shows a green "Published
+  revision 3. Apps get it on their next request."
 - **Users is the one admin-only page** (CQR-237). The sidebar shows Users, after API
   keys, only when `auth.can.manage_users`. `/users` lists name, email, role and date
   added. Your own row reads "You" with your role as a badge; every other row has a
@@ -360,3 +367,4 @@ Installed versions, from `package-lock.json`:
 | CQR-243 | The project on connection and key forms, lists and pages, and the delete dialog's uses, implemented |
 | CQR-244 | The flag page, its Test attributes and the list's badges read the published revision, no visible change, implemented |
 | CQR-245 | The draft banner, Draft and Live tabs, Discard, and the draft wording on the forms, implemented |
+| CQR-246 | The review page, Publish and its admin rule, and the published notice, implemented |
