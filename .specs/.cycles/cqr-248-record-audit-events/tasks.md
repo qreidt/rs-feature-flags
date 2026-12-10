@@ -31,7 +31,11 @@ per task, with its checkbox update in the same commit.
   - Commit: `docs(CQR-248): record the as-built audit events`.
   - Result, 2026-12-10: `architecture.md` has a CQR-248 block under Data and 384 cargo tests; `product.md`, `roadmap.md` (CQR-247 in review as #46, CQR-248 built) and `.specs/README.md` mention the audit events; `.cycles/README.md` adds this cycle. The local database is migrated for the new table.
 
-- [ ] **4. Open the PR and update Linear**
+- [x] **4. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/history-and-restore`, stacked on #46.
   - Move CQR-248 to In Review and link the PR.
   - Commit: `docs(CQR-248): hand off the cycle`.
+  - Result, 2026-12-10: pushed `feat/record-audit-events` and opened
+    [PR #47](https://github.com/qreidt/rs-feature-flags/pull/47) against
+    `feat/history-and-restore`, stacked on #46. CQR-248 is In Review with the PR linked.
+    Not merged.
