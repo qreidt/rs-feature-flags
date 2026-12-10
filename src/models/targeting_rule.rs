@@ -5,6 +5,7 @@ use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
+use crate::evaluation::Rollout;
 use crate::models::FlagEnvironment;
 
 /// One rule of a flag in one environment. Rules run in `position` order, and the first whose
@@ -76,6 +77,18 @@ impl Operator {
             self,
             Self::GreaterThan | Self::GreaterThanOrEqual | Self::LessThan | Self::LessThanOrEqual
         )
+    }
+}
+
+impl TargetingRule {
+    /// The rule's share of matching users, or `None` when it serves them all.
+    pub fn rollout(&self) -> Option<Rollout> {
+        self.rollout_percentage.map(|percentage| Rollout {
+            // A negative percentage can't be saved, but if one were, it pauses the rule rather
+            // than serving everyone.
+            percentage: u32::try_from(percentage).unwrap_or(0),
+            hash_attribute: self.hash_attribute.clone(),
+        })
     }
 }
 

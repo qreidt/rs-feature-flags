@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use laravel::prelude::*;
 
-use crate::evaluation::{FlagDefinition, Rollout, RuleDefinition};
+use crate::evaluation::{FlagDefinition, RuleDefinition};
 use crate::models::{Environment, Flag, FlagEnvironment, FlagRevision, TargetingRule};
 
 /// What `evaluate` needs from a flag in one environment. With no row, or an off one, the flag is
@@ -21,12 +21,7 @@ pub fn definition(flag: &Flag, row: Option<&FlagEnvironment>) -> FlagDefinition 
             .map(|rule| RuleDefinition {
                 id: rule.origin_id,
                 conditions: rule.conditions.0.clone(),
-                rollout: rule.rollout_percentage.map(|percentage| Rollout {
-                    // A negative percentage can't be saved, but if one were, it pauses the rule
-                    // rather than serving everyone.
-                    percentage: u32::try_from(percentage).unwrap_or(0),
-                    hash_attribute: rule.hash_attribute.clone(),
-                }),
+                rollout: rule.rollout(),
                 value: rule.value.clone(),
             })
             .collect(),

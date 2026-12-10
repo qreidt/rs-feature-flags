@@ -6,12 +6,13 @@ done.
 Branch: `feat/send-changes-to-drafts`, cut from `feat/add-flag-revisions`. One commit
 per task, with its checkbox update in the same commit.
 
-- [ ] **1. Compare two revisions**
+- [x] **1. Compare two revisions**
   - Move CQR-245 to In Progress in Linear when this task starts.
   - Write `tests/revision_diff.rs` from the plan and see it fail.
   - Add `Snapshot`, `Change` and `revisions::diff`, per approach 5.
   - Done when: the diff tests pass.
   - Commit: `feat(CQR-245): compare two revisions`.
+  - Result, 2026-12-10: eight tests in `tests/revision_diff.rs` pass, with no database. `Snapshot`, `EnvironmentState`, `RuleState`, `Change` and `diff` live in `src/actions/revisions.rs`; moves come from the longest common subsequence of the shared rules. `TargetingRule::rollout()` now builds the `Rollout` that `flag_definitions` built inline, so both read a rule's rollout the same way.
 
 - [ ] **2. Send every write to the flag's draft**
   - Write the draft tests in `tests/flag_revisions.rs` and the protected-environment
