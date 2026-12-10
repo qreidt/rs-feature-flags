@@ -93,7 +93,12 @@ commit per task, with its checkbox update in the same commit.
     review, with CQR-243 as PR #41. `.cycles/README.md` adds this cycle, and
     `features/admin-ui/README.md` the forms, badges, page row and delete dialog.
 
-- [ ] **5. Open the PR and update Linear**
+- [x] **5. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/flags-in-projects`, stacked on #40.
   - Move CQR-243 to In Review and link the PR.
   - Commit: `docs(CQR-243): hand off the cycle`.
+  - Result, 2026-12-09: pushed `feat/scope-connections-and-keys` and opened
+    [PR #41](https://github.com/qreidt/rs-feature-flags/pull/41) against
+    `feat/flags-in-projects`, stacked on #40. CQR-243 is In Review with the PR linked.
+    This ends feature 7: CQR-234 to CQR-243 are PRs #32 to #41, each against the one
+    before it, the first against `main`. None is merged.
