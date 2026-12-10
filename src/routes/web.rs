@@ -29,6 +29,7 @@ pub fn routes(route: &mut Router) {
         route.delete("/flags/{flag}", flags::destroy);
         route.post("/flags/{flag}/evaluations", flags::evaluations::store);
         // Bound by number, which the custom key scopes to the flag.
+        route.get("/flags/{flag}/revisions/{flag_revision:number}", flags::revisions::show);
         route.delete(
             "/flags/{flag}/revisions/{flag_revision:number}",
             flags::revisions::destroy,

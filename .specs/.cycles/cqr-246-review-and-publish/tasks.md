@@ -17,7 +17,7 @@ per task, with its checkbox update in the same commit.
   - Commit: `feat(CQR-246): publish a draft`.
   - Result, 2026-12-10: three `reached` tests in `tests/revision_diff.rs` and five publish tests in `tests/flag_revisions.rs` pass. `revisions::review` gathers the live revision, the changes and the protected environments reached, for Publish now and the page next. The policy takes a slice, as planned. `PublishRevision` authorizes `FlagPolicy::update` itself, so a viewer gets a 403 before any 404 or 422. 365 cargo tests pass, with the Rust gates.
 
-- [ ] **2. Review a revision before publishing**
+- [x] **2. Review a revision before publishing**
   - Write the review page tests and the `revision-changes.test.ts` rows, and see them
     fail.
   - Add `flags::revisions::show` and its route, `Flags/Revisions/Show`, the shared
@@ -28,6 +28,7 @@ per task, with its checkbox update in the same commit.
     editor, publish as the admin, and see the flag page after it.
   - Done when: all seven gates pass.
   - Commit: `feat(CQR-246): review a draft before publishing it`.
+  - Result, 2026-12-10: two review page tests in `tests/flag_revisions.rs` and ten rows in `resources/js/lib/revision-changes.test.ts` pass; the Vitest rows were written with the code. `revision-changes.ts` also has `rolloutText` and `blockedMessage`; `components/revision-status-badge.tsx` (Live, Draft, Published, Discarded) joins the plan's shared components for CQR-247. The banner shows viewers "Review changes". Checked in the built-in browser on the local database at 1280 px and 375 px, light and dark, with no sideways scroll: as the editor, draft 3 turned `staging` and protected `production` on, and its review listed both switches, "Unchanged" for development, and Publish disabled with "An admin has to publish changes to production"; as the admin, Publish with a comment opened the flag page on "Published revision 3" and the staging payload served the flag. Draft 4 turned both back off and the admin published it, so both local payloads are byte for byte as before the cycle; the local database keeps revisions 3 and 4. The dev server's Tailwind missed classes from files created while it ran until they were touched; the production build had them. 367 cargo tests and 170 npm tests pass, with all seven gates.
 
 - [ ] **3. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md`,

@@ -55,7 +55,37 @@ export type FlagRevision = {
     created_at: string;
     updated_at: string;
     flag_environments?: FlagEnvironment[];
+    /** Only when the server loaded it: null once that user is removed. */
+    creator?: User | null;
 };
+
+/** A rule's share of the users it matches, bucketed by one attribute. */
+export type Rollout = {
+    percentage: number;
+    hash_attribute: string;
+};
+
+/** A rule as two revisions are compared: the parts that decide what it serves. */
+export type RuleState = {
+    origin_id: number;
+    description: string | null;
+    conditions: Condition[];
+    value: unknown;
+    rollout: Rollout | null;
+};
+
+/**
+ * One difference between two revisions. A rule's `number` is its place from 1, as the flag page
+ * lists it: in the newer revision, or the older one for a removed rule.
+ */
+export type Change =
+    | { kind: 'default_value'; from: unknown; to: unknown }
+    | { kind: 'switch'; environment_id: number; from: boolean; to: boolean }
+    | { kind: 'rule_added'; environment_id: number; number: number; rule: RuleState }
+    | { kind: 'rule_removed'; environment_id: number; number: number; rule: RuleState }
+    | { kind: 'rule_edited'; environment_id: number; number: number; from: RuleState; to: RuleState }
+    | { kind: 'rollout'; environment_id: number; number: number; from: Rollout | null; to: Rollout | null }
+    | { kind: 'rule_moved'; environment_id: number; from: number; to: number; rule: RuleState };
 
 export type Environment = {
     id: number;
@@ -217,6 +247,8 @@ declare module '@inertiajs/core' {
     export interface InertiaConfig {
         flashDataType: {
             evaluations?: Evaluation[];
+            /** The number of the revision just published. */
+            published?: number;
             issued_key?: IssuedKey;
             issued_invitation?: IssuedInvitation;
         };

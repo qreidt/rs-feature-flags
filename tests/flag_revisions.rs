@@ -939,3 +939,68 @@ async fn after_a_publish_the_next_change_copies_the_new_live_revision(app: Appli
 
     Ok(())
 }
+
+#[laravel::test]
+async fn the_review_page_lists_the_drafts_changes_by_environment(app: Application) -> laravel::Result<()> {
+    let editor = User::factory().editor().create().await?;
+    let viewer = User::factory().viewer().create().await?;
+    let (_, rules) = checkout_live().await?;
+    toggle_staging(&app).acting_as(&editor).await;
+    app.put(format!("{PRODUCTION_RULES}/{}", rules[0].id))
+        .acting_as(&editor)
+        .json(json!({ "conditions": [], "value": "false" }))
+        .await;
+
+    app.get("/flags/checkout-redesign/revisions/2")
+        .acting_as(&editor)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Flags/Revisions/Show")
+        .equals("revision.number", 2)
+        .equals("revision.status", "draft")
+        .equals("revision.creator.name", editor.name.as_str())
+        .equals("live_number", 1)
+        .has_count("changes", 2)
+        .equals("changes.0.kind", "rule_edited")
+        .equals("changes.0.number", 1)
+        .equals("changes.0.to.value", false)
+        .equals("changes.1.kind", "switch")
+        .equals("changes.1.to", true)
+        .has_count("environments", 2)
+        .equals("blocked_by", json!([]));
+    app.get("/flags/checkout-redesign/revisions/2")
+        .acting_as(&viewer)
+        .await
+        .assert_ok();
+    app.get("/flags/checkout-redesign/revisions/9")
+        .acting_as(&editor)
+        .await
+        .assert_not_found();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_review_page_names_the_protected_environments_an_editor_cant_publish(
+    app: Application,
+) -> laravel::Result<()> {
+    let editor = User::factory().editor().create().await?;
+    let admin = User::factory().create().await?;
+    let (_, rules) = checkout_live().await?;
+    protect("production").await?;
+    app.put(format!("{PRODUCTION_RULES}/{}", rules[0].id))
+        .acting_as(&editor)
+        .json(json!({ "conditions": [], "value": "false" }))
+        .await;
+
+    for (user, blocked_by) in [(&editor, json!(["production"])), (&admin, json!([]))] {
+        app.get("/flags/checkout-redesign/revisions/2")
+            .acting_as(user)
+            .await
+            .assert_inertia()
+            .equals("blocked_by", blocked_by);
+    }
+
+    Ok(())
+}
