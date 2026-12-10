@@ -1,5 +1,6 @@
 use std::collections::HashSet;
 
+use app::actions::revisions;
 use app::evaluation::{FlagDefinition, Rollout, RuleDefinition, evaluate};
 use app::models::{Condition, Environment, Flag, FlagEnvironment, Operator, TargetingRule, User};
 use app::seeders;
@@ -414,6 +415,7 @@ async fn saving_a_rule_adds_it_last(app: Application) -> laravel::Result<()> {
         .await
         .assert_redirect_to("/flags/checkout-redesign");
 
+    let row = drafted_row(&row).await?;
     let rules = row
         .targeting_rules()
         .order_by(TargetingRule::position.asc())
@@ -431,11 +433,7 @@ async fn saving_a_rule_adds_it_last(app: Application) -> laravel::Result<()> {
     );
     assert_eq!(rules[2].value, json!(true));
 
-    app.assert_database_count("flag_environments", 1).await;
-    assert!(
-        FlagEnvironment::query().first_or_fail().await?.enabled,
-        "an on row stays on"
-    );
+    assert!(row.enabled, "an on row stays on");
 
     Ok(())
 }
@@ -786,6 +784,29 @@ async fn a_percentage_needs_a_hash_attribute(app: Application) -> laravel::Resul
     Ok(())
 }
 
+/// The rule as the flag page shows it after a write: its copy in the flag's draft, or the rule
+/// itself while no draft is open.
+async fn drafted(rule: &TargetingRule) -> laravel::Result<TargetingRule> {
+    let row = FlagEnvironment::find_or_fail(rule.flag_environment_id).await?;
+    let flag = Flag::find_or_fail(row.flag_id).await?;
+    let environment = Environment::find_or_fail(row.environment_id).await?;
+
+    revisions::copy_in(&revisions::current(&flag).await?, &environment, rule).await
+}
+
+/// The row for the same flag and environment, as the flag page shows it after a write.
+async fn drafted_row(row: &FlagEnvironment) -> laravel::Result<FlagEnvironment> {
+    let flag = Flag::find_or_fail(row.flag_id).await?;
+    let current = revisions::current(&flag).await?;
+
+    FlagEnvironment::query()
+        .filter(
+            FlagEnvironment::flag_revision_id.eq(current.id) & FlagEnvironment::environment_id.eq(row.environment_id),
+        )
+        .first_or_fail()
+        .await
+}
+
 fn rule_url(rule: &TargetingRule) -> String {
     format!("{RULES}/{}", rule.id)
 }
@@ -899,7 +920,7 @@ async fn saving_changes_keeps_the_position(app: Application) -> laravel::Result<
         .await
         .assert_redirect_to("/flags/checkout-redesign");
 
-    let rule = rules[1].fresh().await?.expect("the rule stays");
+    let rule = drafted(&rules[1]).await?;
     assert_eq!(rule.position, 2);
     assert_eq!(rule.description.as_deref(), Some("Big teams"));
     assert_eq!(
@@ -909,7 +930,7 @@ async fn saving_changes_keeps_the_position(app: Application) -> laravel::Result<
     assert_eq!(rule.value, json!(false));
 
     for other in [&rules[0], &rules[2]] {
-        assert_eq!(other.fresh().await?.expect("the rule stays").value, json!(true));
+        assert_eq!(drafted(other).await?.value, json!(true));
     }
 
     Ok(())
@@ -928,7 +949,7 @@ async fn saving_a_blank_description_clears_it(app: Application) -> laravel::Resu
         .await
         .assert_redirect_to("/flags/checkout-redesign");
 
-    let rule = rule.fresh().await?.expect("the rule stays");
+    let rule = drafted(&rule).await?;
     assert_eq!(rule.description, None);
     assert!(rule.conditions.0.is_empty());
 
@@ -1008,7 +1029,7 @@ async fn editing_a_rule_saves_its_rollout(app: Application) -> laravel::Result<(
         .await
         .assert_redirect_to("/flags/checkout-redesign");
 
-    let rule = rules[0].fresh().await?.expect("the rule stays");
+    let rule = drafted(&rules[0]).await?;
     assert_eq!(rule.rollout_percentage, Some(50));
     assert_eq!(rule.hash_attribute, "account_id");
 
@@ -1029,7 +1050,7 @@ async fn turning_the_rollout_off_clears_it(app: Application) -> laravel::Result<
         .await
         .assert_redirect_to("/flags/checkout-redesign");
 
-    let rule = rule.fresh().await?.expect("the rule stays");
+    let rule = drafted(&rule).await?;
     assert_eq!(rule.rollout_percentage, None);
     assert_eq!(rule.hash_attribute, "id");
 
@@ -1047,7 +1068,8 @@ async fn deleting_removes_only_that_rule(app: Application) -> laravel::Result<()
         .await
         .assert_redirect_to("/flags/checkout-redesign");
 
-    let positions: Vec<_> = row
+    let positions: Vec<_> = drafted_row(&row)
+        .await?
         .targeting_rules()
         .order_by(TargetingRule::position.asc())
         .get()
@@ -1065,10 +1087,11 @@ fn position_url(rule: &TargetingRule) -> String {
     format!("{}/position", rule_url(rule))
 }
 
+/// Each rule's position as the flag page shows it: in the draft once one is open.
 async fn positions(rules: &[TargetingRule]) -> laravel::Result<Vec<i32>> {
     let mut positions = Vec::new();
     for rule in rules {
-        positions.push(rule.fresh().await?.expect("the rule stays").position);
+        positions.push(drafted(rule).await?.position);
     }
 
     Ok(positions)
@@ -1086,14 +1109,6 @@ async fn moving_up_swaps_with_the_rule_above(app: Application) -> laravel::Resul
         .assert_redirect_to("/flags/checkout-redesign");
 
     assert_eq!(positions(&rules).await?, [1, 3, 2]);
-
-    app.get("/flags/checkout-redesign")
-        .acting_as(&user)
-        .await
-        .assert_inertia()
-        .equals("live.flag_environments.0.targeting_rules.0.id", rules[0].id)
-        .equals("live.flag_environments.0.targeting_rules.1.id", rules[2].id)
-        .equals("live.flag_environments.0.targeting_rules.2.id", rules[1].id);
 
     Ok(())
 }
@@ -1301,7 +1316,7 @@ async fn saving_a_percentage_changes_only_the_percentage(app: Application) -> la
         .await
         .assert_redirect_to("/flags/checkout-redesign");
 
-    let saved = rule.fresh().await?.expect("the rule stays");
+    let saved = drafted(&rule).await?;
     assert_eq!(saved.rollout_percentage, Some(50));
     assert_eq!(saved.hash_attribute, "company_id");
     assert_eq!(saved.conditions.0, rule.conditions.0);
@@ -1323,7 +1338,7 @@ async fn widening_a_saved_rollout_keeps_everyone_in(app: Application) -> laravel
         .json(json!({ "rollout_percentage": "50" }))
         .await
         .assert_redirect_to("/flags/checkout-redesign");
-    let half = served(&rule.fresh().await?.expect("the rule stays"));
+    let half = served(&drafted(&rule).await?);
 
     let dropped: Vec<_> = quarter.difference(&half).collect();
     assert!(

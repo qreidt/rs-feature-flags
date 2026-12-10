@@ -1,3 +1,4 @@
+use app::actions::revisions;
 use app::models::{Environment, Flag, FlagEnvironment, User};
 use app::seeders;
 use laravel::model::create;
@@ -127,9 +128,12 @@ async fn environments(keys: &[&str]) -> laravel::Result<Vec<Environment>> {
     Ok(created)
 }
 
+/// The flag's rows as its page shows them: the draft's once one is open.
 async fn rows_of(flag: &Flag) -> laravel::Result<Vec<FlagEnvironment>> {
+    let current = revisions::current(&Flag::find_or_fail(flag.id).await?).await?;
+
     FlagEnvironment::query()
-        .filter(FlagEnvironment::flag_id.eq(flag.id))
+        .filter(FlagEnvironment::flag_revision_id.eq(current.id))
         .with(FlagEnvironment::environment)
         .order_by(FlagEnvironment::environment_id.asc())
         .get()

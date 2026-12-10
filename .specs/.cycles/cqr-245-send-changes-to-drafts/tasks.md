@@ -14,7 +14,7 @@ per task, with its checkbox update in the same commit.
   - Commit: `feat(CQR-245): compare two revisions`.
   - Result, 2026-12-10: eight tests in `tests/revision_diff.rs` pass, with no database. `Snapshot`, `EnvironmentState`, `RuleState`, `Change` and `diff` live in `src/actions/revisions.rs`; moves come from the longest common subsequence of the shared rules. `TargetingRule::rollout()` now builds the `Rollout` that `flag_definitions` built inline, so both read a rule's rollout the same way.
 
-- [ ] **2. Send every write to the flag's draft**
+- [x] **2. Send every write to the flag's draft**
   - Write the draft tests in `tests/flag_revisions.rs` and the protected-environment
     test in `tests/roles.rs`, and see them fail.
   - Add `open_draft`, `draft`, `copy_in` and `find_with_rows`, move the six write
@@ -23,6 +23,7 @@ per task, with its checkbox update in the same commit.
   - Update the existing write tests to read the draft.
   - Done when: the Rust gates pass.
   - Commit: `feat(CQR-245): send every flag change to a draft`.
+  - Result, 2026-12-10: six draft tests in `tests/flag_revisions.rs` and the protected-environment test in `tests/roles.rs` pass; the CQR-244 test that wrote the default value to the live revision is gone. `revisions::current` joins the plan's functions: the open draft, or the live revision, for the rule edit form, the flag edit form and the default value check. The payload listeners are a second macro, `bump_if_live_on!`, for rows and rules. 20 older tests read back the draft now, through small helpers in their files, and three payload tests became "waits in the draft" tests with version checks. `changeable_environments` and the page's lock are gone. 353 cargo tests and 556 npm tests pass, with all seven gates.
 
 - [ ] **3. Discard a draft, and show it on the flag page**
   - Write the discard and flag page tests, and see them fail.

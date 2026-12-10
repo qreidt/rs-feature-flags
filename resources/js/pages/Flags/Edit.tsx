@@ -11,7 +11,14 @@ import AppLayout from '@/layouts/app-layout';
 import { defaultValueText } from '@/lib/default-value';
 import type { Flag, Project } from '@/types';
 
-export default function Edit({ flag, projects }: { flag: Flag; projects: Project[] }) {
+type EditProps = {
+    flag: Flag;
+    /** The draft's default value when a draft is open, otherwise the live one. */
+    default_value: unknown;
+    projects: Project[];
+};
+
+export default function Edit({ flag, default_value, projects }: EditProps) {
     const href = `/flags/${flag.key}`;
 
     return (
@@ -47,7 +54,7 @@ export default function Edit({ flag, projects }: { flag: Flag; projects: Project
                                 <ProjectSelect projects={projects} start={flag.project_id} error={errors.project_id} />
                                 <DefaultValueInput
                                     type={flag.value_type}
-                                    start={defaultValueText(flag.value_type, flag.default_value)}
+                                    start={defaultValueText(flag.value_type, default_value)}
                                     error={errors.default_value}
                                 />
                             </FieldGroup>

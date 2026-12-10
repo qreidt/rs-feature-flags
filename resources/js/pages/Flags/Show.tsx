@@ -1,4 +1,4 @@
-import { ArrowDownIcon, ArrowUpIcon, LockClosedIcon } from '@heroicons/react/16/solid';
+import { ArrowDownIcon, ArrowUpIcon } from '@heroicons/react/16/solid';
 import { Form, Head, router, usePage } from '@inertiajs/react';
 import clsx from 'clsx';
 import { Fragment, useState } from 'react';
@@ -169,11 +169,9 @@ type EnvironmentRulesProps = {
     environment: Environment;
     row?: FlagEnvironment;
     canChange: boolean;
-    /** Someone who changes flags elsewhere, kept out of this environment by its protection. */
-    locked: boolean;
 };
 
-function EnvironmentRules({ flag, environment, row, canChange, locked }: EnvironmentRulesProps) {
+function EnvironmentRules({ flag, environment, row, canChange }: EnvironmentRulesProps) {
     const enabled = row?.enabled ?? false;
     const rules = row?.targeting_rules ?? [];
     const rulesUrl = `/flags/${flag.key}/environments/${environment.key}/rules`;
@@ -193,14 +191,6 @@ function EnvironmentRules({ flag, environment, row, canChange, locked }: Environ
                 </SwitchField>
             ) : (
                 <EnvironmentState environment={environment} enabled={enabled} />
-            )}
-            {locked && (
-                <Text className="mt-4 flex items-center gap-2">
-                    <LockClosedIcon className="size-4 shrink-0 fill-zinc-500 dark:fill-zinc-400" />
-                    <span>
-                        Only admins can change <span className="font-mono">{environment.key}</span>.
-                    </span>
-                </Text>
             )}
             {!enabled && <Text className="mt-4">Off. Apps get no value here, whatever the rules say.</Text>}
             <div className={clsx('mt-4', !enabled && 'opacity-50')}>
@@ -277,11 +267,10 @@ type EnvironmentsProps = {
     flag: Flag;
     revision: FlagRevision;
     environments: Environment[];
-    changeable: string[];
     canEdit: boolean;
 };
 
-function Environments({ flag, revision, environments, changeable, canEdit }: EnvironmentsProps) {
+function Environments({ flag, revision, environments, canEdit }: EnvironmentsProps) {
     const rows = new Map(revision.flag_environments?.map((row) => [row.environment_id, row]));
 
     return (
@@ -298,20 +287,15 @@ function Environments({ flag, revision, environments, changeable, canEdit }: Env
                 </Text>
             ) : (
                 <ul className="mt-6 max-w-2xl divide-y divide-zinc-950/5 border-t border-zinc-950/5 dark:divide-white/5 dark:border-white/5">
-                    {environments.map((environment) => {
-                        const canChange = changeable.includes(environment.key);
-
-                        return (
-                            <EnvironmentRules
-                                key={environment.id}
-                                flag={flag}
-                                environment={environment}
-                                row={rows.get(environment.id)}
-                                canChange={canChange}
-                                locked={canEdit && !canChange}
-                            />
-                        );
-                    })}
+                    {environments.map((environment) => (
+                        <EnvironmentRules
+                            key={environment.id}
+                            flag={flag}
+                            environment={environment}
+                            row={rows.get(environment.id)}
+                            canChange={canEdit}
+                        />
+                    ))}
                 </ul>
             )}
         </section>
@@ -398,11 +382,9 @@ type ShowProps = {
     /** The published revision, with its rows and their rules in order. */
     live: FlagRevision;
     environments: Environment[];
-    /** Keys of the environments where the signed-in user may change this flag. */
-    changeable_environments: string[];
 };
 
-export default function Show({ flag, live, environments, changeable_environments }: ShowProps) {
+export default function Show({ flag, live, environments }: ShowProps) {
     const canEdit = usePage().props.auth.can.manage_flags;
 
     return (
@@ -448,13 +430,7 @@ export default function Show({ flag, live, environments, changeable_environments
                 <DescriptionTerm>Updated</DescriptionTerm>
                 <DescriptionDetails>{dateTime.format(new Date(flag.updated_at))}</DescriptionDetails>
             </DescriptionList>
-            <Environments
-                flag={flag}
-                revision={live}
-                environments={environments}
-                changeable={changeable_environments}
-                canEdit={canEdit}
-            />
+            <Environments flag={flag} revision={live} environments={environments} canEdit={canEdit} />
             <TestAttributes flag={flag} revision={live} environments={environments} />
         </>
     );

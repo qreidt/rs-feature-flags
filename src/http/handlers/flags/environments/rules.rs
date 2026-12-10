@@ -1,10 +1,11 @@
-use laravel::db::Json;
+use laravel::db::{self, Json};
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::validation::{Field, Rule, RuleError, Rules, ValidatesRequest, ValidationRule, invalid};
 use serde_json::Value;
 
+use crate::actions::revisions;
 use crate::evaluation;
 use crate::http::handlers::flags::{self, FitsValueType};
 use crate::models::{Condition, Environment, Flag, FlagEnvironment, FlagPolicy, Operator, TargetingRule, User};
@@ -78,9 +79,8 @@ pub struct NewCondition {
 impl ValidatesRequest for NewTargetingRule {
     async fn authorize(request: &Request) -> laravel::Result<bool> {
         let flag: Flag = request.model("flag").await?;
-        let environment: Environment = request.model("environment").await?;
 
-        request.can(FlagPolicy::update_environment, (&flag, &environment)).await
+        request.can(FlagPolicy::update, &flag).await
     }
 
     async fn rules(&self, request: &Request, rules: Rules) -> laravel::Result<Rules> {
@@ -136,76 +136,91 @@ impl ValidationRule for FitsOperator {
 }
 
 pub async fn create(user: Authenticated<User>, flag: Flag, environment: Environment) -> laravel::Result<Page> {
-    user.authorize(FlagPolicy::update_environment, (&flag, &environment))
-        .await?;
+    user.authorize(FlagPolicy::update, &flag).await?;
 
     Ok(inertia::render("Flags/Rules/Create", props! { flag, environment }))
 }
 
+/// Adds the rule last in the environment, in the flag's draft.
 pub async fn store(
+    Authenticated(user): Authenticated<User>,
     flag: Flag,
     environment: Environment,
     Valid(input): Valid<NewTargetingRule>,
 ) -> laravel::Result<Redirect> {
     let value = served_value(&flag, &input)?;
-
-    // Adding a rule never turns a flag on: a new row starts off, and an existing one keeps its state.
-    let row = FlagEnvironment::first_or_create(
-        FlagEnvironment::flag_id.eq(flag.id)
-            & FlagEnvironment::flag_revision_id.eq(flag.live_revision_id()?)
-            & FlagEnvironment::environment_id.eq(environment.id),
-        create!(FlagEnvironment { enabled: false, .. }),
-    )
-    .await?;
-
-    let last = row.targeting_rules().max(TargetingRule::position).await?;
     let (rollout_percentage, hash_attribute) = input.rollout();
     let conditions = Json(input.conditions.into_iter().map(Condition::from).collect::<Vec<_>>());
 
-    create!(TargetingRule {
-        flag_environment: &row,
-        position: last.unwrap_or(0) + 1,
-        description: input.description,
-        conditions,
-        rollout_percentage,
-        hash_attribute,
-        value,
+    db::transaction(async |_| {
+        let draft = revisions::draft(&flag, &user).await?;
+        // Adding a rule never turns a flag on: a new row starts off, and an existing one keeps its
+        // state.
+        let row = FlagEnvironment::first_or_create(
+            FlagEnvironment::flag_id.eq(flag.id)
+                & FlagEnvironment::flag_revision_id.eq(draft.id)
+                & FlagEnvironment::environment_id.eq(environment.id),
+            create!(FlagEnvironment { enabled: false, .. }),
+        )
+        .await?;
+        let last = row.targeting_rules().max(TargetingRule::position).await?;
+
+        create!(TargetingRule {
+            flag_environment: &row,
+            position: last.unwrap_or(0) + 1,
+            description: input.description,
+            conditions,
+            rollout_percentage,
+            hash_attribute,
+            value,
+        })
+        .await?;
+
+        Ok(())
     })
     .await?;
 
     Ok(redirect!(flags::show, &flag))
 }
 
+/// Edits the rule as the flag page shows it: the draft's copy when a draft is open. Opens nothing.
 pub async fn edit(
     user: Authenticated<User>,
     flag: Flag,
     environment: Environment,
     rule: TargetingRule,
 ) -> laravel::Result<Page> {
-    user.authorize(FlagPolicy::update_environment, (&flag, &environment))
-        .await?;
-    ensure_rule_of(&flag, &environment, &rule).await?;
+    user.authorize(FlagPolicy::update, &flag).await?;
+    let rule = revisions::copy_in(&revisions::current(&flag).await?, &environment, &rule).await?;
 
     Ok(inertia::render("Flags/Rules/Edit", props! { flag, environment, rule }))
 }
 
 pub async fn update(
+    Authenticated(user): Authenticated<User>,
     flag: Flag,
     environment: Environment,
-    mut rule: TargetingRule,
+    rule: TargetingRule,
     Valid(input): Valid<NewTargetingRule>,
 ) -> laravel::Result<Redirect> {
-    ensure_rule_of(&flag, &environment, &rule).await?;
     let value = served_value(&flag, &input)?;
     let (rollout_percentage, hash_attribute) = input.rollout();
     let conditions = Json(input.conditions.into_iter().map(Condition::from).collect::<Vec<_>>());
 
-    update!(rule {
-        description: input.description,
-        conditions,
-        rollout_percentage,
-        hash_attribute,
-        value,
+    db::transaction(async |_| {
+        let draft = revisions::draft(&flag, &user).await?;
+        let mut copy = revisions::copy_in(&draft, &environment, &rule).await?;
+
+        update!(copy {
+            description: input.description,
+            conditions,
+            rollout_percentage,
+            hash_attribute,
+            value,
+        })
+        .await?;
+
+        Ok(())
     })
     .await?;
 
@@ -213,15 +228,20 @@ pub async fn update(
 }
 
 pub async fn destroy(
-    user: Authenticated<User>,
+    Authenticated(user): Authenticated<User>,
     flag: Flag,
     environment: Environment,
     rule: TargetingRule,
 ) -> laravel::Result<Redirect> {
-    user.authorize(FlagPolicy::update_environment, (&flag, &environment))
-        .await?;
-    ensure_rule_of(&flag, &environment, &rule).await?;
-    rule.delete().await?;
+    user.authorize(FlagPolicy::update, &flag).await?;
+
+    db::transaction(async |_| {
+        let draft = revisions::draft(&flag, &user).await?;
+        revisions::copy_in(&draft, &environment, &rule).await?.delete().await?;
+
+        Ok(())
+    })
+    .await?;
 
     Ok(redirect!(flags::show, &flag))
 }
@@ -235,20 +255,4 @@ fn served_value(flag: &Flag, input: &NewTargetingRule) -> laravel::Result<Value>
     };
 
     Ok(value)
-}
-
-/// A rule binds by id alone, so the URL's flag and environment are checked against it here, and a
-/// rule of another revision is as missing as one of another flag.
-async fn ensure_rule_of(flag: &Flag, environment: &Environment, rule: &TargetingRule) -> laravel::Result<()> {
-    let owned = FlagEnvironment::query()
-        .filter(
-            FlagEnvironment::id.eq(rule.flag_environment_id)
-                & FlagEnvironment::flag_id.eq(flag.id)
-                & FlagEnvironment::flag_revision_id.eq(flag.live_revision_id()?)
-                & FlagEnvironment::environment_id.eq(environment.id),
-        )
-        .exists()
-        .await?;
-
-    laravel::abort_unless(owned, 404)
 }

@@ -5,7 +5,7 @@ use serde::Serialize;
 use serde_json::Value;
 
 use crate::evaluation::Rollout;
-use crate::models::{Condition, Flag, FlagRevision, RevisionStatus, TargetingRule};
+use crate::models::{Condition, Environment, Flag, FlagEnvironment, FlagRevision, RevisionStatus, TargetingRule, User};
 
 /// Publishes a new flag's revision 1 with its default value, and points the flag at it.
 pub async fn create_first(flag: &Flag) -> laravel::Result<FlagRevision> {
@@ -27,6 +27,101 @@ pub async fn create_first(flag: &Flag) -> laravel::Result<FlagRevision> {
     .await?;
 
     Ok(revision)
+}
+
+/// The flag's open draft, if it has one.
+pub async fn open_draft(flag: &Flag) -> laravel::Result<Option<FlagRevision>> {
+    flag.revisions()
+        .filter(FlagRevision::status.eq(RevisionStatus::Draft))
+        .first()
+        .await
+}
+
+/// The revision the flag page edits: the open draft, or the live revision when there's none.
+pub async fn current(flag: &Flag) -> laravel::Result<FlagRevision> {
+    match open_draft(flag).await? {
+        Some(draft) => Ok(draft),
+        None => FlagRevision::find_or_fail(flag.live_revision_id()?).await,
+    }
+}
+
+/// The flag's draft, opened by `user` as a copy of the live revision when there's none. Call it
+/// inside the write's transaction: it locks the flag's row, so two first changes at once open one
+/// draft between them.
+pub async fn draft(flag: &Flag, user: &User) -> laravel::Result<FlagRevision> {
+    let flag = Flag::query()
+        .filter(Flag::id.eq(flag.id))
+        .lock_for_update()
+        .first_or_fail()
+        .await?;
+    if let Some(draft) = open_draft(&flag).await? {
+        return Ok(draft);
+    }
+
+    let live = FlagRevision::find_with_rows(flag.live_revision_id()?).await?;
+    let newest = flag.revisions().max(FlagRevision::number).await?.unwrap_or(0);
+    let draft = create!(FlagRevision {
+        flag: &flag,
+        number: newest + 1,
+        status: RevisionStatus::Draft,
+        default_value: live.default_value.clone(),
+        creator: user,
+    })
+    .await?;
+
+    for row in &live.flag_environments {
+        let copy = create!(FlagEnvironment {
+            flag: &flag,
+            flag_revision: &draft,
+            environment_id: row.environment_id,
+            enabled: row.enabled,
+        })
+        .await?;
+        for rule in &row.targeting_rules {
+            create!(TargetingRule {
+                flag_environment: &copy,
+                origin_id: rule.origin_id,
+                position: rule.position,
+                description: rule.description.clone(),
+                conditions: rule.conditions.clone(),
+                value: rule.value.clone(),
+                rollout_percentage: rule.rollout_percentage,
+                hash_attribute: rule.hash_attribute.clone(),
+            })
+            .await?;
+        }
+    }
+
+    Ok(draft)
+}
+
+/// The URL's rule as it stands in `revision`: the rule there with the same origin, in the same
+/// environment. A rule binds by id alone, so it must first be one of this flag's in that
+/// environment, in any revision. A rule `revision` doesn't hold, such as one deleted in a draft,
+/// is a 404.
+pub async fn copy_in(
+    revision: &FlagRevision,
+    environment: &Environment,
+    rule: &TargetingRule,
+) -> laravel::Result<TargetingRule> {
+    let ours = FlagEnvironment::query()
+        .filter(
+            FlagEnvironment::id.eq(rule.flag_environment_id)
+                & FlagEnvironment::flag_id.eq(revision.flag_id)
+                & FlagEnvironment::environment_id.eq(environment.id),
+        )
+        .exists()
+        .await?;
+    laravel::abort_unless(ours, 404)?;
+
+    TargetingRule::query()
+        .filter(TargetingRule::origin_id.eq(rule.origin_id))
+        .has_where(
+            TargetingRule::flag_environment,
+            FlagEnvironment::flag_revision_id.eq(revision.id) & FlagEnvironment::environment_id.eq(environment.id),
+        )
+        .first_or_fail()
+        .await
 }
 
 /// What a revision serves: its default value, and each environment's switch and rules in order.

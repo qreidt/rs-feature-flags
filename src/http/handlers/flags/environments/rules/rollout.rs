@@ -1,14 +1,16 @@
+use laravel::db;
 use laravel::model::update;
 use laravel::prelude::*;
 use laravel::validation::invalid;
 
+use crate::actions::revisions;
 use crate::http::handlers::flags;
-use crate::models::{Environment, Flag, FlagPolicy, TargetingRule};
+use crate::models::{Environment, Flag, FlagPolicy, TargetingRule, User};
 
 const NOT_A_PERCENTAGE: &str = "Enter a whole number from 0 to 100.";
 
 #[laravel::input]
-#[validate(authorize(FlagPolicy::update_environment, route("flag"), route("environment")))]
+#[validate(authorize(FlagPolicy::update, route("flag")))]
 pub struct NewRollout {
     // Text, as on the rule form, so `2.5` gets this message rather than a decoding error.
     #[validate(
@@ -20,16 +22,14 @@ pub struct NewRollout {
 }
 
 /// Changes only the percentage, so the release loop of 5%, 25% and 100% never opens the rule
-/// form. A rule without a rollout has no percentage to change.
+/// form. It changes the flag's draft. A rule without a rollout has no percentage to change.
 pub async fn update(
+    Authenticated(user): Authenticated<User>,
     flag: Flag,
     environment: Environment,
-    mut rule: TargetingRule,
+    rule: TargetingRule,
     Valid(input): Valid<NewRollout>,
 ) -> laravel::Result<Redirect> {
-    super::ensure_rule_of(&flag, &environment, &rule).await?;
-    laravel::abort_if(rule.rollout_percentage.is_none(), 404)?;
-
     // Saving `None` would turn the rollout off, so a parse that fails stops here instead.
     let Some(percentage) = input
         .rollout_percentage
@@ -39,8 +39,17 @@ pub async fn update(
         invalid!(rollout_percentage => NOT_A_PERCENTAGE);
     };
 
-    update!(rule {
-        rollout_percentage: Some(percentage)
+    db::transaction(async |_| {
+        let draft = revisions::draft(&flag, &user).await?;
+        let mut copy = revisions::copy_in(&draft, &environment, &rule).await?;
+        laravel::abort_if(copy.rollout_percentage.is_none(), 404)?;
+
+        update!(copy {
+            rollout_percentage: Some(percentage)
+        })
+        .await?;
+
+        Ok(())
     })
     .await?;
 

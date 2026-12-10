@@ -326,21 +326,21 @@ fn rule_ids(payload: &Payload) -> Vec<u64> {
 }
 
 #[laravel::test]
-async fn turning_a_flag_on_and_off_shows_up(app: Application) -> laravel::Result<()> {
+async fn turning_a_flag_on_waits_in_its_draft(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
     let (_, connection) = connection_to("production").await?;
     create!(Flag::factory() { key: "checkout" }).await?;
     assert!(!payload(&app, &connection).await?.features["checkout"].enabled);
+    let version = sdk_payloads::version().await?;
 
-    for enabled in [true, false] {
-        app.put("/flags/checkout/environments/production")
-            .acting_as(&user)
-            .json(json!({ "enabled": enabled }))
-            .await
-            .assert_redirect_to("/flags/checkout");
+    app.put("/flags/checkout/environments/production")
+        .acting_as(&user)
+        .json(json!({ "enabled": true }))
+        .await
+        .assert_redirect_to("/flags/checkout");
 
-        assert_eq!(payload(&app, &connection).await?.features["checkout"].enabled, enabled);
-    }
+    assert!(!payload(&app, &connection).await?.features["checkout"].enabled);
+    assert_eq!(sdk_payloads::version().await?, version);
 
     Ok(())
 }
@@ -402,7 +402,7 @@ async fn adding_editing_and_deleting_a_rule_shows_up(app: Application) -> larave
 }
 
 #[laravel::test]
-async fn moving_a_rule_shows_up(app: Application) -> laravel::Result<()> {
+async fn moving_a_rule_waits_in_the_draft(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
     let (connection, _, row) = checkout_in_production().await?;
     let first = create!(TargetingRule::factory() { flag_environment: &row, position: 1 }).await?;
@@ -418,13 +418,13 @@ async fn moving_a_rule_shows_up(app: Application) -> laravel::Result<()> {
     .await
     .assert_redirect_to("/flags/checkout");
 
-    assert_eq!(rule_ids(&payload(&app, &connection).await?), [second.id, first.id]);
+    assert_eq!(rule_ids(&payload(&app, &connection).await?), [first.id, second.id]);
 
     Ok(())
 }
 
 #[laravel::test]
-async fn changing_a_rollout_shows_up(app: Application) -> laravel::Result<()> {
+async fn changing_a_rollout_waits_in_the_draft(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
     let (connection, _, row) = checkout_in_production().await?;
     let rule = create!(TargetingRule::factory().rollout(25) { flag_environment: &row }).await?;
@@ -435,6 +435,7 @@ async fn changing_a_rollout_shows_up(app: Application) -> laravel::Result<()> {
             .map(|rollout| rollout.percentage)
     };
     assert_eq!(percentage(payload(&app, &connection).await?), Some(25));
+    let version = sdk_payloads::version().await?;
 
     app.put(format!(
         "/flags/checkout/environments/production/rules/{}/rollout",
@@ -445,7 +446,12 @@ async fn changing_a_rollout_shows_up(app: Application) -> laravel::Result<()> {
     .await
     .assert_redirect_to("/flags/checkout");
 
-    assert_eq!(percentage(payload(&app, &connection).await?), Some(40));
+    assert_eq!(percentage(payload(&app, &connection).await?), Some(25));
+    assert_eq!(
+        sdk_payloads::version().await?,
+        version,
+        "the draft's rule changed, not the live one"
+    );
 
     Ok(())
 }

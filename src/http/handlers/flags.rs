@@ -5,9 +5,8 @@ use laravel::prelude::*;
 use laravel::validation::{Field, Rule, RuleError, Rules, ValidatesRequest, ValidationRule, invalid};
 use serde::Serialize;
 
-use crate::models::{
-    Environment, Flag, FlagEnvironment, FlagPolicy, FlagRevision, Project, TargetingRule, User, ValueType,
-};
+use crate::actions::revisions;
+use crate::models::{Environment, Flag, FlagPolicy, FlagRevision, Project, User, ValueType};
 
 pub mod environments;
 pub mod evaluations;
@@ -160,61 +159,43 @@ pub async fn store(
     Ok(redirect!(show, &flag))
 }
 
-pub async fn show(user: Authenticated<User>, mut flag: Flag) -> laravel::Result<Page> {
+pub async fn show(mut flag: Flag) -> laravel::Result<Page> {
     flag.load(Flag::project).await?;
-    let live = FlagRevision::query()
-        .with(
-            FlagRevision::flag_environments
-                .query(|rows| rows.order_by(FlagEnvironment::id.asc()))
-                .with(FlagEnvironment::targeting_rules.query(|rules| {
-                    rules
-                        .order_by(TargetingRule::position.asc())
-                        .order_by(TargetingRule::id.asc())
-                })),
-        )
-        .find_or_fail(flag.live_revision_id()?)
-        .await?;
+    let live = FlagRevision::find_with_rows(flag.live_revision_id()?).await?;
     let environments = Environment::query().order_by(Environment::id.asc()).get().await?;
 
-    // The policy decides, so the page never has to know what protection means.
-    let mut changeable_environments = Vec::new();
-    for environment in &environments {
-        if user.can(FlagPolicy::update_environment, (&flag, environment)).await? {
-            changeable_environments.push(environment.key.clone());
-        }
-    }
-
-    Ok(inertia::render(
-        "Flags/Show",
-        props! { flag, live, environments, changeable_environments },
-    ))
+    Ok(inertia::render("Flags/Show", props! { flag, live, environments }))
 }
 
+/// The form shows the default value the flag page does: the draft's when a draft is open.
 pub async fn edit(user: Authenticated<User>, flag: Flag) -> laravel::Result<Page> {
     user.authorize(FlagPolicy::update, &flag).await?;
     let projects = projects().await?;
+    let default_value = revisions::current(&flag).await?.default_value;
 
-    Ok(inertia::render("Flags/Edit", props! { flag, projects }))
+    Ok(inertia::render("Flags/Edit", props! { flag, default_value, projects }))
 }
 
-pub async fn update(mut flag: Flag, Valid(input): Valid<EditFlag>) -> laravel::Result<Redirect> {
+/// Description and project are labels, so they save at once. The default value is behavior: a new
+/// one goes to the flag's draft, and an unchanged one opens nothing.
+pub async fn update(
+    Authenticated(user): Authenticated<User>,
+    mut flag: Flag,
+    Valid(input): Valid<EditFlag>,
+) -> laravel::Result<Redirect> {
     let text = input.default_value.as_deref().unwrap_or_default();
 
     let Some(default_value) = flag.value_type.parse(text) else {
         invalid!(default_value => format!("The default value must be {}.", flag.value_type.expected()));
     };
 
-    // Until drafts take changes, the live revision changes with the flag's own copy.
     db::transaction(async |_| {
-        update!(FlagRevision::query().filter(FlagRevision::id.eq(flag.live_revision_id()?)) {
-            default_value: default_value.clone(),
-        })
-        .await?;
-        update!(flag {
-            default_value,
-            ..&input
-        })
-        .await?;
+        update!(flag { ..&input }).await?;
+
+        if revisions::current(&flag).await?.default_value != default_value {
+            let mut draft = revisions::draft(&flag, &user).await?;
+            update!(draft { default_value }).await?;
+        }
 
         Ok(())
     })

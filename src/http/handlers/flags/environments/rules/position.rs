@@ -3,11 +3,12 @@ use laravel::model::update;
 use laravel::prelude::*;
 use serde::{Deserialize, Serialize};
 
+use crate::actions::revisions;
 use crate::http::handlers::flags;
-use crate::models::{Environment, Flag, FlagPolicy, TargetingRule};
+use crate::models::{Environment, Flag, FlagPolicy, TargetingRule, User};
 
 #[laravel::input]
-#[validate(authorize(FlagPolicy::update_environment, route("flag"), route("environment")))]
+#[validate(authorize(FlagPolicy::update, route("flag")))]
 pub struct MoveRule {
     #[validate(required)]
     pub direction: Direction,
@@ -20,16 +21,19 @@ pub enum Direction {
     Down,
 }
 
-/// Swaps the rule with its neighbor in the environment's order. At either end, nothing changes.
+/// Swaps the rule with its neighbor in the environment's order, in the flag's draft. At either end,
+/// nothing changes.
 pub async fn update(
+    Authenticated(user): Authenticated<User>,
     flag: Flag,
     environment: Environment,
     rule: TargetingRule,
     Valid(input): Valid<MoveRule>,
 ) -> laravel::Result<Redirect> {
-    super::ensure_rule_of(&flag, &environment, &rule).await?;
-
     db::transaction(async |_| {
+        let draft = revisions::draft(&flag, &user).await?;
+        let rule = revisions::copy_in(&draft, &environment, &rule).await?;
+
         // Locking the whole list makes moves on it wait for each other, so two quick clicks can't
         // both read the old positions and leave two rules at one position.
         let mut rules = TargetingRule::query()

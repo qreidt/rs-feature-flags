@@ -1,9 +1,13 @@
+use app::actions::revisions;
 use app::evaluation::Payload;
+use app::listeners::sdk_payloads;
 use app::models::{
-    ApiKey, Environment, Flag, FlagEnvironment, FlagRevision, RevisionStatus, SdkConnection, TargetingRule, User,
+    ApiKey, Environment, Flag, FlagEnvironment, FlagRevision, Project, RevisionStatus, SdkConnection, TargetingRule,
+    User,
 };
 use laravel::db::Json;
 use laravel::model::{create, update};
+use laravel::testing::TestRequest;
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
 
@@ -386,21 +390,257 @@ async fn rules_go_out_under_their_origin_ids(app: Application) -> laravel::Resul
     Ok(())
 }
 
-#[laravel::test]
-async fn editing_the_default_value_updates_the_live_revision_too(app: Application) -> laravel::Result<()> {
-    let user = User::factory().create().await?;
+/// `checkout-redesign`, default `false`, live and on in `production` with two rules, the
+/// second rolled out to 25%. `staging` exists with no row.
+async fn checkout_live() -> laravel::Result<(Flag, Vec<TargetingRule>)> {
     let flag = create!(Flag::factory() { key: "checkout-redesign" }).await?;
+    let production = create!(Environment::factory() { key: "production" }).await?;
+    create!(Environment::factory() { key: "staging" }).await?;
+    let row = create!(FlagEnvironment::factory() { flag: &flag, environment: &production }).await?;
+    let brazil = create!(TargetingRule::factory() { flag_environment: &row }).await?;
+    let pro = create!(TargetingRule::factory().rollout(25) {
+        flag_environment: &row,
+        position: 2,
+        conditions: Json(vec![]),
+    })
+    .await?;
 
-    app.put("/flags/checkout-redesign")
-        .acting_as(&user)
-        .form([("description", ""), ("default_value", "true")])
+    Ok((Flag::find_or_fail(flag.id).await?, vec![brazil, pro]))
+}
+
+const PRODUCTION_RULES: &str = "/flags/checkout-redesign/environments/production/rules";
+
+async fn draft_of(flag: &Flag) -> laravel::Result<FlagRevision> {
+    let draft = revisions::open_draft(flag).await?.expect("the flag has a draft");
+
+    FlagRevision::find_with_rows(draft.id).await
+}
+
+fn rows_of(revision: &FlagRevision) -> &[FlagEnvironment] {
+    &revision.flag_environments
+}
+
+/// The draft's copy of a live rule, found by its origin.
+fn copy_of<'a>(draft: &'a FlagRevision, rule: &TargetingRule) -> Option<&'a TargetingRule> {
+    rows_of(draft)
+        .iter()
+        .flat_map(|row| row.targeting_rules.iter())
+        .find(|copy| copy.origin_id == rule.origin_id)
+}
+
+fn toggle_staging(app: &Application) -> TestRequest {
+    app.put("/flags/checkout-redesign/environments/staging")
+        .json(json!({ "enabled": true }))
+}
+
+#[laravel::test]
+async fn the_first_change_opens_a_draft_copying_the_live_revision(app: Application) -> laravel::Result<()> {
+    let editor = User::factory().editor().create().await?;
+    let (flag, rules) = checkout_live().await?;
+    let staging = environment("staging").await?;
+    let before = payload(&app, &staging).await?;
+    let version = sdk_payloads::version().await?;
+
+    toggle_staging(&app)
+        .acting_as(&editor)
         .await
         .assert_redirect_to("/flags/checkout-redesign");
 
-    let flag = Flag::find_or_fail(flag.id).await?;
-    let live = FlagRevision::find_or_fail(flag.live_revision_id()?).await?;
-    assert_eq!(flag.default_value, json!(true));
-    assert_eq!(live.default_value, json!(true));
+    let draft = draft_of(&flag).await?;
+    assert_eq!(draft.number, 2);
+    assert_eq!(draft.status, RevisionStatus::Draft);
+    assert_eq!(draft.created_by, Some(editor.id));
+    assert_eq!(draft.default_value, json!(false));
+    let production = environment("production").await?;
+    let copied: Vec<_> = rows_of(&draft)
+        .iter()
+        .map(|row| (row.environment_id, row.enabled, row.targeting_rules.len()))
+        .collect();
+    assert_eq!(copied, [(production.id, true, 2), (staging.id, true, 0)]);
+    for rule in &rules {
+        let copy = copy_of(&draft, rule).expect("every live rule is copied");
+        assert_ne!(copy.id, rule.id);
+        assert_eq!(
+            (copy.position, &copy.conditions, copy.rollout_percentage),
+            (rule.position, &rule.conditions, rule.rollout_percentage)
+        );
+    }
+
+    let live = FlagRevision::find_with_rows(flag.live_revision_id()?).await?;
+    assert_eq!(rows_of(&live).len(), 1);
+    assert_eq!(sdk_payloads::version().await?, version);
+    let after = payload(&app, &staging).await?;
+    assert_eq!(
+        after.features["checkout-redesign"],
+        before.features["checkout-redesign"]
+    );
+    assert_eq!(
+        api_evaluation(&app, &staging, json!({})).await,
+        json!({ "value": null, "reason": "off" })
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn later_changes_by_anyone_land_in_the_same_draft(app: Application) -> laravel::Result<()> {
+    let editor = User::factory().editor().create().await?;
+    let admin = User::factory().create().await?;
+    let (flag, _) = checkout_live().await?;
+
+    toggle_staging(&app).acting_as(&editor).await;
+    app.post(PRODUCTION_RULES)
+        .acting_as(&admin)
+        .json(json!({ "conditions": [], "value": "true" }))
+        .await
+        .assert_redirect_to("/flags/checkout-redesign");
+
+    assert_eq!(revisions_of(&flag).await?.len(), 2);
+    let draft = draft_of(&flag).await?;
+    assert_eq!(draft.created_by, Some(editor.id));
+    assert_eq!(rows_of(&draft)[0].targeting_rules.len(), 3);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_page_loaded_before_the_draft_changes_the_drafts_copies(app: Application) -> laravel::Result<()> {
+    let user = User::factory().editor().create().await?;
+    let (flag, rules) = checkout_live().await?;
+    let (brazil, pro) = (&rules[0], &rules[1]);
+    toggle_staging(&app).acting_as(&user).await;
+
+    app.get(format!("{PRODUCTION_RULES}/{}/edit", brazil.id))
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("rule.id", copy_of(&draft_of(&flag).await?, brazil).expect("a copy").id);
+    app.put(format!("{PRODUCTION_RULES}/{}", brazil.id))
+        .acting_as(&user)
+        .json(json!({ "conditions": [], "value": "false" }))
+        .await
+        .assert_redirect_to("/flags/checkout-redesign");
+    app.put(format!("{PRODUCTION_RULES}/{}/rollout", pro.id))
+        .acting_as(&user)
+        .json(json!({ "rollout_percentage": "50" }))
+        .await
+        .assert_redirect_to("/flags/checkout-redesign");
+    app.put(format!("{PRODUCTION_RULES}/{}/position", pro.id))
+        .acting_as(&user)
+        .json(json!({ "direction": "up" }))
+        .await
+        .assert_redirect_to("/flags/checkout-redesign");
+
+    let draft = draft_of(&flag).await?;
+    let (brazil_copy, pro_copy) = (
+        copy_of(&draft, brazil).expect("a copy"),
+        copy_of(&draft, pro).expect("a copy"),
+    );
+    assert_eq!(brazil_copy.value, json!(false));
+    assert_eq!(pro_copy.rollout_percentage, Some(50));
+    assert_eq!((pro_copy.position, brazil_copy.position), (1, 2));
+    for rule in &rules {
+        let live = TargetingRule::find_or_fail(rule.id).await?;
+        assert_eq!(
+            (live.position, &live.value, live.rollout_percentage),
+            (rule.position, &rule.value, rule.rollout_percentage)
+        );
+    }
+
+    app.delete(format!("{PRODUCTION_RULES}/{}", brazil.id))
+        .acting_as(&user)
+        .await
+        .assert_redirect_to("/flags/checkout-redesign");
+
+    assert!(copy_of(&draft_of(&flag).await?, brazil).is_none());
+    assert!(TargetingRule::find(brazil.id).await?.is_some());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_rule_deleted_in_the_draft_is_not_found(app: Application) -> laravel::Result<()> {
+    let user = User::factory().editor().create().await?;
+    let (_, rules) = checkout_live().await?;
+    let url = format!("{PRODUCTION_RULES}/{}", rules[0].id);
+
+    app.delete(&url)
+        .acting_as(&user)
+        .await
+        .assert_redirect_to("/flags/checkout-redesign");
+
+    app.put(&url)
+        .acting_as(&user)
+        .json(json!({ "conditions": [], "value": "false" }))
+        .await
+        .assert_not_found();
+    app.get(format!("{url}/edit")).acting_as(&user).await.assert_not_found();
+    app.delete(&url).acting_as(&user).await.assert_not_found();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_write_that_fails_opens_no_draft(app: Application) -> laravel::Result<()> {
+    let user = User::factory().editor().create().await?;
+    let (flag, _) = checkout_live().await?;
+    let other = FlagEnvironment::factory().create().await?;
+    let foreign = create!(TargetingRule::factory() { flag_environment: &other }).await?;
+
+    app.put(format!("{PRODUCTION_RULES}/{}", foreign.id))
+        .acting_as(&user)
+        .json(json!({ "conditions": [], "value": "false" }))
+        .await
+        .assert_not_found();
+    app.put(format!("{PRODUCTION_RULES}/{}/rollout", foreign.id))
+        .acting_as(&user)
+        .json(json!({ "rollout_percentage": "50" }))
+        .await
+        .assert_not_found();
+
+    assert_eq!(revisions_of(&flag).await?.len(), 1);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn labels_save_at_once_and_a_new_default_value_goes_to_the_draft(app: Application) -> laravel::Result<()> {
+    let user = User::factory().editor().create().await?;
+    let (flag, _) = checkout_live().await?;
+    let project = Project::factory().create().await?;
+
+    app.put("/flags/checkout-redesign")
+        .acting_as(&user)
+        .json(json!({ "description": "Relabeled.", "default_value": "false", "project_id": project.id }))
+        .await
+        .assert_redirect_to("/flags/checkout-redesign");
+
+    let saved = Flag::find_or_fail(flag.id).await?;
+    assert_eq!(saved.description.as_deref(), Some("Relabeled."));
+    assert_eq!(saved.project_id, Some(project.id));
+    assert_eq!(
+        revisions_of(&flag).await?.len(),
+        1,
+        "an unchanged default value opens no draft"
+    );
+
+    app.put("/flags/checkout-redesign")
+        .acting_as(&user)
+        .json(json!({ "description": "Relabeled.", "default_value": "true" }))
+        .await
+        .assert_redirect_to("/flags/checkout-redesign");
+
+    let draft = draft_of(&flag).await?;
+    assert_eq!(draft.default_value, json!(true));
+    let saved = Flag::find_or_fail(flag.id).await?;
+    assert_eq!(saved.default_value, json!(false));
+    let live = FlagRevision::find_or_fail(saved.live_revision_id()?).await?;
+    assert_eq!(live.default_value, json!(false));
+    app.get("/flags/checkout-redesign/edit")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("default_value", true);
 
     Ok(())
 }
