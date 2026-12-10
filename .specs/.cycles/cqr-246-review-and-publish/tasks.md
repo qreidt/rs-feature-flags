@@ -36,8 +36,12 @@ per task, with its checkbox update in the same commit.
   - Commit: `docs(CQR-246): record the as-built review and publish`.
   - Result, 2026-12-10: `architecture.md` has a CQR-246 block under Data, 367 cargo and 170 npm tests, the protection gap closed for the default value, and two new gaps: the review always compares with the live revision, and the dev server's Tailwind can miss classes in new files. `product.md`, `roadmap.md` (CQR-245 in review as #44, CQR-246 built) and `.specs/README.md` describe review and publish. `.cycles/README.md` adds this cycle; `features/admin-ui/README.md` the review page and the published notice.
 
-- [ ] **4. Open the PR and update Linear**
+- [x] **4. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/send-changes-to-drafts`, stacked on
     #44.
   - Move CQR-246 to In Review and link the PR.
   - Commit: `docs(CQR-246): hand off the cycle`.
+  - Result, 2026-12-10: pushed `feat/review-and-publish` and opened
+    [PR #45](https://github.com/qreidt/rs-feature-flags/pull/45) against
+    `feat/send-changes-to-drafts`, stacked on #44. CQR-246 is In Review with the PR
+    linked. Not merged.
