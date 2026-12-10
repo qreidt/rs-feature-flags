@@ -2,6 +2,7 @@ use laravel::event::{Event, listener};
 
 use crate::events::ExampleEvent;
 
+pub mod flag_revisions;
 pub mod sdk_payloads;
 
 #[listener]

@@ -22,10 +22,11 @@ pub async fn update(
     FlagEnvironment::upsert(
         [row!(FlagEnvironment {
             flag: &flag,
+            flag_revision_id: flag.live_revision_id()?,
             environment: &environment,
             enabled: input.enabled,
         })],
-        [FlagEnvironment::flag_id, FlagEnvironment::environment_id],
+        [FlagEnvironment::flag_revision_id, FlagEnvironment::environment_id],
         [FlagEnvironment::enabled],
     )
     .await?;

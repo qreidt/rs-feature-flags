@@ -1,3 +1,4 @@
+use laravel::db;
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
@@ -126,16 +127,31 @@ pub async fn create(user: Authenticated<User>) -> laravel::Result<Page> {
     Ok(inertia::render("Flags/Create", props! { projects }))
 }
 
-pub async fn store(Valid(input): Valid<NewFlag>) -> laravel::Result<Redirect> {
+pub async fn store(
+    Authenticated(user): Authenticated<User>,
+    Valid(input): Valid<NewFlag>,
+) -> laravel::Result<Redirect> {
     let text = input.default_value.as_deref().unwrap_or_default();
 
     let Some(default_value) = input.value_type.parse(text) else {
         invalid!(default_value => format!("The default value must be {}.", input.value_type.expected()));
     };
 
-    let flag = create!(Flag {
-        default_value,
-        ..&input
+    // Creating the flag publishes its revision 1, which names who made it for the history.
+    let flag = db::transaction(async |_| {
+        let flag = create!(Flag {
+            default_value,
+            ..&input
+        })
+        .await?;
+        let mut first = flag.revisions().first_or_fail().await?;
+        update!(first {
+            creator: &user,
+            publisher: &user,
+        })
+        .await?;
+
+        Ok(flag)
     })
     .await?;
 

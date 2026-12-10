@@ -6,7 +6,7 @@ done.
 Branch: `feat/add-flag-revisions`, cut from `feat/scope-connections-and-keys`. One
 commit per task, with its checkbox update in the same commit.
 
-- [ ] **1. Add revisions and give every flag its first one**
+- [x] **1. Add revisions and give every flag its first one**
   - Move CQR-244 to In Progress in Linear when this task starts.
   - Write the `tests/flag_revisions.rs` model tests from the plan (first revision,
     factory, rows joining the live revision, numbering, one draft, origins, cascade),
@@ -16,6 +16,7 @@ commit per task, with its checkbox update in the same commit.
     the seeder call and `flags::store`'s creator, per approaches 1 to 3.
   - Done when: the new tests pass and the Rust gates compile.
   - Commit: `feat(CQR-244): add flag revisions`.
+  - Result, 2026-12-09: seven model tests in `tests/flag_revisions.rs` pass, and the whole suite stays green. The toggle's upsert moved to the new unique pair here, since the old index is gone. Pointing a new flag at revision 1 is a query update that keeps `updated_at`: a model update refreshed it even when given the old value, which reordered the flags list.
 
 - [ ] **2. Read live state through the published revision**
   - Write the invisibility, origin id, default value and seeded payload tests from the

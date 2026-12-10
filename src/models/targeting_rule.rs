@@ -13,6 +13,10 @@ use crate::models::FlagEnvironment;
 pub struct TargetingRule {
     pub id: u64,
     pub flag_environment_id: u64,
+    /// The rule's identity across revisions: the id of the first rule in a chain of copies, or its
+    /// own id when it's new, which a database trigger fills in. Apps see this as the rule's id.
+    #[default]
+    pub origin_id: u64,
     pub position: i32,
     pub description: Option<String>,
     pub conditions: Json<Vec<Condition>>,
