@@ -1,0 +1,45 @@
+# Tasks: Send every flag change to a draft
+
+CQR-245. See [`plan.md`](./plan.md). Markers: `[ ]` to do, `[-]` in progress, `[x]`
+done.
+
+Branch: `feat/send-changes-to-drafts`, cut from `feat/add-flag-revisions`. One commit
+per task, with its checkbox update in the same commit.
+
+- [ ] **1. Compare two revisions**
+  - Move CQR-245 to In Progress in Linear when this task starts.
+  - Write `tests/revision_diff.rs` from the plan and see it fail.
+  - Add `Snapshot`, `Change` and `revisions::diff`, per approach 5.
+  - Done when: the diff tests pass.
+  - Commit: `feat(CQR-245): compare two revisions`.
+
+- [ ] **2. Send every write to the flag's draft**
+  - Write the draft tests in `tests/flag_revisions.rs` and the protected-environment
+    test in `tests/roles.rs`, and see them fail.
+  - Add `open_draft`, `draft`, `copy_in` and `find_with_rows`, move the six write
+    handlers and `flags::update` onto the draft, drop `update_environment`, and teach
+    the payload listeners to skip draft rows, per approaches 1 to 3.
+  - Update the existing write tests to read the draft.
+  - Done when: the Rust gates pass.
+  - Commit: `feat(CQR-245): send every flag change to a draft`.
+
+- [ ] **3. Discard a draft, and show it on the flag page**
+  - Write the discard and flag page tests, and see them fail.
+  - Add `flags::revisions::destroy` and its route, `draft` and `changes` on the flag
+    page, the banner, tabs and Discard dialog, Test attributes per tab, and the rule
+    pages' and edit form's wording, per approaches 4 and 6.
+  - Check the flag page in the built-in browser as the seeded editor and admin, at
+    375 px and 1280 px, light and dark: open a draft, switch tabs, test attributes on
+    each, discard.
+  - Done when: all seven gates pass.
+  - Commit: `feat(CQR-245): show the draft on the flag page`.
+
+- [ ] **4. Update `.specs/` to as-built (mandatory)**
+  - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md`,
+    `.cycles/README.md` and `features/admin-ui/README.md`.
+  - Commit: `docs(CQR-245): record the as-built drafts`.
+
+- [ ] **5. Open the PR and update Linear**
+  - Push the branch and open a PR against `feat/add-flag-revisions`, stacked on #43.
+  - Move CQR-245 to In Review and link the PR.
+  - Commit: `docs(CQR-245): hand off the cycle`.
