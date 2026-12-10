@@ -6,7 +6,7 @@ done.
 Branch: `feat/review-and-publish`, cut from `feat/send-changes-to-drafts`. One commit
 per task, with its checkbox update in the same commit.
 
-- [ ] **1. Publish a draft**
+- [x] **1. Publish a draft**
   - Move CQR-246 to In Progress in Linear when this task starts.
   - Write the `reached` tests in `tests/revision_diff.rs` and the publish tests in
     `tests/flag_revisions.rs`, and see them fail.
@@ -15,6 +15,7 @@ per task, with its checkbox update in the same commit.
     per approaches 1 to 3.
   - Done when: the Rust gates pass.
   - Commit: `feat(CQR-246): publish a draft`.
+  - Result, 2026-12-10: three `reached` tests in `tests/revision_diff.rs` and five publish tests in `tests/flag_revisions.rs` pass. `revisions::review` gathers the live revision, the changes and the protected environments reached, for Publish now and the page next. The policy takes a slice, as planned. `PublishRevision` authorizes `FlagPolicy::update` itself, so a viewer gets a 403 before any 404 or 422. 365 cargo tests pass, with the Rust gates.
 
 - [ ] **2. Review a revision before publishing**
   - Write the review page tests and the `revision-changes.test.ts` rows, and see them

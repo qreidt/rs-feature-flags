@@ -3,6 +3,8 @@ use laravel::prelude::*;
 
 use crate::models::{Flag, FlagPolicy, FlagRevision, RevisionStatus, User};
 
+pub mod publications;
+
 /// Discards the flag's draft. It stays in the history, apps keep the live revision, and the next
 /// change opens a new draft.
 pub async fn destroy(user: Authenticated<User>, flag: Flag, revision: FlagRevision) -> laravel::Result<Redirect> {

@@ -783,3 +783,159 @@ async fn test_attributes_evaluate_the_revision_of_the_open_tab(app: Application)
 
     Ok(())
 }
+
+fn publish(app: &Application, number: i32) -> TestRequest {
+    app.post(format!("/flags/checkout-redesign/revisions/{number}/publications"))
+        .json(json!({ "comment": "Turn on in staging" }))
+}
+
+async fn protect(key: &str) -> laravel::Result<()> {
+    let mut environment = environment(key).await?;
+    update!(environment { protected: true }).await?;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn publishing_makes_the_draft_live_and_bumps_the_version_once(app: Application) -> laravel::Result<()> {
+    let editor = User::factory().editor().create().await?;
+    let (flag, _) = checkout_live().await?;
+    toggle_staging(&app).acting_as(&editor).await;
+    app.put("/flags/checkout-redesign")
+        .acting_as(&editor)
+        .json(json!({ "default_value": "true" }))
+        .await;
+    let staging = environment("staging").await?;
+    payload(&app, &staging).await?;
+    let version = sdk_payloads::version().await?;
+
+    publish(&app, 2)
+        .acting_as(&editor)
+        .follow_redirects()
+        .await
+        .assert_inertia()
+        .component("Flags/Show")
+        .flash("published", 2)
+        .equals("draft", Value::Null)
+        .equals("live.number", 2);
+
+    assert_eq!(sdk_payloads::version().await?, version + 1);
+    let published = flag
+        .revisions()
+        .filter(FlagRevision::number.eq(2))
+        .first_or_fail()
+        .await?;
+    assert_eq!(published.status, RevisionStatus::Published);
+    assert_eq!(published.published_by, Some(editor.id));
+    assert!(published.published_at.is_some());
+    assert_eq!(published.comment.as_deref(), Some("Turn on in staging"));
+    let flag = Flag::find_or_fail(flag.id).await?;
+    assert_eq!(flag.published_revision_id, Some(published.id));
+    assert_eq!(flag.default_value, json!(true));
+
+    let in_staging = payload(&app, &staging).await?;
+    assert!(in_staging.features["checkout-redesign"].enabled);
+    assert_eq!(in_staging.features["checkout-redesign"].default_value, json!(true));
+    assert_eq!(
+        api_evaluation(&app, &staging, json!({})).await,
+        json!({ "value": true, "reason": "default" })
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn only_an_admin_publishes_a_draft_that_reaches_a_protected_environment(app: Application) -> laravel::Result<()> {
+    let editor = User::factory().editor().create().await?;
+    let admin = User::factory().create().await?;
+    let (flag, rules) = checkout_live().await?;
+    protect("production").await?;
+    app.put(format!("{PRODUCTION_RULES}/{}", rules[0].id))
+        .acting_as(&editor)
+        .json(json!({ "conditions": [], "value": "false" }))
+        .await;
+
+    publish(&app, 2).acting_as(&editor).await.assert_forbidden();
+    assert_eq!(draft_of(&flag).await?.number, 2);
+
+    publish(&app, 2)
+        .acting_as(&admin)
+        .await
+        .assert_redirect_to("/flags/checkout-redesign");
+    assert!(revisions::open_draft(&flag).await?.is_none());
+    assert_eq!(
+        Flag::find_or_fail(flag.id).await?.live_revision_id()?,
+        draft_id(&flag, 2).await?
+    );
+
+    Ok(())
+}
+
+async fn draft_id(flag: &Flag, number: i32) -> laravel::Result<u64> {
+    Ok(flag
+        .revisions()
+        .filter(FlagRevision::number.eq(number))
+        .first_or_fail()
+        .await?
+        .id)
+}
+
+#[laravel::test]
+async fn a_new_default_value_reaches_the_protected_environments_where_the_flag_is_on(
+    app: Application,
+) -> laravel::Result<()> {
+    let editor = User::factory().editor().create().await?;
+    checkout_live().await?;
+    protect("production").await?;
+    app.put("/flags/checkout-redesign")
+        .acting_as(&editor)
+        .json(json!({ "default_value": "true" }))
+        .await;
+
+    publish(&app, 2).acting_as(&editor).await.assert_forbidden();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn only_a_draft_with_changes_can_be_published(app: Application) -> laravel::Result<()> {
+    let editor = User::factory().editor().create().await?;
+    let viewer = User::factory().viewer().create().await?;
+    let (flag, _) = checkout_live().await?;
+    for enabled in [true, false] {
+        app.put("/flags/checkout-redesign/environments/staging")
+            .acting_as(&editor)
+            .json(json!({ "enabled": enabled }))
+            .await;
+    }
+
+    publish(&app, 2).acting_as(&editor).await.assert_unprocessable();
+    publish(&app, 1).acting_as(&editor).await.assert_not_found();
+    publish(&app, 9).acting_as(&editor).await.assert_not_found();
+
+    toggle_staging(&app).acting_as(&editor).await;
+    publish(&app, 2).acting_as(&viewer).await.assert_forbidden();
+    assert_eq!(draft_of(&flag).await?.number, 2);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn after_a_publish_the_next_change_copies_the_new_live_revision(app: Application) -> laravel::Result<()> {
+    let editor = User::factory().editor().create().await?;
+    let (flag, _) = checkout_live().await?;
+    toggle_staging(&app).acting_as(&editor).await;
+    publish(&app, 2).acting_as(&editor).await;
+
+    app.put("/flags/checkout-redesign/environments/production")
+        .acting_as(&editor)
+        .json(json!({ "enabled": false }))
+        .await;
+
+    let draft = draft_of(&flag).await?;
+    assert_eq!(draft.number, 3);
+    let states: Vec<_> = rows_of(&draft).iter().map(|row| row.enabled).collect();
+    assert_eq!(states, [false, true], "production off, and staging on as published");
+
+    Ok(())
+}

@@ -1,4 +1,6 @@
-use app::actions::revisions::{Change, EnvironmentState, RuleState, Snapshot, diff};
+use std::collections::BTreeSet;
+
+use app::actions::revisions::{Change, EnvironmentState, RuleState, Snapshot, diff, reached};
 use app::evaluation::Rollout;
 use app::models::{Condition, Operator};
 use serde_json::{Value, json};
@@ -202,4 +204,46 @@ fn environments_are_compared_apart() {
             },
         ]
     );
+}
+
+#[test]
+fn a_draft_reaches_the_environments_its_changes_touch() {
+    let staging = 2;
+    let live = snapshot(
+        json!(false),
+        &[(staging, false, vec![]), (PRODUCTION, true, vec![rule(12)])],
+    );
+    let draft = snapshot(
+        json!(false),
+        &[(staging, true, vec![]), (PRODUCTION, true, vec![rule(12)])],
+    );
+
+    assert_eq!(reached(&draft, &diff(&live, &draft)), BTreeSet::from([staging]));
+}
+
+#[test]
+fn a_new_default_value_reaches_every_environment_the_draft_has_on() {
+    let (development, staging) = (1, 2);
+    let live = snapshot(
+        json!(false),
+        &[
+            (development, true, vec![]),
+            (staging, false, vec![]),
+            (PRODUCTION, true, vec![rule(12)]),
+        ],
+    );
+    let mut draft = live.clone();
+    draft.default_value = json!(true);
+
+    assert_eq!(
+        reached(&draft, &diff(&live, &draft)),
+        BTreeSet::from([development, PRODUCTION])
+    );
+}
+
+#[test]
+fn no_changes_reach_nothing() {
+    let live = production(vec![rule(12)]);
+
+    assert!(reached(&live, &diff(&live, &live)).is_empty());
 }

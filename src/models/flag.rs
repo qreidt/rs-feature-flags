@@ -5,7 +5,7 @@ use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 use serde_json::{Number, Value, json};
 
-use crate::models::{FlagEnvironment, FlagRevision, Project, User};
+use crate::models::{Environment, FlagEnvironment, FlagRevision, Project, User};
 
 #[model(route_key = "key")]
 pub struct Flag {
@@ -97,6 +97,12 @@ impl FlagPolicy {
 
     pub fn delete(user: &User, _flag: &Flag) -> bool {
         user.can_edit()
+    }
+
+    /// Publishing a draft. `protected` holds the protected environments it reaches, which only
+    /// admins publish to.
+    pub fn publish(user: &User, _flag: &Flag, protected: &[Environment]) -> bool {
+        user.is_admin() || (user.can_edit() && protected.is_empty())
     }
 }
 
