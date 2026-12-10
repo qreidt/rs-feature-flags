@@ -34,7 +34,11 @@ task, with its checkbox update in the same commit.
   - Commit: `docs(CQR-247): record the as-built history and restore`.
   - Result, 2026-12-10: `architecture.md` has a CQR-247 block under Data, 375 cargo tests, and the CQR-246 gap about comparing with live replaced by one about discarded drafts. `product.md`, `roadmap.md` (CQR-246 in review as #45, CQR-247 built) and `.specs/README.md` describe the history and Restore. `.cycles/README.md` adds this cycle; `features/admin-ui/README.md` the history page and the live link.
 
-- [ ] **4. Open the PR and update Linear**
+- [x] **4. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/review-and-publish`, stacked on #45.
   - Move CQR-247 to In Review and link the PR.
   - Commit: `docs(CQR-247): hand off the cycle`.
+  - Result, 2026-12-10: pushed `feat/history-and-restore` and opened
+    [PR #46](https://github.com/qreidt/rs-feature-flags/pull/46) against
+    `feat/review-and-publish`, stacked on #45. CQR-247 is In Review with the PR linked.
+    Not merged.
