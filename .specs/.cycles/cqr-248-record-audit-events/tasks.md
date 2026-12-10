@@ -25,10 +25,11 @@ per task, with its checkbox update in the same commit.
   - Commit: `feat(CQR-248): record every other admin change`.
   - Result, 2026-12-10: four more tests in `tests/audit_log.rs` pass, nine in all: environments, connections and projects in one run; API keys with the secret absent; a role change and a removal; invitations created, accepted by the new user and revoked, with the token and password absent. Every write handler records inside a transaction, new ones where it had none. An update that changes nothing records nothing, for connections, projects, environments and roles as for flags. 384 cargo tests pass, with `cargo clippy --all-targets` and `cargo fmt --check`.
 
-- [ ] **3. Update `.specs/` to as-built (mandatory)**
+- [x] **3. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md` and
     `.cycles/README.md`. No page changes, so `features/admin-ui/README.md` stays.
   - Commit: `docs(CQR-248): record the as-built audit events`.
+  - Result, 2026-12-10: `architecture.md` has a CQR-248 block under Data and 384 cargo tests; `product.md`, `roadmap.md` (CQR-247 in review as #46, CQR-248 built) and `.specs/README.md` mention the audit events; `.cycles/README.md` adds this cycle. The local database is migrated for the new table.
 
 - [ ] **4. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/history-and-restore`, stacked on #46.

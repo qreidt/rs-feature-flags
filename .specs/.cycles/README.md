@@ -730,3 +730,16 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   wrap, and dropped the wrong "someone since removed" for a backfilled revision 1. 8
   more tests, 375 in all. All seven gates pass. Tasks in
   [tasks.md](./cqr-247-history-and-restore/tasks.md).
+- [CQR-248](https://linear.app/cqr/issue/CQR-248/record-every-admin-change-in-an-audit-log),
+  folder [cqr-248-record-audit-events/](./cqr-248-record-audit-events/). Record every
+  admin change in an audit log, step 5 of 6 for feature 8. **Status: implemented** on
+  2026-12-10, branch `feat/record-audit-events`, stacked on `feat/history-and-restore`
+  (PR #46). No question round. Built per
+  [plan.md](./cqr-248-record-audit-events/plan.md): `audit_events`, `AuditEvent`,
+  `audit::record` with `Audited` and `changes`, and a record in every admin write.
+  The planned risk didn't happen: `#[model]` takes `created_at` alone. As-built
+  deltas: a restore records `revision.restored` only, not a `revision.opened` too; an
+  update that changes nothing records nothing; publishing wraps `revisions::publish`
+  in an outer transaction, which nests. 9 tests, 384 in all. The cargo gates pass,
+  and the npm ones too, with no frontend change. Tasks in
+  [tasks.md](./cqr-248-record-audit-events/tasks.md).
