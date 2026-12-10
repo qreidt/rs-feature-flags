@@ -102,11 +102,16 @@ describes what the service is meant to be, what is implemented, and what is plan
   the first against `feat/projects-and-roles`. Each flag's default value, switches and
   rules belong to a numbered revision, every flag starts with revision 1 published,
   and payloads, the API, the flag page, the list and Test attributes read the
-  published one, naming each rule by its `origin_id` (CQR-244)
+  published one, naming each rule by its `origin_id` (CQR-244). Every change to a
+  switch, rule, order, rollout or default value goes to the flag's one shared draft,
+  opened by the first change as a copy of the live revision; apps keep their payload,
+  the flag page shows the draft under a banner with its change count and a read-only
+  Live tab, Test attributes follows the tab, Discard drops the draft, and editors may
+  draft changes to protected environments (CQR-245)
 - Not implemented yet: the rest of feature 8 and the other 8 roadmap features
-- Build status, 2026-12-10, on `feat/add-flag-revisions`: `npm run types:check`,
+- Build status, 2026-12-10, on `feat/send-changes-to-drafts`: `npm run types:check`,
   `npm run check`, `npm test` (160 tests), `npm run build`, `cargo fmt --check`,
-  `cargo clippy --all-targets` and `cargo test` (341 tests) all pass
+  `cargo clippy --all-targets` and `cargo test` (357 tests) all pass
 
 ## Document map
 

@@ -686,3 +686,19 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   its favor. The backfill left three scratch payloads and two local ones byte for byte
   the same. 12 new tests, 341 in all. All seven gates pass. Tasks in
   [tasks.md](./cqr-244-add-flag-revisions/tasks.md).
+- [CQR-245](https://linear.app/cqr/issue/CQR-245/send-every-flag-change-to-a-draft),
+  folder [cqr-245-send-changes-to-drafts/](./cqr-245-send-changes-to-drafts/). Send
+  every flag change to a draft, step 2 of 6 for feature 8. **Status: implemented** on
+  2026-12-10, branch `feat/send-changes-to-drafts`, stacked on
+  `feat/add-flag-revisions` (PR #43). No question round. Built per
+  [plan.md](./cqr-245-send-changes-to-drafts/plan.md): `revisions::draft` opening one
+  shared draft as a copy, `copy_in` finding a stale rule's copy by origin, every write
+  handler in a transaction on the draft, payload listeners skipping draft rows,
+  `FlagPolicy::update_environment` dropped, Discard at `DELETE
+  /flags/{flag}/revisions/{number}`, and the banner, tabs and per-tab Test attributes.
+  The plan's risks didn't bite: 20 older tests now read the draft through small helpers.
+  As-built deltas: `revisions::diff` and its `Snapshot`s were built here for the
+  banner's count, so CQR-246 reuses them; `revisions::current` joined the plan's
+  functions; "Review and publish" waits for CQR-246's page; Test attributes hides
+  results from the other tab. 16 more tests on balance, 357 in all. All seven gates pass. Tasks in
+  [tasks.md](./cqr-245-send-changes-to-drafts/tasks.md).
