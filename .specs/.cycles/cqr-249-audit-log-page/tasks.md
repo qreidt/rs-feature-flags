@@ -6,13 +6,14 @@ done.
 Branch: `feat/audit-log-page`, cut from `feat/record-audit-events`. One commit per
 task, with its checkbox update in the same commit.
 
-- [ ] **1. List the events**
+- [x] **1. List the events**
   - Move CQR-249 to In Progress in Linear when this task starts.
   - Write the `tests/audit_log.rs` page tests and see them fail.
   - Add `audit_events::index`, its route and filter, the links, and the flag page's
     `recent_events`, per approaches 1 and 2, with a first `AuditLog/Index`.
   - Done when: the Rust gates pass.
   - Commit: `feat(CQR-249): list the audit events`.
+  - Result, 2026-12-10: five page tests in `tests/audit_log.rs` pass, 14 there in all. `links` maps event ids to URLs through one `existing!` query per subject type on the page. `AuditLog/Index` is a heading for now; task 2 fills it. 389 cargo tests pass, with the Rust gates.
 
 - [ ] **2. Word the events on the page and the flag**
   - Write `audit-events.test.ts` and see it fail.

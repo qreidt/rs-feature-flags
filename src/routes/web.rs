@@ -3,8 +3,8 @@ use laravel::http::middleware::PreventRequestForgery;
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    api_keys, dashboard, environments, flags, invitation_acceptances, invitations, projects, sdk_connections, session,
-    users,
+    api_keys, audit_events, dashboard, environments, flags, invitation_acceptances, invitations, projects,
+    sdk_connections, session, users,
 };
 
 pub fn routes(route: &mut Router) {
@@ -95,6 +95,7 @@ pub fn routes(route: &mut Router) {
         route.post("/api-keys", api_keys::store);
         route.get("/api-keys/create", api_keys::create);
         route.delete("/api-keys/{api_key}", api_keys::destroy);
+        route.get("/audit-log", audit_events::index);
         route.get("/users", users::index);
         route.put("/users/{user}", users::update);
         route.delete("/users/{user}", users::destroy);

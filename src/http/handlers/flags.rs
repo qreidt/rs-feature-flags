@@ -8,7 +8,7 @@ use serde_json::json;
 
 use crate::actions;
 use crate::actions::revisions::Snapshot;
-use crate::models::{Environment, Flag, FlagPolicy, FlagRevision, Project, User, ValueType};
+use crate::models::{AuditEvent, Environment, Flag, FlagPolicy, FlagRevision, Project, User, ValueType};
 
 pub mod environments;
 pub mod evaluations;
@@ -176,10 +176,16 @@ pub async fn show(mut flag: Flag) -> laravel::Result<Page> {
         actions::revisions::diff(&Snapshot::from(&live), &Snapshot::from(draft)).len()
     });
     let environments = Environment::query().order_by(Environment::id.asc()).get().await?;
+    let recent_events = AuditEvent::query()
+        .filter(AuditEvent::subject_type.eq("flag") & AuditEvent::subject_id.eq(flag.id))
+        .order_by(AuditEvent::id.desc())
+        .limit(5)
+        .get()
+        .await?;
 
     Ok(inertia::render(
         "Flags/Show",
-        props! { flag, live, draft, changes, environments },
+        props! { flag, live, draft, changes, environments, recent_events },
     ))
 }
 
