@@ -28,10 +28,11 @@ task, with its checkbox update in the same commit.
   - Commit: `feat(CQR-247): restore a past revision`.
   - Result, 2026-12-10: three restore tests in `tests/flag_revisions.rs` pass. `draft` and `restore` share `open_copy`, and `lock` takes the flag's row for both and for `publish`. The review page gets `restorable` and `open_draft`. Checked in the built-in browser as the seeded editor on the local database at 1280 px and 375 px, light and dark, with no sideways scroll: the flag page's "Live: revision 4" opened the history, which listed 4 to 1 with badges, people, the CQR-246 comment and summaries; revision 3 compared with revision 1, since 2 was discarded, and Restore opened draft 5 on its review against live 4; revision 1 then read "Discard the open draft first: revision 5"; Discard dropped draft 5, and both local payloads are as before the cycle. The check led to three fixes: the history's names, comments and summaries wrap so the table fits at 1280 px, revision 1 of a backfilled flag reads "Unknown" in the list, and the review page leaves out the name when there is none rather than saying someone was removed. 375 cargo tests and 170 npm tests pass, with all seven gates.
 
-- [ ] **3. Update `.specs/` to as-built (mandatory)**
+- [x] **3. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md`,
     `.cycles/README.md` and `features/admin-ui/README.md`.
   - Commit: `docs(CQR-247): record the as-built history and restore`.
+  - Result, 2026-12-10: `architecture.md` has a CQR-247 block under Data, 375 cargo tests, and the CQR-246 gap about comparing with live replaced by one about discarded drafts. `product.md`, `roadmap.md` (CQR-246 in review as #45, CQR-247 built) and `.specs/README.md` describe the history and Restore. `.cycles/README.md` adds this cycle; `features/admin-ui/README.md` the history page and the live link.
 
 - [ ] **4. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/review-and-publish`, stacked on #45.

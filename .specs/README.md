@@ -111,11 +111,14 @@ describes what the service is meant to be, what is implemented, and what is plan
   reviews a draft against the live revision, environment by environment, and Publish
   makes it live with a comment in one transaction and one payload bump; only admins
   publish a draft that reaches a protected environment, and an empty one can't be
-  published (CQR-246)
+  published (CQR-246). `/flags/{flag}/revisions` lists every revision newest first with
+  its status, people, date, comment and summary; a past revision reads against the one
+  published before it and can be restored as a new draft, once no draft is open
+  (CQR-247)
 - Not implemented yet: the rest of feature 8 and the other 8 roadmap features
-- Build status, 2026-12-10, on `feat/review-and-publish`: `npm run types:check`,
+- Build status, 2026-12-10, on `feat/history-and-restore`: `npm run types:check`,
   `npm run check`, `npm test` (170 tests), `npm run build`, `cargo fmt --check`,
-  `cargo clippy --all-targets` and `cargo test` (367 tests) all pass
+  `cargo clippy --all-targets` and `cargo test` (375 tests) all pass
 
 ## Document map
 
