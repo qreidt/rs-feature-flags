@@ -66,7 +66,8 @@ describe('valuesText', () => {
 });
 
 describe('describeReason', () => {
-    const rule = (id: number) => ({ id }) as TargetingRule;
+    // A copy in a later revision: its own id, its first version's origin.
+    const rule = (origin_id: number) => ({ id: origin_id + 100, origin_id }) as TargetingRule;
     const rules = [rule(7), rule(4), rule(9)];
 
     it.each<[Evaluation, string]>([
@@ -75,6 +76,7 @@ describe('describeReason', () => {
         [{ environment_id: 1, value: true, reason: 'rule', rule_id: 7 }, 'Rule 1'],
         [{ environment_id: 1, value: true, reason: 'rule', rule_id: 9 }, 'Rule 3'],
         [{ environment_id: 1, value: true, reason: 'rule', rule_id: 5 }, 'A rule'],
+        [{ environment_id: 1, value: true, reason: 'rule', rule_id: 107 }, 'A rule'],
     ])('%j reads %j', (evaluation, text) => {
         expect(describeReason(evaluation, rules)).toBe(text);
     });

@@ -18,7 +18,7 @@ commit per task, with its checkbox update in the same commit.
   - Commit: `feat(CQR-244): add flag revisions`.
   - Result, 2026-12-09: seven model tests in `tests/flag_revisions.rs` pass, and the whole suite stays green. The toggle's upsert moved to the new unique pair here, since the old index is gone. Pointing a new flag at revision 1 is a query update that keeps `updated_at`: a model update refreshed it even when given the old value, which reordered the flags list.
 
-- [ ] **2. Read live state through the published revision**
+- [x] **2. Read live state through the published revision**
   - Write the invisibility, origin id, default value and seeded payload tests from the
     plan, and see them fail.
   - Move `flag_definitions`, `flags::show`, `index`, `update`, `evaluations::store`,
@@ -29,6 +29,7 @@ commit per task, with its checkbox update in the same commit.
     the list and Test attributes in the built-in browser as the seeded admin.
   - Done when: all seven gates pass.
   - Commit: `feat(CQR-244): read live state from the published revision`.
+  - Result, 2026-12-10: four tests in `tests/flag_revisions.rs` (a draft changes no payload, API answer, flag page, list badge or Test attributes; rules go out under their origin ids; editing the default value updates the live revision) and one in `tests/sdk_payloads.rs` (the seeded development payload, as served before). They were written after the code, so the origin id test was checked to fail with `rule.id` put back. `Flag::flag_environments` is gone; `Flag::live_rows()` reads the loaded live revision's rows. The flag page gets a `live` prop. 341 cargo tests and 556 npm tests pass, with all seven gates. The scratch database's three payloads and the local database's two are byte for byte the same after migrating. The flags list, the flag page and Test attributes look as before at 1024 px, with no console errors.
 
 - [ ] **3. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md`,

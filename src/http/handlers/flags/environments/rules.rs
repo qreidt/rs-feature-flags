@@ -151,7 +151,9 @@ pub async fn store(
 
     // Adding a rule never turns a flag on: a new row starts off, and an existing one keeps its state.
     let row = FlagEnvironment::first_or_create(
-        FlagEnvironment::flag_id.eq(flag.id) & FlagEnvironment::environment_id.eq(environment.id),
+        FlagEnvironment::flag_id.eq(flag.id)
+            & FlagEnvironment::flag_revision_id.eq(flag.live_revision_id()?)
+            & FlagEnvironment::environment_id.eq(environment.id),
         create!(FlagEnvironment { enabled: false, .. }),
     )
     .await?;
@@ -235,12 +237,14 @@ fn served_value(flag: &Flag, input: &NewTargetingRule) -> laravel::Result<Value>
     Ok(value)
 }
 
-/// A rule binds by id alone, so the URL's flag and environment are checked against it here.
+/// A rule binds by id alone, so the URL's flag and environment are checked against it here, and a
+/// rule of another revision is as missing as one of another flag.
 async fn ensure_rule_of(flag: &Flag, environment: &Environment, rule: &TargetingRule) -> laravel::Result<()> {
     let owned = FlagEnvironment::query()
         .filter(
             FlagEnvironment::id.eq(rule.flag_environment_id)
                 & FlagEnvironment::flag_id.eq(flag.id)
+                & FlagEnvironment::flag_revision_id.eq(flag.live_revision_id()?)
                 & FlagEnvironment::environment_id.eq(environment.id),
         )
         .exists()

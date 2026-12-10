@@ -21,8 +21,6 @@ pub struct Flag {
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 
-    #[has_many]
-    pub flag_environments: HasMany<FlagEnvironment>,
     #[belongs_to]
     pub project: BelongsTo<Option<Project>>,
     #[has_many]
@@ -37,6 +35,14 @@ impl Flag {
     pub fn live_revision_id(&self) -> laravel::Result<u64> {
         self.published_revision_id
             .ok_or_else(|| laravel::Error::msg(format!("the flag {} has no published revision", self.key)))
+    }
+
+    /// The live revision's rows, as loaded through `published_revision`.
+    pub fn live_rows(&self) -> &[FlagEnvironment] {
+        self.published_revision
+            .as_ref()
+            .map(|revision| &revision.flag_environments[..])
+            .unwrap_or_default()
     }
 }
 

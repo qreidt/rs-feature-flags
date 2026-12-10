@@ -128,7 +128,8 @@ async fn environments(keys: &[&str]) -> laravel::Result<Vec<Environment>> {
 }
 
 async fn rows_of(flag: &Flag) -> laravel::Result<Vec<FlagEnvironment>> {
-    flag.flag_environments()
+    FlagEnvironment::query()
+        .filter(FlagEnvironment::flag_id.eq(flag.id))
         .with(FlagEnvironment::environment)
         .order_by(FlagEnvironment::environment_id.asc())
         .get()
@@ -171,9 +172,9 @@ async fn the_flag_page_lists_environments_and_states(app: Application) -> larave
         .has_count("environments", 3)
         .equals("environments.0.key", "development")
         .equals("environments.2.key", "production")
-        .has_count("flag.flag_environments", 1)
-        .equals("flag.flag_environments.0.environment_id", development.id)
-        .equals("flag.flag_environments.0.enabled", true);
+        .has_count("live.flag_environments", 1)
+        .equals("live.flag_environments.0.environment_id", development.id)
+        .equals("live.flag_environments.0.enabled", true);
 
     Ok(())
 }

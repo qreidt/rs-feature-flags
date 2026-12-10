@@ -242,20 +242,20 @@ async fn the_flag_page_sends_each_rows_rules_in_order(app: Application) -> larav
         .assert_ok()
         .assert_inertia()
         .component("Flags/Show")
-        .has_count("flag.flag_environments", 2)
-        .equals("flag.flag_environments.0.id", development.id)
-        .has_count("flag.flag_environments.0.targeting_rules", 2)
-        .equals("flag.flag_environments.0.targeting_rules.0.position", 1)
-        .equals("flag.flag_environments.0.targeting_rules.0.conditions.0.operator", "in")
-        .equals("flag.flag_environments.0.targeting_rules.0.conditions.0.values.1", "PT")
+        .has_count("live.flag_environments", 2)
+        .equals("live.flag_environments.0.id", development.id)
+        .has_count("live.flag_environments.0.targeting_rules", 2)
+        .equals("live.flag_environments.0.targeting_rules.0.position", 1)
+        .equals("live.flag_environments.0.targeting_rules.0.conditions.0.operator", "in")
+        .equals("live.flag_environments.0.targeting_rules.0.conditions.0.values.1", "PT")
         .equals(
-            "flag.flag_environments.0.targeting_rules.0.conditions.1.attribute",
+            "live.flag_environments.0.targeting_rules.0.conditions.1.attribute",
             "plan",
         )
-        .equals("flag.flag_environments.0.targeting_rules.0.value", true)
-        .equals("flag.flag_environments.0.targeting_rules.1.position", 2)
-        .equals("flag.flag_environments.0.targeting_rules.1.value", false)
-        .has_count("flag.flag_environments.1.targeting_rules", 1);
+        .equals("live.flag_environments.0.targeting_rules.0.value", true)
+        .equals("live.flag_environments.0.targeting_rules.1.position", 2)
+        .equals("live.flag_environments.0.targeting_rules.1.value", false)
+        .has_count("live.flag_environments.1.targeting_rules", 1);
 
     Ok(())
 }
@@ -271,8 +271,8 @@ async fn an_off_row_still_sends_its_rules(app: Application) -> laravel::Result<(
         .acting_as(&user)
         .await
         .assert_inertia()
-        .equals("flag.flag_environments.0.enabled", false)
-        .has_count("flag.flag_environments.0.targeting_rules", 1);
+        .equals("live.flag_environments.0.enabled", false)
+        .has_count("live.flag_environments.0.targeting_rules", 1);
 
     Ok(())
 }
@@ -1091,9 +1091,9 @@ async fn moving_up_swaps_with_the_rule_above(app: Application) -> laravel::Resul
         .acting_as(&user)
         .await
         .assert_inertia()
-        .equals("flag.flag_environments.0.targeting_rules.0.id", rules[0].id)
-        .equals("flag.flag_environments.0.targeting_rules.1.id", rules[2].id)
-        .equals("flag.flag_environments.0.targeting_rules.2.id", rules[1].id);
+        .equals("live.flag_environments.0.targeting_rules.0.id", rules[0].id)
+        .equals("live.flag_environments.0.targeting_rules.1.id", rules[2].id)
+        .equals("live.flag_environments.0.targeting_rules.2.id", rules[1].id);
 
     Ok(())
 }
