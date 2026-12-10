@@ -45,8 +45,13 @@ commit per task, with its checkbox update in the same commit.
     `feat/projects-and-roles`, which ends at the same commit, so task 4's PR targets
     that branch instead.
 
-- [ ] **4. Open the PR and update Linear**
+- [x] **4. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/scope-connections-and-keys`, stacked
     on #41.
   - Move CQR-244 to In Review and link the PR.
   - Commit: `docs(CQR-244): hand off the cycle`.
+  - Result, 2026-12-10: pushed `feat/add-flag-revisions` and opened
+    [PR #43](https://github.com/qreidt/rs-feature-flags/pull/43) against
+    `feat/projects-and-roles`, stacked on #42, which replaced #32 to #41 and ends at the
+    same commit as `feat/scope-connections-and-keys`. CQR-244 is In Review with the PR
+    linked. Not merged.
