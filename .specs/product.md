@@ -134,7 +134,9 @@ project, and [roadmap.md](./roadmap.md) tracks their status.
    admins create, rename and delete them; a project still holding flags can't be
    deleted (CQR-241). Editors put a flag in a project when they create or edit it,
    and anyone narrows the flags list to one project, or to the flags in none, with a
-   link they can share (CQR-242).
+   link they can share (CQR-242). An SDK connection or API key can be limited to one
+   project when it's created, so that app sees only that project's flags; a project
+   an app or backend still reads can't be deleted (CQR-243).
 8. **Revisions and audit log.** Every change starts as a draft you review and publish,
    with a history you can compare and roll back.
 9. **Saved groups.** Reusable lists of IDs or conditions that any rule can use.

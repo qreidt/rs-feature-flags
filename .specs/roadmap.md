@@ -44,8 +44,8 @@ shows once (CQR-228), and `POST /api/evaluations`, which takes a bearer key and 
 user's attributes and returns every flag of the key's environment evaluated, with a
 `curl` call to try it beside a new secret (CQR-232). That completes v1 · Core.
 
-Feature 7, Projects and roles, is in progress in ten stacked tickets, CQR-234 to
-CQR-243, the first against `main`. So far every user has a role, viewer, editor or
+Feature 7, Projects and roles, is built in ten stacked tickets, CQR-234 to CQR-243,
+the first against `main`, all in review. Every user has a role, viewer, editor or
 admin, which every page knows (CQR-234), and the server and the pages hold each role to
 what it may change: viewers nothing, editors flags and connections, admins everything
 (CQR-235), admins can protect an environment, `production` in the seeder, from
@@ -53,8 +53,9 @@ editors (CQR-236), admins manage users and their roles at `/users` (CQR-237),
 admins invite people there with a one-time link (CQR-238), the invitee accepts it
 by picking a name and a password (CQR-239), a flag may belong to a project, with
 `checkout` seeded (CQR-240), admins manage projects at `/projects`, which everyone
-reads (CQR-241), and editors put flags in projects while anyone filters the flags list
-by one (CQR-242).
+reads (CQR-241), editors put flags in projects while anyone filters the flags list
+by one (CQR-242), and an SDK connection or API key can be limited to one project's
+flags (CQR-243).
 
 ## Milestones
 
@@ -188,7 +189,7 @@ the roles table, the users and invitations pages, projects and the flag page per
 | CQR-240 | Add the projects table and Project model                 | in review, PR #38, cycle `cqr-240-add-the-projects-table` |
 | CQR-241 | List, create, edit and delete projects at `/projects`    | in review, PR #39, cycle `cqr-241-manage-projects` |
 | CQR-242 | Put flags in projects and filter the flags list          | in review, PR #40, cycle `cqr-242-flags-in-projects` |
-| CQR-243 | Limit an SDK connection or API key to one project        | planned                   |
+| CQR-243 | Limit an SDK connection or API key to one project        | in review, PR #41, cycle `cqr-243-scope-connections-and-keys` |
 
 ## Roadmap risks
 

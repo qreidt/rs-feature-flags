@@ -260,6 +260,16 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   add Project after Description, "No project" first, hint "Group it with related
   flags. You can change it later." The flag page shows the project's name under the
   title, linking to its list, or "No project".
+- **An SDK connection or API key can be limited to a project** (CQR-243). Both create
+  forms add Project after the environment, "All projects" first, hinted as fixed once
+  created like the environment. Both lists show a sky badge with a folder icon and the
+  project's name beside the environment's badge, wrapping under it on narrow screens;
+  an unscoped one shows no badge. The connection page has a Project row, the badge or
+  "All projects", and its edit form shows the project as a disabled field. The
+  project's delete dialog lists every use, each linking where it's handled: the flag
+  count to `/flags?project={key}`, connections to `/sdk-connections` and keys to
+  `/api-keys`. The keys table's `sr-only` Actions header is `relative`, as on
+  `/users`, so the page fits at 375 px.
 - **Dark mode follows the OS.** Catalyst's `dark:` variants handle it, with no toggle.
 - **`/` redirects.** Signed-in users go to `/dashboard`, guests to `/login` (CQR-202).
 - **The back button can't show admin pages after signing out** (CQR-200). Inertia
@@ -335,3 +345,4 @@ Installed versions, from `package-lock.json`:
 | CQR-239 | The page that accepts an invitation, implemented |
 | CQR-241 | The projects pages and their sidebar link, implemented |
 | CQR-242 | The project filter, column, form field and flag page link, implemented |
+| CQR-243 | The project on connection and key forms, lists and pages, and the delete dialog's uses, implemented |

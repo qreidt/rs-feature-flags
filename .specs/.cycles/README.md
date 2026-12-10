@@ -655,3 +655,17 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   shared `components/project-select.tsx`. 8 new tests in `tests/flags.rs`, 315 in
   all. All seven gates pass. Tasks in
   [tasks.md](./cqr-242-flags-in-projects/tasks.md).
+- [CQR-243](https://linear.app/cqr/issue/CQR-243/limit-an-sdk-connection-or-api-key-to-one-project),
+  folder [cqr-243-scope-connections-and-keys/](./cqr-243-scope-connections-and-keys/).
+  Limit an SDK connection or API key to one project, step 10 of 10 for feature 7.
+  **Status: implemented** on 2026-12-09, branch `feat/scope-connections-and-keys`,
+  stacked on `feat/flags-in-projects`, in review as PR #41. No question round. Built
+  per [plan.md](./cqr-243-scope-connections-and-keys/plan.md): `project_id` on both
+  tables and create forms, `for_environment` filtered by project, the payload cache
+  key with `all` or the project's id, the project badge on both lists, and a delete
+  refused with every use named. The named risk didn't happen: the test cache keeps
+  payloads between requests. As-built deltas: `for_environment` takes the
+  `project_id`, the "cache apart" test became assertions in the scoped payload test,
+  and `/api-keys` now fits at 375 px, closing the gap from CQR-238. 14 new tests, 329
+  in all. All seven gates pass. Tasks in
+  [tasks.md](./cqr-243-scope-connections-and-keys/tasks.md).

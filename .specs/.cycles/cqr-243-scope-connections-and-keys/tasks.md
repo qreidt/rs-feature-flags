@@ -82,10 +82,16 @@ commit per task, with its checkbox update in the same commit.
     329, 2 new; `clippy`, `fmt --check`, `types:check`, `check`, `npm test` (555)
     and `npm run build` are clean.
 
-- [ ] **4. Update `.specs/` to as-built (mandatory)**
+- [x] **4. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md`,
     `.cycles/README.md` and `features/admin-ui/README.md`.
   - Commit: `docs(CQR-243): record the as-built project scopes`.
+  - Result, 2026-12-09: all six updated. `architecture.md` gets the CQR-243 data
+    section, `issue`'s new argument, the payload cache key with the project, 329 tests
+    in the gates table, and loses the `/api-keys` width gap, closed in task 3.
+    `product.md`, `roadmap.md` and `.specs/README.md` call feature 7 built and in
+    review, with CQR-243 as PR #41. `.cycles/README.md` adds this cycle, and
+    `features/admin-ui/README.md` the forms, badges, page row and delete dialog.
 
 - [ ] **5. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/flags-in-projects`, stacked on #40.

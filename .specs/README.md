@@ -71,8 +71,8 @@ describes what the service is meant to be, what is implemented, and what is plan
   secret as a bearer token and a user's attributes, returns every flag of the key's
   environment as the flag page would evaluate it, and answers a bad key with a JSON
   401, with a `curl` call to try it beside a new secret (CQR-232)
-- In progress: feature 7, Projects and roles, CQR-234 to CQR-243, as stacked PRs, the
-  first against `main`. Every user has a role, viewer, editor or admin, shared with
+- Built and in review: feature 7, Projects and roles, CQR-234 to CQR-243, as stacked
+  PRs, the first against `main`. Every user has a role, viewer, editor or admin, shared with
   every page as `auth.user.role`. Users from before the column are admins, a user
   created without a role is a viewer, and the seeder adds one user per role (CQR-234).
   A policy per resource refuses a write the role doesn't allow with a 403: viewers
@@ -93,11 +93,14 @@ describes what the service is meant to be, what is implemented, and what is plan
   projects there, and one with flags can't be deleted until they move (CQR-241).
   Editors choose a flag's project on its forms and can move it later, the flag page
   links to its project's flags, and `/flags?project=checkout` or `?project=none`
-  narrows the list, from a filter beside the heading (CQR-242)
-- Not implemented yet: the rest of feature 7 and the other 9 roadmap features
-- Build status, 2026-12-09, on `feat/flags-in-projects`: `npm run types:check`,
+  narrows the list, from a filter beside the heading (CQR-242). An SDK connection or
+  API key may be limited to one project when it's created: its payload or
+  evaluations then hold only that project's flags, a badge shows the project on the
+  lists, and a project a connection or key reads can't be deleted (CQR-243)
+- Not implemented yet: the other 9 roadmap features
+- Build status, 2026-12-09, on `feat/scope-connections-and-keys`: `npm run types:check`,
   `npm run check`, `npm test` (159 tests), `npm run build`, `cargo fmt --check`,
-  `cargo clippy --all-targets` and `cargo test` (315 tests) all pass
+  `cargo clippy --all-targets` and `cargo test` (329 tests) all pass
 
 ## Document map
 
