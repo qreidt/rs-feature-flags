@@ -6,7 +6,7 @@ use laravel::prelude::*;
 
 use serde_json::json;
 
-use crate::actions::{audit, revisions};
+use crate::actions::{audit, revisions, webhooks};
 use crate::http::handlers::flags;
 use crate::models::{Environment, Flag, FlagPolicy, FlagRevision, RevisionStatus, User};
 
@@ -46,8 +46,9 @@ pub async fn store(
     });
 
     db::transaction(async |_| {
-        revisions::publish(&flag, &revision, &user, input.comment).await?;
-        audit::record(&user, "revision.published", &flag, details).await
+        revisions::publish(&flag, &revision, &user, input.comment.clone()).await?;
+        audit::record(&user, "revision.published", &flag, details).await?;
+        webhooks::published(&flag, &revision, &user, input.comment.as_deref(), &review, &keys).await
     })
     .await?;
     inertia::flash("published", revision.number)?;

@@ -35,13 +35,25 @@ its checkbox update in the same commit.
     per approach 2, the schedule as `retry_after(attempt)`. Not covered by a test: the
     timeout's own wording, since the fake fails a connection but can't time one out.
     `clippy` and `fmt` clean.
-- [ ] **3. Send published flags and group changes**
+- [x] **3. Send published flags and group changes**
   - Write the publish and saved group tests, and see them fail.
   - Build approaches 3 and 4 for `flags.published` and `saved_group.updated`:
     `src/actions/webhooks.rs`, `by_environment` and `Review::reaching`, and the
     dispatches in publications and saved groups.
   - Done when: `cargo test`, `clippy` and `fmt` pass.
   - Commit: `feat(CQR-262): send published flags and group changes to webhooks`.
+  - Result, 2026-12-11: two tests failed first, with nothing queued, then passed: a
+    draft switching on staging and production with a new default value queues
+    nothing until it's published, then one event per environment to the webhook for
+    every environment and staging's own to the staging webhook, with the body's flag,
+    revision, summary and changes, a shared `id` per environment, and nothing to a
+    disabled webhook, development's or one hearing only groups; and creating, editing
+    and deleting a group queuing `saved_group.updated` with `change` to a staging
+    webhook hearing groups, an edit changing nothing queuing nothing, and no body
+    carrying the IDs. Built per approaches 3 and 4. As-built: the bodies come from
+    `src/actions/webhooks.rs`'s `published`, `group_changed` and `ping`, sharing
+    `send`; `occurred_at` is the timestamp's RFC 3339 text. `cargo test` 496,
+    `clippy` and `fmt` clean.
 - [ ] **4. Send a test and list deliveries on the webhook page**
   - Write the Send test and page tests, and see them fail.
   - Build the ping, `webhooks/pings.rs` and its route, `deliveries` on `show`, and

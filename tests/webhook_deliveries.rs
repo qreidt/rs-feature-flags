@@ -1,9 +1,12 @@
 use app::jobs::DeliverWebhook;
-use app::models::{Webhook, WebhookDelivery};
+use app::models::{Environment, Flag, User, Webhook, WebhookDelivery, WebhookEvent};
+use laravel::db::Json;
 use laravel::http::Method;
 use laravel::http::client;
 use laravel::model::{create, update};
+use laravel::queue::{self, QueueFake};
 use laravel::testing::prelude::*;
+use serde_json::{Value, json};
 
 const BODY: &str = r#"{"id":"msg_test","event":"flags.published"}"#;
 
@@ -183,6 +186,176 @@ async fn a_disabled_webhook_gets_nothing_but_a_ping(app: Application) -> laravel
 
     app.job(delivery(&webhook, "ping")).await.assert_succeeded();
     http.assert_sent_count(1);
+
+    Ok(())
+}
+
+/// Each queued delivery as the webhook's name and the body it would send.
+fn queued(queue: &QueueFake) -> Vec<(String, Value)> {
+    queue
+        .pushed::<DeliverWebhook>()
+        .iter()
+        .map(|pushed| {
+            let job = pushed.job();
+            let body: Value = serde_json::from_str(&job.body).expect("a JSON body");
+            assert_eq!(body["id"], job.event_id.as_str());
+            assert_eq!(body["event"], job.event.as_str());
+            (job.webhook.name.clone(), body)
+        })
+        .collect()
+}
+
+#[laravel::test]
+async fn publishing_sends_each_changed_environment_to_the_webhooks_hearing_it(app: Application) -> laravel::Result<()> {
+    let queue = queue::fake();
+    let admin = create!(User::factory() { name: "Ana Souza" }).await?;
+    create!(Flag::factory() { key: "checkout-redesign" }).await?;
+    create!(Environment::factory() { key: "production" }).await?;
+    let staging = create!(Environment::factory() { key: "staging" }).await?;
+    let development = create!(Environment::factory() { key: "development" }).await?;
+    create!(Webhook::factory() { name: "Everywhere" }).await?;
+    create!(Webhook::factory() { name: "Staging", environment_id: Some(staging.id) }).await?;
+    create!(Webhook::factory() { name: "Development", environment_id: Some(development.id) }).await?;
+    create!(Webhook::factory() { name: "Disabled", enabled: false }).await?;
+    create!(Webhook::factory() {
+        name: "Groups only",
+        events: Json(vec![WebhookEvent::SavedGroupUpdated]),
+    })
+    .await?;
+
+    for environment in ["staging", "production"] {
+        app.put(format!("/flags/checkout-redesign/environments/{environment}"))
+            .acting_as(&admin)
+            .json(json!({ "enabled": true }))
+            .await
+            .assert_redirect();
+    }
+    app.put("/flags/checkout-redesign")
+        .acting_as(&admin)
+        .json(json!({ "default_value": "true" }))
+        .await
+        .assert_redirect();
+    queue.assert_nothing_pushed();
+
+    app.post("/flags/checkout-redesign/revisions/2/publications")
+        .acting_as(&admin)
+        .json(json!({ "comment": "Launch" }))
+        .await
+        .assert_redirect();
+
+    let mut sent = queued(&queue);
+    sent.sort_by_key(|(name, body)| (name.clone(), body["environment"]["key"].to_string()));
+    let to: Vec<(&str, &str)> = sent
+        .iter()
+        .map(|(name, body)| (name.as_str(), body["environment"]["key"].as_str().expect("a key")))
+        .collect();
+    assert_eq!(
+        to,
+        [
+            ("Everywhere", "production"),
+            ("Everywhere", "staging"),
+            ("Staging", "staging")
+        ]
+    );
+
+    let staging_event = &sent[2].1;
+    assert_eq!(staging_event["event"], "flags.published");
+    assert!(staging_event["id"].as_str().is_some_and(|id| id.starts_with("msg_")));
+    assert!(
+        staging_event["occurred_at"]
+            .as_str()
+            .is_some_and(|at| at.ends_with('Z'))
+    );
+    assert_eq!(
+        staging_event["flag"],
+        json!({ "key": "checkout-redesign", "value_type": "boolean" })
+    );
+    assert_eq!(
+        staging_event["revision"],
+        json!({
+            "number": 2,
+            "comment": "Launch",
+            "published_by": "Ana Souza",
+            "summary": "default value changed · staging: switched on",
+        })
+    );
+    assert_eq!(
+        staging_event["changes"],
+        json!([
+            { "kind": "default_value", "from": false, "to": true },
+            { "kind": "switch", "from": false, "to": true },
+        ])
+    );
+    assert_eq!(
+        sent[1].1["id"], staging_event["id"],
+        "one event, sent to each webhook hearing it"
+    );
+    assert_ne!(sent[0].1["id"], staging_event["id"], "an event per environment");
+    assert_eq!(
+        sent[0].1["revision"]["summary"],
+        "default value changed · production: switched on"
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn group_changes_reach_every_webhook_hearing_them(app: Application) -> laravel::Result<()> {
+    let queue = queue::fake();
+    let editor = User::factory().editor().create().await?;
+    let staging = create!(Environment::factory() { key: "staging" }).await?;
+    let groups = vec![WebhookEvent::SavedGroupUpdated];
+    create!(Webhook::factory() { name: "Staging groups", environment_id: Some(staging.id), events: Json(groups.clone()) })
+        .await?;
+    create!(Webhook::factory() { name: "Off", enabled: false, events: Json(groups) }).await?;
+    create!(Webhook::factory() { name: "Flags only" }).await?;
+
+    let ids = "u_secret_1, u_secret_2";
+    app.post("/saved-groups")
+        .acting_as(&editor)
+        .form([
+            ("key", "beta-testers"),
+            ("name", "Beta testers"),
+            ("kind", "ids"),
+            ("attribute", "id"),
+            ("ids", ids),
+        ])
+        .await
+        .assert_redirect();
+    let edit = |name: &'static str| {
+        app.put("/saved-groups/beta-testers").acting_as(&editor).form([
+            ("name", name),
+            ("attribute", "id"),
+            ("ids", ids),
+        ])
+    };
+    edit("Beta testers").await.assert_redirect();
+    edit("Testers").await.assert_redirect();
+    app.delete("/saved-groups/beta-testers")
+        .acting_as(&editor)
+        .await
+        .assert_redirect();
+
+    let sent = queued(&queue);
+    let changes: Vec<(&str, &Value)> = sent
+        .iter()
+        .map(|(name, body)| (name.as_str(), &body["saved_group"]["change"]))
+        .collect();
+    assert_eq!(
+        changes,
+        [
+            ("Staging groups", &json!("created")),
+            ("Staging groups", &json!("updated")),
+            ("Staging groups", &json!("deleted")),
+        ],
+        "an edit that changes nothing sends nothing"
+    );
+    assert_eq!(sent[1].1["event"], "saved_group.updated");
+    assert_eq!(
+        sent[1].1["saved_group"],
+        json!({ "key": "beta-testers", "name": "Testers", "kind": "ids", "change": "updated" })
+    );
+    assert!(sent.iter().all(|(_, body)| !body.to_string().contains("u_secret")));
 
     Ok(())
 }

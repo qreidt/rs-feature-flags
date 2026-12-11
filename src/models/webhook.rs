@@ -53,6 +53,16 @@ impl WebhookEvent {
     pub const ALL: [WebhookEvent; 2] = [Self::FlagsPublished, Self::SavedGroupUpdated];
 }
 
+impl WebhookEvent {
+    /// The name deliveries carry, as Serde writes it.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::FlagsPublished => "flags.published",
+            Self::SavedGroupUpdated => "saved_group.updated",
+        }
+    }
+}
+
 impl Webhook {
     /// `whsec_` and 32 letters and digits. Those are valid base64 for 24 bytes, the key
     /// Standard Webhooks libraries read from a secret, so receivers can verify with one.

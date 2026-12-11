@@ -292,20 +292,27 @@ impl Change {
 /// and for a new default value every environment where `to` is on, since that's where the
 /// default is served.
 pub fn reached(to: &Snapshot, changes: &[Change]) -> BTreeSet<u64> {
-    let mut reached: BTreeSet<u64> = changes.iter().filter_map(Change::environment_id).collect();
-    if changes
-        .iter()
-        .any(|change| matches!(change, Change::DefaultValue { .. }))
-    {
-        reached.extend(
-            to.environments
-                .iter()
-                .filter(|(_, state)| state.enabled)
-                .map(|(id, _)| *id),
-        );
+    by_environment(to, changes).into_keys().collect()
+}
+
+/// Each environment `changes` reach, as `reached` decides, with the changes reaching it in
+/// order.
+pub fn by_environment(to: &Snapshot, changes: &[Change]) -> BTreeMap<u64, Vec<Change>> {
+    let mut reaching: BTreeMap<u64, Vec<Change>> = BTreeMap::new();
+    for change in changes {
+        match change.environment_id() {
+            Some(id) => reaching.entry(id).or_default().push(change.clone()),
+            None => {
+                for (id, state) in &to.environments {
+                    if state.enabled {
+                        reaching.entry(*id).or_default().push(change.clone());
+                    }
+                }
+            }
+        }
     }
 
-    reached
+    reaching
 }
 
 /// The revision published just before this one, which it's compared with: none for revision 1.
@@ -325,6 +332,8 @@ pub struct Review {
     pub changes: Vec<Change>,
     /// The protected environments the changes reach, which only an admin may publish to.
     pub protected: Vec<Environment>,
+    /// Every environment the changes reach, with the changes reaching it.
+    pub reaching: BTreeMap<u64, Vec<Change>>,
 }
 
 pub async fn review(flag: &Flag, revision: &FlagRevision) -> laravel::Result<Review> {
@@ -334,7 +343,8 @@ pub async fn review(flag: &Flag, revision: &FlagRevision) -> laravel::Result<Rev
     };
     let to = Snapshot::from(&FlagRevision::find_with_rows(revision.id).await?);
     let changes = diff(&base.as_ref().map_or_else(|| Snapshot::first(&to), Snapshot::from), &to);
-    let reached: Vec<u64> = reached(&to, &changes).into_iter().collect();
+    let reaching = by_environment(&to, &changes);
+    let reached: Vec<u64> = reaching.keys().copied().collect();
     let protected = Environment::query()
         .filter(Environment::id.is_in(&reached) & Environment::protected.eq(true))
         .order_by(Environment::id.asc())
@@ -345,6 +355,7 @@ pub async fn review(flag: &Flag, revision: &FlagRevision) -> laravel::Result<Rev
         base,
         changes,
         protected,
+        reaching,
     })
 }
 
