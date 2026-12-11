@@ -870,4 +870,5 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   page's note. None of the three planned risks happened. As-built deltas: the
   identifier select is its own component; enum and boolean selects keep a saved value
   outside their choices. 11 tests, 453 in all; 15 Vitest rows, 287 in all. All seven
-  gates pass. Tasks in [tasks.md](./cqr-257-build-rules-from-attributes/tasks.md).
+  gates pass. In review as PR #56, against `feat/manage-attributes`. Tasks in
+  [tasks.md](./cqr-257-build-rules-from-attributes/tasks.md).

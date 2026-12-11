@@ -69,7 +69,11 @@ commit per task, with its checkbox update in the same commit.
     describe the typed forms; `features/admin-ui/README.md` has their entry and
     ticket row; `.cycles/README.md` has this cycle's entry. The PR lands in task 5.
 
-- [ ] **5. Open the PR and update Linear**
+- [x] **5. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/manage-attributes`.
   - Move CQR-257 to In Review and link the PR.
   - Commit: `docs(CQR-257): hand off the cycle`.
+  - Result, 2026-12-11: pushed `feat/build-rules-from-attributes` and opened
+    [PR #56](https://github.com/qreidt/rs-feature-flags/pull/56) against
+    `feat/manage-attributes`, stacked on #55. CQR-257 is In Review with the PR linked.
+    `roadmap.md` and `.cycles/README.md` name the PR.
