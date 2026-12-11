@@ -234,7 +234,7 @@ flag page.
 
 | Ticket  | Step                                                     | Status                    |
 |---------|----------------------------------------------------------|---------------------------|
-| CQR-250 | Add the saved_groups table and SavedGroup model          | built, cycle `cqr-250-add-the-saved-groups-table` |
+| CQR-250 | Add the saved_groups table and SavedGroup model          | in review, PR #49, cycle `cqr-250-add-the-saved-groups-table` |
 | CQR-251 | List, create, edit and delete saved groups at `/saved-groups` | ticketed              |
 | CQR-252 | Evaluate rules that use saved groups                     | ticketed                  |
 | CQR-253 | Use saved groups in the rule form and on the flag page   | ticketed                  |

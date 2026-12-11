@@ -768,4 +768,5 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   planned risk didn't happen: `#[default]` works on the `Json` lists. As-built deltas:
   each seeded group has a description; the gates build into `target/claude`, since
   the dev server holds `target/debug`'s binary open. 5 tests, 394 in all. All seven
-  gates pass. Tasks in [tasks.md](./cqr-250-add-the-saved-groups-table/tasks.md).
+  gates pass. In review as PR #49, against `main`. Tasks in
+  [tasks.md](./cqr-250-add-the-saved-groups-table/tasks.md).
