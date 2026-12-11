@@ -1,5 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
+use laravel::db;
 use laravel::model::{create, update};
 use serde::Serialize;
 use serde_json::Value;
@@ -228,6 +229,103 @@ pub enum Change {
         to: usize,
         rule: RuleState,
     },
+}
+
+impl Change {
+    /// The environment a change is in. A new default value is in none of its own.
+    pub fn environment_id(&self) -> Option<u64> {
+        match self {
+            Self::DefaultValue { .. } => None,
+            Self::Switch { environment_id, .. }
+            | Self::RuleAdded { environment_id, .. }
+            | Self::RuleRemoved { environment_id, .. }
+            | Self::RuleEdited { environment_id, .. }
+            | Self::Rollout { environment_id, .. }
+            | Self::RuleMoved { environment_id, .. } => Some(*environment_id),
+        }
+    }
+}
+
+/// The environments whose served values `changes` reach once `to` is live: each change's own,
+/// and for a new default value every environment where `to` is on, since that's where the
+/// default is served.
+pub fn reached(to: &Snapshot, changes: &[Change]) -> BTreeSet<u64> {
+    let mut reached: BTreeSet<u64> = changes.iter().filter_map(Change::environment_id).collect();
+    if changes
+        .iter()
+        .any(|change| matches!(change, Change::DefaultValue { .. }))
+    {
+        reached.extend(
+            to.environments
+                .iter()
+                .filter(|(_, state)| state.enabled)
+                .map(|(id, _)| *id),
+        );
+    }
+
+    reached
+}
+
+/// What publishing a revision would change for apps, against the live revision.
+pub struct Review {
+    pub live: FlagRevision,
+    pub changes: Vec<Change>,
+    /// The protected environments the changes reach, which only an admin may publish to.
+    pub protected: Vec<Environment>,
+}
+
+pub async fn review(flag: &Flag, revision: &FlagRevision) -> laravel::Result<Review> {
+    let live = FlagRevision::find_with_rows(flag.live_revision_id()?).await?;
+    let to = Snapshot::from(&FlagRevision::find_with_rows(revision.id).await?);
+    let changes = diff(&Snapshot::from(&live), &to);
+    let reached: Vec<u64> = reached(&to, &changes).into_iter().collect();
+    let protected = Environment::query()
+        .filter(Environment::id.is_in(&reached) & Environment::protected.eq(true))
+        .order_by(Environment::id.asc())
+        .get()
+        .await?;
+
+    Ok(Review {
+        live,
+        changes,
+        protected,
+    })
+}
+
+/// Makes the flag's draft live, in one transaction: the revision becomes `published` by `user`
+/// with the comment, and the flag points at it with its default value. That one update to the flag
+/// is the one payload bump. A revision that stopped being a draft meanwhile is a 404.
+pub async fn publish(
+    flag: &Flag,
+    revision: &FlagRevision,
+    user: &User,
+    comment: Option<String>,
+) -> laravel::Result<()> {
+    db::transaction(async |_| {
+        let mut flag = Flag::query()
+            .filter(Flag::id.eq(flag.id))
+            .lock_for_update()
+            .first_or_fail()
+            .await?;
+        let mut revision = FlagRevision::find_or_fail(revision.id).await?;
+        laravel::abort_if(revision.status != RevisionStatus::Draft, 404)?;
+
+        update!(revision {
+            status: RevisionStatus::Published,
+            publisher: user,
+            published_at: laravel::now().timestamp(),
+            comment,
+        })
+        .await?;
+        update!(flag {
+            published_revision: &revision,
+            default_value: revision.default_value.clone(),
+        })
+        .await?;
+
+        Ok(())
+    })
+    .await
 }
 
 /// What changes from one revision to the next: the default value, then each environment's switch

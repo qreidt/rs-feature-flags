@@ -1,22 +1,24 @@
 import { ArrowDownIcon, ArrowUpIcon } from '@heroicons/react/16/solid';
 import { Form, Head, router, usePage } from '@inertiajs/react';
 import clsx from 'clsx';
-import { Fragment, useState } from 'react';
+import { useState } from 'react';
 import { BackLink } from '@/components/back-link';
 import { Badge } from '@/components/catalyst/badge';
 import { Button } from '@/components/catalyst/button';
 import { DescriptionDetails, DescriptionList, DescriptionTerm } from '@/components/catalyst/description-list';
 import { Dialog, DialogActions, DialogDescription, DialogTitle } from '@/components/catalyst/dialog';
+import { DiscardDraft } from '@/components/discard-draft';
 import { Description, ErrorMessage, Field, Label } from '@/components/catalyst/fieldset';
 import { Heading, Subheading } from '@/components/catalyst/heading';
 import { Input, InputGroup } from '@/components/catalyst/input';
 import { Switch, SwitchField } from '@/components/catalyst/switch';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/catalyst/table';
-import { Code, Text, TextLink } from '@/components/catalyst/text';
+import { Text, TextLink } from '@/components/catalyst/text';
 import { Textarea } from '@/components/catalyst/textarea';
 import { FlagTypeBadge } from '@/components/flag-type-badge';
+import { RuleSentence, ServedValue, sentenceOf } from '@/components/rule-sentence';
 import AppLayout from '@/layouts/app-layout';
-import { describeCondition, describeReason, describeRollout, type SentencePart } from '@/lib/targeting-rules';
+import { describeReason } from '@/lib/targeting-rules';
 import type { Environment, Flag, FlagEnvironment, FlagRevision, TargetingRule } from '@/types';
 
 const dateTime = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' });
@@ -40,18 +42,10 @@ function changeCount(changes: number): string {
 
 type DraftBannerProps = { flag: Flag; draft: FlagRevision; live: FlagRevision; changes: number };
 
-/** The open draft: what it holds, and Discard for those who change flags. */
+/** The open draft: what it holds, its review, and Discard for those who change flags. */
 function DraftBanner({ flag, draft, live, changes }: DraftBannerProps) {
     const canEdit = usePage().props.auth.can.manage_flags;
-    const [open, setOpen] = useState(false);
-    const [discarding, setDiscarding] = useState(false);
-
-    const discard = () =>
-        router.delete(`/flags/${flag.key}/revisions/${draft.number}`, {
-            preserveScroll: true,
-            onStart: () => setDiscarding(true),
-            onFinish: () => setDiscarding(false),
-        });
+    const review = `/flags/${flag.key}/revisions/${draft.number}`;
 
     return (
         <div className="mt-8 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg bg-amber-50 px-4 py-3 ring-1 ring-amber-600/20 ring-inset dark:bg-amber-400/10 dark:ring-amber-400/20">
@@ -59,32 +53,27 @@ function DraftBanner({ flag, draft, live, changes }: DraftBannerProps) {
                 <span className="font-semibold">Draft revision {draft.number}</span> · {changeCount(changes)} · not live
                 yet
             </p>
-            {canEdit && (
-                <>
-                    <Button plain onClick={() => setOpen(true)}>
-                        Discard
+            <div className="flex flex-wrap gap-2">
+                {canEdit ? (
+                    <>
+                        <DiscardDraft flag={flag} draft={draft} liveNumber={live.number} changes={changes} />
+                        <Button href={review}>Review and publish</Button>
+                    </>
+                ) : (
+                    <Button outline href={review}>
+                        Review changes
                     </Button>
-                    <Dialog open={open} onClose={setOpen}>
-                        <DialogTitle>Discard revision {draft.number}?</DialogTitle>
-                        <DialogDescription>
-                            {changes === 0
-                                ? 'It holds no changes.'
-                                : changes === 1
-                                  ? 'Its one change is dropped.'
-                                  : `Its ${changes} changes are dropped.`}{' '}
-                            Apps keep revision {live.number}. The draft stays in the history as Discarded.
-                        </DialogDescription>
-                        <DialogActions>
-                            <Button plain onClick={() => setOpen(false)}>
-                                Cancel
-                            </Button>
-                            <Button color="red" disabled={discarding} onClick={discard}>
-                                Discard
-                            </Button>
-                        </DialogActions>
-                    </Dialog>
-                </>
-            )}
+                )}
+            </div>
+        </div>
+    );
+}
+
+/** Shown once, right after a publish. */
+function PublishedNotice({ number }: { number: number }) {
+    return (
+        <div className="mt-8 rounded-lg bg-green-50 px-4 py-3 text-base/6 text-green-900 ring-1 ring-green-600/20 ring-inset sm:text-sm/6 dark:bg-green-400/10 dark:text-green-200 dark:ring-green-400/20">
+            <span className="font-semibold">Published revision {number}.</span> Apps get it on their next request.
         </div>
     );
 }
@@ -166,53 +155,6 @@ function DeleteFlag({ flag }: { flag: Flag }) {
                     </Button>
                 </DialogActions>
             </Dialog>
-        </>
-    );
-}
-
-function ServedValue({ value }: { value: unknown }) {
-    return <Code className="break-all">{JSON.stringify(value)}</Code>;
-}
-
-function Parts({ parts }: { parts: SentencePart[] }) {
-    return (
-        <>
-            {parts.map((part, index) =>
-                part.code ? <Code key={index}>{part.text}</Code> : <Fragment key={index}>{part.text}</Fragment>,
-            )}
-        </>
-    );
-}
-
-function RuleSentence({ rule }: { rule: TargetingRule }) {
-    const rollout =
-        rule.rollout_percentage === null ? null : (
-            <Parts parts={describeRollout(rule.rollout_percentage, rule.hash_attribute)} />
-        );
-
-    if (rule.conditions.length === 0) {
-        return rollout ? (
-            <>
-                {rollout} get <ServedValue value={rule.value} />
-            </>
-        ) : (
-            <>
-                Everyone gets <ServedValue value={rule.value} />
-            </>
-        );
-    }
-
-    return (
-        <>
-            If{' '}
-            {rule.conditions.map((condition, index) => (
-                <Fragment key={index}>
-                    {index > 0 && ' and '}
-                    <Parts parts={describeCondition(condition)} />
-                </Fragment>
-            ))}
-            , serve <ServedValue value={rule.value} />
-            {rollout && <> to {rollout}</>}
         </>
     );
 }
@@ -323,7 +265,7 @@ function EnvironmentRules({ flag, environment, row, defaultValue, canChange }: E
                                     </span>
                                     <div className="min-w-0 flex-1">
                                         <p className="text-base/6 text-zinc-950 sm:text-sm/6 dark:text-white">
-                                            <RuleSentence rule={rule} />
+                                            <RuleSentence {...sentenceOf(rule)} />
                                         </p>
                                         {rule.description && <Text>{rule.description}</Text>}
                                         {canChange && rule.rollout_percentage !== null && (
@@ -519,6 +461,7 @@ type ShowProps = {
 
 export default function Show({ flag, live, draft, changes, environments }: ShowProps) {
     const canEdit = usePage().props.auth.can.manage_flags;
+    const { published } = usePage().flash;
     const [tab, setTab] = useState<Tab>('draft');
     const shown = draft && tab === 'draft' ? draft : live;
     // With a draft open, the Live tab is read-only: every change goes to the draft.
@@ -551,6 +494,7 @@ export default function Show({ flag, live, draft, changes, environments }: ShowP
                     </div>
                 )}
             </div>
+            {published !== undefined && !draft && <PublishedNotice number={published} />}
             {draft && (
                 <>
                     <DraftBanner flag={flag} draft={draft} live={live} changes={changes} />

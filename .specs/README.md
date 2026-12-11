@@ -107,11 +107,15 @@ describes what the service is meant to be, what is implemented, and what is plan
   opened by the first change as a copy of the live revision; apps keep their payload,
   the flag page shows the draft under a banner with its change count and a read-only
   Live tab, Test attributes follows the tab, Discard drops the draft, and editors may
-  draft changes to protected environments (CQR-245)
+  draft changes to protected environments (CQR-245). `/flags/{flag}/revisions/{number}`
+  reviews a draft against the live revision, environment by environment, and Publish
+  makes it live with a comment in one transaction and one payload bump; only admins
+  publish a draft that reaches a protected environment, and an empty one can't be
+  published (CQR-246)
 - Not implemented yet: the rest of feature 8 and the other 8 roadmap features
-- Build status, 2026-12-10, on `feat/send-changes-to-drafts`: `npm run types:check`,
-  `npm run check`, `npm test` (160 tests), `npm run build`, `cargo fmt --check`,
-  `cargo clippy --all-targets` and `cargo test` (357 tests) all pass
+- Build status, 2026-12-10, on `feat/review-and-publish`: `npm run types:check`,
+  `npm run check`, `npm test` (170 tests), `npm run build`, `cargo fmt --check`,
+  `cargo clippy --all-targets` and `cargo test` (367 tests) all pass
 
 ## Document map
 

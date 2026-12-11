@@ -144,6 +144,9 @@ project, and [roadmap.md](./roadmap.md) tracks their status.
    rule, its order or rollout, or the default value now waits in the flag's one shared
    draft, shown on its page under a banner with a Live tab beside it, until someone
    discards it; editors may draft changes to a protected environment too (CQR-245).
+   Anyone reads a draft's review, environment by environment; editors publish it with a
+   comment, unless it reaches a protected environment, which takes an admin, and apps
+   get it at once (CQR-246).
 9. **Saved groups.** Reusable lists of IDs or conditions that any rule can use.
 10. **Attribute schema.** Declared attributes and types, so the rule builder offers only
     valid fields and operators.

@@ -63,7 +63,8 @@ CQR-249, the first against feature 7's branch. So far each flag's default value,
 switches and rules belong to a numbered revision, and every read of live state goes
 through the published one (CQR-244), and every change to a switch, rule, order,
 rollout or default value waits in the flag's shared draft, which its page shows beside
-the live revision and anyone who changes flags can discard (CQR-245).
+the live revision and anyone who changes flags can discard (CQR-245), then review and
+publish with a comment, admins alone for protected environments (CQR-246).
 
 ## Milestones
 
@@ -210,8 +211,8 @@ sketches the draft banner, the review page, the history and the audit log.
 | Ticket  | Step                                                     | Status                    |
 |---------|----------------------------------------------------------|---------------------------|
 | CQR-244 | Add flag revisions and read live state from the published one | in review, PR #43, cycle `cqr-244-add-flag-revisions` |
-| CQR-245 | Send every flag change to a draft                        | built, cycle `cqr-245-send-changes-to-drafts` |
-| CQR-246 | Review and publish a draft                               | planned                   |
+| CQR-245 | Send every flag change to a draft                        | in review, PR #44, cycle `cqr-245-send-changes-to-drafts` |
+| CQR-246 | Review and publish a draft                               | built, cycle `cqr-246-review-and-publish` |
 | CQR-247 | Browse past revisions and restore one                    | planned                   |
 | CQR-248 | Record every admin change in an audit log                | planned                   |
 | CQR-249 | Show the audit log at `/audit-log`                       | planned                   |
