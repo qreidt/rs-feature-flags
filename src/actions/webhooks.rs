@@ -66,11 +66,13 @@ pub async fn group_changed(group: &SavedGroup, change: &str) -> laravel::Result<
         },
     });
 
-    send(WebhookEvent::SavedGroupUpdated.name(), fields, &listening).await
+    send(WebhookEvent::SavedGroupUpdated.name(), fields, &listening).await?;
+
+    Ok(())
 }
 
-/// A `ping` to one webhook, for Send test.
-pub async fn ping(webhook: &Webhook) -> laravel::Result<()> {
+/// A `ping` to one webhook, for Send test. Returns its event `id`.
+pub async fn ping(webhook: &Webhook) -> laravel::Result<String> {
     send("ping", json!({ "webhook": { "name": webhook.name } }), [webhook]).await
 }
 
@@ -88,9 +90,13 @@ async fn listening(event: WebhookEvent) -> laravel::Result<Vec<Webhook>> {
         .collect())
 }
 
-/// Queues one event for each webhook. They share its `id`, as Standard Webhooks has one message
-/// to many endpoints share it.
-async fn send<'a>(event: &str, fields: Value, webhooks: impl IntoIterator<Item = &'a Webhook>) -> laravel::Result<()> {
+/// Queues one event for each webhook and returns its `id`. They share it, as Standard Webhooks
+/// has one message to many endpoints share it.
+async fn send<'a>(
+    event: &str,
+    fields: Value,
+    webhooks: impl IntoIterator<Item = &'a Webhook>,
+) -> laravel::Result<String> {
     let id = format!("msg_{}", str::random(24));
     let mut body = json!({
         "id": id,
@@ -113,7 +119,7 @@ async fn send<'a>(event: &str, fields: Value, webhooks: impl IntoIterator<Item =
         .await?;
     }
 
-    Ok(())
+    Ok(id)
 }
 
 /// A change as a body carries it: the event names its environment once, by key.

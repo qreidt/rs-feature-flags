@@ -359,3 +359,70 @@ async fn group_changes_reach_every_webhook_hearing_them(app: Application) -> lar
 
     Ok(())
 }
+
+#[laravel::test]
+async fn send_test_queues_a_ping_for_admins_only(app: Application) -> laravel::Result<()> {
+    let queue = queue::fake();
+    let admin = User::factory().create().await?;
+    let webhook = create!(Webhook::factory() { name: "Deploy bot", enabled: false }).await?;
+    let pings = format!("/webhooks/{}/pings", webhook.id);
+
+    app.post(&pings).await.assert_redirect_to("/login");
+    for user in [
+        User::factory().editor().create().await?,
+        User::factory().viewer().create().await?,
+    ] {
+        app.post(&pings).acting_as(&user).await.assert_forbidden();
+    }
+    queue.assert_nothing_pushed();
+
+    let page = app
+        .post(&pings)
+        .acting_as(&admin)
+        .follow_redirects()
+        .await
+        .assert_ok()
+        .assert_inertia();
+    page.component("Webhooks/Show");
+
+    let [(name, body)] = <[_; 1]>::try_from(queued(&queue)).expect("one ping");
+    assert_eq!(name, "Deploy bot");
+    assert_eq!(body["event"], "ping");
+    assert_eq!(body["webhook"], json!({ "name": "Deploy bot" }));
+    assert_eq!(page.page().flash["ping"], body["id"]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_page_lists_the_newest_twenty_deliveries(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().create().await?;
+    let webhook = Webhook::factory().create().await?;
+    for attempt in 1..=25 {
+        create!(WebhookDelivery::factory() { webhook: &webhook, attempt }).await?;
+    }
+    create!(WebhookDelivery::factory() {
+        webhook: &webhook,
+        event: "ping",
+        attempt: 99,
+        status_code: None,
+        error: Some("Timed out after 10 seconds"),
+    })
+    .await?;
+    WebhookDelivery::factory().create().await?;
+
+    app.get(format!("/webhooks/{}", webhook.id))
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .has_count("deliveries", 20)
+        .equals("deliveries.0.event", "ping")
+        .equals("deliveries.0.attempt", 99)
+        .equals("deliveries.0.status_code", Value::Null)
+        .equals("deliveries.0.error", "Timed out after 10 seconds")
+        .equals("deliveries.1.attempt", 25)
+        .equals("deliveries.1.status_code", 200)
+        .equals("deliveries.19.attempt", 7);
+
+    Ok(())
+}

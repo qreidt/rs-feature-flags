@@ -6,8 +6,9 @@ use laravel::validation::{Field, RuleError, ValidationRule};
 use serde_json::{Value, json};
 
 use crate::actions::audit;
-use crate::models::{Environment, User, Webhook, WebhookEvent, WebhookPolicy};
+use crate::models::{Environment, User, Webhook, WebhookDelivery, WebhookEvent, WebhookPolicy};
 
+pub mod pings;
 pub mod secrets;
 
 #[laravel::input]
@@ -132,8 +133,14 @@ pub async fn show(user: Authenticated<User>, mut webhook: Webhook) -> laravel::R
     user.authorize(WebhookPolicy::view_any, ()).await?;
     webhook.load(Webhook::environment).await?;
     let secret = webhook.secret.to_string();
+    let deliveries = webhook
+        .deliveries()
+        .order_by(WebhookDelivery::id.desc())
+        .limit(20)
+        .get()
+        .await?;
 
-    Ok(inertia::render("Webhooks/Show", props! { webhook, secret }))
+    Ok(inertia::render("Webhooks/Show", props! { webhook, secret, deliveries }))
 }
 
 pub async fn edit(user: Authenticated<User>, mut webhook: Webhook) -> laravel::Result<Page> {

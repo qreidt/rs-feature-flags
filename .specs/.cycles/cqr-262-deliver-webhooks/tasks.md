@@ -54,13 +54,30 @@ its checkbox update in the same commit.
     `src/actions/webhooks.rs`'s `published`, `group_changed` and `ping`, sharing
     `send`; `occurred_at` is the timestamp's RFC 3339 text. `cargo test` 496,
     `clippy` and `fmt` clean.
-- [ ] **4. Send a test and list deliveries on the webhook page**
+- [x] **4. Send a test and list deliveries on the webhook page**
   - Write the Send test and page tests, and see them fail.
   - Build the ping, `webhooks/pings.rs` and its route, `deliveries` on `show`, and
     approach 5 on `Webhooks/Show`.
   - Check end to end and in the built-in browser, per "Checks beyond the tests".
   - Done when: all seven gates pass.
   - Commit: `feat(CQR-262): send a test and list deliveries on the webhook page`.
+  - Result, 2026-12-11: two tests failed first, a 404 for the pings route and no
+    `deliveries` prop, then passed: Send test queues one `ping` naming the webhook,
+    even a disabled one, for an admin only (a guest goes to login, an editor and a
+    viewer get 403), and lands on the page with its event id flashed; and the page
+    lists the webhook's newest 20 deliveries by id, a failed one with no status and
+    its error. As-built: the flash is `ping`, the event id, rather than a
+    `ping_sent` flag, so a second test restarts the 10-second watch; `ping`
+    returns the id. End to end on the dev server with its queue worker, after
+    migrating the dev database: a local receiver on port 4000 got the ping, a staging
+    publish of `checkout-redesign` and a 500'd ping's retry 62 seconds later with
+    the same `webhook-id`, each signature checking out against the page's secret
+    as a Standard Webhooks receiver checks it; the table filled in without a reload
+    each time, and a webhook on a closed port showed No response with the
+    connection error. Checked at 375 (the table scrolls inside itself, the page
+    stays 375 wide) and 1280, light and dark. The two test webhooks were deleted
+    after. Gates: `cargo test` 498, `clippy` and `fmt` clean, `types:check` and
+    `check` pass, Vitest 337 for the repo, the build passes.
 - [ ] **5. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md`,
     `features/admin-ui/README.md` and `.cycles/README.md`.
