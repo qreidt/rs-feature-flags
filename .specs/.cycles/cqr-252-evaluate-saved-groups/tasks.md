@@ -48,7 +48,10 @@ per task, with its checkbox update in the same commit.
     and the `.cycles/README.md` entry follow. The admin UI table stays as is: nothing
     on screen changed.
 
-- [ ] **4. Open the PR and update Linear**
+- [x] **4. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/manage-saved-groups`, stacked on #50.
   - Move CQR-252 to In Review and link the PR.
   - Commit: `docs(CQR-252): hand off the cycle`.
+  - Result: PR [#51](https://github.com/qreidt/rs-feature-flags/pull/51) against
+    `feat/manage-saved-groups`, stacked on #50. CQR-252 is In Review with the PR
+    linked. No checks had reported when it opened.
