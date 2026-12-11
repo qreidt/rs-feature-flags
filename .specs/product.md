@@ -169,7 +169,10 @@ project, and [roadmap.md](./roadmap.md) tracks their status.
     valid fields and operators. So far an attribute is stored with its key, a type of
     `string`, `number`, `boolean` or `enum` with its values, a description, and whether
     it identifies a user or is archived, with `id`, `email`, `country`, `plan` and `age`
-    seeded; no page reads it yet (CQR-255).
+    seeded (CQR-255). `/attributes` lists them with how many rules and saved groups use
+    each, and editors declare, edit, archive, unarchive and delete them; the key and
+    type are fixed once declared, and an attribute in use can only be archived
+    (CQR-256). Rules don't read the schema yet.
 11. **Live updates.** SDKs receive changes within seconds over server-sent events, and
     webhooks notify other systems.
 

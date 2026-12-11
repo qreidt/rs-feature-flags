@@ -134,12 +134,14 @@ describes what the service is meant to be, what is implemented, and what is plan
   first against `main`. An attribute declares a key apps send, dots allowed, with a
   type of `string`, `number`, `boolean` or `enum` and the enum's values in order, a
   description, and whether it identifies a user or is archived, kept by key in
-  `attributes`, with `id`, `email`, `country`, `plan` and `age` seeded. Nothing reads
-  it yet (CQR-255)
+  `attributes`, with `id`, `email`, `country`, `plan` and `age` seeded (CQR-255).
+  `/attributes` lists them by key with their rule and group counts; editors declare
+  them, edit the values, description and identifier, archive and unarchive them, and
+  delete one no rule or group uses (CQR-256). Rules don't read the schema yet
 - Not implemented yet: the other 6 roadmap features
-- Build status, 2026-12-11, on `feat/add-the-attributes-table`: `npm run types:check`,
-  `npm run check`, `npm test` (260 tests), `npm run build`, `cargo fmt --check`,
-  `cargo clippy --all-targets` and `cargo test` (428 tests) all pass
+- Build status, 2026-12-11, on `feat/manage-attributes`: `npm run types:check`,
+  `npm run check`, `npm test` (272 tests), `npm run build`, `cargo fmt --check`,
+  `cargo clippy --all-targets` and `cargo test` (442 tests) all pass
 
 ## Document map
 

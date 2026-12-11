@@ -59,10 +59,16 @@ per task, with its checkbox update in the same commit.
     442, `clippy`, `fmt`, `types:check`, `check` clean, `npm test` 668 (272 in the
     repo, 12 new), build ok.
 
-- [ ] **4. Update `.specs/` to as-built (mandatory)**
+- [x] **4. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md`,
     `features/admin-ui/README.md` and `.cycles/README.md`.
   - Commit: `docs(CQR-256): record the as-built attribute pages`.
+  - Result, 2026-12-11: `architecture.md` has the CQR-256 block after CQR-255's, the
+    policy line pointing at `/attributes`, `manage_attributes` in Auth, and the test
+    rows at 442 and 272. `product.md`, `roadmap.md` (CQR-256 implemented) and
+    `.specs/README.md` (build status on `feat/manage-attributes`) describe the pages;
+    `features/admin-ui/README.md` has the attribute pages' entry and ticket row;
+    `.cycles/README.md` has this cycle's entry. The PR number lands in task 5.
 
 - [ ] **5. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/add-the-attributes-table`.
