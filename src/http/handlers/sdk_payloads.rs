@@ -18,9 +18,13 @@ pub async fn show(mut connection: SdkConnection) -> laravel::Result<Json<Payload
     );
 
     let payload = cache::remember(&key, 1.hour(), async || {
+        let features = flag_definitions::for_environment(environment, connection.project_id).await?;
+        let saved_groups = flag_definitions::saved_groups(features.values()).await?;
+
         Ok(Payload {
             environment: environment.key.clone(),
-            features: flag_definitions::for_environment(environment, connection.project_id).await?,
+            features,
+            saved_groups,
         })
     })
     .await?;

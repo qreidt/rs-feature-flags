@@ -1,10 +1,10 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use laravel::prelude::*;
 use serde_json::Value;
 
-use crate::evaluation::{FlagDefinition, RuleDefinition};
-use crate::models::{Environment, Flag, FlagEnvironment, FlagRevision, TargetingRule};
+use crate::evaluation::{FlagDefinition, RuleDefinition, SavedGroups};
+use crate::models::{Environment, Flag, FlagEnvironment, FlagRevision, SavedGroup, TargetingRule};
 
 /// What `evaluate` needs from a flag in one environment. With no row, or an off one, the flag is
 /// off there and its rules stay out, so a payload never shows them. A rule goes out under its
@@ -60,5 +60,29 @@ pub async fn for_environment(
 
             (flag.key.clone(), definition)
         })
+        .collect())
+}
+
+/// The groups the definitions' rules name, in one query. An off flag's definition has no rules, so
+/// its groups stay out. A key with no group is left out too, and its conditions fail.
+pub async fn saved_groups<'a>(
+    definitions: impl IntoIterator<Item = &'a FlagDefinition>,
+) -> laravel::Result<SavedGroups> {
+    let keys: BTreeSet<&str> = definitions
+        .into_iter()
+        .flat_map(|definition| &definition.rules)
+        .flat_map(|rule| &rule.conditions)
+        .filter(|condition| condition.operator.names_a_group())
+        .filter_map(|condition| condition.values.first().map(String::as_str))
+        .collect();
+    if keys.is_empty() {
+        return Ok(SavedGroups::new());
+    }
+
+    let groups = SavedGroup::query().filter(SavedGroup::key.is_in(keys)).get().await?;
+
+    Ok(groups
+        .iter()
+        .map(|group| (group.key.clone(), group.definition()))
         .collect())
 }

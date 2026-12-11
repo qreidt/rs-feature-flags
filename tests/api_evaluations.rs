@@ -1,10 +1,13 @@
-use app::evaluation::bucket;
-use app::models::{ApiKey, Condition, Environment, Flag, FlagEnvironment, Operator, Project, TargetingRule, User};
+use app::evaluation::{Payload, bucket, evaluate};
+use app::models::{
+    ApiKey, Condition, Environment, Flag, FlagEnvironment, Operator, Project, SavedGroup, SdkConnection, TargetingRule,
+    User,
+};
 use app::seeders;
 use laravel::db::Json;
-use laravel::model::create;
+use laravel::model::{create, update};
 use laravel::testing::prelude::*;
-use serde_json::json;
+use serde_json::{Map, Value, json};
 
 const EVALUATIONS: &str = "/api/evaluations";
 
@@ -375,6 +378,61 @@ async fn a_scoped_key_evaluates_only_its_projects_flags(app: Application) -> lar
         .assert_json_path("features.checkout-redesign.reason", "off")
         .assert_json_path("features.fuzzy-search.reason", "off")
         .assert_json_path("features.max-upload-mb.reason", "off");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_group_rule_answers_as_the_payload_does(app: Application) -> laravel::Result<()> {
+    let production = create!(Environment::factory() { key: "production" }).await?;
+    let (_, secret) = ApiKey::issue(&production, None, "Checkout service").await?;
+    let connection = create!(SdkConnection::factory() { environment: &production }).await?;
+    let flag = create!(Flag::factory() { key: "beta-banner", default_value: json!(false) }).await?;
+    let row = create!(FlagEnvironment {
+        flag: &flag,
+        environment: &production,
+        enabled: true
+    })
+    .await?;
+    let mut testers = create!(SavedGroup::factory() { key: "beta-testers", ids: Json(vec!["u_1".to_owned()]) }).await?;
+    let conditions = Json(vec![Condition::new("id", Operator::InGroup, &["beta-testers"])]);
+    let rule = create!(TargetingRule::factory() { flag_environment: &row, conditions, value: json!(true) }).await?;
+
+    let answer = |id: &'static str| {
+        let request = app
+            .post(EVALUATIONS)
+            .token(&secret)
+            .json(json!({ "attributes": { "id": id } }));
+        async move { request.await.assert_ok().json()["features"]["beta-banner"].clone() }
+    };
+    let from_payload = |id: &'static str| {
+        let request = app.get(format!("/api/sdk/{}", connection.client_key));
+        async move {
+            let payload: Payload = serde_json::from_str(&request.await.text()).expect("a payload");
+            let attributes: Map<String, Value> = serde_json::from_value(json!({ "id": id })).expect("an object");
+
+            serde_json::to_value(evaluate(
+                &payload.features["beta-banner"],
+                &attributes,
+                &payload.saved_groups,
+            ))
+            .expect("an evaluation serializes")
+        }
+    };
+
+    let in_group = json!({ "value": true, "reason": "rule", "rule_id": rule.id });
+    let outside = json!({ "value": false, "reason": "default" });
+    assert_eq!(answer("u_1").await, in_group);
+    assert_eq!(answer("u_9").await, outside);
+    assert_eq!(from_payload("u_9").await, outside);
+
+    update!(testers {
+        ids: Json(vec!["u_1".to_owned(), "u_9".to_owned()])
+    })
+    .await?;
+
+    assert_eq!(answer("u_9").await, in_group);
+    assert_eq!(from_payload("u_9").await, in_group);
 
     Ok(())
 }

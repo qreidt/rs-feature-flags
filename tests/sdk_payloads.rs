@@ -1,7 +1,9 @@
-use app::evaluation::{Payload, Reason, SavedGroups, evaluate};
+use app::actions::revisions;
+use app::evaluation::{Payload, Reason, evaluate};
 use app::listeners::sdk_payloads;
 use app::models::{
-    Condition, Environment, Flag, FlagEnvironment, Operator, Project, SdkConnection, TargetingRule, User, ValueType,
+    Condition, Environment, Flag, FlagEnvironment, Operator, Project, SavedGroup, SdkConnection, TargetingRule, User,
+    ValueType,
 };
 use app::seeders;
 use laravel::cache;
@@ -20,11 +22,16 @@ fn the_fixture_round_trips_through_payload() {
     assert_eq!(
         payload.features.keys().collect::<Vec<_>>(),
         [
+            "beta-banner",
             "checkout-redesign",
             "max-upload-mb",
             "pricing-config",
             "welcome-message"
         ]
+    );
+    assert_eq!(
+        payload.saved_groups.keys().collect::<Vec<_>>(),
+        ["beta-testers", "internal-staff"]
     );
     assert_eq!(serde_json::to_value(&payload).expect("a payload serializes"), fixture);
 }
@@ -253,7 +260,11 @@ async fn the_served_payload_evaluates_like_the_flag_page(app: Application) -> la
     let payload: Payload = serde_json::from_str(&app.get(endpoint(&connection)).await.text())?;
 
     let attributes: Map<String, Value> = serde_json::from_value(json!({ "country": "BR" }))?;
-    let evaluation = evaluate(&payload.features["checkout-redesign"], &attributes, &SavedGroups::new());
+    let evaluation = evaluate(
+        &payload.features["checkout-redesign"],
+        &attributes,
+        &payload.saved_groups,
+    );
     assert_eq!(payload.environment, "development");
     assert_eq!(evaluation.value, Some(json!(true)));
     assert_eq!(
@@ -604,7 +615,147 @@ async fn revisions_leave_the_seeded_payload_as_it_was(app: Application) -> larav
                     "rules": [],
                 },
             },
+            "saved_groups": {},
         }));
+
+    Ok(())
+}
+
+async fn id_group(key: &str, ids: &[&str]) -> laravel::Result<SavedGroup> {
+    let ids = Json(ids.iter().map(|&id| id.to_owned()).collect::<Vec<_>>());
+
+    create!(SavedGroup::factory() { key, ids }).await
+}
+
+fn naming(operator: Operator, group: &str) -> Json<Vec<Condition>> {
+    Json(vec![Condition::new("id", operator, &[group])])
+}
+
+#[laravel::test]
+async fn a_payload_carries_the_groups_its_live_rules_use(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let (connection, flag, row) = checkout_in_production().await?;
+    let production = Environment::find_or_fail(row.environment_id).await?;
+    id_group("beta-testers", &["u_3", "u_1", "u_2"]).await?;
+    create!(SavedGroup::factory().conditions() { key: "internal-staff" }).await?;
+    for key in ["draft-only", "off-flag", "staging-only", "unused"] {
+        id_group(key, &["u_1"]).await?;
+    }
+
+    // Live in an on flag.
+    let in_group = naming(Operator::InGroup, "beta-testers");
+    create!(TargetingRule::factory() { flag_environment: &row, conditions: in_group }).await?;
+    let matches_group = naming(Operator::MatchesGroup, "internal-staff");
+    create!(TargetingRule::factory() { flag_environment: &row, conditions: matches_group }).await?;
+    // Only in the flag's draft.
+    let draft = revisions::draft(&Flag::find_or_fail(flag.id).await?, &user).await?;
+    let draft_row = FlagEnvironment::query()
+        .filter(FlagEnvironment::flag_revision_id.eq(draft.id) & FlagEnvironment::environment_id.eq(production.id))
+        .first_or_fail()
+        .await?;
+    let draft_only = naming(Operator::NotInGroup, "draft-only");
+    create!(TargetingRule::factory() { flag_environment: &draft_row, conditions: draft_only }).await?;
+    // In a flag that's off here, and in another environment.
+    let banner = create!(Flag::factory() { key: "banner" }).await?;
+    let off = create!(FlagEnvironment {
+        flag: &banner,
+        environment: &production,
+        enabled: false
+    })
+    .await?;
+    let off_flag = naming(Operator::InGroup, "off-flag");
+    create!(TargetingRule::factory() { flag_environment: &off, conditions: off_flag }).await?;
+    let staging = create!(Environment::factory() { key: "staging" }).await?;
+    let in_staging = create!(FlagEnvironment {
+        flag: &banner,
+        environment: &staging,
+        enabled: true
+    })
+    .await?;
+    let staging_only = naming(Operator::InGroup, "staging-only");
+    create!(TargetingRule::factory() { flag_environment: &in_staging, conditions: staging_only }).await?;
+
+    let payload = payload(&app, &connection).await?;
+
+    assert_eq!(
+        serde_json::to_value(&payload.saved_groups)?,
+        json!({
+            "beta-testers": { "ids": ["u_1", "u_2", "u_3"] },
+            "internal-staff": {
+                "conditions": [{ "attribute": "email", "operator": "contains", "values": ["@example.com"] }],
+            },
+        })
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_scoped_payload_carries_only_its_projects_groups(app: Application) -> laravel::Result<()> {
+    let production = create!(Environment::factory() { key: "production" }).await?;
+    let checkout = create!(Project::factory() { key: "checkout" }).await?;
+    let scoped = create!(SdkConnection::factory() {
+        environment: &production,
+        project_id: Some(checkout.id),
+    })
+    .await?;
+    for (key, project_id, group) in [
+        ("checkout-redesign", Some(checkout.id), "beta-testers"),
+        ("max-upload-mb", None, "other-testers"),
+    ] {
+        id_group(group, &["u_1"]).await?;
+        let flag = create!(Flag::factory() { key, project_id }).await?;
+        let row = create!(FlagEnvironment {
+            flag: &flag,
+            environment: &production,
+            enabled: true
+        })
+        .await?;
+        create!(TargetingRule::factory() { flag_environment: &row, conditions: naming(Operator::InGroup, group) })
+            .await?;
+    }
+
+    let groups: Vec<String> = payload(&app, &scoped).await?.saved_groups.into_keys().collect();
+
+    assert_eq!(groups, ["beta-testers"]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn editing_a_groups_ids_changes_the_next_payload(app: Application) -> laravel::Result<()> {
+    let (connection, _, row) = checkout_in_production().await?;
+    let mut testers = id_group("beta-testers", &["u_1"]).await?;
+    let conditions = naming(Operator::InGroup, "beta-testers");
+    create!(TargetingRule::factory() { flag_environment: &row, conditions }).await?;
+    let ana: Map<String, Value> = serde_json::from_value(json!({ "id": "u_9" }))?;
+    let served = |payload: &Payload| evaluate(&payload.features["checkout"], &ana, &payload.saved_groups).reason;
+
+    assert_eq!(served(&payload(&app, &connection).await?), Reason::Default);
+    let before = sdk_payloads::version().await?;
+
+    update!(testers {
+        ids: Json(vec!["u_1".to_owned(), "u_9".to_owned()])
+    })
+    .await?;
+
+    assert_eq!(sdk_payloads::version().await?, before + 1);
+    let payload = payload(&app, &connection).await?;
+    assert!(matches!(served(&payload), Reason::Rule { .. }));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn creating_and_deleting_a_group_bump_the_version(_app: Application) -> laravel::Result<()> {
+    let before = sdk_payloads::version().await?;
+
+    // A rule may name the key before the group exists.
+    let testers = id_group("beta-testers", &["u_1"]).await?;
+    assert_eq!(sdk_payloads::version().await?, before + 1);
+
+    testers.delete().await?;
+    assert_eq!(sdk_payloads::version().await?, before + 2);
 
     Ok(())
 }

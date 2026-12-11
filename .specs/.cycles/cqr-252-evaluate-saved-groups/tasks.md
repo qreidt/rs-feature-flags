@@ -22,13 +22,20 @@ per task, with its checkbox update in the same commit.
     operators. fmt clean, clippy 0, cargo test 410 passed (2 new tests, plus the new
     fixture cases), npm test 217 in the repo.
 
-- [ ] **2. Send the groups rules use**
+- [x] **2. Send the groups rules use**
   - Write the payload, API and Test attributes tests of the plan and see them fail.
   - Add `flag_definitions::saved_groups`, the payload's `saved_groups`, the groups in
     both evaluation endpoints, the group listeners and the payload fixture's groups,
     per approaches 2 and 3.
   - Done when: all seven gates pass.
   - Commit: `feat(CQR-252): send the groups rules use`.
+  - Result: `flag_definitions::saved_groups` loads the named groups in one query;
+    `SavedGroup::definition` turns a row into a `GroupDefinition`. The payload,
+    `POST /api/evaluations` and Test attributes all pass them to `evaluate`. Group
+    saves and deletes bump the version. `sdk-payload.json` gains `beta-banner` with an
+    `in_group` and a `matches_group` rule, and both groups; the seeded payload now ends
+    with `"saved_groups": {}`. All seven gates pass: cargo test 416 (6 new), npm test
+    217 in the repo.
 
 - [ ] **3. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md` and

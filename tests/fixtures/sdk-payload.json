@@ -1,6 +1,25 @@
 {
     "environment": "production",
     "features": {
+        "beta-banner": {
+            "key": "beta-banner",
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 11,
+                    "conditions": [{ "attribute": "id", "operator": "in_group", "values": ["beta-testers"] }],
+                    "rollout": null,
+                    "value": true
+                },
+                {
+                    "id": 12,
+                    "conditions": [{ "attribute": "", "operator": "matches_group", "values": ["internal-staff"] }],
+                    "rollout": null,
+                    "value": true
+                }
+            ]
+        },
         "checkout-redesign": {
             "key": "checkout-redesign",
             "enabled": true,
@@ -75,6 +94,12 @@
             "enabled": false,
             "default_value": "Welcome back!",
             "rules": []
+        }
+    },
+    "saved_groups": {
+        "beta-testers": { "ids": ["u_1", "u_2", "u_3", "u_4", "u_5"] },
+        "internal-staff": {
+            "conditions": [{ "attribute": "email", "operator": "contains", "values": ["@example.com"] }]
         }
     }
 }

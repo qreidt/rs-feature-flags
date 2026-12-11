@@ -1,4 +1,5 @@
-use app::models::{Condition, Environment, Flag, FlagEnvironment, Operator, TargetingRule, User};
+use app::actions::revisions;
+use app::models::{Condition, Environment, Flag, FlagEnvironment, Operator, SavedGroup, TargetingRule, User};
 use app::seeders;
 use laravel::db::Json;
 use laravel::model::{create, update};
@@ -267,6 +268,48 @@ async fn rejected_attributes_are_not_kept_as_old_input(app: Application) -> lara
         .await
         .assert_redirect_to("/flags/checkout-redesign")
         .assert_session_missing_input("attributes");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_group_rule_in_the_draft_evaluates_with_its_group(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let flag = create!(Flag::factory() { key: "checkout-redesign", default_value: json!(false) }).await?;
+    let development = create!(Environment::factory() { key: "development" }).await?;
+    create!(FlagEnvironment::factory() { flag: &flag, environment: &development }).await?;
+    create!(SavedGroup::factory().conditions() { key: "internal-staff" }).await?;
+    let draft = revisions::draft(&Flag::find_or_fail(flag.id).await?, &user).await?;
+    let row = FlagEnvironment::query()
+        .filter(FlagEnvironment::flag_revision_id.eq(draft.id))
+        .first_or_fail()
+        .await?;
+    let conditions = Json(vec![Condition::new("", Operator::MatchesGroup, &["internal-staff"])]);
+    let rule = create!(TargetingRule::factory() { flag_environment: &row, conditions, value: json!(true) }).await?;
+
+    let served = |email: &str, revision: Option<i32>| {
+        let attributes = json!({ "email": email }).to_string();
+        app.post(EVALUATIONS)
+            .acting_as(&user)
+            .json(json!({ "attributes": attributes, "revision": revision }))
+            .follow_redirects()
+    };
+
+    served("ana@example.com", Some(draft.number))
+        .await
+        .assert_inertia()
+        .flash(
+            "evaluations",
+            json!([{ "environment_id": development.id, "value": true, "reason": "rule", "rule_id": rule.id }]),
+        );
+    served("ana@acme.com", Some(draft.number)).await.assert_inertia().flash(
+        "evaluations",
+        json!([{ "environment_id": development.id, "value": false, "reason": "default" }]),
+    );
+    served("ana@example.com", None).await.assert_inertia().flash(
+        "evaluations",
+        json!([{ "environment_id": development.id, "value": false, "reason": "default" }]),
+    );
 
     Ok(())
 }

@@ -6,6 +6,7 @@ use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
+use crate::evaluation::GroupDefinition;
 use crate::models::{Condition, Operator, User};
 
 /// A reusable list of IDs, like beta testers, or set of conditions, like internal staff, that
@@ -89,6 +90,14 @@ impl GroupUse {
 }
 
 impl SavedGroup {
+    /// What evaluation reads: the IDs or the conditions, by kind.
+    pub fn definition(&self) -> GroupDefinition {
+        match self.kind {
+            GroupKind::Ids => GroupDefinition::Ids(self.ids.iter().cloned().collect()),
+            GroupKind::Conditions => GroupDefinition::Conditions(self.conditions.0.clone()),
+        }
+    }
+
     /// Every flag and environment whose live revision or open draft has a rule naming this group,
     /// by flag key and then environment.
     pub async fn uses(&self) -> laravel::Result<Vec<GroupUse>> {
