@@ -58,22 +58,23 @@ by one (CQR-242), and an SDK connection or API key can be limited to one project
 flags (CQR-243). The ten stacked PRs were closed in favor of one, #42, for the whole
 feature.
 
-Feature 8, Revisions and audit log, is in progress in six stacked tickets, CQR-244 to
-CQR-249, the first against feature 7's branch. So far each flag's default value,
+Feature 8, Revisions and audit log, is built in six stacked tickets, CQR-244 to
+CQR-249, the first against feature 7's branch, all in review. Each flag's default value,
 switches and rules belong to a numbered revision, and every read of live state goes
 through the published one (CQR-244), and every change to a switch, rule, order,
 rollout or default value waits in the flag's shared draft, which its page shows beside
 the live revision and anyone who changes flags can discard (CQR-245), then review and
 publish with a comment, admins alone for protected environments (CQR-246), and browse a
 flag's history and restore a past revision as a new draft (CQR-247). Every admin
-change records an audit event (CQR-248).
+change records an audit event (CQR-248), which anyone reads at `/audit-log` and, for
+one flag, on its page (CQR-249).
 
 ## Milestones
 
 | Milestone               | Features                                                                                                   | Status  |
 |-------------------------|------------------------------------------------------------------------------------------------------------|---------|
 | v1 · Core               | 1 Feature flags, 2 Environments, 3 Targeting rules, 4 Percentage rollouts, 5 SDK connections, 6 Server-side evaluation API | done |
-| v2 · Team features      | 7 Projects and roles, 8 Revisions and audit log, 9 Saved groups, 10 Attribute schema, 11 Live updates      | ticketed, feature 7 in review, feature 8 in progress |
+| v2 · Team features      | 7 Projects and roles, 8 Revisions and audit log, 9 Saved groups, 10 Attribute schema, 11 Live updates      | ticketed, features 7 and 8 in review |
 | Later · Experimentation | 12 A/B experiments, 13 Event ingestion, 14 Stats engine, 15 Scheduled and prerequisite rules, 16 Management API and stale flags | planned |
 
 [product.md](./product.md) describes each feature.
@@ -216,8 +217,8 @@ sketches the draft banner, the review page, the history and the audit log.
 | CQR-245 | Send every flag change to a draft                        | in review, PR #44, cycle `cqr-245-send-changes-to-drafts` |
 | CQR-246 | Review and publish a draft                               | in review, PR #45, cycle `cqr-246-review-and-publish` |
 | CQR-247 | Browse past revisions and restore one                    | in review, PR #46, cycle `cqr-247-history-and-restore` |
-| CQR-248 | Record every admin change in an audit log                | built, cycle `cqr-248-record-audit-events` |
-| CQR-249 | Show the audit log at `/audit-log`                       | planned                   |
+| CQR-248 | Record every admin change in an audit log                | in review, PR #47, cycle `cqr-248-record-audit-events` |
+| CQR-249 | Show the audit log at `/audit-log`                       | built, cycle `cqr-249-audit-log-page` |
 
 ## Roadmap risks
 

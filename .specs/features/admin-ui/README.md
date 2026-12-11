@@ -241,6 +241,14 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   the date, the comment and a one-line summary, newest first. A past revision's page is
   read-only, says which revision it's compared with, and offers "Restore this revision"
   as an outline button, or "Discard the open draft first" linking to the draft.
+- **The audit log reads as sentences** (CQR-249). Audit log, last in the sidebar for
+  every role, opens `/audit-log`: two selects, Everyone or one person and All subjects
+  or one kind, then one line per event, "Test User published revision 4 of
+  `checkout-redesign`: Widen to 10%" with its time on the right, or under it on a
+  narrow screen. A subject that still exists is a link; a deleted one is plain text.
+  `?flag={key}` adds "Showing `key` only. Show every flag". 50 a page with the
+  shared paginator. The flag page ends with Recent changes, its last five events
+  without the flag's name, and "See all in the audit log".
 - **Users is the one admin-only page** (CQR-237). The sidebar shows Users, after API
   keys, only when `auth.can.manage_users`. `/users` lists name, email, role and date
   added. Your own row reads "You" with your role as a badge; every other row has a
@@ -375,3 +383,4 @@ Installed versions, from `package-lock.json`:
 | CQR-245 | The draft banner, Draft and Live tabs, Discard, and the draft wording on the forms, implemented |
 | CQR-246 | The review page, Publish and its admin rule, and the published notice, implemented |
 | CQR-247 | The history page, Restore, and the live revision link on the flag page, implemented |
+| CQR-249 | The audit log page, its sidebar item, and Recent changes on the flag page, implemented |

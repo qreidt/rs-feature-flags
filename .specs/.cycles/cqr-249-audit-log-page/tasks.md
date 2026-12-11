@@ -24,12 +24,13 @@ task, with its checkbox update in the same commit.
     page's Recent changes.
   - Done when: all seven gates pass.
   - Commit: `feat(CQR-249): show the audit log`.
-  - Result, 2026-12-10: 32 rows in `audit-events.test.ts` pass, one per action plus the flag page's short forms and an unknown action. `components/event-sentence.tsx` renders the parts and links the subject. Checked in the built-in browser as the seeded admin at 1280 px light on the local database: the empty state, then a draft opened and discarded and a project created and deleted read as four sentences newest first, the flag linked and the deleted project plain. Not yet checked: 375 px, dark mode, the viewer, each filter in the browser, and Recent changes on the flag page; the usage limit stopped the check there. The Rust and npm gates pass.
+  - Result, 2026-12-10: 32 rows in `audit-events.test.ts` pass, one per action plus the flag page's short forms and an unknown action. `components/event-sentence.tsx` renders the parts and links the subject. Checked in the built-in browser as the seeded admin at 1280 px light on the local database: the empty state, then a draft opened and discarded and a project created and deleted read as four sentences newest first, the flag linked and the deleted project plain. Then, as the seeded viewer at 1280 px dark and 375 px light and dark, with no sideways scroll or console errors: Audit log last in the sidebar; Projects narrowing to the two project events and surviving a reload; Ana Souza added on top keeping the subject and reading "No events match"; the flag page's Recent changes in the short form, its link opening `?flag=checkout-redesign` with "Show every flag", which cleared it. The Rust and npm gates pass.
 
-- [ ] **3. Update `.specs/` to as-built (mandatory)**
+- [x] **3. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md`,
     `.cycles/README.md` and `features/admin-ui/README.md`.
   - Commit: `docs(CQR-249): record the as-built audit log page`.
+  - Result, 2026-12-10: `architecture.md` has a CQR-249 block under Data, 389 cargo and 202 npm tests; `product.md`, `roadmap.md` (CQR-248 in review as #47, CQR-249 built, feature 8 built) and `.specs/README.md` say feature 8 is built and in review; `.cycles/README.md` adds this cycle; `features/admin-ui/README.md` the audit log page and Recent changes. Task 2's result now records the rest of the browser check.
 
 - [ ] **4. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/record-audit-events`, stacked on #47.
