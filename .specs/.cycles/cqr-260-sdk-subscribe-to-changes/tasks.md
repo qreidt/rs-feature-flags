@@ -71,7 +71,11 @@ commit per task, with its checkbox update in the same commit.
     implemented in its table. `.specs/README.md` adds it to feature 11 and moves the
     build status to this branch. `features/admin-ui/README.md` notes the snippet and
     its ticket row. `.cycles/README.md` adds this cycle.
-- [ ] **5. Open the PR and update Linear**
+- [x] **5. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/stream-payload-changes`, stacked on #58.
   - Move CQR-260 to In Review and link the PR.
   - Commit: `docs(CQR-260): hand off the cycle`.
+  - Result, 2026-12-11: pushed `feat/sdk-subscribe-to-changes` and opened
+    [#59](https://github.com/qreidt/rs-feature-flags/pull/59) against
+    `feat/stream-payload-changes`, stacked on #58. CQR-260 is In Review with the PR
+    linked. CQR-261 branches from here.

@@ -903,7 +903,7 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
 - [CQR-260](https://linear.app/cqr/issue/CQR-260/subscribe-to-changes-in-the-sdk-client),
   folder [cqr-260-sdk-subscribe-to-changes/](./cqr-260-sdk-subscribe-to-changes/).
   Subscribe to changes in the SDK client, step 2 of 4 for feature 11.
-  **Status: implemented** on 2026-12-11, branch `feat/sdk-subscribe-to-changes`, cut
+  **Status: in review** as PR #59 on 2026-12-11, branch `feat/sdk-subscribe-to-changes`, cut
   from `feat/stream-payload-changes`. No question round. Built per
   [plan.md](./cqr-260-sdk-subscribe-to-changes/plan.md): `streaming` and an injectable
   `EventSource`, `update` holding the body's text and the ETag, `refresh` past the
