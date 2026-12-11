@@ -32,7 +32,12 @@ task, with its checkbox update in the same commit.
   - Commit: `docs(CQR-249): record the as-built audit log page`.
   - Result, 2026-12-10: `architecture.md` has a CQR-249 block under Data, 389 cargo and 202 npm tests; `product.md`, `roadmap.md` (CQR-248 in review as #47, CQR-249 built, feature 8 built) and `.specs/README.md` say feature 8 is built and in review; `.cycles/README.md` adds this cycle; `features/admin-ui/README.md` the audit log page and Recent changes. Task 2's result now records the rest of the browser check.
 
-- [ ] **4. Open the PR and update Linear**
+- [x] **4. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/record-audit-events`, stacked on #47.
   - Move CQR-249 to In Review and link the PR.
   - Commit: `docs(CQR-249): hand off the cycle`.
+  - Result, 2026-12-10: pushed `feat/audit-log-page` and opened
+    [PR #48](https://github.com/qreidt/rs-feature-flags/pull/48) against
+    `feat/record-audit-events`, stacked on #47. CQR-249 is In Review with the PR linked.
+    This ends feature 8: CQR-244 to CQR-249 are PRs #43 to #48, each against the one
+    before it, the first against #42. None is merged.
