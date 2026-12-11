@@ -551,3 +551,54 @@ async fn moving_a_flag_between_projects_shows_up(app: Application) -> laravel::R
 
     Ok(())
 }
+
+#[laravel::test]
+async fn revisions_leave_the_seeded_payload_as_it_was(app: Application) -> laravel::Result<()> {
+    app.seed(seeders::database).await;
+    let connection = SdkConnection::query().first_or_fail().await?;
+    let rules = TargetingRule::query().order_by(TargetingRule::id.asc()).get().await?;
+
+    // The development payload as served before flags had revisions, with this database's rule ids.
+    app.get(endpoint(&connection))
+        .await
+        .assert_ok()
+        .assert_exact_json(json!({
+            "environment": "development",
+            "features": {
+                "checkout-redesign": {
+                    "key": "checkout-redesign",
+                    "enabled": true,
+                    "default_value": false,
+                    "rules": [
+                        {
+                            "id": rules[0].id,
+                            "conditions": [{ "attribute": "country", "operator": "in", "values": ["BR", "PT"] }],
+                            "rollout": null,
+                            "value": true,
+                        },
+                        {
+                            "id": rules[1].id,
+                            "conditions": [],
+                            "rollout": { "percentage": 50, "hash_attribute": "id" },
+                            "value": true,
+                        },
+                    ],
+                },
+                "max-upload-mb": { "key": "max-upload-mb", "enabled": false, "default_value": 25, "rules": [] },
+                "pricing-config": {
+                    "key": "pricing-config",
+                    "enabled": false,
+                    "default_value": { "plans": ["free", "pro"], "trial_days": 14 },
+                    "rules": [],
+                },
+                "welcome-message": {
+                    "key": "welcome-message",
+                    "enabled": false,
+                    "default_value": "Welcome back!",
+                    "rules": [],
+                },
+            },
+        }));
+
+    Ok(())
+}

@@ -211,13 +211,19 @@ async fn the_list_carries_each_flags_environment_states(app: Application) -> lar
         .equals("environments.0.key", "development")
         .equals("environments.2.key", "production")
         .equals("flags.data.0.key", "checkout-redesign")
-        .has_count("flags.data.0.flag_environments", 2)
-        .equals("flags.data.0.flag_environments.0.environment_id", environments[0].id)
-        .equals("flags.data.0.flag_environments.0.enabled", true)
-        .equals("flags.data.0.flag_environments.1.environment_id", environments[1].id)
-        .equals("flags.data.0.flag_environments.1.enabled", false)
+        .has_count("flags.data.0.published_revision.flag_environments", 2)
+        .equals(
+            "flags.data.0.published_revision.flag_environments.0.environment_id",
+            environments[0].id,
+        )
+        .equals("flags.data.0.published_revision.flag_environments.0.enabled", true)
+        .equals(
+            "flags.data.0.published_revision.flag_environments.1.environment_id",
+            environments[1].id,
+        )
+        .equals("flags.data.0.published_revision.flag_environments.1.enabled", false)
         // Present though empty: relationships are never lazy-loaded, so only `with` puts it here.
-        .has_count("flags.data.1.flag_environments", 0);
+        .has_count("flags.data.1.published_revision.flag_environments", 0);
 
     Ok(())
 }

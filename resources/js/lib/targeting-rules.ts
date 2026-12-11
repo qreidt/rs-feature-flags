@@ -57,7 +57,8 @@ export function describeReason({ reason, rule_id }: Evaluation, rules: Targeting
         return 'Default value';
     }
 
-    const index = rules.findIndex((rule) => rule.id === rule_id);
+    // Evaluations name a rule by its origin, which outlives the copies each revision makes.
+    const index = rules.findIndex((rule) => rule.origin_id === rule_id);
 
     return index === -1 ? 'A rule' : `Rule ${index + 1}`;
 }

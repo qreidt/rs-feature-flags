@@ -5,7 +5,7 @@ use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 use serde_json::{Number, Value, json};
 
-use crate::models::{Environment, FlagEnvironment, Project, User};
+use crate::models::{Environment, FlagEnvironment, FlagRevision, Project, User};
 
 #[model(route_key = "key")]
 pub struct Flag {
@@ -13,15 +13,37 @@ pub struct Flag {
     pub key: String,
     pub value_type: ValueType,
     pub description: Option<String>,
+    /// A copy of the live revision's, so lists and payloads read it without a join.
     pub default_value: Value,
     pub project_id: Option<u64>,
+    /// The live revision. `None` only between the flag's insert and its first revision's.
+    pub published_revision_id: Option<u64>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 
-    #[has_many]
-    pub flag_environments: HasMany<FlagEnvironment>,
     #[belongs_to]
     pub project: BelongsTo<Option<Project>>,
+    #[has_many]
+    pub revisions: HasMany<FlagRevision>,
+    #[belongs_to(foreign_key = "published_revision_id")]
+    pub published_revision: BelongsTo<Option<FlagRevision>>,
+}
+
+impl Flag {
+    /// The live revision's id. Every flag has one, unless it was inserted quietly, which skips the
+    /// listener that publishes revision 1.
+    pub fn live_revision_id(&self) -> laravel::Result<u64> {
+        self.published_revision_id
+            .ok_or_else(|| laravel::Error::msg(format!("the flag {} has no published revision", self.key)))
+    }
+
+    /// The live revision's rows, as loaded through `published_revision`.
+    pub fn live_rows(&self) -> &[FlagEnvironment] {
+        self.published_revision
+            .as_ref()
+            .map(|revision| &revision.flag_environments[..])
+            .unwrap_or_default()
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]

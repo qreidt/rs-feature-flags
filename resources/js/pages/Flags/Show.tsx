@@ -17,7 +17,7 @@ import { Textarea } from '@/components/catalyst/textarea';
 import { FlagTypeBadge } from '@/components/flag-type-badge';
 import AppLayout from '@/layouts/app-layout';
 import { describeCondition, describeReason, describeRollout, type SentencePart } from '@/lib/targeting-rules';
-import type { Environment, Flag, FlagEnvironment, TargetingRule } from '@/types';
+import type { Environment, Flag, FlagEnvironment, FlagRevision, TargetingRule } from '@/types';
 
 const dateTime = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -273,10 +273,16 @@ function EnvironmentRules({ flag, environment, row, canChange, locked }: Environ
     );
 }
 
-type EnvironmentsProps = { flag: Flag; environments: Environment[]; changeable: string[]; canEdit: boolean };
+type EnvironmentsProps = {
+    flag: Flag;
+    revision: FlagRevision;
+    environments: Environment[];
+    changeable: string[];
+    canEdit: boolean;
+};
 
-function Environments({ flag, environments, changeable, canEdit }: EnvironmentsProps) {
-    const rows = new Map(flag.flag_environments?.map((row) => [row.environment_id, row]));
+function Environments({ flag, revision, environments, changeable, canEdit }: EnvironmentsProps) {
+    const rows = new Map(revision.flag_environments?.map((row) => [row.environment_id, row]));
 
     return (
         <section className="mt-12">
@@ -312,10 +318,12 @@ function Environments({ flag, environments, changeable, canEdit }: EnvironmentsP
     );
 }
 
-function TestAttributes({ flag, environments }: { flag: Flag; environments: Environment[] }) {
+type TestAttributesProps = { flag: Flag; revision: FlagRevision; environments: Environment[] };
+
+function TestAttributes({ flag, revision, environments }: TestAttributesProps) {
     const { evaluations } = usePage().flash;
     const keys = new Map(environments.map((environment) => [environment.id, environment.key]));
-    const rows = new Map(flag.flag_environments?.map((row) => [row.environment_id, row]));
+    const rows = new Map(revision.flag_environments?.map((row) => [row.environment_id, row]));
 
     return (
         <section className="mt-12 max-w-2xl">
@@ -387,12 +395,14 @@ function TestAttributes({ flag, environments }: { flag: Flag; environments: Envi
 
 type ShowProps = {
     flag: Flag;
+    /** The published revision, with its rows and their rules in order. */
+    live: FlagRevision;
     environments: Environment[];
     /** Keys of the environments where the signed-in user may change this flag. */
     changeable_environments: string[];
 };
 
-export default function Show({ flag, environments, changeable_environments }: ShowProps) {
+export default function Show({ flag, live, environments, changeable_environments }: ShowProps) {
     const canEdit = usePage().props.auth.can.manage_flags;
 
     return (
@@ -440,11 +450,12 @@ export default function Show({ flag, environments, changeable_environments }: Sh
             </DescriptionList>
             <Environments
                 flag={flag}
+                revision={live}
                 environments={environments}
                 changeable={changeable_environments}
                 canEdit={canEdit}
             />
-            <TestAttributes flag={flag} environments={environments} />
+            <TestAttributes flag={flag} revision={live} environments={environments} />
         </>
     );
 }

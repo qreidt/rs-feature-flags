@@ -55,14 +55,20 @@ by picking a name and a password (CQR-239), a flag may belong to a project, with
 `checkout` seeded (CQR-240), admins manage projects at `/projects`, which everyone
 reads (CQR-241), editors put flags in projects while anyone filters the flags list
 by one (CQR-242), and an SDK connection or API key can be limited to one project's
-flags (CQR-243).
+flags (CQR-243). The ten stacked PRs were closed in favor of one, #42, for the whole
+feature.
+
+Feature 8, Revisions and audit log, is in progress in six stacked tickets, CQR-244 to
+CQR-249, the first against feature 7's branch. So far each flag's default value,
+switches and rules belong to a numbered revision, and every read of live state goes
+through the published one (CQR-244).
 
 ## Milestones
 
 | Milestone               | Features                                                                                                   | Status  |
 |-------------------------|------------------------------------------------------------------------------------------------------------|---------|
 | v1 · Core               | 1 Feature flags, 2 Environments, 3 Targeting rules, 4 Percentage rollouts, 5 SDK connections, 6 Server-side evaluation API | done |
-| v2 · Team features      | 7 Projects and roles, 8 Revisions and audit log, 9 Saved groups, 10 Attribute schema, 11 Live updates      | ticketed, feature 7 in progress |
+| v2 · Team features      | 7 Projects and roles, 8 Revisions and audit log, 9 Saved groups, 10 Attribute schema, 11 Live updates      | ticketed, feature 7 in review, feature 8 in progress |
 | Later · Experimentation | 12 A/B experiments, 13 Event ingestion, 14 Stats engine, 15 Scheduled and prerequisite rules, 16 Management API and stale flags | planned |
 
 [product.md](./product.md) describes each feature.
@@ -173,23 +179,40 @@ model, the key list and forms, and the endpoint.
 ## Feature 7 in v2 · Team features
 
 Feature 7, Projects and roles. Ten stacked tickets, each PR against the previous
-ticket's branch, the first against `main`. Feature 8 waits on two of them: CQR-245 on
+ticket's branch, the first against `main`. On 2026-12-10 the ten PRs were closed in
+favor of one, #42, `feat/projects-and-roles` into `main`. Feature 8 waits on two of them: CQR-245 on
 CQR-236, and CQR-248 on CQR-243. The
 [Projects and Roles spec](https://claude.ai/artifact/YLTcGqkmvYqBpLJ4Pgn55f) sketches
 the roles table, the users and invitations pages, projects and the flag page per role.
 
 | Ticket  | Step                                                     | Status                    |
 |---------|----------------------------------------------------------|---------------------------|
-| CQR-234 | Add a role to every user                                 | in review, PR #32, cycle `cqr-234-add-a-role-to-every-user` |
-| CQR-235 | Make viewers read-only                                   | in review, PR #33, cycle `cqr-235-make-viewers-read-only` |
-| CQR-236 | Protect production from editors                          | in review, PR #34, cycle `cqr-236-protect-production-from-editors` |
-| CQR-237 | Manage users at `/users`                                 | in review, PR #35, cycle `cqr-237-manage-users` |
-| CQR-238 | Invite a user from `/users`                              | in review, PR #36, cycle `cqr-238-invite-a-user` |
-| CQR-239 | Accept an invitation and set a password                  | in review, PR #37, cycle `cqr-239-accept-an-invitation` |
-| CQR-240 | Add the projects table and Project model                 | in review, PR #38, cycle `cqr-240-add-the-projects-table` |
-| CQR-241 | List, create, edit and delete projects at `/projects`    | in review, PR #39, cycle `cqr-241-manage-projects` |
-| CQR-242 | Put flags in projects and filter the flags list          | in review, PR #40, cycle `cqr-242-flags-in-projects` |
-| CQR-243 | Limit an SDK connection or API key to one project        | in review, PR #41, cycle `cqr-243-scope-connections-and-keys` |
+| CQR-234 | Add a role to every user                                 | in review in #42, was PR #32, cycle `cqr-234-add-a-role-to-every-user` |
+| CQR-235 | Make viewers read-only                                   | in review in #42, was PR #33, cycle `cqr-235-make-viewers-read-only` |
+| CQR-236 | Protect production from editors                          | in review in #42, was PR #34, cycle `cqr-236-protect-production-from-editors` |
+| CQR-237 | Manage users at `/users`                                 | in review in #42, was PR #35, cycle `cqr-237-manage-users` |
+| CQR-238 | Invite a user from `/users`                              | in review in #42, was PR #36, cycle `cqr-238-invite-a-user` |
+| CQR-239 | Accept an invitation and set a password                  | in review in #42, was PR #37, cycle `cqr-239-accept-an-invitation` |
+| CQR-240 | Add the projects table and Project model                 | in review in #42, was PR #38, cycle `cqr-240-add-the-projects-table` |
+| CQR-241 | List, create, edit and delete projects at `/projects`    | in review in #42, was PR #39, cycle `cqr-241-manage-projects` |
+| CQR-242 | Put flags in projects and filter the flags list          | in review in #42, was PR #40, cycle `cqr-242-flags-in-projects` |
+| CQR-243 | Limit an SDK connection or API key to one project        | in review in #42, was PR #41, cycle `cqr-243-scope-connections-and-keys` |
+
+## Feature 8 in v2 · Team features
+
+Feature 8, Revisions and audit log. Six stacked tickets, each PR against the previous
+ticket's branch, the first against `feat/projects-and-roles` while feature 7 is
+unmerged. The [Revisions and Audit Log spec](https://claude.ai/artifact/PckJDq6KoTzApU7QkXrinJ)
+sketches the draft banner, the review page, the history and the audit log.
+
+| Ticket  | Step                                                     | Status                    |
+|---------|----------------------------------------------------------|---------------------------|
+| CQR-244 | Add flag revisions and read live state from the published one | built, cycle `cqr-244-add-flag-revisions` |
+| CQR-245 | Send every flag change to a draft                        | planned                   |
+| CQR-246 | Review and publish a draft                               | planned                   |
+| CQR-247 | Browse past revisions and restore one                    | planned                   |
+| CQR-248 | Record every admin change in an audit log                | planned                   |
+| CQR-249 | Show the audit log at `/audit-log`                       | planned                   |
 
 ## Roadmap risks
 

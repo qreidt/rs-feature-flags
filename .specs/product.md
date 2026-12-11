@@ -138,7 +138,10 @@ project, and [roadmap.md](./roadmap.md) tracks their status.
    project when it's created, so that app sees only that project's flags; a project
    an app or backend still reads can't be deleted (CQR-243).
 8. **Revisions and audit log.** Every change starts as a draft you review and publish,
-   with a history you can compare and roll back.
+   with a history you can compare and roll back. So far each flag's default value,
+   switches and rules belong to a numbered revision, and apps and the admin read the
+   published one; every flag starts at revision 1, and nothing looks different yet
+   (CQR-244).
 9. **Saved groups.** Reusable lists of IDs or conditions that any rule can use.
 10. **Attribute schema.** Declared attributes and types, so the rule builder offers only
     valid fields and operators.

@@ -25,13 +25,36 @@ export type Flag = {
     key: string;
     value_type: ValueType;
     description: string | null;
+    /** A copy of the live revision's. */
     default_value: unknown;
     project_id: number | null;
+    /** The live revision. */
+    published_revision_id: number | null;
+    created_at: string;
+    updated_at: string;
+    /** Only when the server loaded it: null for a flag in no project. */
+    project?: Project | null;
+    /** Only when the server loaded it, with its rows for the list's badges. */
+    published_revision?: FlagRevision | null;
+};
+
+/** Only the flag's pointer says which published revision is live. */
+export type RevisionStatus = 'draft' | 'published' | 'discarded';
+
+/** One numbered version of a flag's default value, switches and rules. */
+export type FlagRevision = {
+    id: number;
+    flag_id: number;
+    number: number;
+    status: RevisionStatus;
+    default_value: unknown;
+    comment: string | null;
+    created_by: number | null;
+    published_by: number | null;
+    published_at: string | null;
     created_at: string;
     updated_at: string;
     flag_environments?: FlagEnvironment[];
-    /** Only when the server loaded it: null for a flag in no project. */
-    project?: Project | null;
 };
 
 export type Environment = {
@@ -116,10 +139,11 @@ export type IssuedKey = {
     secret: string;
 };
 
-/** A flag's state in one environment. No row means off. */
+/** A flag's state in one environment, in one revision. No row means off. */
 export type FlagEnvironment = {
     id: number;
     flag_id: number;
+    flag_revision_id: number;
     environment_id: number;
     enabled: boolean;
     created_at: string;
@@ -148,6 +172,8 @@ export type Condition = {
 export type TargetingRule = {
     id: number;
     flag_environment_id: number;
+    /** The rule's identity across revisions, and the id apps and evaluations report. */
+    origin_id: number;
     position: number;
     description: string | null;
     conditions: Condition[];

@@ -2,6 +2,7 @@ use laravel::db::{Json, seeder};
 use laravel::model::create;
 use serde_json::json;
 
+use crate::actions::revisions;
 use crate::models::{
     Condition, Environment, Flag, FlagEnvironment, Operator, Project, SdkConnection, TargetingRule, User, ValueType,
 };
@@ -92,6 +93,10 @@ pub async fn flags() -> laravel::Result<()> {
         },
     ])
     .await?;
+    // Seeders mute events, so the listener that publishes each new flag's revision 1 doesn't run.
+    for flag in &flags {
+        revisions::create_first(flag).await?;
+    }
 
     // Only when the environments seeder ran, so `db:seed flags` still works without it.
     if let Some(development) = Environment::query()

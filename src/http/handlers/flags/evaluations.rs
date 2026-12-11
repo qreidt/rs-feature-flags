@@ -6,7 +6,7 @@ use serde_json::{Map, Value};
 
 use crate::actions::flag_definitions::definition;
 use crate::evaluation::{self, Evaluation};
-use crate::models::{Environment, Flag, FlagEnvironment, TargetingRule};
+use crate::models::{Environment, Flag, FlagEnvironment, FlagRevision, TargetingRule};
 
 const NOT_AN_OBJECT: &str = r#"Enter a JSON object, such as {"country": "BR"}."#;
 
@@ -45,23 +45,20 @@ pub async fn store(mut flag: Flag, Valid(input): Valid<EvaluateFlag>) -> laravel
         invalid!(attributes => NOT_AN_OBJECT);
     };
 
-    flag.load(
-        Flag::flag_environments.with(FlagEnvironment::targeting_rules.query(|rules| {
+    flag.load(Flag::published_revision.with(FlagRevision::flag_environments.with(
+        FlagEnvironment::targeting_rules.query(|rules| {
             rules
                 .order_by(TargetingRule::position.asc())
                 .order_by(TargetingRule::id.asc())
-        })),
-    )
+        }),
+    )))
     .await?;
     let environments = Environment::query().order_by(Environment::id.asc()).get().await?;
 
     let evaluations: Vec<_> = environments
         .iter()
         .map(|environment| {
-            let row = flag
-                .flag_environments
-                .iter()
-                .find(|row| row.environment_id == environment.id);
+            let row = flag.live_rows().iter().find(|row| row.environment_id == environment.id);
 
             EnvironmentEvaluation {
                 environment_id: environment.id,

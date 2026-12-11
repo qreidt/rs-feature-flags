@@ -1,10 +1,13 @@
+use laravel::db;
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::validation::{Field, Rule, RuleError, Rules, ValidatesRequest, ValidationRule, invalid};
 use serde::Serialize;
 
-use crate::models::{Environment, Flag, FlagEnvironment, FlagPolicy, Project, TargetingRule, User, ValueType};
+use crate::models::{
+    Environment, Flag, FlagEnvironment, FlagPolicy, FlagRevision, Project, TargetingRule, User, ValueType,
+};
 
 pub mod environments;
 pub mod evaluations;
@@ -93,7 +96,7 @@ pub struct FlagFilter {
 }
 
 pub async fn index(Query(filter): Query<FlagFilter>) -> laravel::Result<Page> {
-    let mut flags = Flag::query().with(Flag::flag_environments);
+    let mut flags = Flag::query().with(Flag::published_revision.with(FlagRevision::flag_environments));
     flags = match filter.project.as_deref() {
         None => flags,
         Some("none") => flags.filter(Flag::project_id.is_null()),
@@ -126,16 +129,31 @@ pub async fn create(user: Authenticated<User>) -> laravel::Result<Page> {
     Ok(inertia::render("Flags/Create", props! { projects }))
 }
 
-pub async fn store(Valid(input): Valid<NewFlag>) -> laravel::Result<Redirect> {
+pub async fn store(
+    Authenticated(user): Authenticated<User>,
+    Valid(input): Valid<NewFlag>,
+) -> laravel::Result<Redirect> {
     let text = input.default_value.as_deref().unwrap_or_default();
 
     let Some(default_value) = input.value_type.parse(text) else {
         invalid!(default_value => format!("The default value must be {}.", input.value_type.expected()));
     };
 
-    let flag = create!(Flag {
-        default_value,
-        ..&input
+    // Creating the flag publishes its revision 1, which names who made it for the history.
+    let flag = db::transaction(async |_| {
+        let flag = create!(Flag {
+            default_value,
+            ..&input
+        })
+        .await?;
+        let mut first = flag.revisions().first_or_fail().await?;
+        update!(first {
+            creator: &user,
+            publisher: &user,
+        })
+        .await?;
+
+        Ok(flag)
     })
     .await?;
 
@@ -143,17 +161,19 @@ pub async fn store(Valid(input): Valid<NewFlag>) -> laravel::Result<Redirect> {
 }
 
 pub async fn show(user: Authenticated<User>, mut flag: Flag) -> laravel::Result<Page> {
-    flag.load(
-        Flag::flag_environments
-            .query(|rows| rows.order_by(FlagEnvironment::id.asc()))
-            .with(FlagEnvironment::targeting_rules.query(|rules| {
-                rules
-                    .order_by(TargetingRule::position.asc())
-                    .order_by(TargetingRule::id.asc())
-            })),
-    )
-    .await?;
     flag.load(Flag::project).await?;
+    let live = FlagRevision::query()
+        .with(
+            FlagRevision::flag_environments
+                .query(|rows| rows.order_by(FlagEnvironment::id.asc()))
+                .with(FlagEnvironment::targeting_rules.query(|rules| {
+                    rules
+                        .order_by(TargetingRule::position.asc())
+                        .order_by(TargetingRule::id.asc())
+                })),
+        )
+        .find_or_fail(flag.live_revision_id()?)
+        .await?;
     let environments = Environment::query().order_by(Environment::id.asc()).get().await?;
 
     // The policy decides, so the page never has to know what protection means.
@@ -166,7 +186,7 @@ pub async fn show(user: Authenticated<User>, mut flag: Flag) -> laravel::Result<
 
     Ok(inertia::render(
         "Flags/Show",
-        props! { flag, environments, changeable_environments },
+        props! { flag, live, environments, changeable_environments },
     ))
 }
 
@@ -184,9 +204,19 @@ pub async fn update(mut flag: Flag, Valid(input): Valid<EditFlag>) -> laravel::R
         invalid!(default_value => format!("The default value must be {}.", flag.value_type.expected()));
     };
 
-    update!(flag {
-        default_value,
-        ..&input
+    // Until drafts take changes, the live revision changes with the flag's own copy.
+    db::transaction(async |_| {
+        update!(FlagRevision::query().filter(FlagRevision::id.eq(flag.live_revision_id()?)) {
+            default_value: default_value.clone(),
+        })
+        .await?;
+        update!(flag {
+            default_value,
+            ..&input
+        })
+        .await?;
+
+        Ok(())
     })
     .await?;
 
