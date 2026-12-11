@@ -1,13 +1,17 @@
+use base64::Engine;
+use base64::engine::general_purpose::STANDARD as BASE64;
+use hmac::{Hmac, KeyInit, Mac};
 use laravel::auth::policy;
 use laravel::crypt::Encrypted;
 use laravel::db::Json;
-use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
+use laravel::model::{BelongsTo, Faker, HasMany, IntoCreate, create, factory, model};
 use laravel::prelude::*;
 use laravel::str;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
+use sha2::Sha256;
 
-use crate::models::{Environment, User};
+use crate::models::{Environment, User, WebhookDelivery};
 
 /// A URL that hears about changes, such as a deploy bot or a cache purge, signed with its own
 /// secret.
@@ -29,6 +33,8 @@ pub struct Webhook {
 
     #[belongs_to]
     pub environment: BelongsTo<Option<Environment>>,
+    #[has_many]
+    pub deliveries: HasMany<WebhookDelivery>,
 }
 
 /// What a webhook can hear about, by the name its deliveries carry.
@@ -48,9 +54,22 @@ impl WebhookEvent {
 }
 
 impl Webhook {
-    /// `whsec_` and 32 letters and digits.
+    /// `whsec_` and 32 letters and digits. Those are valid base64 for 24 bytes, the key
+    /// Standard Webhooks libraries read from a secret, so receivers can verify with one.
     pub fn new_secret() -> String {
         format!("whsec_{}", str::random(32))
+    }
+
+    /// The Standard Webhooks `webhook-signature` of one delivery: `v1,` and the base64
+    /// HMAC-SHA256 of `{id}.{timestamp}.{body}`, keyed with the base64 after `whsec_`.
+    pub fn signature(secret: &str, id: &str, timestamp: i64, body: &str) -> String {
+        let key = BASE64
+            .decode(secret.trim_start_matches("whsec_"))
+            .expect("a webhook secret is base64 after its prefix");
+        let mut mac = Hmac::<Sha256>::new_from_slice(&key).expect("HMAC accepts keys of any length");
+        mac.update(format!("{id}.{timestamp}.{body}").as_bytes());
+
+        format!("v1,{}", BASE64.encode(mac.finalize().into_bytes()))
     }
 }
 

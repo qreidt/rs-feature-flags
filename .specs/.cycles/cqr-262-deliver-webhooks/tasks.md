@@ -6,13 +6,20 @@ done.
 Branch: `feat/deliver-webhooks`, cut from `feat/add-webhooks`. One commit per task, with
 its checkbox update in the same commit.
 
-- [ ] **1. Add the deliveries table and the signature**
+- [x] **1. Add the deliveries table and the signature**
   - Move CQR-262 to In Progress in Linear when this task starts.
   - Write the signature example test and a delivery model test, and see them fail.
   - Build approach 1: the migration, `WebhookDelivery` and its factory, `deliveries` on
     `Webhook`, `sign`, and the `hmac` and `base64` dependencies.
   - Done when: the new tests, `cargo clippy --all-targets` and `cargo fmt --check` pass.
   - Commit: `feat(CQR-262): add the webhook deliveries table and signature`.
+  - Result, 2026-12-11: CQR-262 moved to In Progress. Three tests in
+    `tests/webhook_deliveries.rs` failed first, to compile, then passed: the Standard
+    Webhooks example signature, every new secret decoding as a key, and a webhook's
+    deliveries cascading on its delete. Built per approach 1. As-built: `sign` is
+    `Webhook::signature`; the factory takes `Webhook::factory()` for its parent, as
+    `SdkConnection`'s does; the lockfile only gains the two names, no new versions.
+    `clippy` and `fmt` clean.
 - [ ] **2. Deliver a webhook with retries**
   - Write the job tests from approach 6, and see them fail.
   - Build approach 2: `src/jobs/`, `DeliverWebhook` and its retry schedule.

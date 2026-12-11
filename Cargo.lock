@@ -3387,7 +3387,9 @@ dependencies = [
 name = "rs-feature-flags"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "hex",
+ "hmac",
  "laravel-rust",
  "mimalloc",
  "serde",
