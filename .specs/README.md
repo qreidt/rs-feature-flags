@@ -151,11 +151,16 @@ describes what the service is meant to be, what is implemented, and what is plan
   stream is open and wakes them; each stream rebuilds its own ETag only when the version
   moved. Idle streams get a comment every 25 seconds, end after an hour or when their
   connection is deleted, and send no end event, so `EventSource` reconnects. The
-  connection page shows the Payload URL and the Stream URL (CQR-259)
+  connection page shows the Payload URL and the Stream URL (CQR-259). The TypeScript
+  SDK, 0.3.0, takes `streaming: true` and an injectable `EventSource`: after the first
+  load it opens the stream, refreshes past the browser's cache when an event's ETag
+  differs from the one it holds, one refresh at a time, and calls `subscribe`
+  listeners when the flags changed; `close()` stops it. The API exposes `etag` to
+  other origins, and the connection page's snippet streams (CQR-260)
 - Not implemented yet: the other 5 roadmap features
-- Build status, 2026-12-11, on `feat/stream-payload-changes`: `npm run types:check`,
-  `npm run check`, `npm test` (317 tests), `npm run build`, `cargo fmt --check`,
-  `cargo clippy --all-targets` and `cargo test` (466 tests) all pass
+- Build status, 2026-12-11, on `feat/sdk-subscribe-to-changes`: `npm run types:check`,
+  `npm run check`, `npm test` (333 tests), `npm run build`, `cargo fmt --check`,
+  `cargo clippy --all-targets` and `cargo test` (467 tests) all pass
 
 ## Document map
 

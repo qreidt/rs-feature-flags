@@ -61,10 +61,16 @@ commit per task, with its checkbox update in the same commit.
     dark, the code scrolling inside its box, no page overflow, no console errors.
     Gates: `cargo test` 467, `clippy`, `fmt`, `types:check`, `check` clean, `npm test`
     333 in the repo, build ok.
-- [ ] **4. Update `.specs/` to as-built (mandatory)**
+- [x] **4. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md`,
     `features/admin-ui/README.md` and `.cycles/README.md`.
   - Commit: `docs(CQR-260): record the as-built sdk subscription`.
+  - Result, 2026-12-11: `architecture.md` has a CQR-260 block after CQR-259's, notes on
+    the CQR-233 client block and the API's exposed `etag`, and the counts, 467 and 333.
+    `product.md` and `roadmap.md` describe the SDK side of feature 11, with CQR-260
+    implemented in its table. `.specs/README.md` adds it to feature 11 and moves the
+    build status to this branch. `features/admin-ui/README.md` notes the snippet and
+    its ticket row. `.cycles/README.md` adds this cycle.
 - [ ] **5. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/stream-payload-changes`, stacked on #58.
   - Move CQR-260 to In Review and link the PR.
