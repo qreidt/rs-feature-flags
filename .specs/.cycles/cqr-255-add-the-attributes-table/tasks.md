@@ -6,13 +6,21 @@ done.
 Branch: `feat/add-the-attributes-table`, cut from `main`. One commit per task, with its
 checkbox update in the same commit.
 
-- [ ] **1. Store attributes**
+- [x] **1. Store attributes**
   - Move CQR-255 to In Progress in Linear when this task starts.
   - Write the model tests of approach 4, all but the seeder one, and see them fail.
   - Add the migration, `Attribute`, `DataType`, the factory and the policy, per
     approaches 1 and 2. Run the migration locally.
   - Done when: the Rust gates pass.
   - Commit: `feat(CQR-255): store attributes`.
+  - Result, 2026-12-11: CQR-255 moved to In Progress. Six tests in
+    `tests/attributes.rs` failed first, to compile, then passed: the factory's slug key
+    as a plain string, unique keys, `account.plan` saving, all four types loading and
+    serializing in snake case, an enum's values kept in order, and the identifier and
+    archived flags. One more than planned: the last one checks the two states step 2
+    and 3 lean on. Built as planned; the `Enum` variant risk didn't happen. The
+    migration ran locally. `cargo test` passes 427, 6 new; `clippy` and `fmt --check`
+    are clean.
 
 - [ ] **2. Seed the example attributes**
   - Write the seeder test and see it fail.
