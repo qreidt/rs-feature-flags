@@ -1,4 +1,5 @@
 pub mod api_keys;
+pub mod attributes;
 pub mod audit_events;
 pub mod dashboard;
 pub mod environments;

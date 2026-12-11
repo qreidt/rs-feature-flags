@@ -20,13 +20,21 @@ per task, with its checkbox update in the same commit.
     attributes. Built as planned, with the row tuple named `RuleNames` for clippy.
     `cargo test` passes 429; `clippy` and `fmt --check` are clean.
 
-- [ ] **2. Serve `/attributes`**
+- [x] **2. Serve `/attributes`**
   - Write the handler tests of approach 5, the roles and audit log ones too, and see
     them fail.
   - Add the handler, routes, audit subject and link, and `manage_attributes`, per
     approaches 2 and 3.
   - Done when: the Rust gates pass.
   - Commit: `feat(CQR-256): serve /attributes`.
+  - Result, 2026-12-11: the eleven handler tests, the `manage_attributes` row in
+    `tests/roles.rs` and the attribute link test in `tests/audit_log.rs` failed first, to
+    compile, then passed. Built as planned. Neither risk happened: `account.plan` binds
+    in every route, and `AttributeRow` flattens the model and its `AttributeUse`. As-built
+    deltas: the three pages exist as bare headings, since the Inertia component check
+    needs a page file, and task 3 fills them in; the handler's `describe` reads the
+    refusal's counts, "1 rule and 1 saved group", with a unit test. `cargo test` passes
+    442, 13 new; `clippy` and `fmt --check` are clean.
 
 - [ ] **3. Build the pages**
   - Write the `describeUse` and audit sentence Vitest rows and see them fail.

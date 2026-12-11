@@ -2,7 +2,9 @@ use laravel::model::create;
 use serde::Serialize;
 use serde_json::{Map, Value};
 
-use crate::models::{ApiKey, AuditEvent, Environment, Flag, Invitation, Project, SavedGroup, SdkConnection, User};
+use crate::models::{
+    ApiKey, Attribute, AuditEvent, Environment, Flag, Invitation, Project, SavedGroup, SdkConnection, User,
+};
 
 /// What an event is about, named as it is at the time.
 pub struct Subject {
@@ -37,6 +39,7 @@ audited! {
     Environment => "environment", key;
     Project => "project", key;
     SavedGroup => "saved_group", key;
+    Attribute => "attribute", key;
     SdkConnection => "sdk_connection", name;
     ApiKey => "api_key", name;
     User => "user", name;
