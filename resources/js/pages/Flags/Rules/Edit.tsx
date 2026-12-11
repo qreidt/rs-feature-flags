@@ -7,7 +7,7 @@ import { Heading } from '@/components/catalyst/heading';
 import { Code, Text } from '@/components/catalyst/text';
 import { TargetingRuleForm } from '@/components/targeting-rule-form';
 import AppLayout from '@/layouts/app-layout';
-import type { Environment, Flag, TargetingRule } from '@/types';
+import type { Environment, Flag, GroupSummary, TargetingRule } from '@/types';
 
 function DeleteRule({ href }: { href: string }) {
     const [open, setOpen] = useState(false);
@@ -47,10 +47,12 @@ export default function Edit({
     flag,
     environment,
     rule,
+    saved_groups,
 }: {
     flag: Flag;
     environment: Environment;
     rule: TargetingRule;
+    saved_groups: GroupSummary[];
 }) {
     const flagPage = `/flags/${flag.key}`;
     const href = `${flagPage}/environments/${environment.key}/rules/${rule.id}`;
@@ -73,6 +75,7 @@ export default function Edit({
                 method="put"
                 submitLabel="Save changes"
                 cancelHref={flagPage}
+                groups={saved_groups}
                 rule={rule}
             />
         </>

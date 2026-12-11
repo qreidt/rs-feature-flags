@@ -22,11 +22,17 @@ commit per task, with its checkbox update in the same commit.
     operator a group of its kind, since the kind check comes first. fmt clean, clippy 0,
     cargo test 421 passed (5 new).
 
-- [ ] **2. Pick a group in the rule form**
+- [x] **2. Pick a group in the rule form**
   - The TypeScript operators and helpers, and `ConditionEditor`'s group select, per
     approach 2. The saved group form passes no groups.
   - Done when: `npm run types:check`, `npm run check` and `npm test` pass.
   - Commit: `feat(CQR-253): pick a group in the rule form`.
+  - Result: the four operators in TypeScript, `groupKindOf` and `readsAttribute`.
+    `ConditionEditor` offers them under a "Saved groups" option group only when given
+    `groups`, which `TargetingRuleForm` passes from both pages' `saved_groups`; the
+    group select spans two columns when the attribute is hidden. A 5-row
+    `groupKindOf` table, 222 Vitest rows in the repo. types:check, check and npm test
+    pass. The browser check waits for task 3, with the sentences.
 
 - [ ] **3. Read group rules on the flag page**
   - Add the `describeCondition` rows and see them fail, then approach 3.

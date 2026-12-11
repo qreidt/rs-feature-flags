@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import type { Evaluation, Operator, TargetingRule } from '@/types';
+import type { Evaluation, GroupKind, Operator, TargetingRule } from '@/types';
 
 import {
     describeCondition,
     describeReason,
     describeRollout,
+    groupKindOf,
+    readsAttribute,
     type SentencePart,
     valuesFromText,
     valuesText,
@@ -27,6 +29,19 @@ describe('describeCondition', () => {
         ['less_than_or_equal', 'score', ['2.5'], '`score` is at most `2.5`'],
     ])('%s reads %#', (operator, attribute, values, sentence) => {
         expect(written(describeCondition({ attribute, operator, values }))).toBe(sentence);
+    });
+});
+
+describe('groupKindOf', () => {
+    it.each<[Operator, GroupKind | null, boolean]>([
+        ['in_group', 'ids', true],
+        ['not_in_group', 'ids', true],
+        ['matches_group', 'conditions', false],
+        ['not_matches_group', 'conditions', false],
+        ['in', null, true],
+    ])('%s names %s, reading its attribute: %s', (operator, kind, reads) => {
+        expect(groupKindOf(operator)).toBe(kind);
+        expect(readsAttribute(operator)).toBe(reads);
     });
 });
 

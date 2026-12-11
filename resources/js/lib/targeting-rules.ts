@@ -1,4 +1,4 @@
-import type { Condition, Evaluation, Operator, TargetingRule } from '@/types';
+import type { Condition, Evaluation, GroupKind, Operator, TargetingRule } from '@/types';
 
 /** A piece of a sentence. Code parts are the admin's own words: attribute names and values. */
 export type SentencePart = { text: string; code: boolean };
@@ -13,7 +13,28 @@ export const operatorWords: Record<Operator, string> = {
     greater_than_or_equal: 'is at least',
     less_than: 'is less than',
     less_than_or_equal: 'is at most',
+    in_group: 'is in group',
+    not_in_group: 'is not in group',
+    matches_group: 'matches group',
+    not_matches_group: "doesn't match group",
 };
+
+/** The kind of group a group operator's value names, or `null` for the other operators. */
+export function groupKindOf(operator: Operator): GroupKind | null {
+    if (operator === 'in_group' || operator === 'not_in_group') {
+        return 'ids';
+    }
+    if (operator === 'matches_group' || operator === 'not_matches_group') {
+        return 'conditions';
+    }
+
+    return null;
+}
+
+/** Whether a condition reads its own attribute. A condition group's conditions name their own. */
+export function readsAttribute(operator: Operator): boolean {
+    return groupKindOf(operator) !== 'conditions';
+}
 
 export function describeCondition({ attribute, operator, values }: Condition): SentencePart[] {
     const listed = values.flatMap((value, index) => [
