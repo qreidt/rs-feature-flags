@@ -2,7 +2,7 @@
 
 |                  |                                                                                                                                                  |
 |------------------|--------------------------------------------------------------------------------------------------------------------------------------------------|
-| **Source**       | Linear [CQR-259](https://linear.app/cqr/issue/CQR-259/stream-payload-changes-at-get-apisdkclient_keystream), team `CQR`, project "rs-feature-flags", milestone "v2 · Team features". Step 1 of 4 for feature 11, Live updates. Created 2026-12-07. |
+| **Source**       | Linear [CQR-259](https://linear.app/cqr/issue/CQR-259/stream-payload-changes-at-get-apisdkclient-keystream), team `CQR`, project "rs-feature-flags", milestone "v2 · Team features". Step 1 of 4 for feature 11, Live updates. Created 2026-12-07. |
 | **Branch**       | `feat/stream-payload-changes`, cut from `main` at `c235121`, after feature 10 was squash-merged. The PR targets `main`.                          |
 | **User framing** | "Start implementing each one of issues for this item. For each of them: create a cycle with plan.md and tasks.md, start implementing each task inside the cycle, commit after finishing each of them, create a PR pointing to the branch from the issue before it. If it's the first issue, just point to main." |
 | **Type**         | Feature. A server-sent events route, a per-process watcher, and one line on the connection page.                                                |
