@@ -10,4 +10,6 @@ export type {
     Payload,
     Rollout,
     RuleDefinition,
+    SavedGroup,
+    SavedGroups,
 } from './evaluate.js';

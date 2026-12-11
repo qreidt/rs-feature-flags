@@ -1,30 +1,45 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vite-plus/test';
 
-import { type Attributes, bucket, evaluate, type FlagDefinition } from './evaluate.js';
+import { type Attributes, bucket, evaluate, type FlagDefinition, type SavedGroups } from './evaluate.js';
 
 /** The fixtures `cargo test` runs too, so both sides agree on every case. */
 function fixture<T>(name: string): T {
     return JSON.parse(readFileSync(new URL(`../../tests/fixtures/${name}`, import.meta.url), 'utf8')) as T;
 }
 
-type Case = { name: string; flag: FlagDefinition; attributes: Attributes; expected: unknown };
+type Case = {
+    name: string;
+    flag: FlagDefinition;
+    saved_groups?: SavedGroups;
+    attributes: Attributes;
+    expected: unknown;
+};
 type BucketCase = { key: string; value: string; bucket: number };
 
-/** The SDK learns saved groups in CQR-254. Until then it skips the cases that use them. */
-const usesGroups = ({ flag, ...input }: Case) =>
-    'saved_groups' in input ||
-    flag.rules.some((rule) => rule.conditions.some((condition) => condition.operator.endsWith('_group')));
-
 describe('evaluate', () => {
-    const cases = fixture<Case[]>('evaluation-cases.json').filter((input) => !usesGroups(input));
+    const cases = fixture<Case[]>('evaluation-cases.json');
 
     it('has cases', () => {
         expect(cases.length).toBeGreaterThan(0);
     });
 
-    it.each(cases)('$name', ({ flag, attributes, expected }) => {
-        expect(evaluate(flag, attributes)).toEqual(expected);
+    it.each(cases)('$name', ({ flag, saved_groups, attributes, expected }) => {
+        expect(evaluate(flag, attributes, saved_groups)).toEqual(expected);
+    });
+
+    it.each(['constructor', 'toString', '__proto__'])('finds no group named %s on the prototype', (key) => {
+        const inGroup: FlagDefinition = {
+            key: 'beta-banner',
+            enabled: true,
+            default_value: false,
+            rules: [
+                { id: 1, conditions: [{ attribute: 'id', operator: 'not_in_group', values: [key] }], value: true },
+                { id: 2, conditions: [{ attribute: '', operator: 'not_matches_group', values: [key] }], value: true },
+            ],
+        };
+
+        expect(evaluate(inGroup, { id: 'u_1' }, {})).toEqual({ value: false, reason: 'default' });
     });
 
     // Matches any attribute with text.

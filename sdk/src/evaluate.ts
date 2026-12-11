@@ -12,7 +12,11 @@ export type Operator =
     | 'greater_than'
     | 'greater_than_or_equal'
     | 'less_than'
-    | 'less_than_or_equal';
+    | 'less_than_or_equal'
+    | 'in_group'
+    | 'not_in_group'
+    | 'matches_group'
+    | 'not_matches_group';
 
 export type Condition = { attribute: string; operator: Operator; values: string[] };
 
@@ -37,8 +41,19 @@ export type FlagDefinition = {
     rules: RuleDefinition[];
 };
 
+/** A saved group's members: a list of IDs, or conditions that must all match and never name a group. */
+export type SavedGroup = { ids: string[] } | { conditions: Condition[] };
+
+/** Saved groups by key. */
+export type SavedGroups = Record<string, SavedGroup>;
+
 /** What `GET /api/sdk/{client_key}` serves: every flag of one environment, by key. */
-export type Payload = { environment: string; features: Record<string, FlagDefinition> };
+export type Payload = {
+    environment: string;
+    features: Record<string, FlagDefinition>;
+    /** Only the groups the features' rules name. Missing, from an older server, reads as none. */
+    saved_groups?: SavedGroups;
+};
 
 /** A user's attributes. Only what JSON can carry compares: text, finite numbers and booleans. */
 export type Attributes = Record<string, unknown>;
@@ -48,14 +63,14 @@ export type Evaluation =
     | { value: Json; reason: 'rule'; rule_id: number }
     | { value: Json; reason: 'default' };
 
-export function evaluate(flag: FlagDefinition, attributes: Attributes): Evaluation {
+export function evaluate(flag: FlagDefinition, attributes: Attributes, savedGroups: SavedGroups = {}): Evaluation {
     if (!flag.enabled) {
         return { value: null, reason: 'off' };
     }
 
     const matching = flag.rules.find(
         (rule) =>
-            rule.conditions.every((condition) => matches(condition, attributes)) &&
+            rule.conditions.every((condition) => matches(condition, attributes, savedGroups)) &&
             (rule.rollout == null || includes(rule.rollout, flag.key, attributes)),
     );
 
@@ -64,13 +79,29 @@ export function evaluate(flag: FlagDefinition, attributes: Attributes): Evaluati
         : { value: flag.default_value, reason: 'default' };
 }
 
-function matches(condition: Condition, attributes: Attributes): boolean {
+/**
+ * An unknown group, or one of the wrong kind, fails the condition, `not_` operators included, as a
+ * missing attribute does.
+ */
+function matches(condition: Condition, attributes: Attributes, groups: SavedGroups): boolean {
+    const values = condition.values;
+    const first = values.at(0);
+    const group = first !== undefined && Object.hasOwn(groups, first) ? groups[first] : undefined;
+
+    if (condition.operator === 'matches_group' || condition.operator === 'not_matches_group') {
+        if (group === undefined || !('conditions' in group)) {
+            return false;
+        }
+        const all = group.conditions.every((member) => matches(member, attributes, {}));
+
+        return all === (condition.operator === 'matches_group');
+    }
+
     const actual = text(attribute(attributes, condition.attribute));
     if (actual === null) {
         return false;
     }
-    const values = condition.values;
-    const first = values.at(0);
+    const ids = group !== undefined && 'ids' in group ? idSet(group.ids) : null;
 
     switch (condition.operator) {
         case 'equals':
@@ -91,7 +122,24 @@ function matches(condition: Condition, attributes: Attributes): boolean {
             return ordered(actual, first, (order) => order < 0);
         case 'less_than_or_equal':
             return ordered(actual, first, (order) => order <= 0);
+        case 'in_group':
+            return ids !== null && ids.has(actual);
+        case 'not_in_group':
+            return ids !== null && !ids.has(actual);
     }
+}
+
+const idSets = new WeakMap<string[], Set<string>>();
+
+/** An ID group's list as a set, built once per loaded list, so 10,000 IDs aren't scanned per check. */
+function idSet(ids: string[]): Set<string> {
+    let set = idSets.get(ids);
+    if (set === undefined) {
+        set = new Set(ids);
+        idSets.set(ids, set);
+    }
+
+    return set;
 }
 
 /** Both sides are numbers, and their order, `-1`, `0` or `1`, passes `test`. */

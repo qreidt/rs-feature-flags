@@ -7,13 +7,19 @@ Branch: `feat/evaluate-saved-groups-in-the-sdk`, cut from
 `feat/use-saved-groups-in-rules`. One commit per task, with its checkbox update in the
 same commit.
 
-- [ ] **1. Evaluate saved groups in the SDK**
+- [x] **1. Evaluate saved groups in the SDK**
   - Move CQR-254 to In Progress in Linear when this task starts.
   - Remove the skip, add the plan's tests and see them fail.
   - Port the operators and types, pass the client's groups, and move the package to
     0.2.0, per the approach.
   - Done when: all seven gates pass.
   - Commit: `feat(CQR-254): evaluate saved groups in the SDK`.
+  - Result: the four operators, `SavedGroup` and `SavedGroups`, `evaluate`'s
+    `savedGroups = {}`, own keys only, and an ID set built once per list in a
+    `WeakMap`. The client passes `payload.saved_groups ?? {}`; `index.ts` exports both
+    types; the package is 0.2.0. The skip is gone: 25 group cases, 3 prototype keys and
+    2 client tests, 30 new, 260 Vitest rows in the repo. The SDK's `tsc` build is clean.
+    All seven gates pass: cargo test 421, npm test 260 in the repo.
 
 - [ ] **2. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md` and
