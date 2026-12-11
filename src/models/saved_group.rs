@@ -65,9 +65,6 @@ impl From<&SavedGroup> for GroupSummary {
     }
 }
 
-/// The operators whose value is a group's key.
-pub const GROUP_OPERATORS: [&str; 4] = ["in_group", "not_in_group", "matches_group", "not_matches_group"];
-
 /// A flag and environment with a rule naming a group, in its live revision, its open draft or
 /// both.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -95,7 +92,7 @@ impl SavedGroup {
     /// Every flag and environment whose live revision or open draft has a rule naming this group,
     /// by flag key and then environment.
     pub async fn uses(&self) -> laravel::Result<Vec<GroupUse>> {
-        let names_this_group = db::any(GROUP_OPERATORS.map(|operator| {
+        let names_this_group = db::any(Operator::GROUPS.map(|operator| {
             db::col("r.conditions").json_contains(json!([{ "operator": operator, "values": [&self.key] }]))
         }));
         let rows: Vec<(String, String, bool)> = db::table("targeting_rules as r")

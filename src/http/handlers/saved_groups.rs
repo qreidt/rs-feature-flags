@@ -118,6 +118,9 @@ fn members(
             if conditions.is_empty() {
                 invalid!(conditions => "Add at least one condition.");
             }
+            if conditions.iter().any(|condition| condition.operator.names_a_group()) {
+                invalid!(conditions => "A group's conditions can't use another group.");
+            }
 
             Ok(Members {
                 attribute: "id".to_owned(),

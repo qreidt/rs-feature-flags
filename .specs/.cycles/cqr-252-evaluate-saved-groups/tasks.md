@@ -6,7 +6,7 @@ done.
 Branch: `feat/evaluate-saved-groups`, cut from `feat/manage-saved-groups`. One commit
 per task, with its checkbox update in the same commit.
 
-- [ ] **1. Evaluate the group operators**
+- [x] **1. Evaluate the group operators**
   - Move CQR-252 to In Progress in Linear when this task starts.
   - Add the fixture cases and the other tests of approach 1 and see them fail.
   - Add the four operators, `GroupDefinition`, `SavedGroups` and the third input, per
@@ -14,6 +14,13 @@ per task, with its checkbox update in the same commit.
     test until CQR-254.
   - Done when: the Rust gates and `npm test` pass.
   - Commit: `feat(CQR-252): evaluate the group operators`.
+  - Result: `Operator::GROUPS` and `names_a_group`, which `SavedGroup::uses` now reads;
+    `GroupDefinition` and `SavedGroups`; `evaluate`'s third input, with the condition
+    group's conditions checked against no groups. 25 fixture cases, 90 in all, pass in
+    `cargo test`; `sdk/src/evaluate.test.ts` skips them until CQR-254. The CQR-251 tests
+    now write group rules through the model. A group's conditions refuse the four
+    operators. fmt clean, clippy 0, cargo test 410 passed (2 new tests, plus the new
+    fixture cases), npm test 217 in the repo.
 
 - [ ] **2. Send the groups rules use**
   - Write the payload, API and Test attributes tests of the plan and see them fail.

@@ -1,5 +1,5 @@
 use std::cmp::Ordering;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Number, Value};
@@ -26,6 +26,22 @@ pub struct Payload {
     /// Sorted by key, so the same flags always give the same body and the same ETag.
     pub features: BTreeMap<String, FlagDefinition>,
 }
+
+/// Saved groups by key, as evaluation reads them.
+pub type SavedGroups = BTreeMap<String, GroupDefinition>;
+
+/// A saved group's members: `{"ids": [...]}` or `{"conditions": [...]}`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum GroupDefinition {
+    /// A set, so a payload always lists them sorted, and a lookup in 10,000 stays cheap.
+    Ids(BTreeSet<String>),
+    /// Every one must match. They never name another group.
+    Conditions(Vec<Condition>),
+}
+
+/// For a group's own conditions, which can't name another group.
+static NO_GROUPS: SavedGroups = BTreeMap::new();
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct RuleDefinition {
@@ -63,7 +79,7 @@ pub enum Reason {
 
 /// Feature 5's TypeScript SDK ports this line for line, and both run
 /// `tests/fixtures/evaluation-cases.json`.
-pub fn evaluate(flag: &FlagDefinition, attributes: &Map<String, Value>) -> Evaluation {
+pub fn evaluate(flag: &FlagDefinition, attributes: &Map<String, Value>, groups: &SavedGroups) -> Evaluation {
     if !flag.enabled {
         return Evaluation {
             value: None,
@@ -72,7 +88,9 @@ pub fn evaluate(flag: &FlagDefinition, attributes: &Map<String, Value>) -> Evalu
     }
 
     let matching = flag.rules.iter().find(|rule| {
-        rule.conditions.iter().all(|condition| matches(condition, attributes))
+        rule.conditions
+            .iter()
+            .all(|condition| matches(condition, attributes, groups))
             && rule
                 .rollout
                 .as_ref()
@@ -91,13 +109,32 @@ pub fn evaluate(flag: &FlagDefinition, attributes: &Map<String, Value>) -> Evalu
     }
 }
 
-fn matches(condition: &Condition, attributes: &Map<String, Value>) -> bool {
+/// An unknown group, or one of the wrong kind, fails the condition, `not_` operators included, as a
+/// missing attribute does.
+fn matches(condition: &Condition, attributes: &Map<String, Value>, groups: &SavedGroups) -> bool {
+    let values = &condition.values;
+    let first = values.first().map(String::as_str);
+    let group = first.and_then(|key| groups.get(key));
+
+    if let Operator::MatchesGroup | Operator::NotMatchesGroup = condition.operator {
+        let Some(GroupDefinition::Conditions(conditions)) = group else {
+            return false;
+        };
+        let all = conditions
+            .iter()
+            .all(|condition| matches(condition, attributes, &NO_GROUPS));
+
+        return all == (condition.operator == Operator::MatchesGroup);
+    }
+
     let Some(actual) = attributes.get(&condition.attribute).and_then(text) else {
         return false;
     };
-    let values = &condition.values;
-    let first = values.first().map(String::as_str);
     let compared = || first.and_then(|expected| compare(&actual, expected));
+    let ids = || match group {
+        Some(GroupDefinition::Ids(ids)) => Some(ids),
+        _ => None,
+    };
 
     match condition.operator {
         Operator::Equals => first == Some(actual.as_str()),
@@ -109,6 +146,10 @@ fn matches(condition: &Condition, attributes: &Map<String, Value>) -> bool {
         Operator::GreaterThanOrEqual => compared().is_some_and(Ordering::is_ge),
         Operator::LessThan => compared().is_some_and(Ordering::is_lt),
         Operator::LessThanOrEqual => compared().is_some_and(Ordering::is_le),
+        Operator::InGroup => ids().is_some_and(|ids| ids.contains(&actual)),
+        Operator::NotInGroup => ids().is_some_and(|ids| !ids.contains(&actual)),
+        // Answered above, without the attribute.
+        Operator::MatchesGroup | Operator::NotMatchesGroup => false,
     }
 }
 

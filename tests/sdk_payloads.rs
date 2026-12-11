@@ -1,4 +1,4 @@
-use app::evaluation::{Payload, Reason, evaluate};
+use app::evaluation::{Payload, Reason, SavedGroups, evaluate};
 use app::listeners::sdk_payloads;
 use app::models::{
     Condition, Environment, Flag, FlagEnvironment, Operator, Project, SdkConnection, TargetingRule, User, ValueType,
@@ -253,7 +253,7 @@ async fn the_served_payload_evaluates_like_the_flag_page(app: Application) -> la
     let payload: Payload = serde_json::from_str(&app.get(endpoint(&connection)).await.text())?;
 
     let attributes: Map<String, Value> = serde_json::from_value(json!({ "country": "BR" }))?;
-    let evaluation = evaluate(&payload.features["checkout-redesign"], &attributes);
+    let evaluation = evaluate(&payload.features["checkout-redesign"], &attributes, &SavedGroups::new());
     assert_eq!(payload.environment, "development");
     assert_eq!(evaluation.value, Some(json!(true)));
     assert_eq!(

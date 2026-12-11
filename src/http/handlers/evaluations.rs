@@ -5,7 +5,7 @@ use serde::Serialize;
 use serde_json::{Map, Value};
 
 use crate::actions::flag_definitions;
-use crate::evaluation::{Evaluation, evaluate};
+use crate::evaluation::{Evaluation, SavedGroups, evaluate};
 use crate::models::ApiKey;
 
 /// The guard has authenticated the key already, so anyone it lets through may send this.
@@ -35,7 +35,7 @@ pub async fn store(
         .await?
         .into_iter()
         .map(|(flag, definition)| {
-            let evaluation = evaluate(&definition, &attributes);
+            let evaluation = evaluate(&definition, &attributes, &SavedGroups::new());
             (flag, evaluation)
         })
         .collect();

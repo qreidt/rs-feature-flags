@@ -5,7 +5,7 @@ use serde::Serialize;
 use serde_json::{Map, Value};
 
 use crate::actions::flag_definitions::definition;
-use crate::evaluation::{self, Evaluation};
+use crate::evaluation::{self, Evaluation, SavedGroups};
 use crate::models::{Environment, Flag, FlagRevision};
 
 const NOT_AN_OBJECT: &str = r#"Enter a JSON object, such as {"country": "BR"}."#;
@@ -72,7 +72,7 @@ pub async fn store(flag: Flag, Valid(input): Valid<EvaluateFlag>) -> laravel::Re
 
             EnvironmentEvaluation {
                 environment_id: environment.id,
-                evaluation: evaluation::evaluate(&definition, &attributes),
+                evaluation: evaluation::evaluate(&definition, &attributes, &SavedGroups::new()),
             }
         })
         .collect();
