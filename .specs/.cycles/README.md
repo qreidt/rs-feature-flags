@@ -667,7 +667,7 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   payloads between requests. As-built deltas: `for_environment` takes the
   `project_id`, the "cache apart" test became assertions in the scoped payload test,
   and `/api-keys` now fits at 375 px, closing the gap from CQR-238. 14 new tests, 329
-  in all. All seven gates pass. In review as PR #54, against `main`. Tasks in
+  in all. All seven gates pass. Tasks in
   [tasks.md](./cqr-243-scope-connections-and-keys/tasks.md).
 - [CQR-244](https://linear.app/cqr/issue/CQR-244/add-flag-revisions-and-read-live-state-from-the-published-one),
   folder [cqr-244-add-flag-revisions/](./cqr-244-add-flag-revisions/). Add flag
