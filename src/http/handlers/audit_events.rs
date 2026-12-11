@@ -5,7 +5,7 @@ use laravel::prelude::*;
 use serde::Serialize;
 
 use crate::models::{
-    ApiKey, Attribute, AuditEvent, Environment, Flag, Invitation, Project, SavedGroup, SdkConnection, User,
+    ApiKey, Attribute, AuditEvent, Environment, Flag, Invitation, Project, SavedGroup, SdkConnection, User, Webhook,
 };
 
 /// `?user=3`, `?subject=environment` and `?flag=checkout-redesign`, in any mix.
@@ -81,9 +81,13 @@ async fn links(events: &[AuditEvent], user: &User) -> laravel::Result<BTreeMap<u
         existing!(SavedGroup, "saved_group"),
         existing!(Attribute, "attribute"),
     ]);
-    // Only admins open `/users`, where users and invitations are managed.
+    // Only admins open `/users`, where users and invitations are managed, and webhooks.
     if user.is_admin() {
-        existing.extend([existing!(User, "user"), existing!(Invitation, "invitation")]);
+        existing.extend([
+            existing!(User, "user"),
+            existing!(Invitation, "invitation"),
+            existing!(Webhook, "webhook"),
+        ]);
     }
 
     Ok(events
@@ -103,6 +107,7 @@ async fn links(events: &[AuditEvent], user: &User) -> laravel::Result<BTreeMap<u
                 "api_key" => "/api-keys".to_owned(),
                 "saved_group" => format!("/saved-groups/{label}/edit"),
                 "attribute" => format!("/attributes/{label}/edit"),
+                "webhook" => format!("/webhooks/{}", event.subject_id),
                 _ => "/users".to_owned(),
             };
 

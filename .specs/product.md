@@ -184,7 +184,9 @@ project, and [roadmap.md](./roadmap.md) tracks their status.
     within about a second of a change that reaches its environment; a change elsewhere
     sends nothing (CQR-259). The TypeScript SDK picks it up with one option,
     `streaming: true`, refetching the flags and calling the app's `subscribe` listeners
-    within seconds of a publish (CQR-260).
+    within seconds of a publish (CQR-260). Admins register webhooks at `/webhooks`:
+    a URL, one environment or all, the events it hears, and a signing secret to give
+    the receiver, which they can rotate (CQR-261).
 
 ### Later · Experimentation
 
@@ -230,6 +232,9 @@ project, and [roadmap.md](./roadmap.md) tracks their status.
 - **Role:** what a user may do. A **viewer** reads, an **editor** also changes flags and
   SDK connections, and an **admin** also runs environments, API keys and users.
 - **Saved group:** a reusable list of IDs or conditions.
+- **Webhook:** a URL the server posts to when an event it hears happens, such as
+  `flags.published`. Its **signing secret**, `whsec_` and 32 letters and digits, lets
+  the receiver check that a delivery came from this server.
 - **Revision:** a versioned set of changes to a flag, drafted then published.
 - **Experiment:** a rule that splits users across **variations** and records which one
   each user saw, an **exposure**.

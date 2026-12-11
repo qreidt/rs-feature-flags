@@ -75,6 +75,10 @@ describe('describeEvent', () => {
         ['attribute.deleted', 'plan_tier', {}, 'Ana Souza deleted attribute [`plan_tier`]'],
         ['api_key.created', 'Checkout service', {}, 'Ana Souza created API key [Checkout service]'],
         ['api_key.deleted', 'Checkout service', {}, 'Ana Souza deleted API key [Checkout service]'],
+        ['webhook.created', 'Deploy bot', {}, 'Ana Souza created webhook [Deploy bot]'],
+        ['webhook.updated', 'Deploy bot', {}, 'Ana Souza edited webhook [Deploy bot]'],
+        ['webhook.deleted', 'Deploy bot', {}, 'Ana Souza deleted webhook [Deploy bot]'],
+        ['webhook.secret_rotated', 'Deploy bot', {}, 'Ana Souza rotated the secret of webhook [Deploy bot]'],
         [
             'user.role_changed',
             'Bruno Lima',
@@ -101,7 +105,7 @@ describe('describeEvent', () => {
             { role: 'editor' },
             'Ana Souza accepted the invitation for [lia@example.com]',
         ],
-        ['webhook.created', 'Slack', {}, 'Ana Souza did webhook.created to [Slack]'],
+        ['experiment.created', 'Pricing test', {}, 'Ana Souza did experiment.created to [Pricing test]'],
     ])('%s reads %#', (action, label, details, sentence) => {
         expect(written(describeEvent(event(action, label, details)))).toBe(sentence);
     });

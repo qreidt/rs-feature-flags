@@ -156,11 +156,17 @@ describes what the service is meant to be, what is implemented, and what is plan
   load it opens the stream, refreshes past the browser's cache when an event's ETag
   differs from the one it holds, one refresh at a time, and calls `subscribe`
   listeners when the flags changed; `close()` stops it. The API exposes `etag` to
-  other origins, and the connection page's snippet streams (CQR-260)
+  other origins, and the connection page's snippet streams (CQR-260). Admins manage
+  webhooks at `/webhooks`: a name, an https URL (or http to localhost), one
+  environment or all, the events `flags.published` and `saved_group.updated`, and
+  an Enabled switch. Each gets a `whsec_` signing secret, encrypted under the app key,
+  shown on its page with Copy and Rotate. Creating, editing, rotating and deleting are
+  audited without the secret, and the sidebar shows Webhooks to admins only. Nothing
+  is delivered yet (CQR-261)
 - Not implemented yet: the other 5 roadmap features
-- Build status, 2026-12-11, on `feat/sdk-subscribe-to-changes`: `npm run types:check`,
-  `npm run check`, `npm test` (333 tests), `npm run build`, `cargo fmt --check`,
-  `cargo clippy --all-targets` and `cargo test` (467 tests) all pass
+- Build status, 2026-12-11, on `feat/add-webhooks`: `npm run types:check`,
+  `npm run check`, `npm test` (337 tests), `npm run build`, `cargo fmt --check`,
+  `cargo clippy --all-targets` and `cargo test` (486 tests) all pass
 
 ## Document map
 

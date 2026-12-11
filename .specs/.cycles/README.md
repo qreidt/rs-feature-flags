@@ -914,3 +914,18 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   `node --experimental-eventsource` against the dev server: each publish reached a
   subscriber in under a second. 16 Vitest tests, 333 in all; 1 Rust test, 467 in all.
   All seven gates pass. Tasks in [tasks.md](./cqr-260-sdk-subscribe-to-changes/tasks.md).
+- [CQR-261](https://linear.app/cqr/issue/CQR-261/add-webhooks-at-webhooks),
+  folder [cqr-261-add-webhooks/](./cqr-261-add-webhooks/).
+  Add webhooks at `/webhooks`, step 3 of 4 for feature 11.
+  **Status: in review** as PR #60 on 2026-12-11, branch `feat/add-webhooks`, cut from
+  `feat/sdk-subscribe-to-changes`. No question round. Built per
+  [plan.md](./cqr-261-add-webhooks/plan.md): the `webhooks` table and `Webhook` with an
+  encrypted `whsec_` secret, admin-only list, create, page, edit, delete and Rotate,
+  `LocalOrHttps` for the URL, the four audit actions without the secret, and the
+  `manage_webhooks` sidebar link. Neither planned risk happened: `create!` takes the
+  plain secret, and the form's ticked `events[]` boxes arrive as a list, as a form
+  test and the browser check show. As-built deltas: `WebhookEvent` derives `Enum`; an
+  unknown event reports under `events.0`; the sidebar's `adminOnly` became `can`; the
+  sentence suite's unknown-action row moved to `experiment.created`. 18 Rust tests in
+  `tests/webhooks.rs` and 1 in `tests/audit_log.rs`, 486 in all; 4 Vitest rows, 337 in
+  all. All seven gates pass. Tasks in [tasks.md](./cqr-261-add-webhooks/tasks.md).

@@ -3,7 +3,7 @@ use serde::Serialize;
 use serde_json::{Map, Value};
 
 use crate::models::{
-    ApiKey, Attribute, AuditEvent, Environment, Flag, Invitation, Project, SavedGroup, SdkConnection, User,
+    ApiKey, Attribute, AuditEvent, Environment, Flag, Invitation, Project, SavedGroup, SdkConnection, User, Webhook,
 };
 
 /// What an event is about, named as it is at the time.
@@ -44,6 +44,7 @@ audited! {
     ApiKey => "api_key", name;
     User => "user", name;
     Invitation => "invitation", email;
+    Webhook => "webhook", name;
 }
 
 /// Records that `user` did `action` to `subject`. Call it after the write succeeds, inside its

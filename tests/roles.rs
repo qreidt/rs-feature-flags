@@ -332,15 +332,15 @@ async fn pages_share_what_each_role_can_manage(app: Application) -> laravel::Res
     let cases = [
         (
             User::factory().viewer().create().await?,
-            [false, false, false, false, false, false, false, false],
+            [false, false, false, false, false, false, false, false, false],
         ),
         (
             User::factory().editor().create().await?,
-            [true, false, true, false, false, false, true, true],
+            [true, false, true, false, false, false, true, true, false],
         ),
         (
             User::factory().create().await?,
-            [true, true, true, true, true, true, true, true],
+            [true, true, true, true, true, true, true, true, true],
         ),
     ];
 
@@ -355,6 +355,7 @@ async fn pages_share_what_each_role_can_manage(app: Application) -> laravel::Res
             projects,
             groups,
             attributes,
+            webhooks,
         ],
     ) in cases
     {
@@ -369,7 +370,8 @@ async fn pages_share_what_each_role_can_manage(app: Application) -> laravel::Res
             .equals("auth.can.manage_users", users)
             .equals("auth.can.manage_projects", projects)
             .equals("auth.can.manage_saved_groups", groups)
-            .equals("auth.can.manage_attributes", attributes);
+            .equals("auth.can.manage_attributes", attributes)
+            .equals("auth.can.manage_webhooks", webhooks);
     }
 
     app.get("/login").await.assert_inertia().equals(
@@ -383,6 +385,7 @@ async fn pages_share_what_each_role_can_manage(app: Application) -> laravel::Res
             "manage_projects": false,
             "manage_saved_groups": false,
             "manage_attributes": false,
+            "manage_webhooks": false,
         }),
     );
 

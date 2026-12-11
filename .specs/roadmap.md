@@ -91,6 +91,9 @@ connect and a new one after each change in its environment, woken by one watcher
 server process, and the connection page shows its URL (CQR-259). The TypeScript SDK's
 client, 0.3.0, takes `streaming: true`, refreshes when the stream's ETag differs from
 the one it holds, and calls `subscribe` listeners when the flags changed (CQR-260).
+Admins manage webhooks at `/webhooks`, each with an environment or all, its events,
+an Enabled switch and an encrypted signing secret to copy or rotate; nothing is
+delivered until CQR-262 (CQR-261).
 
 ## Milestones
 
@@ -288,7 +291,7 @@ schedule and the webhook pages.
 |---------|----------------------------------------------------------|---------------------------|
 | CQR-259 | Stream payload changes at `GET /api/sdk/{client_key}/stream` | in review, PR #58, cycle `cqr-259-stream-payload-changes` |
 | CQR-260 | Subscribe to changes in the SDK client                   | in review, PR #59, cycle `cqr-260-sdk-subscribe-to-changes` |
-| CQR-261 | Add webhooks at `/webhooks`                              | ticketed                  |
+| CQR-261 | Add webhooks at `/webhooks`                              | in review, PR #60, cycle `cqr-261-add-webhooks` |
 | CQR-262 | Deliver webhooks with signatures and retries             | ticketed                  |
 
 ## Roadmap risks
