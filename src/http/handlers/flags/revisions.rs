@@ -1,14 +1,94 @@
+use std::collections::BTreeMap;
+
 use laravel::inertia::{self, Page, props};
 use laravel::model::update;
 use laravel::prelude::*;
+use laravel::time::Timestamp;
+use serde::Serialize;
 
-use crate::actions::revisions;
-use crate::models::{Environment, Flag, FlagPolicy, FlagRevision, RevisionStatus, User};
+use crate::actions::revisions::{self, Snapshot};
+use crate::models::{
+    Environment, Flag, FlagEnvironment, FlagPolicy, FlagRevision, RevisionStatus, TargetingRule, User,
+};
 
 pub mod publications;
+pub mod restorations;
 
-/// What publishing the revision would change for apps, against the live revision.
-/// `blocked_by` names the protected environments that keep this user from publishing it.
+/// One row of a flag's history: what's needed to list a revision, without its rows.
+#[derive(Serialize)]
+struct HistoryRow {
+    id: u64,
+    number: i32,
+    status: RevisionStatus,
+    comment: Option<String>,
+    /// Names, null once that user is removed or for the backfilled revision 1.
+    creator: Option<String>,
+    publisher: Option<String>,
+    created_at: Timestamp,
+    published_at: Option<Timestamp>,
+    summary: String,
+}
+
+/// Every revision, newest first, each summarized against the revision published before it.
+pub async fn index(flag: Flag) -> laravel::Result<Page> {
+    let revisions = flag
+        .revisions()
+        .with((
+            FlagRevision::creator,
+            FlagRevision::publisher,
+            FlagRevision::flag_environments
+                .query(|rows| rows.order_by(FlagEnvironment::id.asc()))
+                .with(FlagEnvironment::targeting_rules.query(|rules| {
+                    rules
+                        .order_by(TargetingRule::position.asc())
+                        .order_by(TargetingRule::id.asc())
+                })),
+        ))
+        .order_by(FlagRevision::number.asc())
+        .get()
+        .await?;
+    let keys: BTreeMap<u64, String> = Environment::query()
+        .get()
+        .await?
+        .into_iter()
+        .map(|environment| (environment.id, environment.key))
+        .collect();
+
+    // Oldest first, so each revision meets the newest published one before it.
+    let mut published: Option<Snapshot> = None;
+    let mut rows = Vec::with_capacity(revisions.len());
+    for revision in &revisions {
+        let snapshot = Snapshot::from(revision);
+        let summary = match &published {
+            Some(base) => revisions::summarize(&revisions::diff(base, &snapshot), &keys),
+            None => "Created".to_owned(),
+        };
+        rows.push(HistoryRow {
+            id: revision.id,
+            number: revision.number,
+            status: revision.status,
+            comment: revision.comment.clone(),
+            creator: revision.creator.as_ref().map(|user| user.name.clone()),
+            publisher: revision.publisher.as_ref().map(|user| user.name.clone()),
+            created_at: revision.created_at,
+            published_at: revision.published_at,
+            summary,
+        });
+        if revision.status == RevisionStatus::Published {
+            published = Some(snapshot);
+        }
+    }
+    rows.reverse();
+
+    Ok(inertia::render(
+        "Flags/Revisions/Index",
+        props! { flag, revisions => rows },
+    ))
+}
+
+/// A revision against the one published before it: for the open draft, what publishing it would
+/// change for apps. `blocked_by` names the protected environments that keep this user from
+/// publishing it.
 pub async fn show(user: Authenticated<User>, flag: Flag, mut revision: FlagRevision) -> laravel::Result<Page> {
     let review = revisions::review(&flag, &revision).await?;
     revision.load(FlagRevision::creator).await?;
@@ -23,12 +103,15 @@ pub async fn show(user: Authenticated<User>, flag: Flag, mut revision: FlagRevis
             .map(|environment| environment.key.clone())
             .collect()
     };
-    let live_number = review.live.number;
+    let base = review.base;
     let changes = review.changes;
+    // A past published revision may be restored, once no draft is open.
+    let restorable = revision.status == RevisionStatus::Published && flag.published_revision_id != Some(revision.id);
+    let open_draft = revisions::open_draft(&flag).await?.map(|draft| draft.number);
 
     Ok(inertia::render(
         "Flags/Revisions/Show",
-        props! { flag, revision, live_number, changes, environments, blocked_by },
+        props! { flag, revision, base, changes, environments, blocked_by, restorable, open_draft },
     ))
 }
 

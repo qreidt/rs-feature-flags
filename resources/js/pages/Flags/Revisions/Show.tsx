@@ -1,11 +1,12 @@
-import { Form, Head, usePage } from '@inertiajs/react';
+import { Form, Head, router, usePage } from '@inertiajs/react';
+import { useState } from 'react';
 import clsx from 'clsx';
 import { BackLink } from '@/components/back-link';
 import { Badge } from '@/components/catalyst/badge';
 import { Button } from '@/components/catalyst/button';
 import { Description, ErrorMessage, Field, Label } from '@/components/catalyst/fieldset';
 import { Heading, Subheading } from '@/components/catalyst/heading';
-import { Text } from '@/components/catalyst/text';
+import { Text, TextLink } from '@/components/catalyst/text';
 import { Textarea } from '@/components/catalyst/textarea';
 import { DiscardDraft } from '@/components/discard-draft';
 import { RevisionStatusBadge } from '@/components/revision-status-badge';
@@ -172,15 +173,72 @@ type ShowProps = {
     flag: Flag;
     /** With its creator. */
     revision: FlagRevision;
-    live_number: number;
+    /** The revision published just before it, which it's compared with. Null for revision 1. */
+    base: FlagRevision | null;
     /** What publishing this revision would change, against the live one. */
     changes: Change[];
     environments: Environment[];
     /** The protected environments that keep this user from publishing. Empty when they may. */
     blocked_by: string[];
+    /** A past published revision, which can come back as a new draft. */
+    restorable: boolean;
+    /** The open draft's number, which has to go before anything is restored. */
+    open_draft: number | null;
 };
 
-export default function Show({ flag, revision, live_number, changes, environments, blocked_by }: ShowProps) {
+/** Restore, or why not yet: a restored revision opens as a draft, so an open draft goes first. */
+function Restore({ flag, revision, openDraft }: { flag: Flag; revision: FlagRevision; openDraft: number | null }) {
+    const [restoring, setRestoring] = useState(false);
+
+    if (openDraft !== null) {
+        return (
+            <Text className="mt-10">
+                Discard the open draft first:{' '}
+                <TextLink href={`/flags/${flag.key}/revisions/${openDraft}`}>revision {openDraft}</TextLink>.
+            </Text>
+        );
+    }
+
+    const restore = () =>
+        router.post(
+            `/flags/${flag.key}/revisions/${revision.number}/restorations`,
+            {},
+            {
+                onStart: () => setRestoring(true),
+                onFinish: () => setRestoring(false),
+            },
+        );
+
+    return (
+        <section className="mt-10 max-w-2xl">
+            <Text>
+                Restoring opens a draft with this revision's state. Apps keep the live revision until it's published.
+            </Text>
+            <Button outline className="mt-4" disabled={restoring} onClick={restore}>
+                Restore this revision
+            </Button>
+        </section>
+    );
+}
+
+function comparedWith(flag: Flag, base: FlagRevision | null): string {
+    if (!base) {
+        return "The flag's first revision.";
+    }
+
+    return `Compared with revision ${base.number}, ${base.id === flag.published_revision_id ? 'live' : 'published before it'}.`;
+}
+
+export default function Show({
+    flag,
+    revision,
+    base,
+    changes,
+    environments,
+    blocked_by,
+    restorable,
+    open_draft,
+}: ShowProps) {
     const canEdit = usePage().props.auth.can.manage_flags;
     const byEnvironment = changesByEnvironment(changes);
     const defaultValue = defaultValueChange(changes);
@@ -195,8 +253,10 @@ export default function Show({ flag, revision, live_number, changes, environment
                 <RevisionStatusBadge flag={flag} revision={revision} />
             </div>
             <Text className="mt-1">
-                {isDraft ? 'Opened' : 'Created'} by {revision.creator?.name ?? 'someone since removed'} on{' '}
-                {date.format(new Date(revision.created_at))}. Compared with revision {live_number}, live.
+                {/* No name for a removed user, or for revision 1 of a flag from before revisions. */}
+                {isDraft ? 'Opened' : 'Created'}
+                {revision.creator && ` by ${revision.creator.name}`} on {date.format(new Date(revision.created_at))}.{' '}
+                {comparedWith(flag, base)}
             </Text>
             <section className="mt-10 max-w-2xl">
                 <Subheading>Default value</Subheading>
@@ -230,11 +290,12 @@ export default function Show({ flag, revision, live_number, changes, environment
                     ))}
                 </ul>
             </section>
-            {isDraft && canEdit && (
+            {restorable && canEdit && <Restore flag={flag} revision={revision} openDraft={open_draft} />}
+            {isDraft && canEdit && base && (
                 <Publish
                     flag={flag}
                     revision={revision}
-                    liveNumber={live_number}
+                    liveNumber={base.number}
                     changes={changes.length}
                     blockedBy={blocked_by}
                 />

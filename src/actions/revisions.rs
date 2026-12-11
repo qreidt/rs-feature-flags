@@ -50,29 +50,52 @@ pub async fn current(flag: &Flag) -> laravel::Result<FlagRevision> {
 /// inside the write's transaction: it locks the flag's row, so two first changes at once open one
 /// draft between them.
 pub async fn draft(flag: &Flag, user: &User) -> laravel::Result<FlagRevision> {
-    let flag = Flag::query()
-        .filter(Flag::id.eq(flag.id))
-        .lock_for_update()
-        .first_or_fail()
-        .await?;
+    let flag = lock(flag).await?;
     if let Some(draft) = open_draft(&flag).await? {
         return Ok(draft);
     }
 
-    let live = FlagRevision::find_with_rows(flag.live_revision_id()?).await?;
+    let live = FlagRevision::find_or_fail(flag.live_revision_id()?).await?;
+    open_copy(&flag, &live, user).await
+}
+
+/// Opens a draft copied from a past revision, by `user`. It isn't published: it's reviewed like any
+/// other draft. With a draft already open, that one has to go first: a 409.
+pub async fn restore(flag: &Flag, revision: &FlagRevision, user: &User) -> laravel::Result<FlagRevision> {
+    db::transaction(async |_| {
+        let flag = lock(flag).await?;
+        laravel::abort_if(open_draft(&flag).await?.is_some(), 409)?;
+
+        open_copy(&flag, revision, user).await
+    })
+    .await
+}
+
+async fn lock(flag: &Flag) -> laravel::Result<Flag> {
+    Flag::query()
+        .filter(Flag::id.eq(flag.id))
+        .lock_for_update()
+        .first_or_fail()
+        .await
+}
+
+/// Opens the flag's next draft as a copy of `from`'s default value, rows and rules, each rule keeping
+/// its `origin_id`. The caller holds the flag's lock and knows no draft is open.
+async fn open_copy(flag: &Flag, from: &FlagRevision, user: &User) -> laravel::Result<FlagRevision> {
+    let from = FlagRevision::find_with_rows(from.id).await?;
     let newest = flag.revisions().max(FlagRevision::number).await?.unwrap_or(0);
     let draft = create!(FlagRevision {
-        flag: &flag,
+        flag,
         number: newest + 1,
         status: RevisionStatus::Draft,
-        default_value: live.default_value.clone(),
+        default_value: from.default_value.clone(),
         creator: user,
     })
     .await?;
 
-    for row in &live.flag_environments {
+    for row in &from.flag_environments {
         let copy = create!(FlagEnvironment {
-            flag: &flag,
+            flag,
             flag_revision: &draft,
             environment_id: row.environment_id,
             enabled: row.enabled,
@@ -158,6 +181,17 @@ impl From<&TargetingRule> for RuleState {
             conditions: rule.conditions.0.clone(),
             value: rule.value.clone(),
             rollout: rule.rollout(),
+        }
+    }
+}
+
+impl Snapshot {
+    /// What revision 1 is compared with: nothing on, and its own default value, so the comparison
+    /// lists what it set up.
+    pub fn first(revision: &Snapshot) -> Self {
+        Self {
+            default_value: revision.default_value.clone(),
+            environments: BTreeMap::new(),
         }
     }
 }
@@ -266,18 +300,32 @@ pub fn reached(to: &Snapshot, changes: &[Change]) -> BTreeSet<u64> {
     reached
 }
 
-/// What publishing a revision would change for apps, against the live revision.
+/// The revision published just before this one, which it's compared with: none for revision 1.
+/// The newest published revision is always the live one, so an open draft's base is live.
+pub async fn base_of(flag: &Flag, revision: &FlagRevision) -> laravel::Result<Option<FlagRevision>> {
+    flag.revisions()
+        .filter(FlagRevision::number.lt(revision.number) & FlagRevision::status.eq(RevisionStatus::Published))
+        .order_by(FlagRevision::number.desc())
+        .first()
+        .await
+}
+
+/// A revision against its base: what it changes, and the protected environments that reaches.
+/// For the open draft, that's what publishing it would change for apps.
 pub struct Review {
-    pub live: FlagRevision,
+    pub base: Option<FlagRevision>,
     pub changes: Vec<Change>,
     /// The protected environments the changes reach, which only an admin may publish to.
     pub protected: Vec<Environment>,
 }
 
 pub async fn review(flag: &Flag, revision: &FlagRevision) -> laravel::Result<Review> {
-    let live = FlagRevision::find_with_rows(flag.live_revision_id()?).await?;
+    let base = match base_of(flag, revision).await? {
+        Some(base) => Some(FlagRevision::find_with_rows(base.id).await?),
+        None => None,
+    };
     let to = Snapshot::from(&FlagRevision::find_with_rows(revision.id).await?);
-    let changes = diff(&Snapshot::from(&live), &to);
+    let changes = diff(&base.as_ref().map_or_else(|| Snapshot::first(&to), Snapshot::from), &to);
     let reached: Vec<u64> = reached(&to, &changes).into_iter().collect();
     let protected = Environment::query()
         .filter(Environment::id.is_in(&reached) & Environment::protected.eq(true))
@@ -286,7 +334,7 @@ pub async fn review(flag: &Flag, revision: &FlagRevision) -> laravel::Result<Rev
         .await?;
 
     Ok(Review {
-        live,
+        base,
         changes,
         protected,
     })
@@ -302,11 +350,7 @@ pub async fn publish(
     comment: Option<String>,
 ) -> laravel::Result<()> {
     db::transaction(async |_| {
-        let mut flag = Flag::query()
-            .filter(Flag::id.eq(flag.id))
-            .lock_for_update()
-            .first_or_fail()
-            .await?;
+        let mut flag = lock(flag).await?;
         let mut revision = FlagRevision::find_or_fail(revision.id).await?;
         laravel::abort_if(revision.status != RevisionStatus::Draft, 404)?;
 
@@ -326,6 +370,45 @@ pub async fn publish(
         Ok(())
     })
     .await
+}
+
+/// One line for the history: "default value changed · staging: switched on · production: 2 rules
+/// changed", environments in id order. Every rule change counts once. `keys` names environments
+/// by id; one it doesn't name, since deleted, is left out.
+pub fn summarize(changes: &[Change], keys: &BTreeMap<u64, String>) -> String {
+    let mut parts = Vec::new();
+    if changes
+        .iter()
+        .any(|change| matches!(change, Change::DefaultValue { .. }))
+    {
+        parts.push("default value changed".to_owned());
+    }
+
+    for (id, key) in keys {
+        let mut said = Vec::new();
+        let mut rules = 0;
+        for change in changes.iter().filter(|change| change.environment_id() == Some(*id)) {
+            match change {
+                Change::Switch { to: true, .. } => said.push("switched on".to_owned()),
+                Change::Switch { to: false, .. } => said.push("switched off".to_owned()),
+                _ => rules += 1,
+            }
+        }
+        match rules {
+            0 => {}
+            1 => said.push("1 rule changed".to_owned()),
+            _ => said.push(format!("{rules} rules changed")),
+        }
+        if !said.is_empty() {
+            parts.push(format!("{key}: {}", said.join(", ")));
+        }
+    }
+
+    if parts.is_empty() {
+        "No changes".to_owned()
+    } else {
+        parts.join(" · ")
+    }
 }
 
 /// What changes from one revision to the next: the default value, then each environment's switch

@@ -235,6 +235,12 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   publish changes to production". With no changes the page says there's nothing to
   publish and offers Discard. After Publish the flag page shows a green "Published
   revision 3. Apps get it on their next request."
+- **Every revision stays in the history** (CQR-247). The flag page reads "Checkout ·
+  Live: revision 4", the number linking to `/flags/{flag}/revisions`: a table of
+  number, status badge (Live, Draft, Published, Discarded), who made and published it,
+  the date, the comment and a one-line summary, newest first. A past revision's page is
+  read-only, says which revision it's compared with, and offers "Restore this revision"
+  as an outline button, or "Discard the open draft first" linking to the draft.
 - **Users is the one admin-only page** (CQR-237). The sidebar shows Users, after API
   keys, only when `auth.can.manage_users`. `/users` lists name, email, role and date
   added. Your own row reads "You" with your role as a badge; every other row has a
@@ -368,3 +374,4 @@ Installed versions, from `package-lock.json`:
 | CQR-244 | The flag page, its Test attributes and the list's badges read the published revision, no visible change, implemented |
 | CQR-245 | The draft banner, Draft and Live tabs, Discard, and the draft wording on the forms, implemented |
 | CQR-246 | The review page, Publish and its admin rule, and the published notice, implemented |
+| CQR-247 | The history page, Restore, and the live revision link on the flag page, implemented |

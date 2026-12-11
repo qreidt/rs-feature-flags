@@ -146,7 +146,9 @@ project, and [roadmap.md](./roadmap.md) tracks their status.
    discards it; editors may draft changes to a protected environment too (CQR-245).
    Anyone reads a draft's review, environment by environment; editors publish it with a
    comment, unless it reaches a protected environment, which takes an admin, and apps
-   get it at once (CQR-246).
+   get it at once (CQR-246). Every flag's revisions are listed newest first with who,
+   when, the comment and a one-line summary; a past revision reads against the one
+   before it, and an editor can restore it as a new draft to review (CQR-247).
 9. **Saved groups.** Reusable lists of IDs or conditions that any rule can use.
 10. **Attribute schema.** Declared attributes and types, so the rule builder offers only
     valid fields and operators.

@@ -717,3 +717,16 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   `RevisionStatusBadge` is ready for CQR-247. 10 more cargo tests, 367 in all, and 10
   Vitest rows, 170 in all. All seven gates pass. Tasks in
   [tasks.md](./cqr-246-review-and-publish/tasks.md).
+- [CQR-247](https://linear.app/cqr/issue/CQR-247/browse-past-revisions-and-restore-one),
+  folder [cqr-247-history-and-restore/](./cqr-247-history-and-restore/). Browse past
+  revisions and restore one, step 4 of 6 for feature 8. **Status: implemented** on
+  2026-12-10, branch `feat/history-and-restore`, stacked on `feat/review-and-publish`
+  (PR #45). No question round. Built per
+  [plan.md](./cqr-247-history-and-restore/plan.md): `base_of` and `summarize`, the
+  history page, Restore through `open_copy` shared with `draft`, and the flag page's
+  live revision link. The planned risk didn't happen: CQR-246's tests still compare the
+  open draft with live. As-built deltas: the history sends lean rows; `lock` is shared
+  by draft, restore and publish; the browser check made names, comments and summaries
+  wrap, and dropped the wrong "someone since removed" for a backfilled revision 1. 8
+  more tests, 375 in all. All seven gates pass. Tasks in
+  [tasks.md](./cqr-247-history-and-restore/tasks.md).

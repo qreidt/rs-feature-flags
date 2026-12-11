@@ -1,6 +1,6 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
-use app::actions::revisions::{Change, EnvironmentState, RuleState, Snapshot, diff, reached};
+use app::actions::revisions::{Change, EnvironmentState, RuleState, Snapshot, diff, reached, summarize};
 use app::evaluation::Rollout;
 use app::models::{Condition, Operator};
 use serde_json::{Value, json};
@@ -246,4 +246,47 @@ fn no_changes_reach_nothing() {
     let live = production(vec![rule(12)]);
 
     assert!(reached(&live, &diff(&live, &live)).is_empty());
+}
+
+fn keys() -> BTreeMap<u64, String> {
+    BTreeMap::from([(2, "staging".to_owned()), (PRODUCTION, "production".to_owned())])
+}
+
+#[test]
+fn a_summary_counts_each_environments_changes_on_one_line() {
+    let staging = 2;
+    let mut edited = rule(12);
+    edited.value = json!(false);
+    let live = snapshot(
+        json!(false),
+        &[(staging, false, vec![]), (PRODUCTION, true, vec![rule(12), rule(15)])],
+    );
+    let draft = snapshot(
+        json!(true),
+        &[(staging, true, vec![]), (PRODUCTION, false, vec![edited, rule(20)])],
+    );
+
+    assert_eq!(
+        summarize(&diff(&live, &draft), &keys()),
+        "default value changed · staging: switched on · production: switched off, 3 rules changed"
+    );
+}
+
+#[test]
+fn one_rule_change_reads_singular() {
+    let live = production(vec![rule(12)]);
+
+    assert_eq!(
+        summarize(&diff(&live, &production(vec![])), &keys()),
+        "production: 1 rule changed"
+    );
+}
+
+#[test]
+fn no_changes_read_as_such_and_unknown_environments_are_left_out() {
+    let live = production(vec![]);
+    let elsewhere = snapshot(json!(false), &[(PRODUCTION, true, vec![]), (99, true, vec![])]);
+
+    assert_eq!(summarize(&diff(&live, &live), &keys()), "No changes");
+    assert_eq!(summarize(&diff(&live, &elsewhere), &keys()), "No changes");
 }
