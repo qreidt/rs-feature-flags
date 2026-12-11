@@ -23,11 +23,19 @@ its checkbox update in the same commit.
     The migration ran locally. `cargo test` passes 393, 4 new; `clippy` and
     `fmt --check` are clean.
 
-- [ ] **2. Seed the example groups**
+- [x] **2. Seed the example groups**
   - Write the seeder test and see it fail.
   - Add the `saved_groups` seeder, per approach 3, and run it locally.
   - Done when: all seven gates pass.
   - Commit: `feat(CQR-250): seed the example groups`.
+  - Result, 2026-12-10: the seeder test failed first, to compile, since
+    `seeders::saved_groups` didn't exist, then passed: `beta-testers` holds `u_1` to
+    `u_5` on `id`, and `internal-staff` the one `email` contains `@example.com`
+    condition. Each group also has a one-line description. `database` runs the seeder
+    after `projects`. Locally, `db:seed saved_groups` added both. The dev server holds
+    `target/debug`'s binary open on Windows, so the gates build into `target/claude`.
+    Gates: `cargo test` 394 (5 new in all), `clippy` and `fmt --check` clean,
+    `types:check`, `check`, `npm test` 598 and `build` pass.
 
 - [ ] **3. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md` and

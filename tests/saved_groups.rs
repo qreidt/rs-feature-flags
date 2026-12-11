@@ -1,4 +1,5 @@
 use app::models::{Condition, GroupKind, Operator, SavedGroup};
+use app::seeders;
 use laravel::db::Json;
 use laravel::model::create;
 use laravel::testing::prelude::*;
@@ -76,6 +77,32 @@ async fn a_condition_group_saves_and_loads(_app: Application) -> laravel::Result
     assert_eq!(json["kind"], "conditions");
     assert_eq!(json["ids"], serde_json::json!([]));
     assert_eq!(json["conditions"][0]["operator"], "contains");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_seeder_adds_both_example_groups(app: Application) -> laravel::Result<()> {
+    app.seed(seeders::saved_groups).await;
+
+    let groups = SavedGroup::query().order_by(SavedGroup::key.asc()).get().await?;
+
+    let keys: Vec<_> = groups.iter().map(|group| group.key.as_str()).collect();
+    assert_eq!(keys, ["beta-testers", "internal-staff"]);
+
+    let beta = &groups[0];
+    assert_eq!(beta.name, "Beta testers");
+    assert_eq!(beta.kind, GroupKind::Ids);
+    assert_eq!(beta.attribute, "id");
+    assert_eq!(*beta.ids, ["u_1", "u_2", "u_3", "u_4", "u_5"]);
+
+    let staff = &groups[1];
+    assert_eq!(staff.name, "Internal staff");
+    assert_eq!(staff.kind, GroupKind::Conditions);
+    assert_eq!(
+        *staff.conditions,
+        [Condition::new("email", Operator::Contains, &["@example.com"])]
+    );
 
     Ok(())
 }
