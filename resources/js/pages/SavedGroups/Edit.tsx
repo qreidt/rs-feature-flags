@@ -9,7 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Text, TextLink } from '@/components/catalyst/text';
 import { SavedGroupForm } from '@/components/saved-group-form';
 import AppLayout from '@/layouts/app-layout';
-import type { GroupUse, SavedGroup } from '@/types';
+import type { Attribute, GroupUse, SavedGroup } from '@/types';
 
 function Revisions({ use }: { use: GroupUse }) {
     return (
@@ -80,7 +80,15 @@ function DeleteGroup({ group, uses }: { group: SavedGroup; uses: GroupUse[] }) {
     );
 }
 
-export default function Edit({ group, uses }: { group: SavedGroup; uses: GroupUse[] }) {
+export default function Edit({
+    group,
+    uses,
+    attributes,
+}: {
+    group: SavedGroup;
+    uses: GroupUse[];
+    attributes: Attribute[];
+}) {
     const { auth, errors } = usePage().props;
     const canEdit = auth.can.manage_saved_groups;
     // Set when a rule started using the group after this page loaded and the server refused the delete.
@@ -107,6 +115,7 @@ export default function Edit({ group, uses }: { group: SavedGroup; uses: GroupUs
                 action={`/saved-groups/${group.key}`}
                 method="put"
                 submitLabel="Save changes"
+                attributes={attributes}
                 readOnly={!canEdit}
             />
             <section className="mt-14 max-w-3xl">

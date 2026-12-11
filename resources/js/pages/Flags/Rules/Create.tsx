@@ -4,16 +4,18 @@ import { Heading } from '@/components/catalyst/heading';
 import { Code, Text } from '@/components/catalyst/text';
 import { TargetingRuleForm } from '@/components/targeting-rule-form';
 import AppLayout from '@/layouts/app-layout';
-import type { Environment, Flag, GroupSummary } from '@/types';
+import type { Attribute, Environment, Flag, GroupSummary } from '@/types';
 
 export default function Create({
     flag,
     environment,
     saved_groups,
+    attributes,
 }: {
     flag: Flag;
     environment: Environment;
     saved_groups: GroupSummary[];
+    attributes: Attribute[];
 }) {
     const flagPage = `/flags/${flag.key}`;
 
@@ -33,6 +35,7 @@ export default function Create({
                 submitLabel="Add rule"
                 cancelHref={flagPage}
                 groups={saved_groups}
+                attributes={attributes}
             />
         </>
     );

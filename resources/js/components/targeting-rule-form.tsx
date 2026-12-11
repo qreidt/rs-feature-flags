@@ -7,8 +7,9 @@ import { Switch, SwitchField } from '@/components/catalyst/switch';
 import { Code, Text } from '@/components/catalyst/text';
 import { ConditionEditor, useConditionRows } from '@/components/condition-editor';
 import { DefaultValueInput } from '@/components/default-value-input';
+import { IdentifierField } from '@/components/identifier-field';
 import { defaultValueText } from '@/lib/default-value';
-import type { Flag, GroupSummary, TargetingRule } from '@/types';
+import type { Attribute, Flag, GroupSummary, TargetingRule } from '@/types';
 
 /** The add and edit forms for a rule. Only the description and the served value are named inputs: the
  * condition rows live in state, and `transform` sends them as a list. */
@@ -19,6 +20,7 @@ export function TargetingRuleForm({
     submitLabel,
     cancelHref,
     groups,
+    attributes,
     rule,
 }: {
     flag: Flag;
@@ -27,6 +29,8 @@ export function TargetingRuleForm({
     submitLabel: string;
     cancelHref: string;
     groups: GroupSummary[];
+    /** The schema. With some, attributes and the hash attribute are picked from it. */
+    attributes: Attribute[];
     rule?: TargetingRule;
 }) {
     const conditionRows = useConditionRows(rule?.conditions);
@@ -63,6 +67,7 @@ export function TargetingRuleForm({
                             rows={conditionRows}
                             errors={errors}
                             groups={groups}
+                            attributes={attributes}
                             empty="No conditions. This rule matches everyone."
                         />
                     </Fieldset>
@@ -101,23 +106,36 @@ export function TargetingRuleForm({
                                             <ErrorMessage>{errors.rollout_percentage}</ErrorMessage>
                                         )}
                                     </Field>
-                                    <Field>
-                                        <Label>Bucket users by</Label>
-                                        <Description>
-                                            Users with the same value always get the same result. Use{' '}
-                                            <Code>account_id</Code> to keep accounts together.
-                                        </Description>
-                                        <Input
+                                    {attributes.length > 0 ? (
+                                        <IdentifierField
                                             name="hash_attribute"
-                                            defaultValue={rule?.hash_attribute ?? 'id'}
-                                            className="font-mono"
-                                            autoComplete="off"
-                                            maxLength={64}
-                                            required
-                                            invalid={Boolean(errors.hash_attribute)}
+                                            label="Bucket users by"
+                                            description="Users with the same value always get the same result. Only identifier attributes can split users."
+                                            attributes={attributes}
+                                            start={rule?.rollout_percentage != null ? rule.hash_attribute : undefined}
+                                            error={errors.hash_attribute}
                                         />
-                                        {errors.hash_attribute && <ErrorMessage>{errors.hash_attribute}</ErrorMessage>}
-                                    </Field>
+                                    ) : (
+                                        <Field>
+                                            <Label>Bucket users by</Label>
+                                            <Description>
+                                                Users with the same value always get the same result. Use{' '}
+                                                <Code>account_id</Code> to keep accounts together.
+                                            </Description>
+                                            <Input
+                                                name="hash_attribute"
+                                                defaultValue={rule?.hash_attribute ?? 'id'}
+                                                className="font-mono"
+                                                autoComplete="off"
+                                                maxLength={64}
+                                                required
+                                                invalid={Boolean(errors.hash_attribute)}
+                                            />
+                                            {errors.hash_attribute && (
+                                                <ErrorMessage>{errors.hash_attribute}</ErrorMessage>
+                                            )}
+                                        </Field>
+                                    )}
                                 </>
                             )}
                         </FieldGroup>

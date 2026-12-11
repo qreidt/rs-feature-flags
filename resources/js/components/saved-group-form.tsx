@@ -7,8 +7,9 @@ import { Select } from '@/components/catalyst/select';
 import { Code, Text } from '@/components/catalyst/text';
 import { Textarea } from '@/components/catalyst/textarea';
 import { ConditionEditor, useConditionRows } from '@/components/condition-editor';
+import { IdentifierField } from '@/components/identifier-field';
 import { groupSize, idsFromText, MAX_IDS } from '@/lib/saved-groups';
-import type { GroupKind, SavedGroup } from '@/types';
+import type { Attribute, GroupKind, SavedGroup } from '@/types';
 
 const kinds: [GroupKind, string][] = [
     ['ids', 'ID list'],
@@ -17,19 +18,23 @@ const kinds: [GroupKind, string][] = [
 
 /**
  * The create and edit forms for a group. Without `group` it creates, and the key and kind are
- * inputs; with one they're fixed. `readOnly` is for viewers: every field disabled, no buttons.
+ * inputs; with one they're fixed. `attributes` is the schema: with some, an ID group picks an
+ * identifier and conditions pick declared attributes. `readOnly` is for viewers: every field
+ * disabled, no buttons.
  */
 export function SavedGroupForm({
     group,
     action,
     method,
     submitLabel,
+    attributes,
     readOnly = false,
 }: {
     group?: SavedGroup;
     action: string;
     method: 'post' | 'put';
     submitLabel: string;
+    attributes: Attribute[];
     readOnly?: boolean;
 }) {
     const [kind, setKind] = useState<GroupKind>(group?.kind ?? 'ids');
@@ -123,23 +128,34 @@ export function SavedGroupForm({
                         <Fieldset disabled={readOnly} className="mt-10 max-w-xl">
                             <Legend>Members</Legend>
                             <FieldGroup>
-                                <Field>
-                                    <Label>Attribute</Label>
-                                    <Description>
-                                        The user attribute these IDs are compared with, such as <Code>id</Code> or{' '}
-                                        <Code>account_id</Code>.
-                                    </Description>
-                                    <Input
+                                {attributes.length > 0 ? (
+                                    <IdentifierField
                                         name="attribute"
-                                        defaultValue={group?.attribute ?? 'id'}
-                                        className="font-mono"
-                                        autoComplete="off"
-                                        required
-                                        maxLength={64}
-                                        invalid={Boolean(errors.attribute)}
+                                        label="Attribute"
+                                        description="The identifier these IDs are compared with."
+                                        attributes={attributes}
+                                        start={group?.kind === 'ids' ? group.attribute : undefined}
+                                        error={errors.attribute}
                                     />
-                                    {errors.attribute && <ErrorMessage>{errors.attribute}</ErrorMessage>}
-                                </Field>
+                                ) : (
+                                    <Field>
+                                        <Label>Attribute</Label>
+                                        <Description>
+                                            The user attribute these IDs are compared with, such as <Code>id</Code> or{' '}
+                                            <Code>account_id</Code>.
+                                        </Description>
+                                        <Input
+                                            name="attribute"
+                                            defaultValue={group?.attribute ?? 'id'}
+                                            className="font-mono"
+                                            autoComplete="off"
+                                            required
+                                            maxLength={64}
+                                            invalid={Boolean(errors.attribute)}
+                                        />
+                                        {errors.attribute && <ErrorMessage>{errors.attribute}</ErrorMessage>}
+                                    </Field>
+                                )}
                                 <Field>
                                     <Label>IDs</Label>
                                     <Description>
@@ -172,6 +188,7 @@ export function SavedGroupForm({
                             <ConditionEditor
                                 rows={conditionRows}
                                 errors={errors}
+                                attributes={attributes}
                                 empty="No conditions. A group needs at least one, or it would match everyone."
                                 readOnly={readOnly}
                             />

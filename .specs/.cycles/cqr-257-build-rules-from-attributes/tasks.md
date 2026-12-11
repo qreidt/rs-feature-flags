@@ -33,7 +33,7 @@ commit per task, with its checkbox update in the same commit.
     `declared_beside` reads the attribute beside a field for `OperatorFits` and
     `ValuesFit`. `cargo test` passes 453, 10 new; `clippy` and `fmt --check` are clean.
 
-- [ ] **3. Build the typed forms and the flag page note**
+- [x] **3. Build the typed forms and the flag page note**
   - Write the `operatorsFor` and `strayAttributes` Vitest rows and see them fail.
   - Add the operator table, the typed condition editor, the hash and group attribute
     selects, the pages' props and the flag page note, per approaches 4 and 5.
@@ -43,6 +43,21 @@ commit per task, with its checkbox update in the same commit.
     form with every attribute archived.
   - Done when: all seven gates pass.
   - Commit: `feat(CQR-257): build rules from the attribute schema`.
+  - Result, 2026-12-11: the six `operatorsFor` rows and nine `strayAttributes` rows
+    failed first, then passed. Built as planned. As-built deltas: the identifier select
+    is its own component, `components/identifier-field.tsx`, shared by the rule and
+    group forms; a saved value outside an enum or boolean select stays as "gold · not
+    a value". Browser check as the seeded editor: a rule on `plan` (its four operators,
+    its description, a checkbox per value) and `age` (number operators without
+    `contains`, a decimal input) with a 25% rollout whose select lists only `id`,
+    saved to the draft; archiving `age` put "`age` isn't in the attribute schema."
+    under the rule, and saving its edit form drew the server's error on the
+    attribute; the group form's ID attribute lists only `id`, and a condition group's
+    rows offer no group operators; with all five archived the rule form went back to
+    free text and the note went away. All five were unarchived and the test draft
+    discarded after. Checked at 1280 px light and 375 px dark, with no overflow.
+    Gates: `cargo test` 453, `clippy`, `fmt`, `types:check`, `check` clean, `npm test`
+    683 (287 in the repo, 15 new), build ok.
 
 - [ ] **4. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md`,
