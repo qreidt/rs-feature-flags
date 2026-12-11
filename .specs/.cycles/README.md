@@ -932,7 +932,7 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
 - [CQR-262](https://linear.app/cqr/issue/CQR-262/deliver-webhooks-with-signatures-and-retries),
   folder [cqr-262-deliver-webhooks/](./cqr-262-deliver-webhooks/).
   Deliver webhooks with signatures and retries, step 4 of 4 for feature 11.
-  **Status: implemented** on 2026-12-11, branch `feat/deliver-webhooks`, cut from
+  **Status: in review** as PR #61 on 2026-12-11, branch `feat/deliver-webhooks`, cut from
   `feat/add-webhooks`. No question round. Built per
   [plan.md](./cqr-262-deliver-webhooks/plan.md): the `webhook_deliveries` table, the
   Standard Webhooks signature, the `DeliverWebhook` job with its 1-minute, 5-minute,

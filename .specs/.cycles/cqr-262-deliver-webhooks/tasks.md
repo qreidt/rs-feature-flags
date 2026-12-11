@@ -90,7 +90,11 @@ its checkbox update in the same commit.
     feature 11 paragraph and CQR-262 implemented; `.specs/README.md` the status and
     build line on `feat/deliver-webhooks`; `features/admin-ui/README.md` the Send
     test and Deliveries decision and its ticket row; `.cycles/README.md` this cycle.
-- [ ] **6. Open the PR and update Linear**
+- [x] **6. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/add-webhooks`, stacked on #60.
   - Move CQR-262 to In Review and link the PR.
   - Commit: `docs(CQR-262): hand off the cycle`.
+  - Result, 2026-12-11: pushed `feat/deliver-webhooks` and opened
+    [#61](https://github.com/qreidt/rs-feature-flags/pull/61) against
+    `feat/add-webhooks`, stacked on #60. CQR-262 is In Review with the PR linked.
+    This is the last of feature 11's four tickets.
