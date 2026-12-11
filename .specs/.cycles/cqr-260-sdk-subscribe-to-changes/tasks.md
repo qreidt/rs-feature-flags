@@ -6,7 +6,7 @@ done.
 Branch: `feat/sdk-subscribe-to-changes`, cut from `feat/stream-payload-changes`. One
 commit per task, with its checkbox update in the same commit.
 
-- [ ] **1. Refresh the client when the stream sends a new ETag**
+- [x] **1. Refresh the client when the stream sends a new ETag**
   - Move CQR-260 to In Progress in Linear when this task starts.
   - Write the client tests for no stream without `streaming`, the stream opening after
     the first load, a new ETag, the held ETag, an unreadable header, a newer payload, a
@@ -16,6 +16,15 @@ commit per task, with its checkbox update in the same commit.
   - Done when: the client tests, the payload tests, `npm run types:check` and
     `cargo clippy --all-targets` pass.
   - Commit: `feat(CQR-260): refresh the client when the stream sends a new etag`.
+  - Result, 2026-12-11: CQR-260 moved to In Progress. 11 tests in a `streaming` block
+    of `sdk/src/client.test.ts`, with a fake server and a fake `EventSource`: 9 failed
+    first; the no-stream case and the browser type check passed from the start, as
+    they should. The exposed-header test in `tests/sdk_payloads.rs` failed against the
+    old CORS config. All passed once approaches 1 to 3 were built. As-built:
+    `exposed_headers` takes a `HeaderName`, so it is `header::ETAG` from
+    `laravel::http`; the stream listener keeps the last good ETag when an event has
+    none. Gates so far: payload tests 26, client tests 43, `types:check`, the SDK's
+    own `tsc`, `check`, `clippy` and `fmt` clean, `npm test` passing.
 - [ ] **2. Subscribe to changes and close the client**
   - Write the tests for subscribers on a stream refresh and a manual one, unsubscribe,
     and `close()` with a refresh in flight, and see them fail.

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
-import { createClient } from './client.js';
+import { type ClientOptions, createClient } from './client.js';
 import { type Attributes, evaluate, type Payload } from './evaluate.js';
 
 const payload = JSON.parse(
@@ -169,5 +169,245 @@ describe('createClient', () => {
 
         expect(server.urls).toEqual([`https://flags.example.com/api/sdk/${clientKey}`]);
         expect(client.isOn('checkout-redesign', { country: 'PT' })).toBe(true);
+    });
+});
+
+/** The fixture with `checkout-redesign` off, as after a publish. */
+const published: Payload = {
+    ...payload,
+    features: {
+        ...payload.features,
+        'checkout-redesign': { ...payload.features['checkout-redesign'], enabled: false },
+    },
+};
+
+/** A server whose payload and `etag` a test changes. `etag: null` hides the header, as CORS would. */
+function fakeServer() {
+    const state = { payload, etag: '"v1"' as string | null, fail: false, hold: null as Promise<void> | null };
+    const requests: { url: string; init?: RequestInit }[] = [];
+    let inFlight = 0;
+    let mostInFlight = 0;
+
+    const fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+        requests.push({ url: typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, init });
+        inFlight += 1;
+        mostInFlight = Math.max(mostInFlight, inFlight);
+        try {
+            await state.hold;
+            if (state.fail) {
+                return new Response('Server Error', { status: 500 });
+            }
+
+            return Response.json(state.payload, { headers: state.etag === null ? {} : { etag: state.etag } });
+        } finally {
+            inFlight -= 1;
+        }
+    };
+
+    return { state, requests, mostInFlight: () => mostInFlight, fetch: fetch as typeof globalThis.fetch };
+}
+
+/** An `EventSource` the test drives: it records each stream opened and sends it events. */
+function fakeStreams() {
+    const opened: FakeStream[] = [];
+
+    class FakeStream {
+        closed = false;
+        private readonly listeners: ((event: { data: string }) => void)[] = [];
+
+        constructor(readonly url: string) {
+            opened.push(this);
+        }
+
+        addEventListener(type: string, listener: (event: { data: string }) => void) {
+            if (type === 'payload') {
+                this.listeners.push(listener);
+            }
+        }
+
+        close() {
+            this.closed = true;
+        }
+
+        emit(data: string) {
+            for (const listener of this.listeners) {
+                listener({ data });
+            }
+        }
+
+        send(etag: string) {
+            this.emit(JSON.stringify({ etag }));
+        }
+    }
+
+    return { opened, EventSource: FakeStream };
+}
+
+/** Lets the client's pending promises settle; the fakes answer without timers. */
+const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+describe('a streaming client', () => {
+    const apiHost = 'https://flags.example.com';
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    async function streaming(server = fakeServer()) {
+        const streams = fakeStreams();
+        const client = createClient({
+            apiHost,
+            clientKey,
+            fetch: server.fetch,
+            streaming: true,
+            EventSource: streams.EventSource,
+        });
+        await client.load();
+
+        return { client, server, streams, stream: streams.opened[0] };
+    }
+
+    it('opens no stream without streaming', async () => {
+        const server = fakeServer();
+        const streams = fakeStreams();
+        const client = createClient({ apiHost, clientKey, fetch: server.fetch, EventSource: streams.EventSource });
+
+        await client.load();
+        await client.refresh();
+
+        expect(streams.opened).toEqual([]);
+    });
+
+    it('opens one stream once a load succeeds', async () => {
+        const server = fakeServer();
+        const streams = fakeStreams();
+        const client = createClient({
+            apiHost,
+            clientKey,
+            fetch: server.fetch,
+            streaming: true,
+            EventSource: streams.EventSource,
+        });
+        server.state.fail = true;
+
+        await expect(client.load()).rejects.toThrow('500');
+        expect(streams.opened).toEqual([]);
+
+        server.state.fail = false;
+        await client.load();
+        await client.refresh();
+
+        expect(streams.opened.map((stream) => stream.url)).toEqual([`${apiHost}/api/sdk/${clientKey}/stream`]);
+    });
+
+    it('refreshes once, past the cache, on a new ETag', async () => {
+        const { client, server, stream } = await streaming();
+        server.state.payload = published;
+        server.state.etag = '"v2"';
+
+        stream.send('"v2"');
+        await settled();
+
+        expect(server.requests.map((request) => request.init)).toEqual([undefined, { cache: 'no-cache' }]);
+        expect(client.isOn('checkout-redesign', { country: 'BR' })).toBe(false);
+    });
+
+    it('does nothing on the ETag it holds, or an event without one', async () => {
+        const { server, stream } = await streaming();
+
+        stream.send('"v1"');
+        stream.emit('not json');
+        stream.emit('{"etag": 2}');
+        await settled();
+
+        expect(server.requests).toHaveLength(1);
+    });
+
+    it("refreshes on the first event alone when it can't read the ETag", async () => {
+        const server = fakeServer();
+        server.state.etag = null;
+        const { stream } = await streaming(server);
+
+        stream.send('"v1"');
+        await settled();
+        stream.send('"v1"');
+        await settled();
+
+        expect(server.requests).toHaveLength(2);
+    });
+
+    it("doesn't fetch again when a refresh got a newer payload", async () => {
+        const { server, stream } = await streaming();
+        server.state.payload = published;
+        server.state.etag = '"v3"';
+
+        stream.send('"v2"');
+        await settled();
+        stream.send('"v3"');
+        await settled();
+
+        expect(server.requests).toHaveLength(2);
+    });
+
+    it('refreshes one at a time, asking again for an ETag that came during a refresh', async () => {
+        const { server, stream } = await streaming();
+        let release = () => {};
+        server.state.hold = new Promise((resolve) => {
+            release = resolve;
+        });
+        server.state.etag = '"v2"';
+
+        stream.send('"v2"');
+        stream.send('"v3"');
+        await settled();
+        expect(server.requests).toHaveLength(2);
+
+        release();
+        await settled();
+
+        expect(server.requests).toHaveLength(3);
+        expect(server.mostInFlight()).toBe(1);
+    });
+
+    it('keeps its flags when a refresh fails, and tries again on the next event', async () => {
+        const { client, server, stream } = await streaming();
+        server.state.fail = true;
+
+        stream.send('"v2"');
+        await settled();
+        expect(client.isOn('checkout-redesign', { country: 'BR' })).toBe(true);
+
+        Object.assign(server.state, { fail: false, payload: published, etag: '"v2"' });
+        stream.send('"v2"');
+        await settled();
+
+        expect(client.isOn('checkout-redesign', { country: 'BR' })).toBe(false);
+        expect(server.requests).toHaveLength(3);
+    });
+
+    it('rejects a load without an EventSource, before fetching', async () => {
+        vi.stubGlobal('EventSource', undefined);
+        const server = fakeServer();
+        const client = createClient({ apiHost, clientKey, fetch: server.fetch, streaming: true });
+
+        await expect(client.load()).rejects.toThrow('No EventSource available');
+        expect(server.requests).toEqual([]);
+    });
+
+    it('uses the global EventSource when none is given', async () => {
+        const streams = fakeStreams();
+        vi.stubGlobal('EventSource', streams.EventSource);
+        const client = createClient({ apiHost, clientKey, fetch: fakeServer().fetch, streaming: true });
+
+        await client.load();
+
+        expect(streams.opened).toHaveLength(1);
+    });
+
+    it("takes the browser's EventSource", () => {
+        // A type check: `npm run types:check` fails if the browser's constructor doesn't fit.
+        const options: ClientOptions = { apiHost, clientKey, streaming: true, EventSource: globalThis.EventSource };
+
+        expect(options.streaming).toBe(true);
     });
 });
