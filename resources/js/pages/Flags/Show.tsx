@@ -8,6 +8,7 @@ import { Button } from '@/components/catalyst/button';
 import { DescriptionDetails, DescriptionList, DescriptionTerm } from '@/components/catalyst/description-list';
 import { Dialog, DialogActions, DialogDescription, DialogTitle } from '@/components/catalyst/dialog';
 import { DiscardDraft } from '@/components/discard-draft';
+import { EventSentence } from '@/components/event-sentence';
 import { Description, ErrorMessage, Field, Label } from '@/components/catalyst/fieldset';
 import { Heading, Subheading } from '@/components/catalyst/heading';
 import { Input, InputGroup } from '@/components/catalyst/input';
@@ -18,8 +19,9 @@ import { Textarea } from '@/components/catalyst/textarea';
 import { FlagTypeBadge } from '@/components/flag-type-badge';
 import { RuleSentence, ServedValue, sentenceOf } from '@/components/rule-sentence';
 import AppLayout from '@/layouts/app-layout';
+import { describeEvent } from '@/lib/audit-events';
 import { describeReason } from '@/lib/targeting-rules';
-import type { Environment, Flag, FlagEnvironment, FlagRevision, TargetingRule } from '@/types';
+import type { AuditEvent, Environment, Flag, FlagEnvironment, FlagRevision, TargetingRule } from '@/types';
 
 const dateTime = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -448,6 +450,37 @@ function TestAttributes({ flag, revision, which, environments }: TestAttributesP
     );
 }
 
+/** The flag's last five events, and the way to the rest. */
+function RecentChanges({ flag, events }: { flag: Flag; events: AuditEvent[] }) {
+    return (
+        <section className="mt-12 max-w-2xl">
+            <Subheading>Recent changes</Subheading>
+            {events.length === 0 ? (
+                <Text>Nothing recorded yet.</Text>
+            ) : (
+                <ul className="mt-4 divide-y divide-zinc-950/5 border-t border-zinc-950/5 dark:divide-white/5 dark:border-white/5">
+                    {events.map((event) => (
+                        <li
+                            key={event.id}
+                            className="flex flex-col gap-1 py-3 text-base/6 text-zinc-950 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6 sm:text-sm/6 dark:text-white"
+                        >
+                            <span className="min-w-0 break-words">
+                                <EventSentence parts={describeEvent(event, { subject: false })} />
+                            </span>
+                            <time dateTime={event.created_at} className="shrink-0 text-zinc-500 dark:text-zinc-400">
+                                {dateTime.format(new Date(event.created_at))}
+                            </time>
+                        </li>
+                    ))}
+                </ul>
+            )}
+            <Text className="mt-4">
+                <TextLink href={`/audit-log?flag=${flag.key}`}>See all in the audit log</TextLink>
+            </Text>
+        </section>
+    );
+}
+
 type ShowProps = {
     flag: Flag;
     /** The published revision, with its rows and their rules in order. */
@@ -457,9 +490,11 @@ type ShowProps = {
     /** How many changes the draft holds over `live`. */
     changes: number;
     environments: Environment[];
+    /** The flag's last five audit events, newest first. */
+    recent_events: AuditEvent[];
 };
 
-export default function Show({ flag, live, draft, changes, environments }: ShowProps) {
+export default function Show({ flag, live, draft, changes, environments, recent_events }: ShowProps) {
     const canEdit = usePage().props.auth.can.manage_flags;
     const { published } = usePage().flash;
     const [tab, setTab] = useState<Tab>('draft');
@@ -525,6 +560,7 @@ export default function Show({ flag, live, draft, changes, environments }: ShowP
                 which={draft ? (shown === draft ? 'the draft' : 'the live revision') : undefined}
                 environments={environments}
             />
+            <RecentChanges flag={flag} events={recent_events} />
         </>
     );
 }

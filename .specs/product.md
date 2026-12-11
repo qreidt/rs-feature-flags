@@ -150,7 +150,9 @@ project, and [roadmap.md](./roadmap.md) tracks their status.
    when, the comment and a one-line summary; a past revision reads against the one
    before it, and an editor can restore it as a new draft to review (CQR-247). Every
    admin change, from a flag's draft to a role, records who made it, to what and when,
-   with what changed and never a secret (CQR-248).
+   with what changed and never a secret (CQR-248). Anyone signed in reads them at
+   `/audit-log` as sentences, newest first, filtered by person, kind of subject or flag,
+   and each flag's page shows its last five (CQR-249).
 9. **Saved groups.** Reusable lists of IDs or conditions that any rule can use.
 10. **Attribute schema.** Declared attributes and types, so the rule builder offers only
     valid fields and operators.

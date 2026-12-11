@@ -98,7 +98,7 @@ describes what the service is meant to be, what is implemented, and what is plan
   evaluations then hold only that project's flags, a badge shows the project on the
   lists, and a project a connection or key reads can't be deleted (CQR-243). The ten
   PRs were closed in favor of one, #42
-- In progress: feature 8, Revisions and audit log, CQR-244 to CQR-249, as stacked PRs,
+- Built and in review: feature 8, Revisions and audit log, CQR-244 to CQR-249, as stacked PRs,
   the first against `feat/projects-and-roles`. Each flag's default value, switches and
   rules belong to a numbered revision, every flag starts with revision 1 published,
   and payloads, the API, the flag page, the list and Test attributes read the
@@ -115,11 +115,14 @@ describes what the service is meant to be, what is implemented, and what is plan
   its status, people, date, comment and summary; a past revision reads against the one
   published before it and can be restored as a new draft, once no draft is open
   (CQR-247). Every admin write records an `audit_events` row, with the user's name
-  copied, the subject's label, and what changed, in the write's transaction (CQR-248)
-- Not implemented yet: the rest of feature 8 and the other 8 roadmap features
-- Build status, 2026-12-10, on `feat/record-audit-events`: `npm run types:check`,
-  `npm run check`, `npm test` (170 tests), `npm run build`, `cargo fmt --check`,
-  `cargo clippy --all-targets` and `cargo test` (384 tests) all pass
+  copied, the subject's label, and what changed, in the write's transaction (CQR-248).
+  `/audit-log` lists them as sentences for every role, 50 a page, filtered by user,
+  subject type or `?flag=`, linking subjects that still exist, and the flag page shows
+  its last five (CQR-249)
+- Not implemented yet: the other 8 roadmap features
+- Build status, 2026-12-10, on `feat/audit-log-page`: `npm run types:check`,
+  `npm run check`, `npm test` (202 tests), `npm run build`, `cargo fmt --check`,
+  `cargo clippy --all-targets` and `cargo test` (389 tests) all pass
 
 ## Document map
 

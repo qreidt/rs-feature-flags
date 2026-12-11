@@ -743,3 +743,16 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   in an outer transaction, which nests. 9 tests, 384 in all. The cargo gates pass,
   and the npm ones too, with no frontend change. Tasks in
   [tasks.md](./cqr-248-record-audit-events/tasks.md).
+- [CQR-249](https://linear.app/cqr/issue/CQR-249/show-the-audit-log-at-audit-log),
+  folder [cqr-249-audit-log-page/](./cqr-249-audit-log-page/). Show the audit log at
+  `/audit-log`, step 6 of 6 for feature 8. **Status: implemented** on 2026-12-10,
+  branch `feat/audit-log-page`, stacked on `feat/record-audit-events` (PR #47). No
+  question round. Built per [plan.md](./cqr-249-audit-log-page/plan.md):
+  `audit_events::index` with its filter and links, `recent_events` on the flag page,
+  `describeEvent`, the page, the sidebar item and Recent changes. As-built deltas:
+  `?flag=` matches the label, so a deleted flag's events still turn up; links come
+  from one `existing!` query per subject type; `components/event-sentence.tsx` renders
+  sentences for both pages. 5 more cargo tests, 389 in all, and 32 Vitest rows, 202 in
+  all. All seven gates pass. This ends feature 8: CQR-244 to CQR-249 are PRs #43 on,
+  each against the one before it, the first against #42. Tasks in
+  [tasks.md](./cqr-249-audit-log-page/tasks.md).

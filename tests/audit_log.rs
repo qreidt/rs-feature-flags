@@ -1,3 +1,4 @@
+use app::actions::audit;
 use app::models::{
     ApiKey, AuditEvent, Environment, Flag, FlagEnvironment, Invitation, Project, SdkConnection, TargetingRule, User,
 };
@@ -469,6 +470,148 @@ async fn invitations_are_recorded_without_their_token(app: Application) -> larav
             "{text} holds a secret"
         );
     }
+
+    Ok(())
+}
+
+/// `count` events on the flag by `user`, each with its number in `details.n`, oldest first.
+async fn record(user: &User, flag: &Flag, count: u64) -> laravel::Result<()> {
+    for n in 0..count {
+        audit::record(user, "flag.updated", flag, json!({ "n": n })).await?;
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn every_role_reads_the_audit_log(app: Application) -> laravel::Result<()> {
+    for user in [
+        User::factory().viewer().create().await?,
+        User::factory().editor().create().await?,
+        User::factory().create().await?,
+    ] {
+        app.get("/audit-log")
+            .acting_as(&user)
+            .await
+            .assert_ok()
+            .assert_inertia()
+            .component("AuditLog/Index");
+    }
+    app.get("/audit-log").await.assert_redirect_to("/login");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn events_are_listed_newest_first_fifty_a_page(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().create().await?;
+    let flag = checkout().await?;
+    record(&admin, &flag, 55).await?;
+
+    app.get("/audit-log")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .has_count("events.data", 50)
+        .equals("events.total", 55)
+        .equals("events.data.0.details.n", 54)
+        .equals("events.data.49.details.n", 5);
+    app.get("/audit-log?page=2")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .has_count("events.data", 5)
+        .equals("events.data.4.details.n", 0);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_filters_narrow_the_list_and_stay_in_its_links(app: Application) -> laravel::Result<()> {
+    let ana = User::factory().editor().create().await?;
+    let bruno = User::factory().editor().create().await?;
+    let flag = checkout().await?;
+    let other = create!(Flag::factory() { key: "other" }).await?;
+    let staging = Environment::query()
+        .filter(Environment::key.eq("staging"))
+        .first_or_fail()
+        .await?;
+    record(&ana, &flag, 51).await?;
+    audit::record(&bruno, "flag.created", &other, json!({})).await?;
+    audit::record(&ana, "environment.created", &staging, json!({})).await?;
+    other.delete().await?;
+
+    let total = |query: String| {
+        let request = app.get(format!("/audit-log?{query}")).acting_as(&ana);
+        async move { request.await.assert_inertia().page().props["events"]["total"].clone() }
+    };
+    assert_eq!(total(format!("user={}", ana.id)).await, 52);
+    assert_eq!(total("subject=environment".to_owned()).await, 1);
+    assert_eq!(total("flag=checkout-redesign".to_owned()).await, 51);
+    assert_eq!(
+        total("flag=other".to_owned()).await,
+        1,
+        "a deleted flag's events stay findable"
+    );
+    assert_eq!(total(format!("flag=checkout-redesign&user={}", bruno.id)).await, 0);
+
+    app.get("/audit-log?flag=checkout-redesign")
+        .acting_as(&ana)
+        .await
+        .assert_inertia()
+        .equals("filter.flag", "checkout-redesign")
+        .satisfies("events.links", |links: Vec<Value>| {
+            links.iter().any(|link| {
+                link["url"]
+                    .as_str()
+                    .is_some_and(|url| url.contains("flag=checkout-redesign") && url.contains("page=2"))
+            })
+        });
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn subjects_that_still_exist_link_to_their_pages(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().create().await?;
+    let viewer = User::factory().viewer().create().await?;
+    let bruno = User::factory().editor().create().await?;
+    let flag = checkout().await?;
+    let gone = create!(Flag::factory() { key: "gone" }).await?;
+    audit::record(&admin, "flag.created", &flag, json!({})).await?;
+    audit::record(&admin, "flag.created", &gone, json!({})).await?;
+    audit::record(&admin, "user.role_changed", &bruno, json!({})).await?;
+    gone.delete().await?;
+    let ids: Vec<String> = events().await?.iter().map(|event| event.id.to_string()).collect();
+
+    let links = |user: &User| {
+        let request = app.get("/audit-log").acting_as(user);
+        async move { request.await.assert_inertia().page().props["links"].clone() }
+    };
+    let for_admin = links(&admin).await;
+    assert_eq!(for_admin[&ids[0]], "/flags/checkout-redesign");
+    assert_eq!(for_admin.get(&ids[1]), None, "a deleted flag reads as plain text");
+    assert_eq!(for_admin[&ids[2]], "/users");
+    assert_eq!(links(&viewer).await.get(&ids[2]), None, "only admins open /users");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_flag_page_sends_its_last_five_events(app: Application) -> laravel::Result<()> {
+    let editor = User::factory().editor().create().await?;
+    let flag = checkout().await?;
+    let other = create!(Flag::factory() { key: "other" }).await?;
+    record(&editor, &flag, 7).await?;
+    audit::record(&editor, "flag.created", &other, json!({})).await?;
+
+    app.get("/flags/checkout-redesign")
+        .acting_as(&editor)
+        .await
+        .assert_inertia()
+        .has_count("recent_events", 5)
+        .equals("recent_events.0.details.n", 6)
+        .equals("recent_events.4.details.n", 2);
 
     Ok(())
 }
