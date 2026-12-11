@@ -339,6 +339,17 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   live and draft rules and groups and, for editors, says to archive instead. A
   refused delete from the server shows red above the form. Viewers see every field
   disabled and no buttons.
+- **Rules follow the schema** (CQR-257). Once an attribute is declared, a condition's
+  Attribute is a select, "plan · enum", starting at "Choose an attribute", with the
+  attribute's description under it. The operator select lists only what its type
+  allows, and "is in group" only for an identifier. The value follows the type: a
+  true or false select, an enum's values in a select or as checkboxes for "is one of"
+  and "is none of", a decimal input for a number. "Bucket users by" and an ID group's
+  Attribute become a select of identifiers; with none, a line links to Attributes. A
+  saved attribute outside the schema stays in the select as "plan_tier · not in the
+  schema", and saving names it. On the flag page, such a rule gets an amber line with
+  a warning icon: "`plan_tier` isn't in the attribute schema." With no attribute
+  declared, or all archived, the forms are free text as before.
 - **Dark mode follows the OS.** Catalyst's `dark:` variants handle it, with no toggle.
 - **`/` redirects.** Signed-in users go to `/dashboard`, guests to `/login` (CQR-202).
 - **The back button can't show admin pages after signing out** (CQR-200). Inertia
@@ -423,3 +434,4 @@ Installed versions, from `package-lock.json`:
 | CQR-251 | The saved group pages, their sidebar link, and the condition editor shared with the rule form, implemented |
 | CQR-253 | The rule form's group operators and select, and the flag page's group sentences, implemented |
 | CQR-256 | The attribute pages and their sidebar link, implemented |
+| CQR-257 | The typed condition editor, identifier selects and the flag page's schema note, implemented |

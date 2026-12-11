@@ -59,10 +59,15 @@ commit per task, with its checkbox update in the same commit.
     Gates: `cargo test` 453, `clippy`, `fmt`, `types:check`, `check` clean, `npm test`
     683 (287 in the repo, 15 new), build ok.
 
-- [ ] **4. Update `.specs/` to as-built (mandatory)**
+- [x] **4. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md`,
     `features/admin-ui/README.md` and `.cycles/README.md`.
   - Commit: `docs(CQR-257): record the as-built typed rule form`.
+  - Result, 2026-12-11: `architecture.md` has the CQR-257 block after CQR-256's and
+    the test rows at 453 and 287; `product.md`, `roadmap.md` (CQR-257 implemented)
+    and `.specs/README.md` (build status on `feat/build-rules-from-attributes`)
+    describe the typed forms; `features/admin-ui/README.md` has their entry and
+    ticket row; `.cycles/README.md` has this cycle's entry. The PR lands in task 5.
 
 - [ ] **5. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/manage-attributes`.

@@ -859,3 +859,15 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   all; 12 Vitest rows, 272 in all. All seven gates pass. In review as PR #55, against
   `feat/add-the-attributes-table`. Tasks in
   [tasks.md](./cqr-256-manage-attributes/tasks.md).
+- [CQR-257](https://linear.app/cqr/issue/CQR-257/build-rules-from-the-attribute-schema),
+  folder [cqr-257-build-rules-from-attributes/](./cqr-257-build-rules-from-attributes/).
+  Build rules from the attribute schema, step 3 of 4 for feature 10.
+  **Status: implemented** on 2026-12-11, branch `feat/build-rules-from-attributes`, cut
+  from `feat/manage-attributes`. No question round. Built per
+  [plan.md](./cqr-257-build-rules-from-attributes/plan.md): the operator table on
+  `DataType` and `Attribute`, the four schema rules, dotted attribute names, the
+  `attributes` props, the typed condition editor, the identifier selects and the flag
+  page's note. None of the three planned risks happened. As-built deltas: the
+  identifier select is its own component; enum and boolean selects keep a saved value
+  outside their choices. 11 tests, 453 in all; 15 Vitest rows, 287 in all. All seven
+  gates pass. Tasks in [tasks.md](./cqr-257-build-rules-from-attributes/tasks.md).

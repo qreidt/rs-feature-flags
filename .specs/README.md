@@ -137,11 +137,14 @@ describes what the service is meant to be, what is implemented, and what is plan
   `attributes`, with `id`, `email`, `country`, `plan` and `age` seeded (CQR-255).
   `/attributes` lists them by key with their rule and group counts; editors declare
   them, edit the values, description and identifier, archive and unarchive them, and
-  delete one no rule or group uses (CQR-256). Rules don't read the schema yet
+  delete one no rule or group uses (CQR-256). With any declared, rule and group forms
+  pick declared attributes and only the operators and values their types allow, the
+  server refuses the rest, and the flag page notes a rule on an attribute outside the
+  schema (CQR-257)
 - Not implemented yet: the other 6 roadmap features
-- Build status, 2026-12-11, on `feat/manage-attributes`: `npm run types:check`,
-  `npm run check`, `npm test` (272 tests), `npm run build`, `cargo fmt --check`,
-  `cargo clippy --all-targets` and `cargo test` (442 tests) all pass
+- Build status, 2026-12-11, on `feat/build-rules-from-attributes`: `npm run types:check`,
+  `npm run check`, `npm test` (287 tests), `npm run build`, `cargo fmt --check`,
+  `cargo clippy --all-targets` and `cargo test` (453 tests) all pass
 
 ## Document map
 
