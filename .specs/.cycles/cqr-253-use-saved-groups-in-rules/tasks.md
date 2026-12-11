@@ -1,0 +1,40 @@
+# Tasks: Use saved groups in the rule form and on the flag page
+
+CQR-253. See [`plan.md`](./plan.md). Markers: `[ ]` to do, `[-]` in progress, `[x]`
+done.
+
+Branch: `feat/use-saved-groups-in-rules`, cut from `feat/evaluate-saved-groups`. One
+commit per task, with its checkbox update in the same commit.
+
+- [ ] **1. Check the group a rule names**
+  - Move CQR-253 to In Progress in Linear when this task starts.
+  - Write the `tests/targeting_rules.rs` tests of the plan and see them fail.
+  - Add `group_kind` and `reads_attribute`, the two implicit rules, the group lookup in
+    `FitsOperator`, `GroupSummary::all` and `named_in`, and the three pages' props, per
+    approach 1.
+  - Done when: the Rust gates pass.
+  - Commit: `feat(CQR-253): check the group a rule names`.
+
+- [ ] **2. Pick a group in the rule form**
+  - The TypeScript operators and helpers, and `ConditionEditor`'s group select, per
+    approach 2. The saved group form passes no groups.
+  - Done when: `npm run types:check`, `npm run check` and `npm test` pass.
+  - Commit: `feat(CQR-253): pick a group in the rule form`.
+
+- [ ] **3. Read group rules on the flag page**
+  - Add the `describeCondition` rows and see them fail, then approach 3.
+  - Check it in the built-in browser as the seeded editor: add an `in_group` and a
+    `matches_group` rule, edit one, read the sentences and follow a link, Test
+    attributes on the draft, then discard the draft. 375 and 1280 px, light and dark.
+  - Done when: all seven gates pass.
+  - Commit: `feat(CQR-253): read group rules on the flag page`.
+
+- [ ] **4. Update `.specs/` to as-built (mandatory)**
+  - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md`,
+    `.cycles/README.md` and `features/admin-ui/README.md`.
+  - Commit: `docs(CQR-253): record the as-built group rules`.
+
+- [ ] **5. Open the PR and update Linear**
+  - Push the branch and open a PR against `feat/evaluate-saved-groups`, stacked on #51.
+  - Move CQR-253 to In Review and link the PR.
+  - Commit: `docs(CQR-253): hand off the cycle`.
