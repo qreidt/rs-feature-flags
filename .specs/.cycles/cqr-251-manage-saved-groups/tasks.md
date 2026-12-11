@@ -21,12 +21,18 @@ commit per task, with its checkbox update in the same commit.
     cargo test 408 passed (14 new: 11 HTTP tests, 2 unit tests in the handler, 1 audit log
     link).
 
-- [ ] **2. Share the condition editor**
+- [x] **2. Share the condition editor**
   - Move the condition rows out of `TargetingRuleForm` into
     `components/condition-editor.tsx`, per approach 4.
   - Check in the built-in browser that adding and editing a rule still works.
   - Done when: the npm gates pass.
   - Commit: `feat(CQR-251): share the condition editor`.
+  - Result: `ConditionEditor` and `useConditionRows` in `components/condition-editor.tsx`;
+    the rule form keeps only the empty text. In the built-in browser as the seeded editor,
+    a two-condition rule added to `checkout-redesign` read "If country is BR and plan is
+    one of pro, team, serve true", its edit page loaded both rows, and removing one saved;
+    the test draft was then discarded. types:check, check, npm test (202 in the repo) and
+    build pass.
 
 - [ ] **3. Build the group pages**
   - Write `saved-groups.test.ts` and the `audit-events.test.ts` rows and see them fail.
