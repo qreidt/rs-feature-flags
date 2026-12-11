@@ -53,10 +53,17 @@ the same commit.
     characters of fields. Gates: `cargo test` 454 (1 new), `clippy`, `fmt`,
     `types:check`, `check` clean, `npm test` 713 (317 in the repo, 30 new), build ok.
 
-- [ ] **3. Update `.specs/` to as-built (mandatory)**
+- [x] **3. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md`,
     `features/admin-ui/README.md` and `.cycles/README.md`.
   - Commit: `docs(CQR-258): record the as-built test attributes form`.
+  - Result, 2026-12-11: `architecture.md` has the CQR-258 block after CQR-257's and
+    the test rows at 454 and 317; `product.md` and `roadmap.md` (CQR-258 implemented,
+    feature 10 in review) describe the typed fields; `.specs/README.md` has feature 10
+    in review and the build status on `feat/fill-test-attributes-from-schema`;
+    `features/admin-ui/README.md` has their entry and ticket row; `.cycles/README.md`
+    has this cycle's entry. Feature 9's merge was already recorded in CQR-255's
+    as-built. The PR lands in task 4.
 
 - [ ] **4. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/build-rules-from-attributes`.

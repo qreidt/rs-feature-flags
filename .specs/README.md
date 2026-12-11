@@ -130,7 +130,7 @@ describes what the service is meant to be, what is implemented, and what is plan
   (CQR-252). The rule form picks a group of the operator's kind, and the flag page reads
   the rule by the group's name and size, linked (CQR-253). The TypeScript SDK, 0.2.0,
   evaluates them from the payload's groups (CQR-254)
-- Under way: feature 10, Attribute schema, CQR-255 to CQR-258, as stacked PRs, the
+- In review: feature 10, Attribute schema, CQR-255 to CQR-258, as stacked PRs, the
   first against `main`. An attribute declares a key apps send, dots allowed, with a
   type of `string`, `number`, `boolean` or `enum` and the enum's values in order, a
   description, and whether it identifies a user or is archived, kept by key in
@@ -140,11 +140,13 @@ describes what the service is meant to be, what is implemented, and what is plan
   delete one no rule or group uses (CQR-256). With any declared, rule and group forms
   pick declared attributes and only the operators and values their types allow, the
   server refuses the rest, and the flag page notes a rule on an attribute outside the
-  schema (CQR-257)
+  schema (CQR-257). The flag page's Test attributes is a typed field per attribute,
+  with Edit as JSON for other keys, and stays a JSON textarea with none declared
+  (CQR-258)
 - Not implemented yet: the other 6 roadmap features
-- Build status, 2026-12-11, on `feat/build-rules-from-attributes`: `npm run types:check`,
-  `npm run check`, `npm test` (287 tests), `npm run build`, `cargo fmt --check`,
-  `cargo clippy --all-targets` and `cargo test` (453 tests) all pass
+- Build status, 2026-12-11, on `feat/fill-test-attributes-from-schema`: `npm run types:check`,
+  `npm run check`, `npm test` (317 tests), `npm run build`, `cargo fmt --check`,
+  `cargo clippy --all-targets` and `cargo test` (454 tests) all pass
 
 ## Document map
 

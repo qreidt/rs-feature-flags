@@ -350,6 +350,16 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   schema", and saving names it. On the flag page, such a rule gets an amber line with
   a warning icon: "`plan_tier` isn't in the attribute schema." With no attribute
   declared, or all archived, the forms are free text as before.
+- **Test attributes are typed fields** (CQR-258). Once an attribute is declared, Test
+  attributes says "Fill in a user's attributes" and shows two tabs, Fields and Edit as
+  JSON. Fields is a grid, two columns from `sm`, of one field per attribute: its key in
+  monospace and its type in grey, its description, and a text input, a decimal number
+  input, or a select of "Not set" with `true` and `false` or the enum's values. Only
+  filled fields are sent, numbers and booleans as JSON. Edit as JSON fills the
+  textarea from the fields, for keys the schema lacks. Switching back fills the fields
+  and says "Left in the JSON: `plan_tier`. Edit as JSON to send it."; JSON that isn't
+  an object keeps the fields and says so. With none declared, or all archived, it's
+  the textarea as before.
 - **Dark mode follows the OS.** Catalyst's `dark:` variants handle it, with no toggle.
 - **`/` redirects.** Signed-in users go to `/dashboard`, guests to `/login` (CQR-202).
 - **The back button can't show admin pages after signing out** (CQR-200). Inertia
@@ -435,3 +445,4 @@ Installed versions, from `package-lock.json`:
 | CQR-253 | The rule form's group operators and select, and the flag page's group sentences, implemented |
 | CQR-256 | The attribute pages and their sidebar link, implemented |
 | CQR-257 | The typed condition editor, identifier selects and the flag page's schema note, implemented |
+| CQR-258 | Test attributes' typed fields and Edit as JSON tab, implemented |
