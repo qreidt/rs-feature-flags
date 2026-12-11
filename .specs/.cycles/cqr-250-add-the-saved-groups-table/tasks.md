@@ -6,13 +6,22 @@ done.
 Branch: `feat/add-the-saved-groups-table`, cut from `main`. One commit per task, with
 its checkbox update in the same commit.
 
-- [ ] **1. Store saved groups**
+- [x] **1. Store saved groups**
   - Move CQR-250 to In Progress in Linear when this task starts.
   - Write the model tests of approach 4, all but the seeder one, and see them fail.
   - Add the migration, `SavedGroup`, `GroupKind`, the factory and the policy, per
     approaches 1 and 2. Run the migration locally.
   - Done when: the Rust gates pass.
   - Commit: `feat(CQR-250): store saved groups`.
+  - Result, 2026-12-10: CQR-250 moved to In Progress. Four tests in
+    `tests/saved_groups.rs` failed first, to compile, then passed: the factory's slug
+    key and three IDs on `id`, unique keys, an ID group on `account_id` loading and
+    serializing as `"kind": "ids"`, and a condition group loading its `Condition` and
+    serializing as `"kind": "conditions"` with `"ids": []`. Built as planned; the
+    `#[default]` risk didn't happen, and the factory names neither list it doesn't
+    use. The factory's IDs are three consecutive `u_` numbers, so they never repeat.
+    The migration ran locally. `cargo test` passes 393, 4 new; `clippy` and
+    `fmt --check` are clean.
 
 - [ ] **2. Seed the example groups**
   - Write the seeder test and see it fail.
