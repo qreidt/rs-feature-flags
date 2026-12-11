@@ -274,6 +274,16 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   it right away.", and the page then says "Secret rotated. Give the new secret to the
   receiver." Edit has Delete behind "Delete {name}?", "It stops getting deliveries,
   and its secret is gone for good."
+- **The webhook's page sends a test and lists deliveries** (CQR-262). Send test sits
+  beside Edit in the header and queues a `ping`, even to a disabled webhook; the page
+  then says "Test event queued. Its delivery shows under Deliveries once sent." and
+  reloads the deliveries every 2 seconds for 10 seconds. Deliveries, below the details,
+  says "The last 20 attempts, newest first. A failed one is tried again after 1 minute,
+  5 minutes, 30 minutes and 2 hours, then given up." Its table has Event, with the
+  event id under it, Attempt, Result, Time in milliseconds and When. Result is a lime
+  badge for a 2xx, red for another status, or a red "No response" badge over the error.
+  Empty, it says "No deliveries yet. Send test to try this webhook." On a phone the
+  table scrolls inside itself.
 - **An invitation link shows once, like an API key's secret** (CQR-238). "Invite user"
   in the `/users` header opens `/invitations/create`: email, and a role select with
   Viewer first under the hint "Viewers read. Editors change flags. Admins also run
@@ -467,3 +477,4 @@ Installed versions, from `package-lock.json`:
 | CQR-259 | The connection page's Payload URL and Stream URL rows, implemented |
 | CQR-260 | The snippet's `streaming` and `subscribe`, and the paragraph on Node, implemented |
 | CQR-261 | The webhook pages, their admin-only sidebar link, and Rotate, implemented |
+| CQR-262 | Send test and the Deliveries table on the webhook page, implemented |

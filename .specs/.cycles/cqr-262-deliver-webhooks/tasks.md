@@ -78,10 +78,18 @@ its checkbox update in the same commit.
     stays 375 wide) and 1280, light and dark. The two test webhooks were deleted
     after. Gates: `cargo test` 498, `clippy` and `fmt` clean, `types:check` and
     `check` pass, Vitest 337 for the repo, the build passes.
-- [ ] **5. Update `.specs/` to as-built (mandatory)**
+- [x] **5. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md`,
     `features/admin-ui/README.md` and `.cycles/README.md`.
   - Commit: `docs(CQR-262): record the as-built webhook deliveries`.
+  - Result, 2026-12-11: `architecture.md` gains an "Implemented (CQR-262)" block
+    after CQR-261's, on the table, the signature, the job and its retries, the bodies
+    and where they're queued, Send test and the page, and the `cargo test` row's 498
+    with `tests/webhook_deliveries.rs`; `product.md` the publish and group
+    deliveries in feature 11 and **delivery** in the glossary; `roadmap.md` the
+    feature 11 paragraph and CQR-262 implemented; `.specs/README.md` the status and
+    build line on `feat/deliver-webhooks`; `features/admin-ui/README.md` the Send
+    test and Deliveries decision and its ticket row; `.cycles/README.md` this cycle.
 - [ ] **6. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/add-webhooks`, stacked on #60.
   - Move CQR-262 to In Review and link the PR.

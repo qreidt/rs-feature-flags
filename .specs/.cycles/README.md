@@ -929,3 +929,18 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   sentence suite's unknown-action row moved to `experiment.created`. 18 Rust tests in
   `tests/webhooks.rs` and 1 in `tests/audit_log.rs`, 486 in all; 4 Vitest rows, 337 in
   all. All seven gates pass. Tasks in [tasks.md](./cqr-261-add-webhooks/tasks.md).
+- [CQR-262](https://linear.app/cqr/issue/CQR-262/deliver-webhooks-with-signatures-and-retries),
+  folder [cqr-262-deliver-webhooks/](./cqr-262-deliver-webhooks/).
+  Deliver webhooks with signatures and retries, step 4 of 4 for feature 11.
+  **Status: implemented** on 2026-12-11, branch `feat/deliver-webhooks`, cut from
+  `feat/add-webhooks`. No question round. Built per
+  [plan.md](./cqr-262-deliver-webhooks/plan.md): the `webhook_deliveries` table, the
+  Standard Webhooks signature, the `DeliverWebhook` job with its 1-minute, 5-minute,
+  30-minute and 2-hour retries, `flags.published` per reached environment and
+  `saved_group.updated` queued inside the writes' transactions, and Send test with the
+  Deliveries table. The spec's own example proves the signature, and a local receiver
+  checked every signature end to end on the dev server. As-built deltas: the flash is
+  `ping`, the event id, not `ping_sent`; `revisions::reached` became the keys of
+  `by_environment`; the timeout wording has no test, since the HTTP fake can't time
+  out. 12 Rust tests in `tests/webhook_deliveries.rs`, 498 in all; Vitest 337. All
+  seven gates pass. Tasks in [tasks.md](./cqr-262-deliver-webhooks/tasks.md).

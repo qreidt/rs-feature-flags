@@ -161,12 +161,18 @@ describes what the service is meant to be, what is implemented, and what is plan
   environment or all, the events `flags.published` and `saved_group.updated`, and
   an Enabled switch. Each gets a `whsec_` signing secret, encrypted under the app key,
   shown on its page with Copy and Rotate. Creating, editing, rotating and deleting are
-  audited without the secret, and the sidebar shows Webhooks to admins only. Nothing
-  is delivered yet (CQR-261)
+  audited without the secret, and the sidebar shows Webhooks to admins only
+  (CQR-261). A publish queues `flags.published` for each environment it reaches, and
+  creating, changing or deleting a saved group queues `saved_group.updated`, to the
+  enabled webhooks hearing them. Each delivery is signed the Standard Webhooks way,
+  with `webhook-id`, `webhook-timestamp` and `webhook-signature`, retried after 1
+  minute, 5 minutes, 30 minutes and 2 hours, and recorded. The webhook's page lists
+  the last 20 attempts and has Send test, which queues a `ping` and watches for it
+  (CQR-262)
 - Not implemented yet: the other 5 roadmap features
-- Build status, 2026-12-11, on `feat/add-webhooks`: `npm run types:check`,
+- Build status, 2026-12-11, on `feat/deliver-webhooks`: `npm run types:check`,
   `npm run check`, `npm test` (337 tests), `npm run build`, `cargo fmt --check`,
-  `cargo clippy --all-targets` and `cargo test` (486 tests) all pass
+  `cargo clippy --all-targets` and `cargo test` (498 tests) all pass
 
 ## Document map
 
