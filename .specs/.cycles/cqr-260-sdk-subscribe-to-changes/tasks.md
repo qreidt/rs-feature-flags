@@ -1,0 +1,40 @@
+# Tasks: Subscribe to changes in the SDK client
+
+CQR-260. See [`plan.md`](./plan.md). Markers: `[ ]` to do, `[-]` in progress, `[x]`
+done.
+
+Branch: `feat/sdk-subscribe-to-changes`, cut from `feat/stream-payload-changes`. One
+commit per task, with its checkbox update in the same commit.
+
+- [ ] **1. Refresh the client when the stream sends a new ETag**
+  - Move CQR-260 to In Progress in Linear when this task starts.
+  - Write the client tests for no stream without `streaming`, the stream opening after
+    the first load, a new ETag, the held ETag, an unreadable header, a newer payload, a
+    failed refresh and a missing `EventSource`, per approach 6, and the exposed-header
+    test in `tests/sdk_payloads.rs`, and see them fail.
+  - Build approaches 1 to 3, and expose `etag` in `src/config/cors.rs`.
+  - Done when: the client tests, the payload tests, `npm run types:check` and
+    `cargo clippy --all-targets` pass.
+  - Commit: `feat(CQR-260): refresh the client when the stream sends a new etag`.
+- [ ] **2. Subscribe to changes and close the client**
+  - Write the tests for subscribers on a stream refresh and a manual one, unsubscribe,
+    and `close()` with a refresh in flight, and see them fail.
+  - Build approach 4: `subscribe`, `close`, the exports, and version 0.3.0.
+  - Done when: `npm test` and `npm run types:check` pass.
+  - Commit: `feat(CQR-260): subscribe to changes and close the client`.
+- [ ] **3. Stream in the connection page's snippet**
+  - Write the snippet test rows and see them fail.
+  - Build approach 5.
+  - Check end to end against the dev server with `node --experimental-eventsource`, and
+    the connection page in the built-in browser at 375 px and 1280 px, light and dark,
+    per "Checks beyond the tests".
+  - Done when: all seven gates pass.
+  - Commit: `feat(CQR-260): stream in the connection page's snippet`.
+- [ ] **4. Update `.specs/` to as-built (mandatory)**
+  - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md`,
+    `features/admin-ui/README.md` and `.cycles/README.md`.
+  - Commit: `docs(CQR-260): record the as-built sdk subscription`.
+- [ ] **5. Open the PR and update Linear**
+  - Push the branch and open a PR against `feat/stream-payload-changes`, stacked on #58.
+  - Move CQR-260 to In Review and link the PR.
+  - Commit: `docs(CQR-260): hand off the cycle`.
