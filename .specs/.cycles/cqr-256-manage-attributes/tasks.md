@@ -70,7 +70,11 @@ per task, with its checkbox update in the same commit.
     `features/admin-ui/README.md` has the attribute pages' entry and ticket row;
     `.cycles/README.md` has this cycle's entry. The PR number lands in task 5.
 
-- [ ] **5. Open the PR and update Linear**
+- [x] **5. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/add-the-attributes-table`.
   - Move CQR-256 to In Review and link the PR.
   - Commit: `docs(CQR-256): hand off the cycle`.
+  - Result, 2026-12-11: pushed `feat/manage-attributes` and opened
+    [PR #55](https://github.com/qreidt/rs-feature-flags/pull/55) against
+    `feat/add-the-attributes-table`, stacked on #54. CQR-256 is In Review with the PR
+    linked. `roadmap.md` and `.cycles/README.md` name the PR.

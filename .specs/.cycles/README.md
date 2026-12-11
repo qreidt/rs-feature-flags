@@ -856,5 +856,6 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   risk happened: a dotted key binds in every route, and the list row flattens. As-built
   deltas: the pages landed as bare headings with the handler, since the Inertia
   component check needs a file; the refusal's phrase has a unit test. 14 tests, 442 in
-  all; 12 Vitest rows, 272 in all. All seven gates pass. Tasks in
+  all; 12 Vitest rows, 272 in all. All seven gates pass. In review as PR #55, against
+  `feat/add-the-attributes-table`. Tasks in
   [tasks.md](./cqr-256-manage-attributes/tasks.md).

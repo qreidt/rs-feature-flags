@@ -261,7 +261,7 @@ flag page.
 | Ticket  | Step                                                     | Status                    |
 |---------|----------------------------------------------------------|---------------------------|
 | CQR-255 | Add the attributes table and Attribute model             | in review, PR #54, cycle `cqr-255-add-the-attributes-table` |
-| CQR-256 | List, create, edit and archive attributes at `/attributes` | implemented, cycle `cqr-256-manage-attributes` |
+| CQR-256 | List, create, edit and archive attributes at `/attributes` | in review, PR #55, cycle `cqr-256-manage-attributes` |
 | CQR-257 | Build rules from the attribute schema                    | to do                     |
 | CQR-258 | Fill Test attributes from the schema                     | to do                     |
 
