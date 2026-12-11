@@ -78,7 +78,7 @@ the four group operators on the server, and payloads carry the groups they use
 TypeScript SDK evaluates them too (CQR-254).
 
 Feature 10, Attribute schema, is built as four stacked tickets, CQR-255 to CQR-258, in
-review, the first against `main`. An attribute declares a key apps send and its type, stored
+review as PRs #54 to #57, the first against `main`. An attribute declares a key apps send and its type, stored
 with `id`, `email`, `country`, `plan` and `age` seeded (CQR-255). `/attributes` lists,
 declares, edits, archives and deletes them, with each one's uses (CQR-256). Rules and
 saved groups are built from them, by type, and checked against them (CQR-257). The
@@ -266,7 +266,7 @@ flag page.
 | CQR-255 | Add the attributes table and Attribute model             | in review, PR #54, cycle `cqr-255-add-the-attributes-table` |
 | CQR-256 | List, create, edit and archive attributes at `/attributes` | in review, PR #55, cycle `cqr-256-manage-attributes` |
 | CQR-257 | Build rules from the attribute schema                    | in review, PR #56, cycle `cqr-257-build-rules-from-attributes` |
-| CQR-258 | Fill Test attributes from the schema                     | implemented, cycle `cqr-258-fill-test-attributes` |
+| CQR-258 | Fill Test attributes from the schema                     | in review, PR #57, cycle `cqr-258-fill-test-attributes` |
 
 ## Roadmap risks
 

@@ -65,7 +65,11 @@ the same commit.
     has this cycle's entry. Feature 9's merge was already recorded in CQR-255's
     as-built. The PR lands in task 4.
 
-- [ ] **4. Open the PR and update Linear**
+- [x] **4. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/build-rules-from-attributes`.
   - Move CQR-258 to In Review and link the PR.
   - Commit: `docs(CQR-258): hand off the cycle`.
+  - Result, 2026-12-11: pushed `feat/fill-test-attributes-from-schema` and opened
+    [PR #57](https://github.com/qreidt/rs-feature-flags/pull/57) against
+    `feat/build-rules-from-attributes`, stacked on #56. CQR-258 is In Review with the
+    PR linked. `roadmap.md` and `.cycles/README.md` name the PR.

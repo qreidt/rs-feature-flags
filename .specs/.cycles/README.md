@@ -882,4 +882,5 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   No server change. The kept-state risk didn't happen. As-built deltas, from the
   browser check: switching tabs clears the server's error, and a key the fields send
   isn't named as left in the JSON. 1 test, 454 in all; 30 Vitest rows, 317 in all.
-  All seven gates pass. Tasks in [tasks.md](./cqr-258-fill-test-attributes/tasks.md).
+  All seven gates pass. In review as PR #57, against `feat/build-rules-from-attributes`.
+  Tasks in [tasks.md](./cqr-258-fill-test-attributes/tasks.md).
