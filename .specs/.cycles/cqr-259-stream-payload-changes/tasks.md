@@ -82,7 +82,10 @@ checkbox update in the same commit.
     URL rows and the ticket row. `.cycles/README.md` notes feature 10's merge and adds
     this cycle.
 
-- [ ] **5. Open the PR and update Linear**
+- [x] **5. Open the PR and update Linear**
   - Push the branch and open a PR against `main`.
   - Move CQR-259 to In Review and link the PR.
   - Commit: `docs(CQR-259): hand off the cycle`.
+  - Result, 2026-12-11: pushed `feat/stream-payload-changes` and opened
+    [#58](https://github.com/qreidt/rs-feature-flags/pull/58) against `main`. CQR-259 is
+    In Review with the PR linked. CQR-260 branches from here.

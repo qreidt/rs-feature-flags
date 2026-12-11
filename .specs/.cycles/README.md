@@ -890,7 +890,7 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   folder [cqr-259-stream-payload-changes/](./cqr-259-stream-payload-changes/).
   Stream payload changes at `GET /api/sdk/{client_key}/stream`, step 1 of 4 for
   feature 11.
-  **Status: implemented** on 2026-12-11, branch `feat/stream-payload-changes`, cut from
+  **Status: in review** as PR #58 on 2026-12-11, branch `feat/stream-payload-changes`, cut from
   `main` after feature 10 merged. No question round. Built per
   [plan.md](./cqr-259-stream-payload-changes/plan.md): `payload` and `etag` split out
   of the payload handler, the `PayloadWatch` singleton and its once-a-second
