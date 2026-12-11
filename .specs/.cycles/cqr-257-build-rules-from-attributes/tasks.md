@@ -18,13 +18,20 @@ commit per task, with its checkbox update in the same commit.
     archived attribute. Built as planned. `cargo test` passes 443; `clippy` and
     `fmt --check` are clean.
 
-- [ ] **2. Check rules and groups against the schema**
+- [x] **2. Check rules and groups against the schema**
   - Write the tests of approach 6 in `tests/targeting_rules.rs`, `tests/saved_groups.rs`
     and `tests/flags.rs`, and see them fail.
   - Add `InSchema`, `OperatorFits`, `ValuesFit` and `IsIdentifier`, the dotted regexes
     and the `attributes` props, per approaches 2 and 3.
   - Done when: the Rust gates pass.
   - Commit: `feat(CQR-257): check rules and groups against the schema`.
+  - Result, 2026-12-11: the six rule tests, the three group tests and the flag page
+    test failed first, then passed, and the two regex message tests took the new
+    wording. Built as planned. None of the three risks happened: `OperatorFits` runs
+    on the enum-typed `operator`, the schema loads per rule with no visible cost, and
+    no seeded test posts a rule outside the seeded schema. As-built delta: a shared
+    `declared_beside` reads the attribute beside a field for `OperatorFits` and
+    `ValuesFit`. `cargo test` passes 453, 10 new; `clippy` and `fmt --check` are clean.
 
 - [ ] **3. Build the typed forms and the flag page note**
   - Write the `operatorsFor` and `strayAttributes` Vitest rows and see them fail.

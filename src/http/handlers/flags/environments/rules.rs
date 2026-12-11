@@ -9,8 +9,8 @@ use crate::actions::revisions;
 use crate::evaluation;
 use crate::http::handlers::flags::{self, FitsValueType};
 use crate::models::{
-    Condition, Environment, Flag, FlagEnvironment, FlagPolicy, GroupKind, GroupSummary, Operator, SavedGroup,
-    TargetingRule, User,
+    Attribute, Condition, Environment, Flag, FlagEnvironment, FlagPolicy, GroupKind, GroupSummary, Operator,
+    SavedGroup, TargetingRule, User,
 };
 
 pub mod position;
@@ -32,9 +32,10 @@ pub struct NewTargetingRule {
         required_with(rollout_percentage).message("Enter the attribute to bucket users by."),
         label = "attribute",
         max_length(64),
-        regex(r"\A[A-Za-z_][A-Za-z0-9_-]*\z").message(
-            "The attribute may only use letters, digits, dashes and underscores, and must not start with a digit or dash."
+        regex(r"\A[A-Za-z_][A-Za-z0-9_.-]*\z").message(
+            "The attribute may only use letters, digits, dashes, underscores and dots, and must start with a letter or underscore."
         ),
+        IsIdentifier,
     )]
     pub hash_attribute: Option<String>,
 }
@@ -62,14 +63,22 @@ pub struct NewCondition {
         AttributeRequired,
         label = "attribute",
         max_length(64),
-        regex(r"\A[A-Za-z_][A-Za-z0-9_-]*\z").message(
-            "The attribute may only use letters, digits, dashes and underscores, and must not start with a digit or dash."
+        regex(r"\A[A-Za-z_][A-Za-z0-9_.-]*\z").message(
+            "The attribute may only use letters, digits, dashes, underscores and dots, and must start with a letter or underscore."
         ),
+        InSchema,
     )]
     pub attribute: Option<String>,
-    #[validate(required, label = "operator")]
+    #[validate(required, label = "operator", OperatorFits)]
     pub operator: Operator,
-    #[validate(bail, label = "values", HasValues, each(required, max_length(255)), FitsOperator)]
+    #[validate(
+        bail,
+        label = "values",
+        HasValues,
+        each(required, max_length(255)),
+        FitsOperator,
+        ValuesFit
+    )]
     pub values: Vec<String>,
 }
 
@@ -203,13 +212,135 @@ impl ValidationRule for FitsOperator {
     }
 }
 
+/// The schema attribute a condition's `attribute` names, beside `field` in the same list item. `None`
+/// when the schema is empty or doesn't declare it: `InSchema` reports the latter.
+async fn declared_beside(field: &Field<'_>) -> laravel::Result<Option<Attribute>> {
+    let Some(key) = field.get("attribute").and_then(|value| value.as_str()) else {
+        return Ok(None);
+    };
+
+    Ok(Attribute::schema()
+        .await?
+        .into_iter()
+        .find(|attribute| attribute.key == key))
+}
+
+fn schema_error(key: &str) -> String {
+    format!("{key} isn't in the attribute schema.")
+}
+
+/// With a schema, the condition's attribute must be in it. An archived attribute isn't.
+pub struct InSchema;
+
+impl ValidationRule for InSchema {
+    async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
+        let Some(key) = field.value.and_then(|value| value.as_str()) else {
+            return Ok(());
+        };
+        if !operator_beside(field).is_none_or(Operator::reads_attribute) {
+            return Ok(());
+        }
+
+        let schema = Attribute::schema().await?;
+        if schema.is_empty() || schema.iter().any(|attribute| attribute.key == key) {
+            return Ok(());
+        }
+
+        Err(field.reject(schema_error(key)))
+    }
+}
+
+/// With a declared attribute, the operator must be one its type allows.
+pub struct OperatorFits;
+
+impl ValidationRule for OperatorFits {
+    async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
+        // An unknown operator is the field's own decoding error.
+        let Some(operator) = field
+            .value
+            .and_then(|value| value.as_str())
+            .and_then(|name| serde_json::from_value::<Operator>(name.into()).ok())
+        else {
+            return Ok(());
+        };
+        if !operator.reads_attribute() {
+            return Ok(());
+        }
+
+        match declared_beside(field).await? {
+            Some(attribute) if !attribute.allows(operator) => Err(field.reject(match operator.group_kind() {
+                Some(_) => "Only an identifier attribute can be in an ID group.".to_owned(),
+                None => format!("Choose an operator that fits {}.", attribute.data_type.words()),
+            })),
+            _ => Ok(()),
+        }
+    }
+}
+
+/// With a declared attribute and an operator it allows, each value must fit the attribute's type.
+pub struct ValuesFit;
+
+impl ValidationRule for ValuesFit {
+    async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
+        // A group operator's value is a group key, which `FitsOperator` checks.
+        let Some(operator) = operator_beside(field).filter(|operator| !operator.names_a_group()) else {
+            return Ok(());
+        };
+        let Some(attribute) = declared_beside(field)
+            .await?
+            .filter(|attribute| attribute.allows(operator))
+        else {
+            return Ok(());
+        };
+
+        let values = field.value.and_then(|value| value.as_array()).unwrap_or_default();
+        let error = values
+            .iter()
+            .filter_map(|value| value.as_str())
+            .find_map(|value| attribute.value_error(value));
+
+        match error {
+            Some(message) => Err(field.reject(message)),
+            None => Ok(()),
+        }
+    }
+}
+
+/// With a schema, a rollout's hash attribute or an ID group's attribute must be an identifier in
+/// it. A `kind` beside the field other than `ids` skips it: a condition group has no attribute.
+pub struct IsIdentifier;
+
+impl ValidationRule for IsIdentifier {
+    async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
+        let Some(key) = field.value.and_then(|value| value.as_str()) else {
+            return Ok(());
+        };
+        let kind = field.get("kind").and_then(|value| value.as_str());
+        if kind.is_some_and(|kind| kind != "ids") {
+            return Ok(());
+        }
+
+        let schema = Attribute::schema().await?;
+        if schema.is_empty() {
+            return Ok(());
+        }
+
+        match schema.iter().find(|attribute| attribute.key == key) {
+            None => Err(field.reject(schema_error(key))),
+            Some(attribute) if !attribute.identifier => Err(field.reject("Choose an identifier attribute.")),
+            Some(_) => Ok(()),
+        }
+    }
+}
+
 pub async fn create(user: Authenticated<User>, flag: Flag, environment: Environment) -> laravel::Result<Page> {
     user.authorize(FlagPolicy::update, &flag).await?;
     let saved_groups = GroupSummary::all().await?;
+    let attributes = Attribute::schema().await?;
 
     Ok(inertia::render(
         "Flags/Rules/Create",
-        props! { flag, environment, saved_groups },
+        props! { flag, environment, saved_groups, attributes },
     ))
 }
 
@@ -265,10 +396,11 @@ pub async fn edit(
     user.authorize(FlagPolicy::update, &flag).await?;
     let rule = revisions::copy_in(&revisions::current(&flag).await?, &environment, &rule).await?;
     let saved_groups = GroupSummary::all().await?;
+    let attributes = Attribute::schema().await?;
 
     Ok(inertia::render(
         "Flags/Rules/Edit",
-        props! { flag, environment, rule, saved_groups },
+        props! { flag, environment, rule, saved_groups, attributes },
     ))
 }
 

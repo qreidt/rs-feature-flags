@@ -1,7 +1,7 @@
 use app::actions::revisions;
 use app::models::{
-    AuditEvent, Condition, Environment, Flag, FlagEnvironment, FlagRevision, GroupKind, Operator, RevisionStatus,
-    SavedGroup, TargetingRule, User,
+    Attribute, AuditEvent, Condition, Environment, Flag, FlagEnvironment, FlagRevision, GroupKind, Operator,
+    RevisionStatus, SavedGroup, TargetingRule, User,
 };
 use app::seeders;
 use laravel::db::Json;
@@ -350,7 +350,7 @@ async fn bad_input_is_rejected(app: Application) -> laravel::Result<()> {
         (
             json!({ "key": "staff", "name": "Staff", "kind": "ids", "attribute": "1st", "ids": "u_1" }),
             "attribute",
-            "must not start with a digit",
+            "must start with a letter or underscore",
         ),
         (
             json!({ "key": "staff", "name": "Staff", "kind": "conditions", "conditions": [] }),
@@ -693,6 +693,125 @@ async fn a_used_group_cant_be_deleted_until_its_rules_go(app: Application) -> la
     assert_eq!(event.action, "saved_group.deleted");
     assert_eq!(event.subject_label, "internal-staff");
     assert_eq!(event.details, json!({}));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_id_groups_attribute_must_be_an_identifier(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().create().await?;
+    create!(Attribute::factory().string().identifier() { key: "id" }).await?;
+    create!(Attribute::factory().string() { key: "country" }).await?;
+    let ids_on =
+        |attribute: &str| json!({ "key": "beta", "name": "Beta", "kind": "ids", "attribute": attribute, "ids": "u_1" });
+
+    for (attribute, message) in [
+        ("country", "Choose an identifier attribute."),
+        ("user_id", "user_id isn't in the attribute schema."),
+    ] {
+        app.post("/saved-groups")
+            .acting_as(&admin)
+            .json(ids_on(attribute))
+            .await
+            .assert_invalid_messages(&[("attribute", message)]);
+    }
+    app.post("/saved-groups")
+        .acting_as(&admin)
+        .json(json!({
+            "key": "staff",
+            "name": "Staff",
+            "kind": "conditions",
+            "attribute": "country",
+            "conditions": [{ "attribute": "country", "operator": "equals", "values": ["BR"] }],
+        }))
+        .await
+        .assert_redirect_to("/saved-groups");
+    app.post("/saved-groups")
+        .acting_as(&admin)
+        .json(ids_on("id"))
+        .await
+        .assert_redirect_to("/saved-groups");
+
+    app.put("/saved-groups/beta")
+        .acting_as(&admin)
+        .json(json!({ "name": "Beta", "attribute": "country", "ids": "u_1" }))
+        .await
+        .assert_invalid_messages(&[("attribute", "Choose an identifier attribute.")]);
+    assert_eq!(find("beta").await?.attribute, "id");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_condition_groups_conditions_follow_the_schema(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().create().await?;
+    create!(Attribute::factory().string() { key: "country" }).await?;
+    create!(Attribute::factory().number() { key: "age" }).await?;
+    create!(Attribute::factory().enumeration(&["free", "pro"]) { key: "plan" }).await?;
+    let group = |condition: serde_json::Value| json!({ "key": "staff", "name": "Staff", "kind": "conditions", "conditions": [condition] });
+
+    for (condition, field, message) in [
+        (
+            json!({ "attribute": "browser", "operator": "equals", "values": ["x"] }),
+            "conditions.0.attribute",
+            "browser isn't in the attribute schema.",
+        ),
+        (
+            json!({ "attribute": "age", "operator": "contains", "values": ["1"] }),
+            "conditions.0.operator",
+            "Choose an operator that fits a number.",
+        ),
+        (
+            json!({ "attribute": "plan", "operator": "equals", "values": ["gold"] }),
+            "conditions.0.values",
+            "gold isn't one of plan's values.",
+        ),
+    ] {
+        app.post("/saved-groups")
+            .acting_as(&admin)
+            .json(group(condition))
+            .await
+            .assert_invalid_messages(&[(field, message)]);
+    }
+    app.assert_database_count("saved_groups", 0).await;
+
+    app.post("/saved-groups")
+        .acting_as(&admin)
+        .json(group(
+            json!({ "attribute": "plan", "operator": "in", "values": ["free", "pro"] }),
+        ))
+        .await
+        .assert_redirect_to("/saved-groups");
+    app.put("/saved-groups/staff")
+        .acting_as(&admin)
+        .json(json!({
+            "name": "Staff",
+            "conditions": [{ "attribute": "age", "operator": "greater_than", "values": ["old"] }],
+        }))
+        .await
+        .assert_invalid_messages(&[("conditions.0.values", "Enter a number.")]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_group_forms_send_the_schema(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().create().await?;
+    beta_testers().await?;
+    create!(Attribute::factory().string().identifier() { key: "id" }).await?;
+    create!(Attribute::factory().number() { key: "age" }).await?;
+    create!(Attribute::factory().archived() { key: "plan_tier" }).await?;
+
+    for url in ["/saved-groups/create", "/saved-groups/beta-testers/edit"] {
+        app.get(url)
+            .acting_as(&admin)
+            .await
+            .assert_inertia()
+            .has_count("attributes", 2)
+            .equals("attributes.0.key", "age")
+            .equals("attributes.1.key", "id")
+            .equals("attributes.1.identifier", true);
+    }
 
     Ok(())
 }
