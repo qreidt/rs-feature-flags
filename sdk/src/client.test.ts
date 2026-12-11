@@ -410,4 +410,81 @@ describe('a streaming client', () => {
 
         expect(options.streaming).toBe(true);
     });
+
+    it('calls subscribers once after a stream refresh, with the new flags', async () => {
+        const { client, server, stream } = await streaming();
+        const seen: boolean[] = [];
+        client.subscribe(() => seen.push(client.isOn('checkout-redesign', { country: 'BR' })));
+        server.state.payload = published;
+        server.state.etag = '"v2"';
+
+        stream.send('"v2"');
+        await settled();
+        stream.send('"v2"');
+        await settled();
+
+        expect(seen).toEqual([false]);
+    });
+
+    it('calls subscribers after a load or refresh only when the flags changed', async () => {
+        const server = fakeServer();
+        const client = createClient({ apiHost, clientKey, fetch: server.fetch });
+        const listener = vi.fn();
+        client.subscribe(listener);
+
+        await client.load();
+        await client.refresh();
+        expect(listener).toHaveBeenCalledTimes(1);
+
+        server.state.payload = published;
+        await client.refresh();
+        expect(listener).toHaveBeenCalledTimes(2);
+    });
+
+    it('stops calling a listener once it unsubscribes', async () => {
+        const { client, server, stream } = await streaming();
+        const kept = vi.fn();
+        const dropped = vi.fn();
+        client.subscribe(kept);
+        const unsubscribe = client.subscribe(dropped);
+        server.state.payload = published;
+        server.state.etag = '"v2"';
+
+        unsubscribe();
+        stream.send('"v2"');
+        await settled();
+
+        expect(kept).toHaveBeenCalledTimes(1);
+        expect(dropped).not.toHaveBeenCalled();
+    });
+
+    it('closes the stream and calls nobody after close, even for a refresh in flight', async () => {
+        const { client, server, streams, stream } = await streaming();
+        const listener = vi.fn();
+        client.subscribe(listener);
+        let release = () => {};
+        server.state.hold = new Promise((resolve) => {
+            release = resolve;
+        });
+        server.state.payload = published;
+        server.state.etag = '"v2"';
+
+        stream.send('"v2"');
+        client.close();
+        release();
+        await settled();
+        stream.send('"v3"');
+        await settled();
+
+        expect(stream.closed).toBe(true);
+        expect(server.requests).toHaveLength(2);
+        expect(client.isOn('checkout-redesign', { country: 'BR' })).toBe(false);
+
+        server.state.payload = payload;
+        await client.refresh();
+        await client.load();
+
+        expect(listener).not.toHaveBeenCalled();
+        expect(streams.opened).toHaveLength(1);
+    });
 });

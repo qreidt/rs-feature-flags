@@ -37,6 +37,10 @@ export type Client = {
     getValue(key: string, attributes: Attributes, fallback: Json): Json;
     /** Whether the flag's value is exactly `true`. */
     isOn(key: string, attributes?: Attributes): boolean;
+    /** Calls `listener` after each load or refresh that changed the flags. Returns a function that unsubscribes. */
+    subscribe(listener: () => void): () => void;
+    /** Closes the stream and drops every listener. Checks keep using the last flags. */
+    close(): void;
 };
 
 export function createClient(options: ClientOptions): Client {
@@ -47,6 +51,8 @@ export function createClient(options: ClientOptions): Client {
     let stream: EventSourceLike | null = null;
     let latest: string | null = null;
     let syncing = false;
+    let closed = false;
+    const listeners = new Set<() => void>();
 
     /** Fetches and applies the payload, and says whether it changed. `standIn` is the ETag to hold when the header can't be read. */
     async function update(init?: RequestInit, standIn: string | null = null): Promise<boolean> {
@@ -70,13 +76,29 @@ export function createClient(options: ClientOptions): Client {
         return changed;
     }
 
+    function notify(): void {
+        if (closed) {
+            return;
+        }
+
+        for (const listener of listeners) {
+            listener();
+        }
+    }
+
     async function load(): Promise<void> {
         const EventSource = options.streaming ? eventSource() : null;
-        await update();
+        if (await update()) {
+            notify();
+        }
 
-        if (EventSource && !stream) {
+        if (EventSource && !stream && !closed) {
             stream = new EventSource(`${url}/stream`);
             stream.addEventListener('payload', (event) => {
+                if (closed) {
+                    return;
+                }
+
                 latest = etagIn(event.data) ?? latest;
                 void sync();
             });
@@ -99,17 +121,46 @@ export function createClient(options: ClientOptions): Client {
         }
 
         syncing = true;
-        let asked: string | null = null;
         try {
-            while (latest !== null && latest !== etag && latest !== asked) {
+            let asked: string | null = null;
+            while (!closed && latest !== null && latest !== etag && latest !== asked) {
                 asked = latest;
-                await update({ cache: 'no-cache' }, asked);
+                let changed = false;
+                try {
+                    changed = await update({ cache: 'no-cache' }, asked);
+                } catch {
+                    // The flags stay as they were. The next event, or the one after a reconnect, asks again.
+                    break;
+                }
+
+                if (changed) {
+                    notify();
+                }
             }
-        } catch {
-            // The flags stay as they were. The next event, or the one after a reconnect, asks again.
         } finally {
             syncing = false;
         }
+    }
+
+    async function refresh(): Promise<void> {
+        if (await update({ cache: 'no-cache' })) {
+            notify();
+        }
+    }
+
+    function subscribe(listener: () => void): () => void {
+        listeners.add(listener);
+
+        return () => {
+            listeners.delete(listener);
+        };
+    }
+
+    function close(): void {
+        closed = true;
+        stream?.close();
+        stream = null;
+        listeners.clear();
     }
 
     function evaluate(key: string, attributes: Attributes = {}): ClientEvaluation {
@@ -129,12 +180,12 @@ export function createClient(options: ClientOptions): Client {
 
     return {
         load,
-        refresh: async () => {
-            await update({ cache: 'no-cache' });
-        },
+        refresh,
         evaluate,
         getValue,
         isOn: (key, attributes = {}) => getValue(key, attributes, false) === true,
+        subscribe,
+        close,
     };
 }
 
