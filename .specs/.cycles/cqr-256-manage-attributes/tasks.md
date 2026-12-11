@@ -36,7 +36,7 @@ per task, with its checkbox update in the same commit.
     refusal's counts, "1 rule and 1 saved group", with a unit test. `cargo test` passes
     442, 13 new; `clippy` and `fmt --check` are clean.
 
-- [ ] **3. Build the pages**
+- [x] **3. Build the pages**
   - Write the `describeUse` and audit sentence Vitest rows and see them fail.
   - Add the types, `describeUse`, `DataTypeBadge`, `AttributeForm`, the three pages,
     the sidebar entry and the audit filter, per approaches 3 and 4.
@@ -44,6 +44,20 @@ per task, with its checkbox update in the same commit.
     empty state, create, edit, archive, unarchive and delete, as an editor and a viewer.
   - Done when: all seven gates pass.
   - Commit: `feat(CQR-256): manage attributes from the admin`.
+  - Result, 2026-12-11: the seven `describeUse` rows and the five attribute sentences
+    failed first, then passed. Built as planned. Browser check as the seeded editor and
+    viewer: the list with real counts ("1 rule, 1 group" on `id`), creating
+    `account.tier` as an enum with a blank line and a repeat (saved as three values),
+    its edit page on the dotted key, Archive to the archived section, Unarchive from
+    the list, a description save, the four audit sentences linking to the edit page,
+    and Delete through its dialog. An in-use attribute shows no Delete. The viewer
+    sees no Add attribute and a read-only edit page with no buttons. Checked at 1280 px
+    light and 375 px dark, with no page overflow and no console errors. Not checked in
+    the browser: the empty state, since the local database has the seeded five, and
+    the refusal banner, which only a race reaches; `bad_input_is_rejected` and
+    `an_attribute_in_use_cant_be_deleted` cover the server side. Gates: `cargo test`
+    442, `clippy`, `fmt`, `types:check`, `check` clean, `npm test` 668 (272 in the
+    repo, 12 new), build ok.
 
 - [ ] **4. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md`,

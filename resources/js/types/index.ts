@@ -17,6 +17,7 @@ export type Can = {
     manage_users: boolean;
     manage_projects: boolean;
     manage_saved_groups: boolean;
+    manage_attributes: boolean;
 };
 
 export type ValueType = 'boolean' | 'string' | 'number' | 'json';
@@ -145,6 +146,34 @@ export type GroupUse = {
     live: boolean;
     draft: boolean;
 };
+
+export type DataType = 'string' | 'number' | 'boolean' | 'enum';
+
+/**
+ * An attribute apps send, declared with a type so the admin offers only the operators and values
+ * that fit it. Evaluation never reads the schema.
+ */
+export type Attribute = {
+    id: number;
+    /** Exactly as apps send it, dots included. */
+    key: string;
+    data_type: DataType;
+    /** In order. Enums only. */
+    enum_values: string[];
+    description: string | null;
+    /** It names a user or account, so it can split rollouts and back ID groups. */
+    identifier: boolean;
+    /** Left out of the rule form. Rules already using it keep working. */
+    archived: boolean;
+    created_at: string;
+    updated_at: string;
+};
+
+/** How many live or draft rules and saved groups name an attribute. */
+export type AttributeUse = { rules: number; groups: number };
+
+/** An attribute as the list shows it, with its uses. */
+export type AttributeRow = Attribute & AttributeUse;
 
 /** One app reading one environment's flags. The client key is public: it ships in the app's code. */
 export type SdkConnection = {

@@ -68,6 +68,11 @@ describe('describeEvent', () => {
         ['saved_group.created', 'beta-testers', { kind: 'ids' }, 'Ana Souza created saved group [`beta-testers`]'],
         ['saved_group.updated', 'beta-testers', {}, 'Ana Souza edited saved group [`beta-testers`]'],
         ['saved_group.deleted', 'old-testers', {}, 'Ana Souza deleted saved group [`old-testers`]'],
+        ['attribute.created', 'plan', { data_type: 'enum' }, 'Ana Souza created attribute [`plan`]'],
+        ['attribute.updated', 'plan', {}, 'Ana Souza edited attribute [`plan`]'],
+        ['attribute.archived', 'plan_tier', {}, 'Ana Souza archived attribute [`plan_tier`]'],
+        ['attribute.unarchived', 'plan_tier', {}, 'Ana Souza unarchived attribute [`plan_tier`]'],
+        ['attribute.deleted', 'plan_tier', {}, 'Ana Souza deleted attribute [`plan_tier`]'],
         ['api_key.created', 'Checkout service', {}, 'Ana Souza created API key [Checkout service]'],
         ['api_key.deleted', 'Checkout service', {}, 'Ana Souza deleted API key [Checkout service]'],
         [

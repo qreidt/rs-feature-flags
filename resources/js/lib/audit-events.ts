@@ -10,19 +10,27 @@ export const subjectTypes: [string, string][] = [
     ['sdk_connection', 'SDK connections'],
     ['project', 'Projects'],
     ['saved_group', 'Saved groups'],
+    ['attribute', 'Attributes'],
     ['api_key', 'API keys'],
     ['user', 'Users'],
     ['invitation', 'Invitations'],
 ];
 
-const verbs: Record<string, string> = { created: 'created', updated: 'edited', deleted: 'deleted' };
+const verbs: Record<string, string> = {
+    created: 'created',
+    updated: 'edited',
+    deleted: 'deleted',
+    archived: 'archived',
+    unarchived: 'unarchived',
+};
 
-/** Keys read as code: flags, environments, projects and saved groups are named by their key. */
+/** Keys read as code: flags, environments, projects, saved groups and attributes are named by their key. */
 const nouns: Record<string, [string, boolean]> = {
     flag: ['flag', true],
     environment: ['environment', true],
     project: ['project', true],
     saved_group: ['saved group', true],
+    attribute: ['attribute', true],
     sdk_connection: ['SDK connection', false],
     api_key: ['API key', false],
 };
