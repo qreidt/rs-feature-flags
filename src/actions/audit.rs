@@ -2,7 +2,7 @@ use laravel::model::create;
 use serde::Serialize;
 use serde_json::{Map, Value};
 
-use crate::models::{ApiKey, AuditEvent, Environment, Flag, Invitation, Project, SdkConnection, User};
+use crate::models::{ApiKey, AuditEvent, Environment, Flag, Invitation, Project, SavedGroup, SdkConnection, User};
 
 /// What an event is about, named as it is at the time.
 pub struct Subject {
@@ -36,6 +36,7 @@ audited! {
     Flag => "flag", key;
     Environment => "environment", key;
     Project => "project", key;
+    SavedGroup => "saved_group", key;
     SdkConnection => "sdk_connection", name;
     ApiKey => "api_key", name;
     User => "user", name;
@@ -78,6 +79,13 @@ impl Changes {
             self.0
                 .insert(name.to_owned(), serde_json::json!({ "from": from, "to": to }));
         }
+
+        self
+    }
+
+    /// Adds a field as given, for a change that `field` would record too heavily, such as a long list.
+    pub fn insert(mut self, name: &str, value: Value) -> Self {
+        self.0.insert(name.to_owned(), value);
 
         self
     }

@@ -122,11 +122,14 @@ describes what the service is meant to be, what is implemented, and what is plan
 - Under way: feature 9, Saved groups, CQR-250 to CQR-254, as stacked PRs, the first
   against `main`. A saved group is a list of IDs on one attribute, `id` by default, or a
   set of conditions, kept by key in `saved_groups`, with `beta-testers` and
-  `internal-staff` seeded. No page or rule uses one yet (CQR-250)
+  `internal-staff` seeded (CQR-250). `/saved-groups` lists, creates, edits and deletes
+  them, with an ID box that trims and drops repeats up to 10,000, the rule form's
+  condition editor, "Used by" over live and draft rules, and a delete refused while
+  any uses the group (CQR-251). No rule can name one yet
 - Not implemented yet: the rest of feature 9 and the other 7 roadmap features
-- Build status, 2026-12-10, on `feat/add-the-saved-groups-table`: `npm run types:check`,
-  `npm run check`, `npm test` (202 tests), `npm run build`, `cargo fmt --check`,
-  `cargo clippy --all-targets` and `cargo test` (394 tests) all pass
+- Build status, 2026-12-11, on `feat/manage-saved-groups`: `npm run types:check`,
+  `npm run check`, `npm test` (217 tests), `npm run build`, `cargo fmt --check`,
+  `cargo clippy --all-targets` and `cargo test` (408 tests) all pass
 
 ## Document map
 

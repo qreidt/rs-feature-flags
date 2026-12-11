@@ -65,6 +65,9 @@ describe('describeEvent', () => {
         ['project.created', 'checkout', {}, 'Ana Souza created project [`checkout`]'],
         ['project.updated', 'checkout', {}, 'Ana Souza edited project [`checkout`]'],
         ['project.deleted', 'checkout', {}, 'Ana Souza deleted project [`checkout`]'],
+        ['saved_group.created', 'beta-testers', { kind: 'ids' }, 'Ana Souza created saved group [`beta-testers`]'],
+        ['saved_group.updated', 'beta-testers', {}, 'Ana Souza edited saved group [`beta-testers`]'],
+        ['saved_group.deleted', 'old-testers', {}, 'Ana Souza deleted saved group [`old-testers`]'],
         ['api_key.created', 'Checkout service', {}, 'Ana Souza created API key [Checkout service]'],
         ['api_key.deleted', 'Checkout service', {}, 'Ana Souza deleted API key [Checkout service]'],
         [

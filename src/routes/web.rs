@@ -4,7 +4,7 @@ use laravel::prelude::*;
 
 use crate::http::handlers::{
     api_keys, audit_events, dashboard, environments, flags, invitation_acceptances, invitations, projects,
-    sdk_connections, session, users,
+    saved_groups, sdk_connections, session, users,
 };
 
 pub fn routes(route: &mut Router) {
@@ -78,6 +78,12 @@ pub fn routes(route: &mut Router) {
         route.get("/projects/{project}/edit", projects::edit);
         route.put("/projects/{project}", projects::update);
         route.delete("/projects/{project}", projects::destroy);
+        route.get("/saved-groups", saved_groups::index);
+        route.post("/saved-groups", saved_groups::store);
+        route.get("/saved-groups/create", saved_groups::create);
+        route.get("/saved-groups/{saved_group}/edit", saved_groups::edit);
+        route.put("/saved-groups/{saved_group}", saved_groups::update);
+        route.delete("/saved-groups/{saved_group}", saved_groups::destroy);
         route.get("/environments", environments::index);
         route.post("/environments", environments::store);
         route.get("/environments/create", environments::create);

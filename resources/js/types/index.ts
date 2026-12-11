@@ -16,6 +16,7 @@ export type Can = {
     manage_api_keys: boolean;
     manage_users: boolean;
     manage_projects: boolean;
+    manage_saved_groups: boolean;
 };
 
 export type ValueType = 'boolean' | 'string' | 'number' | 'json';
@@ -109,6 +110,40 @@ export type Project = {
     flags_count?: number;
     sdk_connections_count?: number;
     api_keys_count?: number;
+};
+
+export type GroupKind = 'ids' | 'conditions';
+
+/**
+ * A reusable set of users that rules point at by key: a list of IDs held in one attribute, or
+ * conditions that must all match.
+ */
+export type SavedGroup = {
+    id: number;
+    key: string;
+    name: string;
+    description: string | null;
+    kind: GroupKind;
+    /** The attribute an ID list holds. `id` for a condition group, which doesn't use it. */
+    attribute: string;
+    ids: string[];
+    conditions: Condition[];
+    created_at: string;
+    updated_at: string;
+};
+
+/** A group as lists show it, with sizes in place of its members. */
+export type GroupSummary = Omit<SavedGroup, 'ids' | 'conditions' | 'created_at' | 'updated_at'> & {
+    id_count: number;
+    condition_count: number;
+};
+
+/** A flag and environment with a rule naming a group, in its live revision, its open draft or both. */
+export type GroupUse = {
+    flag: string;
+    environment: string;
+    live: boolean;
+    draft: boolean;
 };
 
 /** One app reading one environment's flags. The client key is public: it ships in the app's code. */

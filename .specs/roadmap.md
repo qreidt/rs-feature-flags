@@ -71,7 +71,8 @@ one flag, on its page (CQR-249).
 
 Feature 9, Saved groups, is under way in five stacked tickets, CQR-250 to CQR-254, the
 first against `main`. A saved group is a reusable list of IDs or set of conditions,
-stored with `beta-testers` and `internal-staff` seeded (CQR-250).
+stored with `beta-testers` and `internal-staff` seeded (CQR-250), and managed at
+`/saved-groups`, where each group shows the flags using it (CQR-251).
 
 ## Milestones
 
@@ -235,7 +236,7 @@ flag page.
 | Ticket  | Step                                                     | Status                    |
 |---------|----------------------------------------------------------|---------------------------|
 | CQR-250 | Add the saved_groups table and SavedGroup model          | in review, PR #49, cycle `cqr-250-add-the-saved-groups-table` |
-| CQR-251 | List, create, edit and delete saved groups at `/saved-groups` | ticketed              |
+| CQR-251 | List, create, edit and delete saved groups at `/saved-groups` | in review, PR #50, cycle `cqr-251-manage-saved-groups` |
 | CQR-252 | Evaluate rules that use saved groups                     | ticketed                  |
 | CQR-253 | Use saved groups in the rule form and on the flag page   | ticketed                  |
 | CQR-254 | Port saved groups to the TypeScript SDK                  | ticketed                  |
