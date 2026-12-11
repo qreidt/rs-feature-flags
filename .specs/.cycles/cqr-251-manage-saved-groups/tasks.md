@@ -66,8 +66,10 @@ commit per task, with its checkbox update in the same commit.
     ticket table's PR #50, the build status, the cycle index entry, and the admin UI's
     "Saved groups read like projects" decision and ticket row.
 
-- [ ] **5. Open the PR and update Linear**
+- [x] **5. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/add-the-saved-groups-table`, stacked on
     #49.
   - Move CQR-251 to In Review and link the PR.
   - Commit: `docs(CQR-251): hand off the cycle`.
+  - Result: [PR #50](https://github.com/qreidt/rs-feature-flags/pull/50), against
+    `feat/add-the-saved-groups-table`. CQR-251 is In Review in Linear with the PR linked.
