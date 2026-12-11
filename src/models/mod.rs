@@ -11,6 +11,7 @@ mod saved_group;
 mod sdk_connection;
 mod targeting_rule;
 mod user;
+mod webhook;
 
 pub use api_key::{ApiKey, ApiKeyFactory, ApiKeyPolicy};
 pub use attribute::{Attribute, AttributeFactory, AttributePolicy, AttributeUse, DataType};
@@ -25,3 +26,4 @@ pub use saved_group::{GroupKind, GroupSummary, GroupUse, SavedGroup, SavedGroupF
 pub use sdk_connection::{SdkConnection, SdkConnectionFactory, SdkConnectionPolicy};
 pub use targeting_rule::{Condition, Operator, TargetingRule, TargetingRuleFactory};
 pub use user::{Role, User, UserFactory, UserPolicy};
+pub use webhook::{Webhook, WebhookEvent, WebhookFactory, WebhookPolicy};

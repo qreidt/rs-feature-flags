@@ -1,0 +1,90 @@
+use laravel::auth::policy;
+use laravel::crypt::Encrypted;
+use laravel::db::Json;
+use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
+use laravel::str;
+use laravel::time::Timestamp;
+use serde::{Deserialize, Serialize};
+
+use crate::models::{Environment, User};
+
+/// A URL that hears about changes, such as a deploy bot or a cache purge, signed with its own
+/// secret.
+#[model]
+pub struct Webhook {
+    pub id: u64,
+    pub name: String,
+    pub url: String,
+    /// `None` hears every environment.
+    pub environment_id: Option<u64>,
+    pub events: Json<Vec<WebhookEvent>>,
+    /// Encrypted rather than hashed: each delivery is signed with it. Pages get it as its own prop.
+    #[serde(skip)]
+    pub secret: Encrypted<String>,
+    #[default]
+    pub enabled: bool,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
+
+    #[belongs_to]
+    pub environment: BelongsTo<Option<Environment>>,
+}
+
+/// What a webhook can hear about, by the name its deliveries carry.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum WebhookEvent {
+    /// A published revision changed an environment.
+    #[serde(rename = "flags.published")]
+    FlagsPublished,
+    /// A saved group was created, changed or deleted.
+    #[serde(rename = "saved_group.updated")]
+    SavedGroupUpdated,
+}
+
+impl WebhookEvent {
+    /// In the order the form offers them.
+    pub const ALL: [WebhookEvent; 2] = [Self::FlagsPublished, Self::SavedGroupUpdated];
+}
+
+impl Webhook {
+    /// `whsec_` and 32 letters and digits.
+    pub fn new_secret() -> String {
+        format!("whsec_{}", str::random(32))
+    }
+}
+
+/// Only admins see or change webhooks: their secrets sign what receivers trust.
+pub struct WebhookPolicy;
+
+#[policy]
+impl WebhookPolicy {
+    pub fn view_any(user: &User) -> bool {
+        user.is_admin()
+    }
+
+    pub fn create(user: &User) -> bool {
+        user.is_admin()
+    }
+
+    pub fn update(user: &User, _webhook: &Webhook) -> bool {
+        user.is_admin()
+    }
+
+    pub fn delete(user: &User, _webhook: &Webhook) -> bool {
+        user.is_admin()
+    }
+}
+
+#[factory(Webhook)]
+pub struct WebhookFactory;
+
+impl WebhookFactory {
+    fn definition(fake: &mut Faker) -> impl IntoCreate<Webhook> {
+        create!(Webhook {
+            name: fake.company(),
+            url: format!("{}/hooks/flags", fake.url()),
+            events: Json(vec![WebhookEvent::FlagsPublished]),
+            secret: Webhook::new_secret(),
+        })
+    }
+}
