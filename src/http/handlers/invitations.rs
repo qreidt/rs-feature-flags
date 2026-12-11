@@ -1,9 +1,12 @@
+use laravel::db;
 use laravel::inertia::{self, Page};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
 use laravel::validation::invalid;
 use serde::Serialize;
+use serde_json::json;
 
+use crate::actions::audit;
 use crate::http::handlers::users;
 use crate::models::{Invitation, InvitationPolicy, Role, User};
 
@@ -43,7 +46,20 @@ pub async fn store(admin: Authenticated<User>, Valid(input): Valid<NewInvitation
         invalid!(email => "There's already a pending invitation for this email.");
     }
 
-    let (invitation, link) = Invitation::issue(&email, input.role, &admin).await?;
+    // The link carries the token, so only the role is recorded.
+    let (invitation, link) = db::transaction(async |_| {
+        let (invitation, link) = Invitation::issue(&email, input.role, &admin).await?;
+        audit::record(
+            &admin,
+            "invitation.created",
+            &invitation,
+            json!({ "role": invitation.role }),
+        )
+        .await?;
+
+        Ok((invitation, link))
+    })
+    .await?;
 
     inertia::flash(
         "issued_invitation",
@@ -59,7 +75,12 @@ pub async fn store(admin: Authenticated<User>, Valid(input): Valid<NewInvitation
 
 pub async fn destroy(admin: Authenticated<User>, invitation: Invitation) -> laravel::Result<Redirect> {
     admin.authorize(InvitationPolicy::delete, &invitation).await?;
-    invitation.delete().await?;
+
+    db::transaction(async |_| {
+        audit::record(&admin, "invitation.revoked", &invitation, json!({})).await?;
+        invitation.delete().await
+    })
+    .await?;
 
     Ok(redirect!(users::index))
 }

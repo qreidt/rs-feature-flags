@@ -4,6 +4,7 @@ use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::validation::{Field, Rule, RuleError, Rules, ValidatesRequest, ValidationRule, invalid};
 use serde::Serialize;
+use serde_json::json;
 
 use crate::actions;
 use crate::actions::revisions::Snapshot;
@@ -153,6 +154,8 @@ pub async fn store(
             publisher: &user,
         })
         .await?;
+        let details = json!({ "value_type": flag.value_type, "default_value": flag.default_value });
+        actions::audit::record(&user, "flag.created", &flag, details).await?;
 
         Ok(flag)
     })
@@ -202,8 +205,16 @@ pub async fn update(
         invalid!(default_value => format!("The default value must be {}.", flag.value_type.expected()));
     };
 
+    // Labels only: a new default value records the draft it opens, not a flag update.
+    let labels = actions::audit::changes()
+        .field("description", &flag.description, &input.description)
+        .field("project_id", &flag.project_id, &input.project_id);
+
     db::transaction(async |_| {
         update!(flag { ..&input }).await?;
+        if !labels.is_empty() {
+            actions::audit::record(&user, "flag.updated", &flag, labels.into_value()).await?;
+        }
 
         if actions::revisions::current(&flag).await?.default_value != default_value {
             let mut draft = actions::revisions::draft(&flag, &user).await?;
@@ -217,9 +228,14 @@ pub async fn update(
     Ok(redirect!(show, &flag))
 }
 
-pub async fn destroy(user: Authenticated<User>, flag: Flag) -> laravel::Result<Redirect> {
+pub async fn destroy(Authenticated(user): Authenticated<User>, flag: Flag) -> laravel::Result<Redirect> {
     user.authorize(FlagPolicy::delete, &flag).await?;
-    flag.delete().await?;
+
+    db::transaction(async |_| {
+        actions::audit::record(&user, "flag.deleted", &flag, json!({})).await?;
+        flag.delete().await
+    })
+    .await?;
 
     Ok(redirect!(index))
 }

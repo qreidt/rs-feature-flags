@@ -1,11 +1,14 @@
 use std::collections::BTreeMap;
 
+use laravel::db;
 use laravel::inertia::{self, Page, props};
 use laravel::model::update;
 use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::Serialize;
+use serde_json::json;
 
+use crate::actions::audit;
 use crate::actions::revisions::{self, Snapshot};
 use crate::models::{
     Environment, Flag, FlagEnvironment, FlagPolicy, FlagRevision, RevisionStatus, TargetingRule, User,
@@ -117,18 +120,27 @@ pub async fn show(user: Authenticated<User>, flag: Flag, mut revision: FlagRevis
 
 /// Discards the flag's draft. It stays in the history, apps keep the live revision, and the next
 /// change opens a new draft.
-pub async fn destroy(user: Authenticated<User>, flag: Flag, revision: FlagRevision) -> laravel::Result<Redirect> {
+pub async fn destroy(
+    Authenticated(user): Authenticated<User>,
+    flag: Flag,
+    revision: FlagRevision,
+) -> laravel::Result<Redirect> {
     user.authorize(FlagPolicy::update, &flag).await?;
 
-    // Only while it's still a draft, so one published or discarded meanwhile is as missing as any
-    // other revision.
-    let discarded = update!(FlagRevision::query()
-        .filter(FlagRevision::id.eq(revision.id) & FlagRevision::status.eq(RevisionStatus::Draft))
-    {
-        status: RevisionStatus::Discarded,
+    db::transaction(async |_| {
+        // Only while it's still a draft, so one published or discarded meanwhile is as missing as
+        // any other revision.
+        let discarded = update!(FlagRevision::query()
+            .filter(FlagRevision::id.eq(revision.id) & FlagRevision::status.eq(RevisionStatus::Draft))
+        {
+            status: RevisionStatus::Discarded,
+        })
+        .await?;
+        laravel::abort_if(discarded == 0, 404)?;
+
+        audit::record(&user, "revision.discarded", &flag, json!({ "number": revision.number })).await
     })
     .await?;
-    laravel::abort_if(discarded == 0, 404)?;
 
     Ok(redirect!(super::show, &flag))
 }

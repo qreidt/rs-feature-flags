@@ -114,11 +114,12 @@ describes what the service is meant to be, what is implemented, and what is plan
   published (CQR-246). `/flags/{flag}/revisions` lists every revision newest first with
   its status, people, date, comment and summary; a past revision reads against the one
   published before it and can be restored as a new draft, once no draft is open
-  (CQR-247)
+  (CQR-247). Every admin write records an `audit_events` row, with the user's name
+  copied, the subject's label, and what changed, in the write's transaction (CQR-248)
 - Not implemented yet: the rest of feature 8 and the other 8 roadmap features
-- Build status, 2026-12-10, on `feat/history-and-restore`: `npm run types:check`,
+- Build status, 2026-12-10, on `feat/record-audit-events`: `npm run types:check`,
   `npm run check`, `npm test` (170 tests), `npm run build`, `cargo fmt --check`,
-  `cargo clippy --all-targets` and `cargo test` (375 tests) all pass
+  `cargo clippy --all-targets` and `cargo test` (384 tests) all pass
 
 ## Document map
 

@@ -6,6 +6,9 @@ use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
 
+use serde_json::json;
+
+use crate::actions::audit;
 use crate::http::handlers::dashboard;
 use crate::models::{Invitation, User};
 
@@ -59,6 +62,14 @@ pub async fn store(
         update!(invitation {
             accepted_at: Some(laravel::now().timestamp())
         })
+        .await?;
+        // The new user is the one acting: nobody else is signed in.
+        audit::record(
+            &user,
+            "invitation.accepted",
+            &invitation,
+            json!({ "role": invitation.role }),
+        )
         .await?;
 
         Ok(user)

@@ -65,7 +65,8 @@ through the published one (CQR-244), and every change to a switch, rule, order,
 rollout or default value waits in the flag's shared draft, which its page shows beside
 the live revision and anyone who changes flags can discard (CQR-245), then review and
 publish with a comment, admins alone for protected environments (CQR-246), and browse a
-flag's history and restore a past revision as a new draft (CQR-247).
+flag's history and restore a past revision as a new draft (CQR-247). Every admin
+change records an audit event (CQR-248).
 
 ## Milestones
 
@@ -214,8 +215,8 @@ sketches the draft banner, the review page, the history and the audit log.
 | CQR-244 | Add flag revisions and read live state from the published one | in review, PR #43, cycle `cqr-244-add-flag-revisions` |
 | CQR-245 | Send every flag change to a draft                        | in review, PR #44, cycle `cqr-245-send-changes-to-drafts` |
 | CQR-246 | Review and publish a draft                               | in review, PR #45, cycle `cqr-246-review-and-publish` |
-| CQR-247 | Browse past revisions and restore one                    | built, cycle `cqr-247-history-and-restore` |
-| CQR-248 | Record every admin change in an audit log                | planned                   |
+| CQR-247 | Browse past revisions and restore one                    | in review, PR #46, cycle `cqr-247-history-and-restore` |
+| CQR-248 | Record every admin change in an audit log                | built, cycle `cqr-248-record-audit-events` |
 | CQR-249 | Show the audit log at `/audit-log`                       | planned                   |
 
 ## Roadmap risks

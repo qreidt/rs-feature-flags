@@ -1,4 +1,5 @@
 mod api_key;
+mod audit_event;
 mod environment;
 mod flag;
 mod flag_environment;
@@ -10,6 +11,7 @@ mod targeting_rule;
 mod user;
 
 pub use api_key::{ApiKey, ApiKeyFactory, ApiKeyPolicy};
+pub use audit_event::AuditEvent;
 pub use environment::{Environment, EnvironmentFactory, EnvironmentPolicy};
 pub use flag::{Flag, FlagFactory, FlagPolicy, ValueType};
 pub use flag_environment::{FlagEnvironment, FlagEnvironmentFactory};
