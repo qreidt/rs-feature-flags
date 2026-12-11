@@ -1,9 +1,14 @@
+use std::collections::BTreeSet;
+use std::sync::Arc;
+
 use laravel::cache;
+use laravel::container::singleton;
 use laravel::event::{Event, listener};
 use laravel::model::{Created, Deleted, Updated};
 use laravel::prelude::*;
+use tokio::sync::watch;
 
-use crate::models::{Environment, Flag, FlagEnvironment, SavedGroup, TargetingRule};
+use crate::models::{Environment, Flag, FlagEnvironment, SavedGroup, SdkConnection, TargetingRule};
 
 /// One counter for every environment: writes are rare next to reads, so rebuilding them all
 /// beats working out which environment a write touched.
@@ -18,6 +23,50 @@ pub async fn version() -> laravel::Result<i64> {
 /// expire on their own, so a request that read the old rows can't put them back.
 pub async fn bump() -> laravel::Result<()> {
     cache::increment_or_add(VERSION, 1, 30.days()).await?;
+
+    Ok(())
+}
+
+/// The payload version and the SDK connections that exist, as the watcher last read them.
+#[derive(Clone, Debug, Default)]
+pub struct Snapshot {
+    pub version: i64,
+    pub connections: Arc<BTreeSet<u64>>,
+}
+
+/// Wakes this process's open payload streams. The cache store can be the database, which can't
+/// push, so one tick reads it for every stream instead of each stream polling on its own.
+pub struct PayloadWatch(watch::Sender<Snapshot>);
+
+impl PayloadWatch {
+    pub fn subscribe(&self) -> watch::Receiver<Snapshot> {
+        self.0.subscribe()
+    }
+
+    /// How many streams are open in this process.
+    pub fn streams(&self) -> usize {
+        self.0.receiver_count()
+    }
+}
+
+#[singleton]
+async fn payload_watch() -> laravel::Result<PayloadWatch> {
+    Ok(PayloadWatch(watch::Sender::new(Snapshot::default())))
+}
+
+/// The `watch-sdk-payloads` tick. It sends on every run, changed or not, so each stream also
+/// checks its age and its connection once a second.
+pub async fn watch(payloads: Inject<PayloadWatch>) -> laravel::Result<()> {
+    if payloads.streams() == 0 {
+        return Ok(());
+    }
+
+    let version = version().await?;
+    let connections = SdkConnection::query().pluck(SdkConnection::id).await?;
+    payloads.0.send_replace(Snapshot {
+        version,
+        connections: Arc::new(connections.into_iter().collect()),
+    });
 
     Ok(())
 }

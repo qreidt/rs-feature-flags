@@ -179,7 +179,10 @@ project, and [roadmap.md](./roadmap.md) tracks their status.
     The flag page's Test attributes becomes a typed field per attribute, sending only
     the filled ones, with Edit as JSON for keys the schema lacks (CQR-258).
 11. **Live updates.** SDKs receive changes within seconds over server-sent events, and
-    webhooks notify other systems.
+    webhooks notify other systems. Each SDK connection has a stream, its URL on the
+    connection page, that sends the payload's ETag when an app connects and a new one
+    within about a second of a change that reaches its environment; a change elsewhere
+    sends nothing (CQR-259).
 
 ### Later · Experimentation
 

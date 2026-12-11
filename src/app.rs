@@ -6,6 +6,7 @@ use serde_json::json;
 
 use crate::http::handlers::invitation_acceptances::NoLongerValid;
 use crate::http::middleware::{HandleInertiaRequests, example_middleware};
+use crate::listeners::sdk_payloads;
 use crate::models::User;
 use crate::routes;
 
@@ -24,6 +25,12 @@ pub fn configure() -> ApplicationBuilder {
                 .api(routes::api::routes)
                 .channels(routes::channels::routes)
                 .health("/up");
+        })
+        .with_ticks(|ticks, _| {
+            ticks
+                .every(1.seconds(), sdk_payloads::watch)
+                .name("watch-sdk-payloads")
+                .when(|host| host.is_server());
         })
         .with_middleware(|middleware, _| {
             middleware.web(|web| {

@@ -13,9 +13,9 @@ import type { SdkConnection } from '@/types';
 
 const dateTime = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' });
 
-type Props = { connection: SdkConnection; endpoint: string; app_url: string };
+type Props = { connection: SdkConnection; endpoint: string; stream_endpoint: string; app_url: string };
 
-export default function Show({ connection, endpoint, app_url }: Props) {
+export default function Show({ connection, endpoint, stream_endpoint, app_url }: Props) {
     const snippet = sdkSnippet(app_url, connection.client_key);
     const { can } = usePage().props.auth;
 
@@ -53,12 +53,22 @@ export default function Show({ connection, endpoint, app_url }: Props) {
                         environment's flags and rules. Keep secrets out of rule conditions.
                     </Text>
                 </DescriptionDetails>
-                <DescriptionTerm>Endpoint</DescriptionTerm>
+                <DescriptionTerm>Payload URL</DescriptionTerm>
                 <DescriptionDetails>
                     <div className="flex flex-wrap items-center gap-2">
                         <span className="font-mono break-all">{endpoint}</span>
                         <CopyButton text={endpoint} />
                     </div>
+                </DescriptionDetails>
+                <DescriptionTerm>Stream URL</DescriptionTerm>
+                <DescriptionDetails>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono break-all">{stream_endpoint}</span>
+                        <CopyButton text={stream_endpoint} />
+                    </div>
+                    <Text className="mt-2">
+                        Sends the payload's ETag on connect, and a new one each time it changes.
+                    </Text>
                 </DescriptionDetails>
                 <DescriptionTerm>Created</DescriptionTerm>
                 <DescriptionDetails>{dateTime.format(new Date(connection.created_at))}</DescriptionDetails>

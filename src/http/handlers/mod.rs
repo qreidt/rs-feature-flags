@@ -11,5 +11,6 @@ pub mod projects;
 pub mod saved_groups;
 pub mod sdk_connections;
 pub mod sdk_payloads;
+pub mod sdk_streams;
 pub mod session;
 pub mod users;

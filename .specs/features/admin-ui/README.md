@@ -167,7 +167,9 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   `/sdk-connections/{id}/edit`** (CQR-226). List rows link to the page. A description
   list shows the name, the environment as a badge, the key with Copy and a note that
   the key is public and goes into app code, the endpoint URL with Copy (CQR-229), and
-  the created time. The endpoint is absolute, from the page's own host, and wraps
+  the created time. Since CQR-259 the endpoint row reads "Payload URL", and a "Stream
+  URL" row follows it with Copy and the line "Sends the payload's ETag on connect, and
+  a new one each time it changes." The endpoint is absolute, from the page's own host, and wraps
   anywhere on narrow screens. Below it, "Use it in your app" (CQR-233) says to install
   the SDK from the repository's `sdk/` folder and shows a snippet with the app's
   `APP_URL` and this key, with Copy beside the heading. The edit form
@@ -176,8 +178,8 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   getting flags. It can't be undone and returns to the list.
 - **Copy buttons say what happened** (CQR-225). `CopyButton` writes its text to the
   clipboard and reads "Copied" with a check, or "Couldn't copy" with a cross, for two
-  seconds. The connection page reuses it for the key (CQR-226) and the endpoint
-  (CQR-229), and for the SDK snippet
+  seconds. The connection page reuses it for the key (CQR-226), the endpoint
+  (CQR-229) and the stream URL (CQR-259), and for the SDK snippet
   (CQR-233), and the new-key callout for the secret (CQR-228) and its `curl` call
   (CQR-232). In a linked table row it needs `relative` to sit above the row's link.
 - **API keys are listed at `/api-keys` and created at `/api-keys/create`** (CQR-228).
@@ -446,3 +448,4 @@ Installed versions, from `package-lock.json`:
 | CQR-256 | The attribute pages and their sidebar link, implemented |
 | CQR-257 | The typed condition editor, identifier selects and the flag page's schema note, implemented |
 | CQR-258 | Test attributes' typed fields and Edit as JSON tab, implemented |
+| CQR-259 | The connection page's Payload URL and Stream URL rows, implemented |
