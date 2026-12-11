@@ -157,13 +157,7 @@ fn thousands(n: usize) -> String {
 }
 
 pub async fn index() -> laravel::Result<Page> {
-    let groups: Vec<GroupSummary> = SavedGroup::query()
-        .order_by(SavedGroup::name.asc())
-        .get()
-        .await?
-        .iter()
-        .map(GroupSummary::from)
-        .collect();
+    let groups = GroupSummary::all().await?;
 
     Ok(inertia::render("SavedGroups/Index", props! { groups }))
 }

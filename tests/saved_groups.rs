@@ -390,8 +390,14 @@ async fn bad_input_is_rejected(app: Application) -> laravel::Result<()> {
 async fn a_groups_conditions_cant_use_another_group(app: Application) -> laravel::Result<()> {
     let editor = User::factory().editor().create().await?;
     beta_testers().await?;
+    create!(SavedGroup::factory().conditions() { key: "internal-staff" }).await?;
 
-    for operator in ["in_group", "not_in_group", "matches_group", "not_matches_group"] {
+    for (operator, group) in [
+        ("in_group", "beta-testers"),
+        ("not_in_group", "beta-testers"),
+        ("matches_group", "internal-staff"),
+        ("not_matches_group", "internal-staff"),
+    ] {
         app.post("/saved-groups")
             .acting_as(&editor)
             .json(json!({
@@ -400,13 +406,13 @@ async fn a_groups_conditions_cant_use_another_group(app: Application) -> laravel
                 "kind": "conditions",
                 "conditions": [
                     { "attribute": "email", "operator": "contains", "values": ["@example.com"] },
-                    { "attribute": "id", "operator": operator, "values": ["beta-testers"] },
+                    { "attribute": "id", "operator": operator, "values": [group] },
                 ],
             }))
             .await
             .assert_invalid_messages(&[("conditions", "A group's conditions can't use another group.")]);
     }
-    app.assert_database_count("saved_groups", 1).await;
+    app.assert_database_count("saved_groups", 2).await;
 
     Ok(())
 }

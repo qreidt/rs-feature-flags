@@ -6,7 +6,7 @@ done.
 Branch: `feat/use-saved-groups-in-rules`, cut from `feat/evaluate-saved-groups`. One
 commit per task, with its checkbox update in the same commit.
 
-- [ ] **1. Check the group a rule names**
+- [x] **1. Check the group a rule names**
   - Move CQR-253 to In Progress in Linear when this task starts.
   - Write the `tests/targeting_rules.rs` tests of the plan and see them fail.
   - Add `group_kind` and `reads_attribute`, the two implicit rules, the group lookup in
@@ -14,6 +14,13 @@ commit per task, with its checkbox update in the same commit.
     approach 1.
   - Done when: the Rust gates pass.
   - Commit: `feat(CQR-253): check the group a rule names`.
+  - Result: `Operator::group_kind` and `reads_attribute`, and `Condition::group_key`,
+    which `flag_definitions::saved_groups` now reads too. `AttributeRequired` and
+    `HasValues` replace `required` on a condition's attribute and values; `FitsOperator`
+    looks up the group. `GroupSummary::all` feeds both rule forms and the groups list;
+    `GroupSummary::named_in` feeds the flag page. The CQR-252 nesting test now gives each
+    operator a group of its kind, since the kind check comes first. fmt clean, clippy 0,
+    cargo test 421 passed (5 new).
 
 - [ ] **2. Pick a group in the rule form**
   - The TypeScript operators and helpers, and `ConditionEditor`'s group select, per

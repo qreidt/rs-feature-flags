@@ -1,3 +1,5 @@
+use std::collections::BTreeSet;
+
 use laravel::auth::policy;
 use laravel::db::{self, Json};
 use laravel::model::{Faker, IntoCreate, create, factory, model};
@@ -49,6 +51,31 @@ pub struct GroupSummary {
     pub attribute: String,
     pub id_count: usize,
     pub condition_count: usize,
+}
+
+impl GroupSummary {
+    /// Every group, by name.
+    pub async fn all() -> laravel::Result<Vec<Self>> {
+        let groups = SavedGroup::query().order_by(SavedGroup::name.asc()).get().await?;
+
+        Ok(groups.iter().map(Self::from).collect())
+    }
+
+    /// The groups these conditions name, by name. A key with no group is left out.
+    pub async fn named_in<'a>(conditions: impl IntoIterator<Item = &'a Condition>) -> laravel::Result<Vec<Self>> {
+        let keys: BTreeSet<&str> = conditions.into_iter().filter_map(Condition::group_key).collect();
+        if keys.is_empty() {
+            return Ok(Vec::new());
+        }
+
+        let groups = SavedGroup::query()
+            .filter(SavedGroup::key.is_in(keys))
+            .order_by(SavedGroup::name.asc())
+            .get()
+            .await?;
+
+        Ok(groups.iter().map(Self::from).collect())
+    }
 }
 
 impl From<&SavedGroup> for GroupSummary {

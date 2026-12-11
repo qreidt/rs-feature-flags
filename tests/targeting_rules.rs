@@ -2,10 +2,10 @@ use std::collections::HashSet;
 
 use app::actions::revisions;
 use app::evaluation::{FlagDefinition, Rollout, RuleDefinition, SavedGroups, evaluate};
-use app::models::{Condition, Environment, Flag, FlagEnvironment, Operator, TargetingRule, User};
+use app::models::{Condition, Environment, Flag, FlagEnvironment, Operator, SavedGroup, TargetingRule, User};
 use app::seeders;
 use laravel::db::Json;
-use laravel::model::create;
+use laravel::model::{create, update};
 use laravel::testing::prelude::*;
 use serde_json::{Map, json};
 
@@ -1465,6 +1465,181 @@ async fn a_guest_cannot_change_a_percentage(app: Application) -> laravel::Result
     assert_eq!(
         rule.fresh().await?.expect("the rule stays").rollout_percentage,
         Some(25)
+    );
+
+    Ok(())
+}
+
+/// The seeded pair: `beta-testers`, five IDs on `id`, and `internal-staff`, one condition.
+async fn two_groups() -> laravel::Result<(SavedGroup, SavedGroup)> {
+    let ids = Json(["u_1", "u_2", "u_3", "u_4", "u_5"].map(String::from).to_vec());
+    let testers = create!(SavedGroup::factory() { key: "beta-testers", name: "Beta testers", ids }).await?;
+    let staff = create!(SavedGroup::factory().conditions() { key: "internal-staff", name: "Internal staff" }).await?;
+
+    Ok((testers, staff))
+}
+
+async fn last_rule() -> laravel::Result<TargetingRule> {
+    TargetingRule::query()
+        .order_by(TargetingRule::id.desc())
+        .first_or_fail()
+        .await
+}
+
+#[laravel::test]
+async fn a_rule_saves_with_each_group_operator(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    checkout_and_development().await?;
+    two_groups().await?;
+
+    let saved = [
+        (
+            condition("account_id", "in_group", &["beta-testers"]),
+            Condition::new("account_id", Operator::InGroup, &["beta-testers"]),
+        ),
+        (
+            condition("id", "not_in_group", &["beta-testers"]),
+            Condition::new("id", Operator::NotInGroup, &["beta-testers"]),
+        ),
+        // The attribute isn't read, so whatever the form sent is dropped.
+        (
+            condition("email", "matches_group", &["internal-staff"]),
+            Condition::new("", Operator::MatchesGroup, &["internal-staff"]),
+        ),
+        (
+            json!({ "operator": "not_matches_group", "values": ["internal-staff"] }),
+            Condition::new("", Operator::NotMatchesGroup, &["internal-staff"]),
+        ),
+    ];
+    for (sent, condition) in saved {
+        app.post(RULES)
+            .acting_as(&user)
+            .json(json!({ "conditions": [sent], "value": "true" }))
+            .await
+            .assert_redirect_to("/flags/checkout-redesign");
+
+        assert_eq!(last_rule().await?.conditions.0, vec![condition]);
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_group_rule_names_a_group_of_its_kind(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    checkout_and_development().await?;
+    two_groups().await?;
+
+    app.post(RULES)
+        .acting_as(&user)
+        .json(json!({
+            "conditions": [
+                condition("id", "in_group", &["old-testers"]),
+                condition("id", "in_group", &["internal-staff"]),
+                condition("id", "not_matches_group", &["beta-testers"]),
+                condition("id", "not_in_group", &[]),
+                condition("", "in_group", &["beta-testers"]),
+            ],
+            "value": "true",
+        }))
+        .await
+        .assert_invalid_messages(&[
+            ("conditions.0.values", "No saved group has the key old-testers."),
+            ("conditions.1.values", "Choose an ID group."),
+            ("conditions.2.values", "Choose a condition group."),
+            ("conditions.3.values", "Choose a group."),
+            ("conditions.4.attribute", "The attribute field is required."),
+        ]);
+    app.assert_database_count("targeting_rules", 0).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_rule_forms_list_every_group_by_name(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let (_, rules) = three_rules().await?;
+    create!(SavedGroup::factory() { key: "accountants", name: "Accountants" }).await?;
+    two_groups().await?;
+
+    for url in [RULE_FORM.to_string(), format!("{}/edit", rule_url(&rules[0]))] {
+        app.get(url.as_str())
+            .acting_as(&user)
+            .await
+            .assert_inertia()
+            .has_count("saved_groups", 3)
+            .equals("saved_groups.0.name", "Accountants")
+            .equals("saved_groups.1.key", "beta-testers")
+            .equals("saved_groups.1.attribute", "id")
+            .equals("saved_groups.1.id_count", 5)
+            .equals("saved_groups.2.kind", "conditions")
+            .missing("saved_groups.1.ids");
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_flag_page_sends_the_groups_its_rules_name(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let (row, rules) = three_rules().await?;
+    two_groups().await?;
+    create!(SavedGroup::factory() { key: "unused" }).await?;
+    let mut live = rules[0].clone();
+    update!(live {
+        conditions: Json(vec![Condition::new("id", Operator::InGroup, &["beta-testers"])])
+    })
+    .await?;
+
+    app.post(RULES)
+        .acting_as(&user)
+        .json(json!({ "conditions": [condition("", "matches_group", &["internal-staff"])], "value": "true" }))
+        .await
+        .assert_redirect_to("/flags/checkout-redesign");
+    assert_ne!(drafted_row(&row).await?.id, row.id, "the rule went to a draft");
+
+    app.get("/flags/checkout-redesign")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .has_count("saved_groups", 2)
+        .equals("saved_groups.0.key", "beta-testers")
+        .equals("saved_groups.0.name", "Beta testers")
+        .equals("saved_groups.0.id_count", 5)
+        .equals("saved_groups.1.key", "internal-staff");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn test_attributes_on_the_draft_agrees_with_a_new_group_rule(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let (flag, development) = checkout_and_development().await?;
+    create!(FlagEnvironment::factory() { flag: &flag, environment: &development }).await?;
+    two_groups().await?;
+
+    app.post(RULES)
+        .acting_as(&user)
+        .json(json!({ "conditions": [condition("id", "in_group", &["beta-testers"])], "value": "true" }))
+        .await
+        .assert_redirect_to("/flags/checkout-redesign");
+    let rule = last_rule().await?;
+    let draft = revisions::open_draft(&flag).await?.expect("the rule opened a draft");
+
+    let served = |id: &str| {
+        app.post("/flags/checkout-redesign/evaluations")
+            .acting_as(&user)
+            .json(json!({ "attributes": json!({ "id": id }).to_string(), "revision": draft.number }))
+            .follow_redirects()
+    };
+
+    served("u_3").await.assert_inertia().flash(
+        "evaluations",
+        json!([{ "environment_id": development.id, "value": true, "reason": "rule", "rule_id": rule.origin_id }]),
+    );
+    served("u_9").await.assert_inertia().flash(
+        "evaluations",
+        json!([{ "environment_id": development.id, "value": false, "reason": "default" }]),
     );
 
     Ok(())
