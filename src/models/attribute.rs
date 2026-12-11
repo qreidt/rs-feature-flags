@@ -7,7 +7,8 @@ use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
-use crate::models::{Condition, GroupKind, SavedGroup, User};
+use crate::evaluation;
+use crate::models::{Condition, GroupKind, Operator, SavedGroup, User};
 
 /// An attribute apps send, declared with a type so the admin can offer only the operators and
 /// values that fit it. The schema guides the admin only: evaluation never reads it, and apps may
@@ -40,6 +41,74 @@ pub enum DataType {
     Number,
     Boolean,
     Enum,
+}
+
+impl DataType {
+    /// The value operators a condition on this type may use, in the order forms offer them.
+    pub fn operators(self) -> &'static [Operator] {
+        use Operator::*;
+
+        match self {
+            Self::String => &[Equals, NotEquals, In, NotIn, Contains],
+            Self::Number => &[
+                Equals,
+                NotEquals,
+                In,
+                NotIn,
+                GreaterThan,
+                GreaterThanOrEqual,
+                LessThan,
+                LessThanOrEqual,
+            ],
+            Self::Boolean => &[Equals, NotEquals],
+            Self::Enum => &[Equals, NotEquals, In, NotIn],
+        }
+    }
+
+    /// The type as a message names it: "a number".
+    pub fn words(self) -> &'static str {
+        match self {
+            Self::String => "a string",
+            Self::Number => "a number",
+            Self::Boolean => "a boolean",
+            Self::Enum => "an enum",
+        }
+    }
+}
+
+impl Attribute {
+    /// The attributes rules may name: the unarchived ones, by key. While it's empty, rules take
+    /// any attribute name.
+    pub async fn schema() -> laravel::Result<Vec<Self>> {
+        Self::query()
+            .filter(Self::archived.eq(false))
+            .order_by(Self::key.asc())
+            .get()
+            .await
+    }
+
+    /// Whether a condition on this attribute may use `operator`. The ID group operators compare
+    /// IDs, so they need an identifier; the condition group operators don't read the attribute.
+    pub fn allows(&self, operator: Operator) -> bool {
+        match operator.group_kind() {
+            Some(GroupKind::Ids) => self.identifier,
+            Some(GroupKind::Conditions) => true,
+            None => self.data_type.operators().contains(&operator),
+        }
+    }
+
+    /// Why a condition's value doesn't fit this attribute's type, if it doesn't.
+    pub fn value_error(&self, value: &str) -> Option<String> {
+        match self.data_type {
+            DataType::String => None,
+            DataType::Number => evaluation::number(value)
+                .is_none()
+                .then(|| "Enter a number.".to_owned()),
+            DataType::Boolean => (!matches!(value, "true" | "false")).then(|| "Choose true or false.".to_owned()),
+            DataType::Enum => (!self.enum_values.iter().any(|known| known == value))
+                .then(|| format!("{value} isn't one of {}'s values.", self.key)),
+        }
+    }
 }
 
 /// How many live or draft rules and saved groups name an attribute. One in use is archived

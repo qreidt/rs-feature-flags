@@ -6,12 +6,17 @@ done.
 Branch: `feat/build-rules-from-attributes`, cut from `feat/manage-attributes`. One
 commit per task, with its checkbox update in the same commit.
 
-- [ ] **1. Give each type its operators**
+- [x] **1. Give each type its operators**
   - Write the `allows` and `value_error` test in `tests/attributes.rs` and see it fail.
   - Add `DataType::operators` and `words`, `Attribute::schema`, `allows` and
     `value_error`, per approach 1.
   - Done when: the Rust gates pass.
   - Commit: `feat(CQR-257): give each attribute type its operators`.
+  - Result, 2026-12-11: CQR-257 moved to In Progress. The test failed first, to
+    compile, then passed: each type's operators plus the condition group pair, the ID
+    pair on an identifier only, each type's value check, and the schema leaving out an
+    archived attribute. Built as planned. `cargo test` passes 443; `clippy` and
+    `fmt --check` are clean.
 
 - [ ] **2. Check rules and groups against the schema**
   - Write the tests of approach 6 in `tests/targeting_rules.rs`, `tests/saved_groups.rs`
