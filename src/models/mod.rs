@@ -19,7 +19,9 @@ pub use flag_environment::{FlagEnvironment, FlagEnvironmentFactory};
 pub use flag_revision::{FlagRevision, RevisionStatus};
 pub use invitation::{Invitation, InvitationFactory, InvitationPolicy};
 pub use project::{Project, ProjectFactory, ProjectPolicy};
-pub use saved_group::{GroupKind, SavedGroup, SavedGroupFactory, SavedGroupPolicy};
+pub use saved_group::{
+    GROUP_OPERATORS, GroupKind, GroupSummary, GroupUse, SavedGroup, SavedGroupFactory, SavedGroupPolicy,
+};
 pub use sdk_connection::{SdkConnection, SdkConnectionFactory, SdkConnectionPolicy};
 pub use targeting_rule::{Condition, Operator, TargetingRule, TargetingRuleFactory};
 pub use user::{Role, User, UserFactory, UserPolicy};

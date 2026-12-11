@@ -7,6 +7,7 @@ pub mod flags;
 pub mod invitation_acceptances;
 pub mod invitations;
 pub mod projects;
+pub mod saved_groups;
 pub mod sdk_connections;
 pub mod sdk_payloads;
 pub mod session;

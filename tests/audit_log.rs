@@ -1,6 +1,7 @@
 use app::actions::audit;
 use app::models::{
-    ApiKey, AuditEvent, Environment, Flag, FlagEnvironment, Invitation, Project, SdkConnection, TargetingRule, User,
+    ApiKey, AuditEvent, Environment, Flag, FlagEnvironment, Invitation, Project, SavedGroup, SdkConnection,
+    TargetingRule, User,
 };
 use laravel::model::create;
 use laravel::testing::TestRequest;
@@ -612,6 +613,31 @@ async fn the_flag_page_sends_its_last_five_events(app: Application) -> laravel::
         .has_count("recent_events", 5)
         .equals("recent_events.0.details.n", 6)
         .equals("recent_events.4.details.n", 2);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_saved_groups_events_link_to_its_page(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().create().await?;
+    let viewer = User::factory().viewer().create().await?;
+    let group = create!(SavedGroup::factory() { key: "beta-testers" }).await?;
+    let gone = create!(SavedGroup::factory() { key: "old-testers" }).await?;
+    audit::record(&admin, "saved_group.created", &group, json!({ "kind": "ids" })).await?;
+    audit::record(&admin, "saved_group.deleted", &gone, json!({})).await?;
+    gone.delete().await?;
+    let ids: Vec<String> = events().await?.iter().map(|event| event.id.to_string()).collect();
+
+    let links = app
+        .get("/audit-log?subject=saved_group")
+        .acting_as(&viewer)
+        .await
+        .assert_inertia()
+        .page()
+        .props["links"]
+        .clone();
+    assert_eq!(links[&ids[0]], "/saved-groups/beta-testers/edit");
+    assert_eq!(links.get(&ids[1]), None, "a deleted group reads as plain text");
 
     Ok(())
 }

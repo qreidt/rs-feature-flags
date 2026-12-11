@@ -6,7 +6,7 @@ done.
 Branch: `feat/manage-saved-groups`, cut from `feat/add-the-saved-groups-table`. One
 commit per task, with its checkbox update in the same commit.
 
-- [ ] **1. Serve the group routes**
+- [x] **1. Serve the group routes**
   - Move CQR-251 to In Progress in Linear when this task starts.
   - Write the `tests/saved_groups.rs`, `tests/roles.rs` and `tests/audit_log.rs` tests
     of the plan and see them fail.
@@ -15,6 +15,11 @@ commit per task, with its checkbox update in the same commit.
     `SavedGroups/*` pages.
   - Done when: the Rust gates pass.
   - Commit: `feat(CQR-251): serve the saved group routes`.
+  - Result: six routes, `SavedGroup::uses` over live and draft rules through
+    `json_contains`, `audit::Changes::insert` for the ID counts, and placeholder pages.
+    The tests write group conditions into `targeting_rules` as JSON. fmt clean, clippy 0,
+    cargo test 408 passed (14 new: 11 HTTP tests, 2 unit tests in the handler, 1 audit log
+    link).
 
 - [ ] **2. Share the condition editor**
   - Move the condition rows out of `TargetingRuleForm` into

@@ -1,9 +1,10 @@
 use laravel::auth::policy;
-use laravel::db::Json;
+use laravel::db::{self, Json};
 use laravel::model::{Faker, IntoCreate, create, factory, model};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
+use serde_json::json;
 
 use crate::models::{Condition, Operator, User};
 
@@ -34,6 +35,110 @@ pub struct SavedGroup {
 pub enum GroupKind {
     Ids,
     Conditions,
+}
+
+/// A group as lists show it: sizes rather than members, since one group may hold 10,000 IDs.
+#[derive(Clone, Debug, Serialize)]
+pub struct GroupSummary {
+    pub id: u64,
+    pub key: String,
+    pub name: String,
+    pub description: Option<String>,
+    pub kind: GroupKind,
+    pub attribute: String,
+    pub id_count: usize,
+    pub condition_count: usize,
+}
+
+impl From<&SavedGroup> for GroupSummary {
+    fn from(group: &SavedGroup) -> Self {
+        Self {
+            id: group.id,
+            key: group.key.clone(),
+            name: group.name.clone(),
+            description: group.description.clone(),
+            kind: group.kind,
+            attribute: group.attribute.clone(),
+            id_count: group.ids.len(),
+            condition_count: group.conditions.len(),
+        }
+    }
+}
+
+/// The operators whose value is a group's key.
+pub const GROUP_OPERATORS: [&str; 4] = ["in_group", "not_in_group", "matches_group", "not_matches_group"];
+
+/// A flag and environment with a rule naming a group, in its live revision, its open draft or
+/// both.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct GroupUse {
+    pub flag: String,
+    pub environment: String,
+    pub live: bool,
+    pub draft: bool,
+}
+
+impl GroupUse {
+    /// "checkout-redesign in production, live and draft".
+    pub fn describe(&self) -> String {
+        let revisions = match (self.live, self.draft) {
+            (true, true) => "live and draft",
+            (true, false) => "live",
+            _ => "draft",
+        };
+
+        format!("{} in {}, {revisions}", self.flag, self.environment)
+    }
+}
+
+impl SavedGroup {
+    /// Every flag and environment whose live revision or open draft has a rule naming this group,
+    /// by flag key and then environment.
+    pub async fn uses(&self) -> laravel::Result<Vec<GroupUse>> {
+        let names_this_group = db::any(GROUP_OPERATORS.map(|operator| {
+            db::col("r.conditions").json_contains(json!([{ "operator": operator, "values": [&self.key] }]))
+        }));
+        let rows: Vec<(String, String, bool)> = db::table("targeting_rules as r")
+            .join(
+                "flag_environments as fe",
+                db::col("fe.id").eq(db::col("r.flag_environment_id")),
+            )
+            .join(
+                "flag_revisions as rev",
+                db::col("rev.id").eq(db::col("fe.flag_revision_id")),
+            )
+            .join("flags as f", db::col("f.id").eq(db::col("rev.flag_id")))
+            .join("environments as e", db::col("e.id").eq(db::col("fe.environment_id")))
+            .filter(db::col("f.published_revision_id").eq(db::col("rev.id")) | db::col("rev.status").eq("draft"))
+            .filter(names_this_group)
+            .select((
+                "f.key as flag",
+                "e.key as environment",
+                db::raw!("rev.status = 'draft'").alias("in_draft"),
+            ))
+            .order_by(db::col("f.key").asc())
+            .order_by(db::col("e.id").asc())
+            .get()
+            .await?;
+
+        let mut uses: Vec<GroupUse> = Vec::new();
+        for (flag, environment, in_draft) in rows {
+            match uses.last_mut() {
+                Some(last) if last.flag == flag && last.environment == environment => {
+                    last.live |= !in_draft;
+                    last.draft |= in_draft;
+                }
+                _ => uses.push(GroupUse {
+                    flag,
+                    environment,
+                    live: !in_draft,
+                    draft: in_draft,
+                }),
+            }
+        }
+
+        Ok(uses)
+    }
 }
 
 /// Everyone reads groups. Editors and admins add, change or remove them.
