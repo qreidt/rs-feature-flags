@@ -21,10 +21,15 @@ same commit.
     2 client tests, 30 new, 260 Vitest rows in the repo. The SDK's `tsc` build is clean.
     All seven gates pass: cargo test 421, npm test 260 in the repo.
 
-- [ ] **2. Update `.specs/` to as-built (mandatory)**
+- [x] **2. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md` and
     `.cycles/README.md`.
   - Commit: `docs(CQR-254): record the as-built SDK groups`.
+  - Result: `architecture.md` gains an Implemented (CQR-254) block after the client's,
+    the stack table reads 0.2.0, and the npm row reads 90 SDK cases and 260 in all.
+    `product.md` item 9, `roadmap.md`'s paragraph and row (PR #53), `.specs/README.md`,
+    now with feature 9 in review and 7 features left, and the `.cycles/README.md` entry
+    follow.
 
 - [ ] **3. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/use-saved-groups-in-rules`, stacked on

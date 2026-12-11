@@ -11,7 +11,7 @@
 | UI              | React, TypeScript (strict)                                       | React 19.3, TypeScript 5.9                   | implemented     |
 | Styling         | Tailwind CSS v4 through `@tailwindcss/vite`, theme in `app.css`  | 4.3                                          | implemented     |
 | Build           | Vite Plus (`vp dev`, `vp build`, `vp check`)                     | `vite-plus` 1.8                              | implemented     |
-| SDK             | `@rs-feature-flags/sdk` in `sdk/`, ESM TypeScript built with `tsc`, no runtime dependencies | 0.1.0, private, not on npm | implemented, CQR-231 |
+| SDK             | `@rs-feature-flags/sdk` in `sdk/`, ESM TypeScript built with `tsc`, no runtime dependencies | 0.2.0 since CQR-254, private, not on npm | implemented, CQR-231 |
 | UI kit          | Catalyst, copied into `resources/js/components/catalyst/`, on `@headlessui/react`, `motion`, `clsx` and `@heroicons/react` | 2.2.10, 15.0.1, 2.1.1, 2.2.0. See [admin UI](./features/admin-ui/README.md) | implemented, CQR-196 and CQR-197 |
 
 The project was scaffolded by the laravel-rust installer 0.5.1, per the first commit.
@@ -1273,6 +1273,22 @@ merged as PR #9:
   `getValue(key, attributes, false) === true`.
 - `sdk/src/index.ts` exports `createClient` and the `Client`, `ClientEvaluation` and
   `ClientOptions` types with CQR-231's.
+
+**Implemented (CQR-254),** built 2026-12-11 in the cycle
+[`cqr-254-evaluate-saved-groups-in-the-sdk`](./.cycles/cqr-254-evaluate-saved-groups-in-the-sdk/plan.md):
+
+- `evaluate(flag, attributes, savedGroups = {})` ports CQR-252's four operators line for
+  line. `SavedGroup` is `{ ids: string[] }` or `{ conditions: Condition[] }`, and
+  `SavedGroups` a record of them by key; `Payload.saved_groups` is optional. Groups
+  are read with `Object.hasOwn`, so a key such as `constructor` names no group.
+- An ID group's list becomes a `Set` the first time it's read, kept in a `WeakMap` by
+  the list, so a 10,000-ID group isn't scanned on every check. A refresh parses new
+  lists, so no set outlives its payload.
+- The client passes `payload.saved_groups ?? {}`, so a payload from an older server
+  loads and its group rules match no one. `index.ts` exports `SavedGroup` and
+  `SavedGroups`. The package is 0.2.0.
+- `sdk/src/evaluate.test.ts` runs all 90 cases of `evaluation-cases.json`, the skip
+  gone.
 - `sdk_connections::show` passes `app_url`, `laravel::config().app.url`, and
   `resources/js/lib/sdk-snippet.ts` builds the page's snippet from it and the key.
 
@@ -1340,7 +1356,7 @@ and on each push to `main`.
 | `npm run types:check` | `tsc --noEmit` over `resources/js/**` and `sdk/src/**`, strict                                           |
 | `npm run check`       | `vp check`. Lint with `denyWarnings`, `typeAware` and `typeCheck`. Format with 4-space indent, single quotes, print width 120. Markdown and `resources/views/` are not formatted |
 | `npm run build`       | Production frontend build                                                                                |
-| `npm test`            | `vp test`, the Vitest 5.1 bundled with Vite+, run once over `resources/js/**/*.test.ts` and `sdk/src/**/*.test.ts`. Unit tests only, no DOM. Today: the 15-row `isAppHref` table (CQR-198), the 9-row `defaultValueText` table (CQR-207), the 5-row `enabledEnvironmentIds` table (CQR-212), the 9-row `describeCondition` table (CQR-215) the 7-row `valuesFromText` and 4-row `valuesText` tables (CQR-216) and the `describeReason` table (CQR-219, 6 rows since CQR-244) and the 3-row `describeRollout` table (CQR-222), and the SDK's 65 evaluation cases (the fixture's 25 group cases skipped until CQR-254), 13 bucket cases and 8 direct checks in `sdk/src/evaluate.test.ts` (CQR-231), and the 3-row `sdkSnippet` test and the client's 10 tests in `sdk/src/client.test.ts` (CQR-233), and the 3-row `evaluationCurl` test (CQR-232), and the 10 rows of `revision-changes.test.ts` (CQR-246), and the 32 rows of `audit-events.test.ts`, one per action plus the flag page's short forms and an unknown action (CQR-249, 35 since CQR-251), and the 12 rows of `saved-groups.test.ts` (CQR-251), and the 5-row `groupKindOf` table and 8 `describeCondition` rows with groups (CQR-253), 230 in all. A `.claude/worktrees/` copy of the repo on disk adds its own tests to the run, so the local count can read higher |
+| `npm test`            | `vp test`, the Vitest 5.1 bundled with Vite+, run once over `resources/js/**/*.test.ts` and `sdk/src/**/*.test.ts`. Unit tests only, no DOM. Today: the 15-row `isAppHref` table (CQR-198), the 9-row `defaultValueText` table (CQR-207), the 5-row `enabledEnvironmentIds` table (CQR-212), the 9-row `describeCondition` table (CQR-215) the 7-row `valuesFromText` and 4-row `valuesText` tables (CQR-216) and the `describeReason` table (CQR-219, 6 rows since CQR-244) and the 3-row `describeRollout` table (CQR-222), and the SDK's 90 evaluation cases (25 of them group cases since CQR-254), 13 bucket cases and 8 direct checks in `sdk/src/evaluate.test.ts` (CQR-231), and the 3-row `sdkSnippet` test and the client's 10 tests in `sdk/src/client.test.ts` (CQR-233), and the 3-row `evaluationCurl` test (CQR-232), and the 10 rows of `revision-changes.test.ts` (CQR-246), and the 32 rows of `audit-events.test.ts`, one per action plus the flag page's short forms and an unknown action (CQR-249, 35 since CQR-251), and the 12 rows of `saved-groups.test.ts` (CQR-251), and the 5-row `groupKindOf` table and 8 `describeCondition` rows with groups (CQR-253), and the SDK's 3 prototype-key checks and the client's 2 group tests (CQR-254), 260 in all. A `.claude/worktrees/` copy of the repo on disk adds its own tests to the run, so the local count can read higher |
 
 ## Known technical gaps
 

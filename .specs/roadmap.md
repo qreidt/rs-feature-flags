@@ -69,12 +69,13 @@ flag's history and restore a past revision as a new draft (CQR-247). Every admin
 change records an audit event (CQR-248), which anyone reads at `/audit-log` and, for
 one flag, on its page (CQR-249).
 
-Feature 9, Saved groups, is under way in five stacked tickets, CQR-250 to CQR-254, the
-first against `main`. A saved group is a reusable list of IDs or set of conditions,
+Feature 9, Saved groups, is built and in review as five stacked tickets, CQR-250 to
+CQR-254, the first against `main`. A saved group is a reusable list of IDs or set of conditions,
 stored with `beta-testers` and `internal-staff` seeded (CQR-250), and managed at
 `/saved-groups`, where each group shows the flags using it (CQR-251). Rules evaluate
 the four group operators on the server, and payloads carry the groups they use
-(CQR-252). The rule form picks a group, and the flag page names it (CQR-253).
+(CQR-252). The rule form picks a group, and the flag page names it (CQR-253). The
+TypeScript SDK evaluates them too (CQR-254).
 
 ## Milestones
 
@@ -241,7 +242,7 @@ flag page.
 | CQR-251 | List, create, edit and delete saved groups at `/saved-groups` | in review, PR #50, cycle `cqr-251-manage-saved-groups` |
 | CQR-252 | Evaluate rules that use saved groups                     | in review, PR #51, cycle `cqr-252-evaluate-saved-groups` |
 | CQR-253 | Use saved groups in the rule form and on the flag page   | in review, PR #52, cycle `cqr-253-use-saved-groups-in-rules` |
-| CQR-254 | Port saved groups to the TypeScript SDK                  | ticketed                  |
+| CQR-254 | Port saved groups to the TypeScript SDK                  | in review, PR #53, cycle `cqr-254-evaluate-saved-groups-in-the-sdk` |
 
 ## Roadmap risks
 

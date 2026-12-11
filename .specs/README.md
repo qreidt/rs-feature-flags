@@ -128,11 +128,11 @@ describes what the service is meant to be, what is implemented, and what is plan
   any uses the group (CQR-251). Rules evaluate the four group operators, and the SDK
   payload, `POST /api/evaluations` and Test attributes carry the groups live rules use
   (CQR-252). The rule form picks a group of the operator's kind, and the flag page reads
-  the rule by the group's name and size, linked (CQR-253). The TypeScript SDK doesn't
-  evaluate groups yet
-- Not implemented yet: the rest of feature 9 and the other 7 roadmap features
-- Build status, 2026-12-11, on `feat/use-saved-groups-in-rules`: `npm run types:check`,
-  `npm run check`, `npm test` (230 tests), `npm run build`, `cargo fmt --check`,
+  the rule by the group's name and size, linked (CQR-253). The TypeScript SDK, 0.2.0,
+  evaluates them from the payload's groups (CQR-254). All five are in review
+- Not implemented yet: the other 7 roadmap features
+- Build status, 2026-12-11, on `feat/evaluate-saved-groups-in-the-sdk`: `npm run types:check`,
+  `npm run check`, `npm test` (260 tests), `npm run build`, `cargo fmt --check`,
   `cargo clippy --all-targets` and `cargo test` (421 tests) all pass
 
 ## Document map
