@@ -7,6 +7,7 @@ import {
     HomeIcon,
     KeyIcon,
     Square3Stack3DIcon,
+    TagIcon,
     UserGroupIcon,
     UsersIcon,
 } from '@heroicons/react/20/solid';
@@ -31,6 +32,7 @@ const navigation = [
     { name: 'Flags', href: '/flags', icon: FlagIcon },
     { name: 'Projects', href: '/projects', icon: FolderIcon },
     { name: 'Saved groups', href: '/saved-groups', icon: UserGroupIcon },
+    { name: 'Attributes', href: '/attributes', icon: TagIcon },
     { name: 'Environments', href: '/environments', icon: Square3Stack3DIcon },
     { name: 'SDK connections', href: '/sdk-connections', icon: CodeBracketSquareIcon },
     { name: 'API keys', href: '/api-keys', icon: KeyIcon },

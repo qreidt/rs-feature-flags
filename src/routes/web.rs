@@ -3,7 +3,7 @@ use laravel::http::middleware::PreventRequestForgery;
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    api_keys, audit_events, dashboard, environments, flags, invitation_acceptances, invitations, projects,
+    api_keys, attributes, audit_events, dashboard, environments, flags, invitation_acceptances, invitations, projects,
     saved_groups, sdk_connections, session, users,
 };
 
@@ -84,6 +84,12 @@ pub fn routes(route: &mut Router) {
         route.get("/saved-groups/{saved_group}/edit", saved_groups::edit);
         route.put("/saved-groups/{saved_group}", saved_groups::update);
         route.delete("/saved-groups/{saved_group}", saved_groups::destroy);
+        route.get("/attributes", attributes::index);
+        route.post("/attributes", attributes::store);
+        route.get("/attributes/create", attributes::create);
+        route.get("/attributes/{attribute}/edit", attributes::edit);
+        route.put("/attributes/{attribute}", attributes::update);
+        route.delete("/attributes/{attribute}", attributes::destroy);
         route.get("/environments", environments::index);
         route.post("/environments", environments::store);
         route.get("/environments/create", environments::create);

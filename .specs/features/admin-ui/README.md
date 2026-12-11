@@ -325,6 +325,20 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   the select spans two columns. The flag page reads "If `id` is in group Beta testers
   (5 IDs), serve `true`" and "If the user matches group Internal staff, serve
   `true`", the name a link to the group.
+- **Attributes read like saved groups** (CQR-256). Attributes sits after Saved groups
+  in the sidebar for every role, with a tag icon. `/attributes` lists Key (mono, with
+  an Identifier badge), Type (a badge: string amber, number violet, boolean sky, enum
+  teal), Description and Used by ("3 rules, 1 group"), every row opening the
+  attribute's page; editors get "Add attribute". The empty state says rules take any
+  attribute name until the first is declared. Archived attributes sit below in their
+  own table, the key a link, with an Unarchive button for editors. One form serves
+  create and edit: key, data type, the values textarea only for an enum ("One per
+  line, in the order rules offer them."), description and an Identifier switch. The
+  key and type are fixed on edit. The edit page has Archive or Unarchive and, when
+  nothing uses the attribute, Delete, which opens "Delete {key}?"; "Used by" counts
+  live and draft rules and groups and, for editors, says to archive instead. A
+  refused delete from the server shows red above the form. Viewers see every field
+  disabled and no buttons.
 - **Dark mode follows the OS.** Catalyst's `dark:` variants handle it, with no toggle.
 - **`/` redirects.** Signed-in users go to `/dashboard`, guests to `/login` (CQR-202).
 - **The back button can't show admin pages after signing out** (CQR-200). Inertia
@@ -408,3 +422,4 @@ Installed versions, from `package-lock.json`:
 | CQR-249 | The audit log page, its sidebar item, and Recent changes on the flag page, implemented |
 | CQR-251 | The saved group pages, their sidebar link, and the condition editor shared with the rule form, implemented |
 | CQR-253 | The rule form's group operators and select, and the flag page's group sentences, implemented |
+| CQR-256 | The attribute pages and their sidebar link, implemented |

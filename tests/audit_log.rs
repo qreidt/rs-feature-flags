@@ -1,6 +1,6 @@
 use app::actions::audit;
 use app::models::{
-    ApiKey, AuditEvent, Environment, Flag, FlagEnvironment, Invitation, Project, SavedGroup, SdkConnection,
+    ApiKey, Attribute, AuditEvent, Environment, Flag, FlagEnvironment, Invitation, Project, SavedGroup, SdkConnection,
     TargetingRule, User,
 };
 use laravel::model::create;
@@ -638,6 +638,34 @@ async fn a_saved_groups_events_link_to_its_page(app: Application) -> laravel::Re
         .clone();
     assert_eq!(links[&ids[0]], "/saved-groups/beta-testers/edit");
     assert_eq!(links.get(&ids[1]), None, "a deleted group reads as plain text");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_attributes_events_link_to_its_page(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().create().await?;
+    let viewer = User::factory().viewer().create().await?;
+    let plan = create!(Attribute::factory() { key: "plan" }).await?;
+    let gone = create!(Attribute::factory() { key: "plan_tier" }).await?;
+    audit::record(&admin, "attribute.created", &plan, json!({ "data_type": "enum" })).await?;
+    audit::record(&admin, "attribute.archived", &plan, json!({})).await?;
+    audit::record(&admin, "attribute.deleted", &gone, json!({})).await?;
+    gone.delete().await?;
+    let ids: Vec<String> = events().await?.iter().map(|event| event.id.to_string()).collect();
+
+    let links = app
+        .get("/audit-log?subject=attribute")
+        .acting_as(&viewer)
+        .await
+        .assert_inertia()
+        .has_count("events.data", 3)
+        .page()
+        .props["links"]
+        .clone();
+    assert_eq!(links[&ids[0]], "/attributes/plan/edit");
+    assert_eq!(links[&ids[1]], "/attributes/plan/edit");
+    assert_eq!(links.get(&ids[2]), None, "a deleted attribute reads as plain text");
 
     Ok(())
 }

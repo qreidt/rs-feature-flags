@@ -845,3 +845,17 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   identifier and archived states; each seeded attribute has a description. 7 tests, 428
   in all. All seven gates pass. In review as PR #54, against `main`. Tasks in
   [tasks.md](./cqr-255-add-the-attributes-table/tasks.md).
+- [CQR-256](https://linear.app/cqr/issue/CQR-256/list-create-edit-and-archive-attributes-at-attributes),
+  folder [cqr-256-manage-attributes/](./cqr-256-manage-attributes/).
+  List, create, edit and archive attributes at `/attributes`, step 2 of 4 for feature 10.
+  **Status: implemented** on 2026-12-11, branch `feat/manage-attributes`, cut from
+  `feat/add-the-attributes-table`. No question round. Built per
+  [plan.md](./cqr-256-manage-attributes/plan.md): `AttributeUse` over live and draft
+  rules and saved groups, the handler with its six routes, the audit subject and link,
+  `manage_attributes`, the form, the three pages and the sidebar entry. Neither planned
+  risk happened: a dotted key binds in every route, and the list row flattens. As-built
+  deltas: the pages landed as bare headings with the handler, since the Inertia
+  component check needs a file; the refusal's phrase has a unit test. 14 tests, 442 in
+  all; 12 Vitest rows, 272 in all. All seven gates pass. In review as PR #55, against
+  `feat/add-the-attributes-table`. Tasks in
+  [tasks.md](./cqr-256-manage-attributes/tasks.md).

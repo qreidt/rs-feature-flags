@@ -4,7 +4,9 @@ use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use serde::Serialize;
 
-use crate::models::{ApiKey, AuditEvent, Environment, Flag, Invitation, Project, SavedGroup, SdkConnection, User};
+use crate::models::{
+    ApiKey, Attribute, AuditEvent, Environment, Flag, Invitation, Project, SavedGroup, SdkConnection, User,
+};
 
 /// `?user=3`, `?subject=environment` and `?flag=checkout-redesign`, in any mix.
 #[laravel::query]
@@ -77,6 +79,7 @@ async fn links(events: &[AuditEvent], user: &User) -> laravel::Result<BTreeMap<u
         existing!(SdkConnection, "sdk_connection"),
         existing!(ApiKey, "api_key"),
         existing!(SavedGroup, "saved_group"),
+        existing!(Attribute, "attribute"),
     ]);
     // Only admins open `/users`, where users and invitations are managed.
     if user.is_admin() {
@@ -99,6 +102,7 @@ async fn links(events: &[AuditEvent], user: &User) -> laravel::Result<BTreeMap<u
                 "sdk_connection" => format!("/sdk-connections/{}", event.subject_id),
                 "api_key" => "/api-keys".to_owned(),
                 "saved_group" => format!("/saved-groups/{label}/edit"),
+                "attribute" => format!("/attributes/{label}/edit"),
                 _ => "/users".to_owned(),
             };
 
