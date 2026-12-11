@@ -324,7 +324,7 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   [cqr-220-add-rollout-columns-to-targeting-rules/](./cqr-220-add-rollout-columns-to-targeting-rules/).
   Add rollout columns to targeting_rules, step 1 of 4 for feature 4. **Status:
   implemented** on 2026-12-06, branch `feat/add-rollout-columns-to-targeting-rules`,
-  cut from `main`, in review as PR #18. No question round: the decisions were settled with the feature 4
+  cut from `main`, merged as PR #18. No question round: the decisions were settled with the feature 4
   tickets and the
   [Percentage Rollouts spec](https://claude.ai/artifact/9QpEGGhSsfEoDGLnrJS9GP). Built
   as planned in
@@ -341,7 +341,7 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   Bucket users into rollouts during evaluation, step 2 of 4 for feature 4. **Status:
   implemented** on 2026-12-06, branch
   `feat/bucket-users-into-rollouts-during-evaluation`, stacked on
-  `feat/add-rollout-columns-to-targeting-rules`, in review as PR #19. No question
+  `feat/add-rollout-columns-to-targeting-rules`, merged as PR #19. No question
   round. Built per [plan.md](./cqr-221-bucket-users-into-rollouts-during-evaluation/plan.md), with two
   as-built notes: the check is named `includes`, and the hash attribute HTTP test also
   sends a user inside by `id` but outside by `company_id`, since the planned one
@@ -357,7 +357,7 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   [cqr-222-set-a-rollout-in-the-rule-form/](./cqr-222-set-a-rollout-in-the-rule-form/).
   Set a rollout in the rule form, step 3 of 4 for feature 4. **Status: implemented**
   on 2026-12-06, branch `feat/set-a-rollout-in-the-rule-form`, stacked on
-  `feat/bucket-users-into-rollouts-during-evaluation`, in review as PR #20. No question
+  `feat/bucket-users-into-rollouts-during-evaluation`, merged as PR #20. No question
   round. Built per [plan.md](./cqr-222-set-a-rollout-in-the-rule-form/plan.md), after a spike showed an
   integer percentage field hides other errors on `2.5`, so both new fields are text.
   As-built notes: the attribute's pattern and message repeat, since `validate` takes
@@ -375,7 +375,7 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   Change a rollout's percentage from the flag page, step 4 of 4 for feature 4.
   **Status: implemented** on 2026-12-06, branch
   `feat/change-a-rollouts-percentage-from-the-flag-page`, stacked on
-  `feat/set-a-rollout-in-the-rule-form`, in review as PR #21. No question round.
+  `feat/set-a-rollout-in-the-rule-form`, merged as PR #21. No question round.
   Built as planned in
   [plan.md](./cqr-223-change-a-rollouts-percentage-from-the-flag-page/plan.md):
   `rules::rollout::update` on `PUT .../rules/{targeting_rule}/rollout` changes only
@@ -393,7 +393,7 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   Add the sdk_connections table and SdkConnection model, step 1 of 7 for feature 5.
   **Status: implemented** on 2026-12-06, branch
   `feat/add-the-sdk-connections-table-and-sdk-connection-model`, stacked on
-  `feat/change-a-rollouts-percentage-from-the-flag-page`, in review as PR #22. No question round: the
+  `feat/change-a-rollouts-percentage-from-the-flag-page`, merged as PR #22. No question round: the
   decisions were settled with the feature 5 tickets and the
   [SDK Connections spec](https://claude.ai/artifact/X6zdPpjZAoaXRpZF5jkCaq). Built as
   planned in
@@ -410,7 +410,7 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   [cqr-225-list-and-create-sdk-connections/](./cqr-225-list-and-create-sdk-connections/).
   List and create SDK connections at `/sdk-connections`, step 2 of 7 for feature 5.
   **Status: implemented** on 2026-12-06, branch `feat/list-and-create-sdk-connections`,
-  stacked on `feat/add-the-sdk-connections-table-and-sdk-connection-model`, in review as PR #23. No
+  stacked on `feat/add-the-sdk-connections-table-and-sdk-connection-model`, merged as PR #23. No
   question round. Built per [plan.md](./cqr-225-list-and-create-sdk-connections/plan.md), with
   one as-built note: the browser pane denies the clipboard, which showed the copy
   button left a failed write unhandled, so it now reads "Couldn't copy".
@@ -425,7 +425,7 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   [cqr-226-show-rename-and-delete-an-sdk-connection/](./cqr-226-show-rename-and-delete-an-sdk-connection/).
   Show, rename and delete an SDK connection, step 3 of 7 for feature 5. **Status:
   implemented** on 2026-12-06, branch `feat/show-rename-and-delete-an-sdk-connection`,
-  stacked on `feat/list-and-create-sdk-connections`, in review as PR #24. No question
+  stacked on `feat/list-and-create-sdk-connections`, merged as PR #24. No question
   round. Built as planned in
   [plan.md](./cqr-226-show-rename-and-delete-an-sdk-connection/plan.md):
   `sdk_connections::{show, edit, update, destroy}` bound by `id`, an
@@ -441,7 +441,7 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   Serve an environment's flags at `GET /api/sdk/{client_key}`, step 4 of 7 for feature
   5. **Status: implemented** on 2026-12-06, branch
   `feat/serve-an-environments-flags-at-get-api-sdk-client-key`, stacked on
-  `feat/show-rename-and-delete-an-sdk-connection`, in review as PR #25. No question
+  `feat/show-rename-and-delete-an-sdk-connection`, merged as PR #25. No question
   round. Built as planned in
   [plan.md](./cqr-229-serve-an-environments-flags-at-the-sdk-endpoint/plan.md):
   `definition` moved to `src/actions/flag_definitions.rs` beside `for_environment`,
@@ -459,7 +459,7 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   [cqr-230-cache-the-sdk-payload-until-a-flag-changes/](./cqr-230-cache-the-sdk-payload-until-a-flag-changes/).
   Cache the SDK payload until a flag changes, step 5 of 7 for feature 5. **Status:
   implemented** on 2026-12-06, branch `feat/cache-the-sdk-payload-until-a-flag-changes`,
-  stacked on `feat/serve-an-environments-flags-at-get-api-sdk-client-key`, in review as
+  stacked on `feat/serve-an-environments-flags-at-get-api-sdk-client-key`, merged as
   PR #26. No question round. Built as planned in
   [plan.md](./cqr-230-cache-the-sdk-payload-until-a-flag-changes/plan.md):
   `cache::remember` under `sdk:payload:{environment_id}:{version}` for an hour, one
@@ -474,7 +474,7 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   [cqr-231-port-evaluate-to-the-typescript-sdk/](./cqr-231-port-evaluate-to-the-typescript-sdk/).
   Port evaluate to the TypeScript SDK, step 6 of 7 for feature 5. **Status:
   implemented** on 2026-12-06, branch `feat/port-evaluate-to-the-typescript-sdk`,
-  stacked on `feat/cache-the-sdk-payload-until-a-flag-changes`, in review as PR #27. No
+  stacked on `feat/cache-the-sdk-payload-until-a-flag-changes`, merged as PR #27. No
   question round. Built as planned in
   [plan.md](./cqr-231-port-evaluate-to-the-typescript-sdk/plan.md): the `sdk/`
   package `@rs-feature-flags/sdk`, `sdk/src/evaluate.ts` porting `src/evaluation.rs`
@@ -488,13 +488,13 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   [cqr-233-load-flags-in-the-sdk-client/](./cqr-233-load-flags-in-the-sdk-client/).
   Load flags in the SDK client, step 7 of 7 for feature 5. **Status: implemented** on
   2026-12-06, branch `feat/load-flags-in-the-sdk-client`, stacked on
-  `feat/port-evaluate-to-the-typescript-sdk`, in review as PR #28. No question round.
+  `feat/port-evaluate-to-the-typescript-sdk`, merged as PR #28. No question round.
   Built as planned in [plan.md](./cqr-233-load-flags-in-the-sdk-client/plan.md):
   `createClient` with `load`, `refresh`, `evaluate`, `getValue` and `isOn`, an SDK-only
   `unknown` reason, and "Use it in your app" on the connection page with the key and
   `APP_URL`. 10 client tests, a 3-row `sdkSnippet` test and 1 Rust test, 156 Vitest
   and 202 Rust tests in all. The browser check matched the built SDK against "Test
-  attributes" for four users. All seven gates pass. Feature 5 is complete, in review.
+  attributes" for four users. All seven gates pass. Feature 5 is complete, merged as PRs #22 to #28.
   Tasks in [tasks.md](./cqr-233-load-flags-in-the-sdk-client/tasks.md).
 - [CQR-227](https://linear.app/cqr/issue/CQR-227/add-the-api-keys-table-and-apikey-model),
   folder
@@ -502,7 +502,7 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   Add the api_keys table and ApiKey model, step 1 of 3 for feature 6, Server-side
   evaluation API. **Status: implemented** on 2026-12-06, branch
   `feat/add-the-api-keys-table-and-api-key-model`, cut from
-  `feat/load-flags-in-the-sdk-client`, in review as PR #29. No question round: the
+  `feat/load-flags-in-the-sdk-client`, merged as PR #29. No question round: the
   ticket's decisions were confirmed when the feature 6 tickets were written. Built as
   planned in
   [plan.md](./cqr-227-add-the-api-keys-table-and-api-key-model/plan.md): the `api_keys`
@@ -516,7 +516,7 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   [cqr-228-list-create-and-delete-api-keys/](./cqr-228-list-create-and-delete-api-keys/).
   List, create and delete API keys at `/api-keys`, step 2 of 3 for feature 6.
   **Status: implemented** on 2026-12-06, branch `feat/list-create-and-delete-api-keys`,
-  stacked on `feat/add-the-api-keys-table-and-api-key-model`, in review as PR #30. No
+  stacked on `feat/add-the-api-keys-table-and-api-key-model`, merged as PR #30. No
   question round. Built as planned in [plan.md](./cqr-228-list-create-and-delete-api-keys/plan.md):
   `api_keys::index`, `create`, `store` and `destroy`, the `NewApiKey` input, and the
   `ApiKeys/Index` and `ApiKeys/Create` pages. `store` flashes the new secret with
@@ -533,7 +533,7 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   Evaluate every flag at `POST /api/evaluations`, step 3 of 3 for feature 6.
   **Status: implemented** on 2026-12-06, branch
   `feat/evaluate-every-flag-at-post-api-evaluations`, stacked on
-  `feat/list-create-and-delete-api-keys`, in review as PR #31. No question round. Built as planned in
+  `feat/list-create-and-delete-api-keys`, squash-merged as PR #31. No question round. Built as planned in
   [plan.md](./cqr-232-evaluate-every-flag-at-post-api-evaluations/plan.md): the
   `ApiKeys` request guard over `Authorization: Bearer`, `ApiKey: Authenticatable`,
   `POST /api/evaluations` behind `Authenticate::via::<ApiKeys>()`, and
@@ -547,3 +547,125 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   flags, and a wrong, missing or deleted key got the 401. All seven gates pass.
   Feature 6 is complete. Tasks in
   [tasks.md](./cqr-232-evaluate-every-flag-at-post-api-evaluations/tasks.md).
+- [CQR-234](https://linear.app/cqr/issue/CQR-234/add-a-role-to-every-user), folder
+  [cqr-234-add-a-role-to-every-user/](./cqr-234-add-a-role-to-every-user/).
+  Add a role to every user, step 1 of 10 for feature 7, Projects and roles.
+  **Status: implemented** on 2026-12-07, branch `feat/add-a-role-to-every-user`, cut
+  from `main` after feature 6's squash merges, in review as PR #32. No question round. Built as planned in
+  [plan.md](./cqr-234-add-a-role-to-every-user/plan.md): `users.role`, default
+  `viewer`, with existing users set to `admin` in the same migration, the `Role` enum
+  with `can_edit` and `is_admin`, factory states, `role` in `auth.user`, and an editor
+  and a viewer in the seeder. 7 tests in `tests/users.rs`, 236 in all. The migration
+  ran on the local database, where the existing user came out an admin. All seven
+  gates pass. Tasks in [tasks.md](./cqr-234-add-a-role-to-every-user/tasks.md).
+- [CQR-235](https://linear.app/cqr/issue/CQR-235/make-viewers-read-only), folder
+  [cqr-235-make-viewers-read-only/](./cqr-235-make-viewers-read-only/).
+  Make viewers read-only, step 2 of 10 for feature 7. **Status: implemented** on
+  2026-12-07, branch `feat/make-viewers-read-only`, stacked on
+  `feat/add-a-role-to-every-user`, in review as PR #33. No question round. Built per
+  [plan.md](./cqr-235-make-viewers-read-only/plan.md): `FlagPolicy`,
+  `EnvironmentPolicy`, `SdkConnectionPolicy` and `ApiKeyPolicy`, a check on all 17
+  writes and 9 form pages, `auth.can`, and pages that hide what a role can't use. One
+  as-built delta: `ApiKeyPolicy` has no `update`, since nothing edits a key. 9 tests in
+  `tests/roles.rs`, 245 in all. The browser check signed in as each seeded role at
+  375 px and 1280 px, light and dark. All seven gates pass. Tasks in
+  [tasks.md](./cqr-235-make-viewers-read-only/tasks.md).
+- [CQR-236](https://linear.app/cqr/issue/CQR-236/protect-production-from-editors),
+  folder
+  [cqr-236-protect-production-from-editors/](./cqr-236-protect-production-from-editors/).
+  Protect production from editors, step 3 of 10 for feature 7. **Status:
+  implemented** on 2026-12-07, branch `feat/protect-production-from-editors`, stacked
+  on `feat/make-viewers-read-only`, in review as PR #34. No question round. Built as
+  planned in [plan.md](./cqr-236-protect-production-from-editors/plan.md):
+  `environments.protected`, a switch on both environment forms and a lock badge in the
+  list, `FlagPolicy::update_environment` on the six environment writes and two rule
+  form pages, `changeable_environments` on the flag page with a lock line for editors,
+  and `production` protected in the seeder. One known gap, recorded in
+  `architecture.md`: an editor still edits a flag's default value or deletes it. 10
+  tests, 255 in all. All seven gates pass. Tasks in
+  [tasks.md](./cqr-236-protect-production-from-editors/tasks.md).
+- [CQR-237](https://linear.app/cqr/issue/CQR-237/manage-users-at-users), folder
+  [cqr-237-manage-users/](./cqr-237-manage-users/). Manage users at `/users`, step 4 of
+  10 for feature 7. **Status: implemented** on 2026-12-07, branch `feat/manage-users`,
+  stacked on `feat/protect-production-from-editors`, in review as PR #35. No question
+  round. Built per [plan.md](./cqr-237-manage-users/plan.md): `UserPolicy`, `User::is_last_admin` with a
+  row lock inside the write's transaction, the `users` handler, `auth.can.manage_users`
+  and an admin-only Users link, and `Users/Index` with a role select and a Remove
+  dialog. One as-built delta: the page came with task 1, since the list test needs its
+  file. 9 tests in `tests/users.rs`, 264 in all. All seven gates pass. Tasks in
+  [tasks.md](./cqr-237-manage-users/tasks.md).
+- [CQR-238](https://linear.app/cqr/issue/CQR-238/invite-a-user-from-users), folder
+  [cqr-238-invite-a-user/](./cqr-238-invite-a-user/). Invite a user from `/users`, step
+  5 of 10 for feature 7. **Status: implemented** on 2026-12-07, branch
+  `feat/invite-a-user`, stacked on `feat/manage-users`, in review as PR #36. No
+  question round. Built per
+  [plan.md](./cqr-238-invite-a-user/plan.md): the `invitations` table holding a token's
+  SHA-256 only, `Invitation::issue`, `is_pending` and `find_pending`,
+  `InvitationPolicy`, the `invitations` handler, `Invitations/Create`, and on
+  `Users/Index` the link's one-time callout and pending invitations with Revoke. Two
+  as-built deltas: `inviter` is `BelongsTo<Option<User>>` for the nullable column, and
+  the "Actions" headers on `/users` are `relative` so the page fits 375 px. 14 tests
+  in `tests/invitations.rs`, 278 in all. All seven gates pass. Tasks in
+  [tasks.md](./cqr-238-invite-a-user/tasks.md).
+- [CQR-239](https://linear.app/cqr/issue/CQR-239/accept-an-invitation-and-set-a-password),
+  folder [cqr-239-accept-an-invitation/](./cqr-239-accept-an-invitation/). Accept an
+  invitation and set a password, step 6 of 10 for feature 7. **Status: implemented**
+  on 2026-12-07, branch `feat/accept-an-invitation`, stacked on `feat/invite-a-user`,
+  in review as PR #37. No question round. Built per [plan.md](./cqr-239-accept-an-invitation/plan.md): the
+  `invitation_acceptances` handler for guests, `Invitations/Accept`, one transaction
+  that creates the user and marks the invitation accepted, then sign-in. Two as-built
+  deltas, both the plan's named risks: the routes use `{invitation}` for the token,
+  since the router allows one parameter name per position, and a dead link is a
+  `NoLongerValid` error that `src/app.rs` renders on the `Error` page with its
+  message, since a 404 page otherwise shows only "Not Found". `find_pending` takes a
+  row lock. 7 tests in `tests/invitations.rs`, 285 in all. All seven gates pass. Tasks
+  in [tasks.md](./cqr-239-accept-an-invitation/tasks.md).
+- [CQR-240](https://linear.app/cqr/issue/CQR-240/add-the-projects-table-and-project-model),
+  folder [cqr-240-add-the-projects-table/](./cqr-240-add-the-projects-table/). Add the
+  projects table and Project model, step 7 of 10 for feature 7. **Status:
+  implemented** on 2026-12-09, branch `feat/add-the-projects-table`, stacked on
+  `feat/accept-an-invitation`, in review as PR #38. No question round. Built per
+  [plan.md](./cqr-240-add-the-projects-table/plan.md) with no as-built deltas: the
+  `projects` table, `flags.project_id` refusing a used project's delete, `Project` with
+  `flags`, `Flag::project`, `ProjectFactory`, and a `projects` seeder whose `checkout`
+  holds `checkout-redesign`. 8 tests in `tests/projects.rs`, 293 in all. All seven
+  gates pass. Tasks in [tasks.md](./cqr-240-add-the-projects-table/tasks.md).
+- [CQR-241](https://linear.app/cqr/issue/CQR-241/list-create-edit-and-delete-projects-at-projects),
+  folder [cqr-241-manage-projects/](./cqr-241-manage-projects/). List, create, edit and
+  delete projects at `/projects`, step 8 of 10 for feature 7. **Status: implemented**
+  on 2026-12-09, branch `feat/manage-projects`, stacked on
+  `feat/add-the-projects-table`, in review as PR #39. No question round. Built per
+  [plan.md](./cqr-241-manage-projects/plan.md) with no as-built deltas:
+  `ProjectPolicy`, `auth.can.manage_projects`, the `projects` handler, `Projects/Index`
+  with each count linking to `/flags?project={key}`, `Projects/Create`,
+  `Projects/Edit` whose delete dialog lists what blocks it, and Projects in the
+  sidebar. The plan's risk didn't happen: a `relative` count link sits above the row
+  link. 14 new tests in `tests/projects.rs`, 22 there and 307 in all. All seven gates
+  pass. Tasks in
+  [tasks.md](./cqr-241-manage-projects/tasks.md).
+- [CQR-242](https://linear.app/cqr/issue/CQR-242/put-flags-in-projects-and-filter-the-flags-list),
+  folder [cqr-242-flags-in-projects/](./cqr-242-flags-in-projects/). Put flags in
+  projects and filter the flags list, step 9 of 10 for feature 7. **Status:
+  implemented** on 2026-12-09, branch `feat/flags-in-projects`, stacked on
+  `feat/manage-projects`, in review as PR #40. No question round. Built per
+  [plan.md](./cqr-242-flags-in-projects/plan.md): `project_id` on both flag inputs,
+  `FlagFilter` with `none` and `has_where`, the filter select, the Project column, the
+  filtered empty states, the project under the flag page's title, and `none` reserved
+  as a project key. Neither named risk happened. One as-built delta: the select is a
+  shared `components/project-select.tsx`. 8 new tests in `tests/flags.rs`, 315 in
+  all. All seven gates pass. Tasks in
+  [tasks.md](./cqr-242-flags-in-projects/tasks.md).
+- [CQR-243](https://linear.app/cqr/issue/CQR-243/limit-an-sdk-connection-or-api-key-to-one-project),
+  folder [cqr-243-scope-connections-and-keys/](./cqr-243-scope-connections-and-keys/).
+  Limit an SDK connection or API key to one project, step 10 of 10 for feature 7.
+  **Status: implemented** on 2026-12-09, branch `feat/scope-connections-and-keys`,
+  stacked on `feat/flags-in-projects`, in review as PR #41. No question round. Built
+  per [plan.md](./cqr-243-scope-connections-and-keys/plan.md): `project_id` on both
+  tables and create forms, `for_environment` filtered by project, the payload cache
+  key with `all` or the project's id, the project badge on both lists, and a delete
+  refused with every use named. The named risk didn't happen: the test cache keeps
+  payloads between requests. As-built deltas: `for_environment` takes the
+  `project_id`, the "cache apart" test became assertions in the scoped payload test,
+  and `/api-keys` now fits at 375 px, closing the gap from CQR-238. 14 new tests, 329
+  in all. All seven gates pass. Tasks in
+  [tasks.md](./cqr-243-scope-connections-and-keys/tasks.md).

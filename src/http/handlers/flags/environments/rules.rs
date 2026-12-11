@@ -7,7 +7,7 @@ use serde_json::Value;
 
 use crate::evaluation;
 use crate::http::handlers::flags::{self, FitsValueType};
-use crate::models::{Condition, Environment, Flag, FlagEnvironment, Operator, TargetingRule};
+use crate::models::{Condition, Environment, Flag, FlagEnvironment, FlagPolicy, Operator, TargetingRule, User};
 
 pub mod position;
 pub mod rollout;
@@ -77,7 +77,10 @@ pub struct NewCondition {
 
 impl ValidatesRequest for NewTargetingRule {
     async fn authorize(request: &Request) -> laravel::Result<bool> {
-        request.authenticated().await
+        let flag: Flag = request.model("flag").await?;
+        let environment: Environment = request.model("environment").await?;
+
+        request.can(FlagPolicy::update_environment, (&flag, &environment)).await
     }
 
     async fn rules(&self, request: &Request, rules: Rules) -> laravel::Result<Rules> {
@@ -132,8 +135,11 @@ impl ValidationRule for FitsOperator {
     }
 }
 
-pub async fn create(flag: Flag, environment: Environment) -> Page {
-    inertia::render("Flags/Rules/Create", props! { flag, environment })
+pub async fn create(user: Authenticated<User>, flag: Flag, environment: Environment) -> laravel::Result<Page> {
+    user.authorize(FlagPolicy::update_environment, (&flag, &environment))
+        .await?;
+
+    Ok(inertia::render("Flags/Rules/Create", props! { flag, environment }))
 }
 
 pub async fn store(
@@ -168,7 +174,14 @@ pub async fn store(
     Ok(redirect!(flags::show, &flag))
 }
 
-pub async fn edit(flag: Flag, environment: Environment, rule: TargetingRule) -> laravel::Result<Page> {
+pub async fn edit(
+    user: Authenticated<User>,
+    flag: Flag,
+    environment: Environment,
+    rule: TargetingRule,
+) -> laravel::Result<Page> {
+    user.authorize(FlagPolicy::update_environment, (&flag, &environment))
+        .await?;
     ensure_rule_of(&flag, &environment, &rule).await?;
 
     Ok(inertia::render("Flags/Rules/Edit", props! { flag, environment, rule }))
@@ -197,7 +210,14 @@ pub async fn update(
     Ok(redirect!(flags::show, &flag))
 }
 
-pub async fn destroy(flag: Flag, environment: Environment, rule: TargetingRule) -> laravel::Result<Redirect> {
+pub async fn destroy(
+    user: Authenticated<User>,
+    flag: Flag,
+    environment: Environment,
+    rule: TargetingRule,
+) -> laravel::Result<Redirect> {
+    user.authorize(FlagPolicy::update_environment, (&flag, &environment))
+        .await?;
     ensure_rule_of(&flag, &environment, &rule).await?;
     rule.delete().await?;
 

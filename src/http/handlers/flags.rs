@@ -2,14 +2,15 @@ use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::validation::{Field, Rule, RuleError, Rules, ValidatesRequest, ValidationRule, invalid};
+use serde::Serialize;
 
-use crate::models::{Environment, Flag, FlagEnvironment, TargetingRule, ValueType};
+use crate::models::{Environment, Flag, FlagEnvironment, FlagPolicy, Project, TargetingRule, User, ValueType};
 
 pub mod environments;
 pub mod evaluations;
 
 #[laravel::input(fills = Flag)]
-#[validate(authenticated)]
+#[validate(authorize(FlagPolicy::create))]
 pub struct NewFlag {
     #[validate(
         bail,
@@ -29,20 +30,27 @@ pub struct NewFlag {
     #[fill(skip)]
     #[validate(FitsValueType(None))]
     pub default_value: Option<String>,
+    #[validate(exists(Project::id).message("Choose a project from the list."))]
+    pub project_id: Option<u64>,
 }
 
 /// Key and type are fixed once a flag exists, so this input has no field that could write them.
+/// The project isn't: a flag can move to another one or leave it.
 #[laravel::input(fills = Flag)]
 pub struct EditFlag {
     #[validate(max_length(1000))]
     pub description: Option<String>,
     #[fill(skip)]
     pub default_value: Option<String>,
+    #[validate(exists(Project::id).message("Choose a project from the list."))]
+    pub project_id: Option<u64>,
 }
 
 impl ValidatesRequest for EditFlag {
     async fn authorize(request: &Request) -> laravel::Result<bool> {
-        request.authenticated().await
+        let flag: Flag = request.model("flag").await?;
+
+        request.can(FlagPolicy::update, &flag).await
     }
 
     async fn rules(&self, request: &Request, rules: Rules) -> laravel::Result<Rules> {
@@ -76,20 +84,46 @@ impl ValidationRule for FitsValueType {
     }
 }
 
-pub async fn index() -> laravel::Result<Page> {
-    let flags = Flag::query()
-        .with(Flag::flag_environments)
+/// `?project=checkout` lists one project's flags and `?project=none` the flags in none.
+#[laravel::query]
+#[derive(Serialize)]
+pub struct FlagFilter {
+    #[validate(max_length(64))]
+    pub project: Option<String>,
+}
+
+pub async fn index(Query(filter): Query<FlagFilter>) -> laravel::Result<Page> {
+    let mut flags = Flag::query().with(Flag::flag_environments);
+    flags = match filter.project.as_deref() {
+        None => flags,
+        Some("none") => flags.filter(Flag::project_id.is_null()),
+        // An unknown key matches no flag, and the page says so.
+        Some(key) => flags.has_where(Flag::project, Project::key.eq(key)),
+    };
+    let flags = flags
         .order_by(Flag::updated_at.desc())
         .order_by(Flag::id.desc())
         .paginate(50)
-        .await?;
+        .await?
+        .appends(&filter);
     let environments = Environment::query().order_by(Environment::id.asc()).get().await?;
+    let projects = projects().await?;
 
-    Ok(inertia::render("Flags/Index", props! { flags, environments }))
+    Ok(inertia::render(
+        "Flags/Index",
+        props! { flags, environments, projects, filter },
+    ))
 }
 
-pub async fn create() -> Page {
-    inertia::render("Flags/Create", ())
+async fn projects() -> laravel::Result<Vec<Project>> {
+    Project::query().order_by(Project::name.asc()).get().await
+}
+
+pub async fn create(user: Authenticated<User>) -> laravel::Result<Page> {
+    user.authorize(FlagPolicy::create, ()).await?;
+    let projects = projects().await?;
+
+    Ok(inertia::render("Flags/Create", props! { projects }))
 }
 
 pub async fn store(Valid(input): Valid<NewFlag>) -> laravel::Result<Redirect> {
@@ -108,7 +142,7 @@ pub async fn store(Valid(input): Valid<NewFlag>) -> laravel::Result<Redirect> {
     Ok(redirect!(show, &flag))
 }
 
-pub async fn show(mut flag: Flag) -> laravel::Result<Page> {
+pub async fn show(user: Authenticated<User>, mut flag: Flag) -> laravel::Result<Page> {
     flag.load(
         Flag::flag_environments
             .query(|rows| rows.order_by(FlagEnvironment::id.asc()))
@@ -119,13 +153,28 @@ pub async fn show(mut flag: Flag) -> laravel::Result<Page> {
             })),
     )
     .await?;
+    flag.load(Flag::project).await?;
     let environments = Environment::query().order_by(Environment::id.asc()).get().await?;
 
-    Ok(inertia::render("Flags/Show", props! { flag, environments }))
+    // The policy decides, so the page never has to know what protection means.
+    let mut changeable_environments = Vec::new();
+    for environment in &environments {
+        if user.can(FlagPolicy::update_environment, (&flag, environment)).await? {
+            changeable_environments.push(environment.key.clone());
+        }
+    }
+
+    Ok(inertia::render(
+        "Flags/Show",
+        props! { flag, environments, changeable_environments },
+    ))
 }
 
-pub async fn edit(flag: Flag) -> Page {
-    inertia::render("Flags/Edit", props! { flag })
+pub async fn edit(user: Authenticated<User>, flag: Flag) -> laravel::Result<Page> {
+    user.authorize(FlagPolicy::update, &flag).await?;
+    let projects = projects().await?;
+
+    Ok(inertia::render("Flags/Edit", props! { flag, projects }))
 }
 
 pub async fn update(mut flag: Flag, Valid(input): Valid<EditFlag>) -> laravel::Result<Redirect> {
@@ -144,7 +193,8 @@ pub async fn update(mut flag: Flag, Valid(input): Valid<EditFlag>) -> laravel::R
     Ok(redirect!(show, &flag))
 }
 
-pub async fn destroy(flag: Flag) -> laravel::Result<Redirect> {
+pub async fn destroy(user: Authenticated<User>, flag: Flag) -> laravel::Result<Redirect> {
+    user.authorize(FlagPolicy::delete, &flag).await?;
     flag.delete().await?;
 
     Ok(redirect!(index))

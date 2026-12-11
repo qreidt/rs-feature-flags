@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 
-use app::models::{ApiKey, Environment, User};
+use app::models::{ApiKey, Environment, Project, User};
 use app::seeders;
 use laravel::model::{create, update};
 use laravel::testing::prelude::*;
@@ -34,7 +34,7 @@ fn assert_hash(hash: &str) {
 async fn issue_returns_the_secret_and_stores_its_hash(_app: Application) -> laravel::Result<()> {
     let production = create!(Environment::factory() { key: "production" }).await?;
 
-    let (key, secret) = ApiKey::issue(&production, "Checkout service").await?;
+    let (key, secret) = ApiKey::issue(&production, None, "Checkout service").await?;
 
     assert_eq!(secret.len(), 43);
     assert_secret(&secret);
@@ -57,7 +57,7 @@ async fn every_issued_key_gets_its_own_secret(_app: Application) -> laravel::Res
 
     let mut secrets = HashSet::new();
     for _ in 0..25 {
-        let (_, secret) = ApiKey::issue(&production, "Worker").await?;
+        let (_, secret) = ApiKey::issue(&production, None, "Worker").await?;
         secrets.insert(secret);
     }
 
@@ -78,9 +78,9 @@ async fn every_issued_key_gets_its_own_secret(_app: Application) -> laravel::Res
 async fn find_by_secret_finds_the_key(_app: Application) -> laravel::Result<()> {
     let production = Environment::factory().create().await?;
 
-    ApiKey::issue(&production, "Checkout service").await?;
-    let (key, secret) = ApiKey::issue(&production, "Search service").await?;
-    ApiKey::issue(&production, "Billing service").await?;
+    ApiKey::issue(&production, None, "Checkout service").await?;
+    let (key, secret) = ApiKey::issue(&production, None, "Search service").await?;
+    ApiKey::issue(&production, None, "Billing service").await?;
 
     let found = ApiKey::find_by_secret(&secret)
         .await?
@@ -95,7 +95,7 @@ async fn find_by_secret_finds_the_key(_app: Application) -> laravel::Result<()> 
 #[laravel::test]
 async fn find_by_secret_finds_nothing_for_other_text(_app: Application) -> laravel::Result<()> {
     let production = Environment::factory().create().await?;
-    let (key, secret) = ApiKey::issue(&production, "Checkout service").await?;
+    let (key, secret) = ApiKey::issue(&production, None, "Checkout service").await?;
 
     let changed = format!("{}{}", &secret[..42], if secret.ends_with('a') { 'b' } else { 'a' });
     let others = [
@@ -116,7 +116,7 @@ async fn find_by_secret_finds_nothing_for_other_text(_app: Application) -> larav
 #[laravel::test]
 async fn a_deleted_key_is_no_longer_found(_app: Application) -> laravel::Result<()> {
     let production = Environment::factory().create().await?;
-    let (key, secret) = ApiKey::issue(&production, "Checkout service").await?;
+    let (key, secret) = ApiKey::issue(&production, None, "Checkout service").await?;
 
     key.delete().await?;
 
@@ -156,7 +156,7 @@ async fn secret_hashes_are_unique(_app: Application) -> laravel::Result<()> {
 #[laravel::test]
 async fn the_json_has_no_secret_hash(_app: Application) -> laravel::Result<()> {
     let production = Environment::factory().create().await?;
-    let (key, _) = ApiKey::issue(&production, "Checkout service").await?;
+    let (key, _) = ApiKey::issue(&production, None, "Checkout service").await?;
 
     let json = serde_json::to_value(&key).expect("a key serializes");
 
@@ -173,9 +173,9 @@ async fn deleting_an_environment_deletes_its_keys(app: Application) -> laravel::
     let staging = create!(Environment::factory() { key: "staging" }).await?;
     let kept = Environment::factory().create().await?;
 
-    ApiKey::issue(&staging, "Checkout service").await?;
-    ApiKey::issue(&staging, "Search service").await?;
-    ApiKey::issue(&kept, "Checkout service").await?;
+    ApiKey::issue(&staging, None, "Checkout service").await?;
+    ApiKey::issue(&staging, None, "Search service").await?;
+    ApiKey::issue(&kept, None, "Checkout service").await?;
 
     app.delete("/environments/staging")
         .acting_as(&user)
@@ -194,7 +194,7 @@ async fn admin() -> laravel::Result<User> {
 #[laravel::test]
 async fn a_guest_is_sent_from_api_keys_to_sign_in(app: Application) -> laravel::Result<()> {
     let production = create!(Environment::factory() { key: "production" }).await?;
-    let (key, _) = ApiKey::issue(&production, "Checkout service").await?;
+    let (key, _) = ApiKey::issue(&production, None, "Checkout service").await?;
 
     app.get("/api-keys").await.assert_redirect_to("/login").assert_guest();
 
@@ -226,8 +226,8 @@ async fn keys_are_listed_newest_first_without_secrets(app: Application) -> larav
     let staging = create!(Environment::factory() { key: "staging" }).await?;
     let production = create!(Environment::factory() { key: "production" }).await?;
 
-    let (older, _) = ApiKey::issue(&staging, "Billing worker").await?;
-    let (newer, _) = ApiKey::issue(&production, "Checkout service").await?;
+    let (older, _) = ApiKey::issue(&staging, None, "Billing worker").await?;
+    let (newer, _) = ApiKey::issue(&production, None, "Checkout service").await?;
 
     app.get("/api-keys")
         .acting_as(&user)
@@ -376,8 +376,8 @@ async fn bad_input_is_rejected(app: Application) -> laravel::Result<()> {
 async fn deleting_a_key_revokes_it(app: Application) -> laravel::Result<()> {
     let user = admin().await?;
     let production = Environment::factory().create().await?;
-    let (deleted, deleted_secret) = ApiKey::issue(&production, "Checkout service").await?;
-    let (kept, kept_secret) = ApiKey::issue(&production, "Search service").await?;
+    let (deleted, deleted_secret) = ApiKey::issue(&production, None, "Checkout service").await?;
+    let (kept, kept_secret) = ApiKey::issue(&production, None, "Search service").await?;
 
     app.delete(format!("/api-keys/{}", deleted.id))
         .acting_as(&user)
@@ -418,6 +418,97 @@ async fn the_list_has_the_app_url_for_its_curl_call(app: Application) -> laravel
         .assert_inertia()
         .component("ApiKeys/Index")
         .equals("app_url", laravel::config().app.url.as_str());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn issue_keeps_the_project(_app: Application) -> laravel::Result<()> {
+    let production = Environment::factory().create().await?;
+    let checkout = create!(Project::factory() { key: "checkout" }).await?;
+
+    let (scoped, _) = ApiKey::issue(&production, Some(&checkout), "Checkout service").await?;
+    let (everything, _) = ApiKey::issue(&production, None, "Platform service").await?;
+
+    assert_eq!(scoped.project_id, Some(checkout.id));
+    assert_eq!(everything.project_id, None);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_key_create_form_lists_projects_by_name(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    create!(Project::factory() { key: "search", name: "Search" }).await?;
+    create!(Project::factory() { key: "checkout", name: "Checkout" }).await?;
+
+    app.get("/api-keys/create")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .has_count("projects", 2)
+        .equals("projects.0.key", "checkout")
+        .equals("projects.1.key", "search");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_key_saves_with_a_project_or_for_all(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let production = Environment::factory().create().await?;
+    let checkout = create!(Project::factory() { key: "checkout", name: "Checkout" }).await?;
+
+    let environment_id = production.id.to_string();
+    let project_id = checkout.id.to_string();
+    for (name, project) in [("Checkout service", project_id.as_str()), ("Platform service", "")] {
+        app.post("/api-keys")
+            .acting_as(&user)
+            .form([
+                ("name", name),
+                ("environment_id", environment_id.as_str()),
+                ("project_id", project),
+            ])
+            .await
+            .assert_redirect_to("/api-keys");
+    }
+
+    let scoped = ApiKey::first_where(ApiKey::name.eq("Checkout service"))
+        .await?
+        .expect("saved");
+    let everything = ApiKey::first_where(ApiKey::name.eq("Platform service"))
+        .await?
+        .expect("saved");
+    assert_eq!(scoped.project_id, Some(checkout.id));
+    assert_eq!(everything.project_id, None);
+
+    app.get("/api-keys")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("keys.0.project", serde_json::Value::Null)
+        .equals("keys.1.project.name", "Checkout");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_unknown_project_is_rejected_for_a_key(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let production = Environment::factory().create().await?;
+
+    let environment_id = production.id.to_string();
+    app.post("/api-keys")
+        .acting_as(&user)
+        .form([
+            ("name", "Checkout service"),
+            ("environment_id", environment_id.as_str()),
+            ("project_id", "999999"),
+        ])
+        .await
+        .assert_invalid_messages(&[("project_id", "Choose a project from the list.")]);
+
+    app.assert_database_count("api_keys", 0).await;
 
     Ok(())
 }

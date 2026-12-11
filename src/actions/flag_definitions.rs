@@ -32,10 +32,15 @@ pub fn definition(flag: &Flag, row: Option<&FlagEnvironment>) -> FlagDefinition 
     }
 }
 
-/// Every flag in one environment, keyed and sorted by key. Three queries however many flags
-/// there are: the flags, their rows in this environment, and those rows' rules.
-pub async fn for_environment(environment: &Environment) -> laravel::Result<BTreeMap<String, FlagDefinition>> {
+/// Every flag in one environment, or only one project's, keyed and sorted by key. Three queries
+/// however many flags there are: the flags, their rows in this environment, and those rows' rules.
+pub async fn for_environment(
+    environment: &Environment,
+    project_id: Option<u64>,
+) -> laravel::Result<BTreeMap<String, FlagDefinition>> {
     let flags = Flag::query()
+        // A scoped app never sees a flag in no project.
+        .filter(project_id.map(|id| Flag::project_id.eq(id)))
         .with(
             Flag::flag_environments
                 .query(|rows| rows.filter(FlagEnvironment::environment_id.eq(environment.id)))

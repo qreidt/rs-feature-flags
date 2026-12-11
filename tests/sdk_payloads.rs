@@ -1,7 +1,7 @@
 use app::evaluation::{Payload, Reason, evaluate};
 use app::listeners::sdk_payloads;
 use app::models::{
-    Condition, Environment, Flag, FlagEnvironment, Operator, SdkConnection, TargetingRule, User, ValueType,
+    Condition, Environment, Flag, FlagEnvironment, Operator, Project, SdkConnection, TargetingRule, User, ValueType,
 };
 use app::seeders;
 use laravel::cache;
@@ -286,7 +286,7 @@ async fn a_second_request_comes_from_the_cache(app: Application) -> laravel::Res
         .assert_json_path("features.checkout.key", "checkout")
         .assert_json_missing_path("features.unseen");
     let version = sdk_payloads::version().await?;
-    assert!(cache::has(&format!("sdk:payload:{}:{version}", production.id)).await?);
+    assert!(cache::has(&format!("sdk:payload:{}:all:{version}", production.id)).await?);
 
     Ok(())
 }
@@ -486,6 +486,68 @@ async fn sdk_connections_leave_the_version_alone(_app: Application) -> laravel::
     connection.delete().await?;
 
     assert_eq!(sdk_payloads::version().await?, 1);
+
+    Ok(())
+}
+
+fn flag_keys(payload: Payload) -> Vec<String> {
+    payload.features.into_keys().collect()
+}
+
+#[laravel::test]
+async fn a_scoped_connection_serves_only_its_projects_flags(app: Application) -> laravel::Result<()> {
+    let (production, everything) = connection_to("production").await?;
+    let checkout = create!(Project::factory() { key: "checkout" }).await?;
+    let search = create!(Project::factory() { key: "search" }).await?;
+    let scoped = create!(SdkConnection::factory() {
+        environment: &production,
+        project_id: Some(checkout.id),
+    })
+    .await?;
+    create!(Flag::factory() { key: "checkout-redesign", project_id: Some(checkout.id) }).await?;
+    create!(Flag::factory() { key: "fuzzy-search", project_id: Some(search.id) }).await?;
+    create!(Flag::factory() { key: "max-upload-mb" }).await?;
+
+    // Scoped first, so a shared cache entry would hand the unscoped app the smaller payload.
+    assert_eq!(flag_keys(payload(&app, &scoped).await?), ["checkout-redesign"]);
+    assert_eq!(
+        flag_keys(payload(&app, &everything).await?),
+        ["checkout-redesign", "fuzzy-search", "max-upload-mb"]
+    );
+
+    let version = sdk_payloads::version().await?;
+    assert!(cache::has(&format!("sdk:payload:{}:{}:{version}", production.id, checkout.id)).await?);
+    assert!(cache::has(&format!("sdk:payload:{}:all:{version}", production.id)).await?);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn moving_a_flag_between_projects_shows_up(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let (production, _) = connection_to("production").await?;
+    let checkout = create!(Project::factory() { key: "checkout" }).await?;
+    let search = create!(Project::factory() { key: "search" }).await?;
+    let scoped = create!(SdkConnection::factory() {
+        environment: &production,
+        project_id: Some(checkout.id),
+    })
+    .await?;
+    create!(Flag::factory() { key: "checkout-redesign", project_id: Some(checkout.id) }).await?;
+    assert_eq!(flag_keys(payload(&app, &scoped).await?), ["checkout-redesign"]);
+
+    for (project, expected) in [
+        (search.id.to_string(), vec![]),
+        (checkout.id.to_string(), vec!["checkout-redesign"]),
+    ] {
+        app.put("/flags/checkout-redesign")
+            .acting_as(&user)
+            .form([("default_value", "false"), ("project_id", project.as_str())])
+            .await
+            .assert_redirect_to("/flags/checkout-redesign");
+
+        assert_eq!(flag_keys(payload(&app, &scoped).await?), expected);
+    }
 
     Ok(())
 }

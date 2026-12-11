@@ -9,6 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Text } from '@/components/catalyst/text';
 import { CopyButton } from '@/components/copy-button';
 import { EmptyState } from '@/components/empty-state';
+import { ProjectBadge } from '@/components/project-badge';
 import { evaluationCurl } from '@/lib/evaluation-curl';
 import AppLayout from '@/layouts/app-layout';
 import type { ApiKey, IssuedKey } from '@/types';
@@ -75,13 +76,14 @@ function DeleteKey({ apiKey }: { apiKey: ApiKey }) {
 
 export default function Index({ keys, app_url }: { keys: ApiKey[]; app_url: string }) {
     const { issued_key } = usePage().flash;
+    const { can } = usePage().props.auth;
 
     return (
         <>
             <Head title="API keys" />
             <div className="flex flex-wrap items-end justify-between gap-4">
                 <Heading>API keys</Heading>
-                <Button href="/api-keys/create">Create key</Button>
+                {can.manage_api_keys && <Button href="/api-keys/create">Create key</Button>}
             </div>
             {issued_key && <IssuedKeyCallout issued={issued_key} appUrl={app_url} />}
             {keys.length === 0 ? (
@@ -90,7 +92,7 @@ export default function Index({ keys, app_url }: { keys: ApiKey[]; app_url: stri
                     icon={KeyIcon}
                     title="No API keys yet"
                     description="An API key lets one backend evaluate flags in one environment. Create one for each service that asks."
-                    action={<Button href="/api-keys/create">Create key</Button>}
+                    action={can.manage_api_keys && <Button href="/api-keys/create">Create key</Button>}
                 />
             ) : (
                 <Table className="mt-8">
@@ -100,9 +102,12 @@ export default function Index({ keys, app_url }: { keys: ApiKey[]; app_url: stri
                             <TableHeader>Environment</TableHeader>
                             <TableHeader>Key</TableHeader>
                             <TableHeader>Created</TableHeader>
-                            <TableHeader>
-                                <span className="sr-only">Actions</span>
-                            </TableHeader>
+                            {can.manage_api_keys && (
+                                // relative keeps the sr-only label inside the table's scroll box on narrow screens
+                                <TableHeader className="relative">
+                                    <span className="sr-only">Actions</span>
+                                </TableHeader>
+                            )}
                         </TableRow>
                     </TableHead>
                     <TableBody>
@@ -110,15 +115,20 @@ export default function Index({ keys, app_url }: { keys: ApiKey[]; app_url: stri
                             <TableRow key={apiKey.id}>
                                 <TableCell className="font-medium">{apiKey.name}</TableCell>
                                 <TableCell>
-                                    <Badge className="font-mono">{apiKey.environment?.key}</Badge>
+                                    <div className="flex flex-wrap gap-1">
+                                        <Badge className="font-mono">{apiKey.environment?.key}</Badge>
+                                        {apiKey.project && <ProjectBadge project={apiKey.project} />}
+                                    </div>
                                 </TableCell>
                                 <TableCell className="font-mono">{apiKey.prefix}…</TableCell>
                                 <TableCell className="text-zinc-500 dark:text-zinc-400">
                                     {date.format(new Date(apiKey.created_at))}
                                 </TableCell>
-                                <TableCell className="text-right">
-                                    <DeleteKey apiKey={apiKey} />
-                                </TableCell>
+                                {can.manage_api_keys && (
+                                    <TableCell className="text-right">
+                                        <DeleteKey apiKey={apiKey} />
+                                    </TableCell>
+                                )}
                             </TableRow>
                         ))}
                     </TableBody>

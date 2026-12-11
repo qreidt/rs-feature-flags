@@ -15,7 +15,7 @@ pub struct EvaluateFlags {
     pub attributes: Option<Map<String, Value>>,
 }
 
-/// Every flag in the key's environment, sorted by key as the SDK payload is. An off flag is in
+/// Every flag in the key's environment, or in its project there, sorted by key as the SDK payload is. An off flag is in
 /// it too, with no value, so a backend can tell it from a flag that doesn't exist.
 #[derive(Serialize)]
 pub struct Evaluations {
@@ -31,7 +31,7 @@ pub async fn store(
     key.load(ApiKey::environment).await?;
     let attributes = input.attributes.unwrap_or_default();
 
-    let features = flag_definitions::for_environment(&key.environment)
+    let features = flag_definitions::for_environment(&key.environment, key.project_id)
         .await?
         .into_iter()
         .map(|(flag, definition)| {

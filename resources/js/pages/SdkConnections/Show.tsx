@@ -1,4 +1,4 @@
-import { Head } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
 import { BackLink } from '@/components/back-link';
 import { Badge } from '@/components/catalyst/badge';
 import { Button } from '@/components/catalyst/button';
@@ -6,6 +6,7 @@ import { DescriptionDetails, DescriptionList, DescriptionTerm } from '@/componen
 import { Heading, Subheading } from '@/components/catalyst/heading';
 import { Code, Text } from '@/components/catalyst/text';
 import { CopyButton } from '@/components/copy-button';
+import { ProjectBadge } from '@/components/project-badge';
 import AppLayout from '@/layouts/app-layout';
 import { sdkSnippet } from '@/lib/sdk-snippet';
 import type { SdkConnection } from '@/types';
@@ -16,6 +17,7 @@ type Props = { connection: SdkConnection; endpoint: string; app_url: string };
 
 export default function Show({ connection, endpoint, app_url }: Props) {
     const snippet = sdkSnippet(app_url, connection.client_key);
+    const { can } = usePage().props.auth;
 
     return (
         <>
@@ -23,9 +25,11 @@ export default function Show({ connection, endpoint, app_url }: Props) {
             <BackLink href="/sdk-connections">SDK connections</BackLink>
             <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
                 <Heading>{connection.name}</Heading>
-                <Button outline href={`/sdk-connections/${connection.id}/edit`}>
-                    Edit
-                </Button>
+                {can.manage_sdk_connections && (
+                    <Button outline href={`/sdk-connections/${connection.id}/edit`}>
+                        Edit
+                    </Button>
+                )}
             </div>
             <DescriptionList className="mt-10">
                 <DescriptionTerm>Name</DescriptionTerm>
@@ -33,6 +37,10 @@ export default function Show({ connection, endpoint, app_url }: Props) {
                 <DescriptionTerm>Environment</DescriptionTerm>
                 <DescriptionDetails>
                     <Badge className="font-mono">{connection.environment?.key}</Badge>
+                </DescriptionDetails>
+                <DescriptionTerm>Project</DescriptionTerm>
+                <DescriptionDetails>
+                    {connection.project ? <ProjectBadge project={connection.project} /> : 'All projects'}
                 </DescriptionDetails>
                 <DescriptionTerm>Client key</DescriptionTerm>
                 <DescriptionDetails>

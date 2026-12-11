@@ -26,8 +26,8 @@ server-side API. A later phase adds A/B experiments with results computed in-hou
 
 ## Feature set
 
-Features 1 to 3 are **implemented** and merged (CQR-203 to CQR-219). Features 4 to 6
-are **implemented** and in review (CQR-220 to CQR-233). The other 10 are **planned**. They are grouped into the milestones of the Linear
+Features 1 to 6 are **implemented** and merged (CQR-203 to CQR-233). Feature 7 is
+**intended**, in progress since CQR-234. The other 9 are **planned**. They are grouped into the milestones of the Linear
 project, and [roadmap.md](./roadmap.md) tracks their status.
 
 ### v1 · Core
@@ -115,7 +115,28 @@ project, and [roadmap.md](./roadmap.md) tracks their status.
 ### v2 · Team features
 
 7. **Projects and roles.** Flags are grouped by project, and roles (viewer, editor,
-   admin) control who can change production.
+   admin) control who can change production. In progress: every user has a role, and
+   every page knows it (CQR-234). Users from before roles are admins, and a user created
+   without a role is a viewer. Viewers read everything and change nothing, editors
+   change flags, rules and SDK connections, and only admins change environments and API
+   keys. The server refuses a write the role doesn't allow, and pages hide its buttons
+   (CQR-235). An admin can mark an environment protected, and then only admins change a
+   flag's switch, rules, order or rollouts there. The seeder protects `production`
+   (CQR-236). Admins see everyone at `/users`, change a role from a select, and remove
+   a user, who is signed out on their next request. Nobody changes their own role or
+   removes themself, and there is always an admin left (CQR-237). An admin invites
+   someone with an email and a role and gets a link to send them, shown once and good
+   for 7 days; pending invitations list under the users, where an admin revokes them
+   (CQR-238). The invitee opens the link, picks a name and a password, and lands on
+   the dashboard with the invited role. A link works once (CQR-239). Flags can belong
+   to a project, such as checkout, which the seed data starts with (CQR-240).
+   Everyone sees the projects at `/projects` with how many flags each holds, and
+   admins create, rename and delete them; a project still holding flags can't be
+   deleted (CQR-241). Editors put a flag in a project when they create or edit it,
+   and anyone narrows the flags list to one project, or to the flags in none, with a
+   link they can share (CQR-242). An SDK connection or API key can be limited to one
+   project when it's created, so that app sees only that project's flags; a project
+   an app or backend still reads can't be deleted (CQR-243).
 8. **Revisions and audit log.** Every change starts as a draft you review and publish,
    with a history you can compare and roll back.
 9. **Saved groups.** Reusable lists of IDs or conditions that any rule can use.
@@ -142,7 +163,7 @@ project, and [roadmap.md](./roadmap.md) tracks their status.
   `checkout-redesign`.
 - **Default value:** what a flag returns when no rule matches.
 - **Environment:** an isolated copy of every flag's state and rules, such as development,
-  staging or production.
+  staging or production. A **protected** environment's flags change only by an admin.
 - **Attribute:** a fact about the user that the app sends for evaluation, such as `id`,
   `country` or `plan`.
 - **Rule:** an ordered list of conditions on attributes, all of which must match, with
@@ -165,6 +186,8 @@ project, and [roadmap.md](./roadmap.md) tracks their status.
 - **API key:** a backend's secret key for one environment's evaluations, `sk_` and 40
   letters and digits. The server stores its SHA-256 hash and its **prefix**, the first
   8 characters, never the secret itself.
+- **Role:** what a user may do. A **viewer** reads, an **editor** also changes flags and
+  SDK connections, and an **admin** also runs environments, API keys and users.
 - **Saved group:** a reusable list of IDs or conditions.
 - **Revision:** a versioned set of changes to a flag, drafted then published.
 - **Experiment:** a rule that splits users across **variations** and records which one

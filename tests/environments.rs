@@ -320,3 +320,99 @@ async fn unknown_keys_are_not_found_on_edit_update_and_delete(app: Application) 
 
     Ok(())
 }
+
+#[laravel::test]
+async fn the_seeder_protects_production_only(app: Application) -> laravel::Result<()> {
+    app.seed(seeders::environments).await;
+
+    for (key, protected) in [("development", false), ("staging", false), ("production", true)] {
+        assert_eq!(find(key).await?.protected, protected, "{key}");
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_new_environment_is_unprotected(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+
+    app.post("/environments")
+        .acting_as(&user)
+        .form([("key", "qa")])
+        .await
+        .assert_redirect_to("/environments");
+
+    assert!(!find("qa").await?.protected);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_admin_creates_a_protected_environment(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+
+    // A ticked switch sends `on`, as a checkbox does.
+    app.post("/environments")
+        .acting_as(&user)
+        .form([("key", "qa"), ("protected", "on")])
+        .await
+        .assert_redirect_to("/environments");
+
+    assert!(find("qa").await?.protected);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_admin_protects_and_unprotects_an_environment(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    create!(Environment::factory() { key: "staging" }).await?;
+
+    app.put("/environments/staging")
+        .acting_as(&user)
+        .form([("description", ""), ("protected", "on")])
+        .await
+        .assert_redirect_to("/environments");
+    assert!(find("staging").await?.protected);
+
+    // An unticked switch sends nothing.
+    app.put("/environments/staging")
+        .acting_as(&user)
+        .form([("description", "")])
+        .await
+        .assert_redirect_to("/environments");
+    assert!(!find("staging").await?.protected);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_edit_form_gets_protected(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    create!(Environment::factory().protected() { key: "production" }).await?;
+
+    app.get("/environments/production/edit")
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .equals("environment.protected", true);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_editor_cannot_protect_an_environment(app: Application) -> laravel::Result<()> {
+    let editor = User::factory().editor().create().await?;
+    create!(Environment::factory() { key: "staging" }).await?;
+
+    app.put("/environments/staging")
+        .acting_as(&editor)
+        .form([("description", ""), ("protected", "on")])
+        .await
+        .assert_forbidden();
+
+    assert!(!find("staging").await?.protected);
+
+    Ok(())
+}

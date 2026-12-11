@@ -1,8 +1,9 @@
-import { ArrowDownIcon, ArrowUpIcon } from '@heroicons/react/16/solid';
+import { ArrowDownIcon, ArrowUpIcon, LockClosedIcon } from '@heroicons/react/16/solid';
 import { Form, Head, router, usePage } from '@inertiajs/react';
 import clsx from 'clsx';
 import { Fragment, useState } from 'react';
 import { BackLink } from '@/components/back-link';
+import { Badge } from '@/components/catalyst/badge';
 import { Button } from '@/components/catalyst/button';
 import { DescriptionDetails, DescriptionList, DescriptionTerm } from '@/components/catalyst/description-list';
 import { Dialog, DialogActions, DialogDescription, DialogTitle } from '@/components/catalyst/dialog';
@@ -148,7 +149,31 @@ function RolloutControl({ url, percentage, number }: { url: string; percentage: 
     );
 }
 
-function EnvironmentRules({ flag, environment, row }: { flag: Flag; environment: Environment; row?: FlagEnvironment }) {
+/** What someone who can't change an environment sees in place of the switch: the state, with nothing to press. */
+function EnvironmentState({ environment, enabled }: { environment: Environment; enabled: boolean }) {
+    return (
+        <div>
+            <div className="flex items-center justify-between gap-4">
+                <span className="font-mono text-base/6 font-medium text-zinc-950 sm:text-sm/6 dark:text-white">
+                    {environment.key}
+                </span>
+                <Badge color={enabled ? 'green' : 'zinc'}>{enabled ? 'On' : 'Off'}</Badge>
+            </div>
+            {environment.description && <Text>{environment.description}</Text>}
+        </div>
+    );
+}
+
+type EnvironmentRulesProps = {
+    flag: Flag;
+    environment: Environment;
+    row?: FlagEnvironment;
+    canChange: boolean;
+    /** Someone who changes flags elsewhere, kept out of this environment by its protection. */
+    locked: boolean;
+};
+
+function EnvironmentRules({ flag, environment, row, canChange, locked }: EnvironmentRulesProps) {
     const enabled = row?.enabled ?? false;
     const rules = row?.targeting_rules ?? [];
     const rulesUrl = `/flags/${flag.key}/environments/${environment.key}/rules`;
@@ -160,11 +185,23 @@ function EnvironmentRules({ flag, environment, row }: { flag: Flag; environment:
 
     return (
         <li className="py-6">
-            <SwitchField>
-                <Label className="font-mono">{environment.key}</Label>
-                {environment.description && <Description>{environment.description}</Description>}
-                <Switch color="green" checked={enabled} onChange={toggle} />
-            </SwitchField>
+            {canChange ? (
+                <SwitchField>
+                    <Label className="font-mono">{environment.key}</Label>
+                    {environment.description && <Description>{environment.description}</Description>}
+                    <Switch color="green" checked={enabled} onChange={toggle} />
+                </SwitchField>
+            ) : (
+                <EnvironmentState environment={environment} enabled={enabled} />
+            )}
+            {locked && (
+                <Text className="mt-4 flex items-center gap-2">
+                    <LockClosedIcon className="size-4 shrink-0 fill-zinc-500 dark:fill-zinc-400" />
+                    <span>
+                        Only admins can change <span className="font-mono">{environment.key}</span>.
+                    </span>
+                </Text>
+            )}
             {!enabled && <Text className="mt-4">Off. Apps get no value here, whatever the rules say.</Text>}
             <div className={clsx('mt-4', !enabled && 'opacity-50')}>
                 {rules.length === 0 ? (
@@ -182,7 +219,7 @@ function EnvironmentRules({ flag, environment, row }: { flag: Flag; environment:
                                             <RuleSentence rule={rule} />
                                         </p>
                                         {rule.description && <Text>{rule.description}</Text>}
-                                        {rule.rollout_percentage !== null && (
+                                        {canChange && rule.rollout_percentage !== null && (
                                             <RolloutControl
                                                 url={`${rulesUrl}/${rule.id}/rollout`}
                                                 percentage={rule.rollout_percentage}
@@ -191,31 +228,33 @@ function EnvironmentRules({ flag, environment, row }: { flag: Flag; environment:
                                         )}
                                     </div>
                                     {/* `invisible` rather than left out, so the buttons line up from rule to rule. */}
-                                    <div className="-my-1.5 flex shrink-0">
-                                        <Button
-                                            plain
-                                            className={clsx(index === 0 && 'invisible')}
-                                            aria-label={`Move rule ${index + 1} up`}
-                                            onClick={() => move(rule, 'up')}
-                                        >
-                                            <ArrowUpIcon />
-                                        </Button>
-                                        <Button
-                                            plain
-                                            className={clsx(index === rules.length - 1 && 'invisible')}
-                                            aria-label={`Move rule ${index + 1} down`}
-                                            onClick={() => move(rule, 'down')}
-                                        >
-                                            <ArrowDownIcon />
-                                        </Button>
-                                        <Button
-                                            plain
-                                            href={`${rulesUrl}/${rule.id}/edit`}
-                                            aria-label={`Edit rule ${index + 1}`}
-                                        >
-                                            Edit
-                                        </Button>
-                                    </div>
+                                    {canChange && (
+                                        <div className="-my-1.5 flex shrink-0">
+                                            <Button
+                                                plain
+                                                className={clsx(index === 0 && 'invisible')}
+                                                aria-label={`Move rule ${index + 1} up`}
+                                                onClick={() => move(rule, 'up')}
+                                            >
+                                                <ArrowUpIcon />
+                                            </Button>
+                                            <Button
+                                                plain
+                                                className={clsx(index === rules.length - 1 && 'invisible')}
+                                                aria-label={`Move rule ${index + 1} down`}
+                                                onClick={() => move(rule, 'down')}
+                                            >
+                                                <ArrowDownIcon />
+                                            </Button>
+                                            <Button
+                                                plain
+                                                href={`${rulesUrl}/${rule.id}/edit`}
+                                                aria-label={`Edit rule ${index + 1}`}
+                                            >
+                                                Edit
+                                            </Button>
+                                        </div>
+                                    )}
                                 </li>
                             ))}
                         </ol>
@@ -225,14 +264,18 @@ function EnvironmentRules({ flag, environment, row }: { flag: Flag; environment:
                     </>
                 )}
             </div>
-            <Button outline className="mt-4" href={`${rulesUrl}/create`}>
-                Add rule
-            </Button>
+            {canChange && (
+                <Button outline className="mt-4" href={`${rulesUrl}/create`}>
+                    Add rule
+                </Button>
+            )}
         </li>
     );
 }
 
-function Environments({ flag, environments }: { flag: Flag; environments: Environment[] }) {
+type EnvironmentsProps = { flag: Flag; environments: Environment[]; changeable: string[]; canEdit: boolean };
+
+function Environments({ flag, environments, changeable, canEdit }: EnvironmentsProps) {
     const rows = new Map(flag.flag_environments?.map((row) => [row.environment_id, row]));
 
     return (
@@ -249,14 +292,20 @@ function Environments({ flag, environments }: { flag: Flag; environments: Enviro
                 </Text>
             ) : (
                 <ul className="mt-6 max-w-2xl divide-y divide-zinc-950/5 border-t border-zinc-950/5 dark:divide-white/5 dark:border-white/5">
-                    {environments.map((environment) => (
-                        <EnvironmentRules
-                            key={environment.id}
-                            flag={flag}
-                            environment={environment}
-                            row={rows.get(environment.id)}
-                        />
-                    ))}
+                    {environments.map((environment) => {
+                        const canChange = changeable.includes(environment.key);
+
+                        return (
+                            <EnvironmentRules
+                                key={environment.id}
+                                flag={flag}
+                                environment={environment}
+                                row={rows.get(environment.id)}
+                                canChange={canChange}
+                                locked={canEdit && !canChange}
+                            />
+                        );
+                    })}
                 </ul>
             )}
         </section>
@@ -336,22 +385,42 @@ function TestAttributes({ flag, environments }: { flag: Flag; environments: Envi
     );
 }
 
-export default function Show({ flag, environments }: { flag: Flag; environments: Environment[] }) {
+type ShowProps = {
+    flag: Flag;
+    environments: Environment[];
+    /** Keys of the environments where the signed-in user may change this flag. */
+    changeable_environments: string[];
+};
+
+export default function Show({ flag, environments, changeable_environments }: ShowProps) {
+    const canEdit = usePage().props.auth.can.manage_flags;
+
     return (
         <>
             <Head title={flag.key} />
             <BackLink href="/flags">Flags</BackLink>
             <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                    <Heading className="font-mono">{flag.key}</Heading>
-                    <FlagTypeBadge type={flag.value_type} />
+                <div>
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                        <Heading className="font-mono">{flag.key}</Heading>
+                        <FlagTypeBadge type={flag.value_type} />
+                    </div>
+                    <Text className="mt-1">
+                        {flag.project ? (
+                            <TextLink href={`/flags?project=${flag.project.key}`}>{flag.project.name}</TextLink>
+                        ) : (
+                            'No project'
+                        )}
+                    </Text>
                 </div>
-                <div className="flex gap-4">
-                    <Button outline href={`/flags/${flag.key}/edit`}>
-                        Edit
-                    </Button>
-                    <DeleteFlag flag={flag} />
-                </div>
+                {canEdit && (
+                    <div className="flex gap-4">
+                        <Button outline href={`/flags/${flag.key}/edit`}>
+                            Edit
+                        </Button>
+                        <DeleteFlag flag={flag} />
+                    </div>
+                )}
             </div>
             <DescriptionList className="mt-10">
                 <DescriptionTerm>Description</DescriptionTerm>
@@ -369,7 +438,12 @@ export default function Show({ flag, environments }: { flag: Flag; environments:
                 <DescriptionTerm>Updated</DescriptionTerm>
                 <DescriptionDetails>{dateTime.format(new Date(flag.updated_at))}</DescriptionDetails>
             </DescriptionList>
-            <Environments flag={flag} environments={environments} />
+            <Environments
+                flag={flag}
+                environments={environments}
+                changeable={changeable_environments}
+                canEdit={canEdit}
+            />
             <TestAttributes flag={flag} environments={environments} />
         </>
     );

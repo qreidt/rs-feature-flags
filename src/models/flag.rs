@@ -1,10 +1,11 @@
-use laravel::model::{Faker, HasMany, IntoCreate, create, factory, model};
+use laravel::auth::policy;
+use laravel::model::{BelongsTo, Faker, HasMany, IntoCreate, create, factory, model};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 use serde_json::{Number, Value, json};
 
-use crate::models::FlagEnvironment;
+use crate::models::{Environment, FlagEnvironment, Project, User};
 
 #[model(route_key = "key")]
 pub struct Flag {
@@ -13,11 +14,14 @@ pub struct Flag {
     pub value_type: ValueType,
     pub description: Option<String>,
     pub default_value: Value,
+    pub project_id: Option<u64>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 
     #[has_many]
     pub flag_environments: HasMany<FlagEnvironment>,
+    #[belongs_to]
+    pub project: BelongsTo<Option<Project>>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
@@ -52,6 +56,31 @@ impl ValueType {
             Self::Number => "a number",
             Self::Json => "valid JSON",
         }
+    }
+}
+
+/// Editors and admins change flags, and everything on a flag's page that saves: switches, rules,
+/// their order and rollouts.
+pub struct FlagPolicy;
+
+#[policy]
+impl FlagPolicy {
+    pub fn create(user: &User) -> bool {
+        user.can_edit()
+    }
+
+    pub fn update(user: &User, _flag: &Flag) -> bool {
+        user.can_edit()
+    }
+
+    pub fn delete(user: &User, _flag: &Flag) -> bool {
+        user.can_edit()
+    }
+
+    /// A flag's switch, rules, order and rollouts in one environment. A protected environment is
+    /// for admins only.
+    pub fn update_environment(user: &User, _flag: &Flag, environment: &Environment) -> bool {
+        user.is_admin() || (user.can_edit() && !environment.protected)
     }
 }
 

@@ -1,4 +1,4 @@
-use app::models::{Environment, Flag, FlagEnvironment, User, ValueType};
+use app::models::{Environment, Flag, FlagEnvironment, Project, User, ValueType};
 use laravel::model::create;
 use laravel::testing::prelude::*;
 
@@ -593,6 +593,251 @@ async fn unknown_keys_are_not_found_on_edit_update_and_delete(app: Application) 
         .await
         .assert_not_found();
     app.delete("/flags/nope").acting_as(&user).await.assert_not_found();
+
+    Ok(())
+}
+
+async fn checkout_and_search() -> laravel::Result<(Project, Project)> {
+    let search = create!(Project::factory() { key: "search", name: "Search" }).await?;
+    let checkout = create!(Project::factory() { key: "checkout", name: "Checkout" }).await?;
+
+    Ok((checkout, search))
+}
+
+#[laravel::test]
+async fn the_forms_list_projects_by_name(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    checkout_and_search().await?;
+    create!(Flag::factory() { key: "checkout-redesign" }).await?;
+
+    for url in ["/flags/create", "/flags/checkout-redesign/edit"] {
+        app.get(url)
+            .acting_as(&user)
+            .await
+            .assert_inertia()
+            .has_count("projects", 2)
+            .equals("projects.0.key", "checkout")
+            .equals("projects.1.key", "search");
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_flag_saves_with_a_project_or_with_none(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let (checkout, _) = checkout_and_search().await?;
+
+    let id = checkout.id.to_string();
+    app.post("/flags")
+        .acting_as(&user)
+        .form([
+            ("key", "checkout-redesign"),
+            ("value_type", "boolean"),
+            ("default_value", "false"),
+            ("project_id", id.as_str()),
+        ])
+        .await
+        .assert_redirect_to("/flags/checkout-redesign");
+    app.post("/flags")
+        .acting_as(&user)
+        .form([
+            ("key", "max-upload-mb"),
+            ("value_type", "number"),
+            ("default_value", "10"),
+            ("project_id", ""),
+        ])
+        .await
+        .assert_redirect_to("/flags/max-upload-mb");
+
+    assert_eq!(find("checkout-redesign").await?.project_id, Some(checkout.id));
+    assert_eq!(find("max-upload-mb").await?.project_id, None);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_project_changes_on_edit_or_goes(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let (checkout, search) = checkout_and_search().await?;
+    Flag::factory()
+        .create()
+        .key("checkout-redesign")
+        .project_id(Some(checkout.id))
+        .await?;
+
+    let id = search.id.to_string();
+    app.put("/flags/checkout-redesign")
+        .acting_as(&user)
+        .form([("default_value", "false"), ("project_id", id.as_str())])
+        .await
+        .assert_redirect_to("/flags/checkout-redesign");
+    assert_eq!(find("checkout-redesign").await?.project_id, Some(search.id));
+
+    app.put("/flags/checkout-redesign")
+        .acting_as(&user)
+        .form([("default_value", "false"), ("project_id", "")])
+        .await
+        .assert_redirect_to("/flags/checkout-redesign");
+    assert_eq!(find("checkout-redesign").await?.project_id, None);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_unknown_project_is_a_field_error(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let (checkout, _) = checkout_and_search().await?;
+    Flag::factory()
+        .create()
+        .key("checkout-redesign")
+        .project_id(Some(checkout.id))
+        .await?;
+
+    app.post("/flags")
+        .acting_as(&user)
+        .form([
+            ("key", "new-flag"),
+            ("value_type", "boolean"),
+            ("default_value", "false"),
+            ("project_id", "999999"),
+        ])
+        .await
+        .assert_invalid_messages(&[("project_id", "Choose a project from the list.")]);
+    app.put("/flags/checkout-redesign")
+        .acting_as(&user)
+        .form([("default_value", "false"), ("project_id", "999999")])
+        .await
+        .assert_invalid_messages(&[("project_id", "Choose a project from the list.")]);
+
+    app.assert_database_count("flags", 1).await;
+    assert_eq!(find("checkout-redesign").await?.project_id, Some(checkout.id));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_flag_page_carries_its_project(app: Application) -> laravel::Result<()> {
+    let user = User::factory().viewer().create().await?;
+    let (checkout, _) = checkout_and_search().await?;
+    Flag::factory()
+        .create()
+        .key("checkout-redesign")
+        .project_id(Some(checkout.id))
+        .await?;
+    Flag::factory().create().key("max-upload-mb").await?;
+
+    app.get("/flags/checkout-redesign")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("flag.project.key", "checkout")
+        .equals("flag.project.name", "Checkout");
+    app.get("/flags/max-upload-mb")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("flag.project", serde_json::Value::Null);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_list_filters_by_project(app: Application) -> laravel::Result<()> {
+    let user = User::factory().viewer().create().await?;
+    let (checkout, search) = checkout_and_search().await?;
+    Flag::factory()
+        .create()
+        .key("checkout-redesign")
+        .project_id(Some(checkout.id))
+        .await?;
+    Flag::factory()
+        .create()
+        .key("one-click-pay")
+        .project_id(Some(checkout.id))
+        .await?;
+    Flag::factory()
+        .create()
+        .key("fuzzy-search")
+        .project_id(Some(search.id))
+        .await?;
+    Flag::factory().create().key("max-upload-mb").await?;
+
+    app.get("/flags")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("flags.total", 4)
+        .has_count("projects", 2)
+        .equals("projects.0.key", "checkout")
+        .equals("projects.1.key", "search");
+
+    app.get("/flags?project=checkout")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("filter.project", "checkout")
+        .equals("flags.total", 2)
+        .each("flags.data", |flag| flag.equals("project_id", checkout.id).etc());
+
+    app.get("/flags?project=none")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("filter.project", "none")
+        .equals("flags.total", 1)
+        .equals("flags.data.0.key", "max-upload-mb");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_unknown_project_lists_nothing(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    Flag::factory().create().await?;
+
+    app.get("/flags?project=nope")
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Flags/Index")
+        .equals("filter.project", "nope")
+        .equals("flags.total", 0);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_filtered_list_keeps_its_filter_on_page_two(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let (checkout, _) = checkout_and_search().await?;
+    let id = checkout.id;
+    Flag::factory()
+        .count(51)
+        .state(move |flag, _| flag.project_id(Some(id)))
+        .create()
+        .await?;
+    Flag::factory().create().await?;
+
+    app.get("/flags?project=checkout")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("flags.total", 51)
+        .satisfies("flags.links", |links: Vec<serde_json::Value>| {
+            links.iter().any(|link| {
+                link["url"]
+                    .as_str()
+                    .is_some_and(|url| url.contains("project=checkout") && url.contains("page=2"))
+            })
+        });
+
+    app.get("/flags?project=checkout&page=2")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .has_count("flags.data", 1);
 
     Ok(())
 }

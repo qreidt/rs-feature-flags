@@ -2,12 +2,19 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::http::middleware::PreventRequestForgery;
 use laravel::prelude::*;
 
-use crate::http::handlers::{api_keys, dashboard, environments, flags, sdk_connections, session};
+use crate::http::handlers::{
+    api_keys, dashboard, environments, flags, invitation_acceptances, invitations, projects, sdk_connections, session,
+    users,
+};
 
 pub fn routes(route: &mut Router) {
     route.middleware(RedirectIfAuthenticated).group(|route| {
         route.get("/login", session::create);
         route.post("/login", session::store);
+        // `{invitation}` holds the link's token here. The router allows one parameter name per
+        // position, and `DELETE /invitations/{invitation}` takes the id.
+        route.get("/invitations/{invitation}", invitation_acceptances::create);
+        route.post("/invitations/{invitation}", invitation_acceptances::store);
     });
 
     route.middleware(Authenticate).group(|route| {
@@ -50,6 +57,12 @@ pub fn routes(route: &mut Router) {
             "/flags/{flag}/environments/{environment}/rules/{targeting_rule}/rollout",
             flags::environments::rules::rollout::update,
         );
+        route.get("/projects", projects::index);
+        route.post("/projects", projects::store);
+        route.get("/projects/create", projects::create);
+        route.get("/projects/{project}/edit", projects::edit);
+        route.put("/projects/{project}", projects::update);
+        route.delete("/projects/{project}", projects::destroy);
         route.get("/environments", environments::index);
         route.post("/environments", environments::store);
         route.get("/environments/create", environments::create);
@@ -67,6 +80,12 @@ pub fn routes(route: &mut Router) {
         route.post("/api-keys", api_keys::store);
         route.get("/api-keys/create", api_keys::create);
         route.delete("/api-keys/{api_key}", api_keys::destroy);
+        route.get("/users", users::index);
+        route.put("/users/{user}", users::update);
+        route.delete("/users/{user}", users::destroy);
+        route.get("/invitations/create", invitations::create);
+        route.post("/invitations", invitations::store);
+        route.delete("/invitations/{invitation}", invitations::destroy);
         route.post("/logout", session::destroy);
     });
 

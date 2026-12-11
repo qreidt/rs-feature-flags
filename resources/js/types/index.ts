@@ -1,7 +1,21 @@
+/** Viewers read, editors change flags, admins also run environments, keys and users. */
+export type Role = 'viewer' | 'editor' | 'admin';
+
 export type User = {
     id: number;
     name: string;
     email: string;
+    role: Role;
+};
+
+/** What the signed-in user may change, from the server's policies. All false for a guest. */
+export type Can = {
+    manage_flags: boolean;
+    manage_environments: boolean;
+    manage_sdk_connections: boolean;
+    manage_api_keys: boolean;
+    manage_users: boolean;
+    manage_projects: boolean;
 };
 
 export type ValueType = 'boolean' | 'string' | 'number' | 'json';
@@ -12,17 +26,36 @@ export type Flag = {
     value_type: ValueType;
     description: string | null;
     default_value: unknown;
+    project_id: number | null;
     created_at: string;
     updated_at: string;
     flag_environments?: FlagEnvironment[];
+    /** Only when the server loaded it: null for a flag in no project. */
+    project?: Project | null;
 };
 
 export type Environment = {
     id: number;
     key: string;
     description: string | null;
+    /** Only admins change a flag's switch, rules, order or rollouts here. */
+    protected: boolean;
     created_at: string;
     updated_at: string;
+};
+
+/** A group of related flags. A flag is in at most one. */
+export type Project = {
+    id: number;
+    key: string;
+    name: string;
+    description: string | null;
+    created_at: string;
+    updated_at: string;
+    /** Only when the server counted them. */
+    flags_count?: number;
+    sdk_connections_count?: number;
+    api_keys_count?: number;
 };
 
 /** One app reading one environment's flags. The client key is public: it ships in the app's code. */
@@ -30,10 +63,13 @@ export type SdkConnection = {
     id: number;
     name: string;
     environment_id: number;
+    /** `null` reads every flag. */
+    project_id: number | null;
     client_key: string;
     created_at: string;
     updated_at: string;
     environment?: Environment;
+    project?: Project | null;
 };
 
 /**
@@ -44,10 +80,34 @@ export type ApiKey = {
     id: number;
     name: string;
     environment_id: number;
+    /** `null` evaluates every flag. */
+    project_id: number | null;
     prefix: string;
     created_at: string;
     updated_at: string;
     environment?: Environment;
+    project?: Project | null;
+};
+
+/** Someone asked to create an account with a role. The link's token never comes back. */
+export type Invitation = {
+    id: number;
+    email: string;
+    role: Role;
+    invited_by: number | null;
+    expires_at: string;
+    accepted_at: string | null;
+    created_at: string;
+    updated_at: string;
+    /** Null once the admin who sent it is removed. */
+    inviter?: User | null;
+};
+
+/** Flashed to the users page once, right after an invitation is saved. */
+export type IssuedInvitation = {
+    email: string;
+    link: string;
+    expires_at: string;
 };
 
 /** Flashed to the key list once, right after a key is issued. */
@@ -132,11 +192,12 @@ declare module '@inertiajs/core' {
         flashDataType: {
             evaluations?: Evaluation[];
             issued_key?: IssuedKey;
+            issued_invitation?: IssuedInvitation;
         };
         sharedPageProps: {
             name: string;
             status: string | null;
-            auth: { user: User | null };
+            auth: { user: User | null; can: Can };
         };
     }
 }

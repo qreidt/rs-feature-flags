@@ -77,6 +77,11 @@ export default function Edit({ connection }: { connection: SdkConnection }) {
                                     <Input value={connection.environment?.key ?? ''} className="font-mono" readOnly />
                                 </Field>
                                 <Field disabled>
+                                    <Label>Project</Label>
+                                    <Description>Fixed when the connection was created.</Description>
+                                    <Input value={connection.project?.name ?? 'All projects'} readOnly />
+                                </Field>
+                                <Field disabled>
                                     <Label>Client key</Label>
                                     <Description>Fixed when the connection was created.</Description>
                                     <Input value={connection.client_key} className="font-mono" readOnly />

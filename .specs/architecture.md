@@ -41,7 +41,8 @@ From `AGENTS.md`:
 
 1. A route in `src/routes/web.rs` maps to a handler in `src/http/handlers/`.
 2. The handler returns `inertia::render("Page", props! { ... })`.
-3. `HandleInertiaRequests` adds the shared props: `name`, `status` and `auth.user`.
+3. `HandleInertiaRequests` adds the shared props: `name`, `status`, `auth.user` and
+   `auth.can` (CQR-235).
 4. `resources/views/app.html` loads the Vite entry `resources/js/app.tsx` and the page
    component `resources/js/pages/<Page>.tsx`.
 5. Later visits go through Inertia's client-side router and return JSON.
@@ -83,7 +84,8 @@ always expect JSON, whatever the `Accept` header, so their 401s and 422s are JSO
 
 - `resources/js/layouts/app-layout.tsx`: the sidebar shell (CQR-200), attached as
   `Page.layout = AppLayout`. The header is the shared `name`, the nav has Dashboard,
-  Flags, Environments, SDK connections and API keys, and the user menu holds Sign out.
+  Flags, Projects (since CQR-241), Environments, SDK connections, API keys and, for
+  admins, Users (since CQR-237), and the user menu holds Sign out.
 - `resources/js/pages/Dashboard.tsx`: the home page, an empty state for now (CQR-202).
 - The starter's Welcome page, its WebGPU terrain, `resources/images/`, the `vgpu`
   packages and the WGSL Vite plugin are gone (CQR-202).
@@ -441,6 +443,128 @@ merged as PR #9:
   production yet.
 - Backends authenticate with an API key instead, on `POST /api/evaluations` only
   (CQR-232, see Evaluation).
+
+**Implemented (CQR-234),** built 2026-12-07 in the cycle
+[`cqr-234-add-a-role-to-every-user`](./.cycles/cqr-234-add-a-role-to-every-user/plan.md):
+
+- A forward migration, `add_role_to_users_table`, adds `users.role`, a string of at
+  most 16 characters defaulting to `viewer`, then sets every existing row to `admin`, in
+  the same transaction. Users from v1 keep changing everything; a user inserted later
+  without a role can change nothing.
+- `src/models/user.rs`: `Role`, an enum column stored snake_case (`viewer`, `editor`,
+  `admin`) that derives `Enum`, and `#[default] role: Role` on `User`. A row with any
+  other role fails to load. `User::can_edit()` is true for editors and admins,
+  `User::is_admin()` for admins.
+- `UserFactory` makes admins, with `editor()` and `viewer()` states, so tests that sign
+  in and change things need no role.
+- `HandleInertiaRequests` adds `role` to `auth.user`. The `User` type gains it.
+- The `database` seeder adds `editor@example.com` (Ana Souza) and `viewer@example.com`
+  (Bruno Lima) beside `test@example.com`, all with password `password`.
+- Nothing checks the role yet. CQR-235 adds the policies.
+
+**Implemented (CQR-235),** built 2026-12-07 in the cycle
+[`cqr-235-make-viewers-read-only`](./.cycles/cqr-235-make-viewers-read-only/plan.md):
+
+- One `#[policy]` per resource, beside its model: `FlagPolicy` and
+  `SdkConnectionPolicy` let editors and admins `create`, `update` and `delete`, and
+  `EnvironmentPolicy` lets admins only. `ApiKeyPolicy` has `create` and `delete`, admins
+  only, and no `update`, since nothing edits a key.
+- Every write checks its policy before it validates or saves: the input structs with
+  `#[validate(authorize(Policy::ability, route("param")))]`, or a hand-written
+  `authorize` where the input loads the flag itself, and handlers without an input with
+  `user.authorize(...)`. The rule, move, rollout and switch writes all check
+  `FlagPolicy::update` on their flag. A refused write is a 403 and changes nothing.
+- The create and edit form pages check the same ability as the form they render, so a
+  viewer gets a 403 on `/flags/create` too.
+- Reading stays open to every role, and so does "Test attributes", which writes
+  nothing.
+- `HandleInertiaRequests` shares `auth.can`: `manage_flags`, `manage_environments`,
+  `manage_sdk_connections` and `manage_api_keys`, each the `create` ability of its
+  policy, all `false` for a guest. `manage_users` (CQR-237) and `manage_projects`
+  (CQR-241) came later. Pages hide the buttons a role can't use: a viewer's
+  flag page shows an On or Off badge in place of each switch, with no rule controls.
+
+**Implemented (CQR-236),** built 2026-12-07 in the cycle
+[`cqr-236-protect-production-from-editors`](./.cycles/cqr-236-protect-production-from-editors/plan.md):
+
+- `FlagPolicy::update_environment(user, flag, environment)` passes admins, and editors
+  where the environment isn't `protected` (see Data). The switch, the rule create, edit,
+  update and delete, the move and the rollout check it in place of
+  `FlagPolicy::update`: the three inputs through
+  `#[validate(authorize(FlagPolicy::update_environment, route("flag"), route("environment")))]`,
+  `NewTargetingRule` in its own `authorize`, and the rule handlers through
+  `user.authorize(.., (&flag, &environment))`.
+- `flags::show` adds `changeable_environments`, the keys of the environments where the
+  user passes that ability, so the page asks the policy rather than the role. A
+  protected environment shows an editor its On or Off badge and "Only admins can change
+  {environment}." with a lock, in place of its controls. A viewer gets the badge alone.
+- Flag create, edit and delete keep `FlagPolicy::create`, `update` and `delete`, so an
+  editor still changes a flag's default value or deletes it (see Known technical gaps).
+
+**Implemented (CQR-237),** built 2026-12-07 in the cycle
+[`cqr-237-manage-users`](./.cycles/cqr-237-manage-users/plan.md):
+
+- `UserPolicy` in `src/models/user.rs`: `view_any`, `update` and `delete`, admins only.
+  `auth.can.manage_users` comes from `view_any`, and the sidebar shows Users only then.
+- `src/http/handlers/users.rs`: `index` on `GET /users`, users by name; `update` on
+  `PUT /users/{user}` with `ChangeRole { role }`; `destroy` on `DELETE /users/{user}`.
+  Both writes redirect to `/users`.
+- Changing your own role is a `role` error and removing yourself a `user` error. The
+  self and last-admin rules are errors on the page, not 403s, so they sit in the
+  handler, not the policy.
+- `User::is_last_admin` reads the admins' ids with `lock_for_update`, and both writes
+  call it inside `db::transaction` before demoting or deleting: "Keep at least one
+  admin." In one request the last admin can only be the one acting, whom the self rule
+  already stops; the lock is for two admins demoting or removing each other at once.
+- Removing deletes the row. The session guard finds no user behind the session or the
+  remember cookie on the next request, so the user lands on `/login`.
+
+**Implemented (CQR-238),** built 2026-12-07 in the cycle
+[`cqr-238-invite-a-user`](./.cycles/cqr-238-invite-a-user/plan.md):
+
+- `InvitationPolicy` in `src/models/invitation.rs`: `create` and `delete`, admins only.
+  The Users page is admin-only already, so no new `auth.can` key.
+- `src/http/handlers/invitations.rs`, behind `Authenticate`: `create` on
+  `GET /invitations/create` renders `Invitations/Create`; `store` on `POST /invitations`
+  takes `NewInvitation { email, role }` with `authorize(InvitationPolicy::create)`;
+  `destroy` on `DELETE /invitations/{invitation}`. Both writes redirect to `/users`.
+- `store` lowercases the email first, as sign-in does (CQR-201). A user's email is an
+  `email` error, "Someone already uses this email.", and a pending invitation's is
+  "There's already a pending invitation for this email." An expired or accepted one
+  doesn't block a new invitation.
+- `store` flashes `issued_invitation`, the email, the link and the expiry, once, as
+  API keys flash their secret (CQR-228). The link is `{APP_URL}/invitations/{token}`,
+  since the admin pastes it elsewhere. CQR-239 serves that path.
+- `users::index` adds `invitations`: the pending ones with their `inviter`, soonest
+  expiry first.
+
+**Implemented (CQR-239),** built 2026-12-07 in the cycle
+[`cqr-239-accept-an-invitation`](./.cycles/cqr-239-accept-an-invitation/plan.md):
+
+- `src/http/handlers/invitation_acceptances.rs`, a sub-resource of invitations, in the
+  `RedirectIfAuthenticated` group beside `/login`: `create` on
+  `GET /invitations/{invitation}` renders `Invitations/Accept` with the invitation's
+  `email` and `role`; `store` on `POST /invitations/{invitation}` takes
+  `NewAccount { name, password }`. A signed-in user goes to the dashboard.
+- The parameter is `{invitation}` but holds the link's token, read as
+  `Params<String>`: the router allows one parameter name per position, and
+  `DELETE /invitations/{invitation}` takes the id. `/invitations/create` is a fixed
+  segment, so it still wins.
+- `NewAccount`: `name` required, at most 255 characters; `password` with
+  `password(min = 12)`, "Use at least 12 characters.", and `confirmed`, "The passwords
+  don't match."
+- `store` runs `db::transaction`: `find_pending` again, `create!(User)` with the
+  invitation's email and role, then `accepted_at`. `auth.login` comes after the commit,
+  so a rolled-back accept leaves no session. `email_verified_at` stays empty: the
+  admin sent the link, not the app.
+- `find_pending` takes `lock_for_update`, so a second submit of one link waits for the
+  first and then finds it accepted.
+- A missing invitation is `NoLongerValid`, which derives `Status` with
+  `#[status(404)]` and the message "This invitation link is no longer valid. Ask an
+  admin for a new one." HTML error pages show only the reason phrase for a 404, so
+  `src/app.rs` registers a renderer that puts the message on the `Error` page; JSON
+  requests keep the default, which already carries it.
+
 **Implemented (CQR-200 and CQR-202),** built 2026-12-05 in the cycle
 [`cqr-200-build-the-app-shell-layout`](./.cycles/cqr-200-build-the-app-shell-layout/plan.md):
 
@@ -483,6 +607,12 @@ merged as PR #6:
   each, so their ids follow that order, which is the order the admin lists them in.
   `database` calls it before `flags`. `laravel db:seed environments` adds them to an
   existing database, once: the unique key rejects a second run.
+- Since CQR-236, `environments.protected`, a boolean defaulting to false, added by the
+  forward migration `add_protected_to_environments_table`, which protects nothing: it
+  can't know which environment is production. `#[default] protected: bool` on
+  `Environment`, a `protected()` factory state, and a "Protected" switch on both
+  environment forms. The inputs take it as `#[serde(default)] bool`, since a browser
+  leaves an unticked switch out. The seeder protects `production` only.
 
 **Implemented (CQR-211),** built 2026-12-05 in the cycle
 [`cqr-211-turn-a-flag-on-or-off-per-environment`](./.cycles/cqr-211-turn-a-flag-on-or-off-per-environment/plan.md),
@@ -566,13 +696,115 @@ merged as PR #9:
   stateless-auth guide does it, and `prefix` its first 8 characters, for telling keys
   apart in a list. `#[serde(skip)]` keeps `secret_hash` out of every page and JSON
   response.
-- `ApiKey::issue(&environment, name)` creates a key and returns it with its secret, the
+- `ApiKey::issue(&environment, project, name)` creates a key and returns it with its secret, the
   only time the server holds one. `ApiKey::find_by_secret(secret)` hashes what it's
   given and looks the hash up, so any other text, the prefix and the hash included,
   finds nothing. No hook: the secret has to come back to the caller.
   `ApiKeyFactory` makes a `fake.company()` name in a new environment, with the prefix
   and hash of a secret nobody keeps.
 - No `Environment::api_keys` relationship: nothing lists one environment's keys.
+
+**Implemented (CQR-238),** built 2026-12-07 in the cycle
+[`cqr-238-invite-a-user`](./.cycles/cqr-238-invite-a-user/plan.md):
+
+- The `invitations` table: `id`, `email`, `role` (16 characters), `token_hash` (64
+  characters, unique), `invited_by` (nullable foreign key to `users` with
+  `null_on_delete`), `expires_at`, nullable `accepted_at` and timestamps. Removing the
+  inviter keeps the invitation.
+- `src/models/invitation.rs`: `Invitation` with `role: Role`, `#[serde(skip)]
+  token_hash`, and `#[belongs_to(foreign_key = "invited_by")] inviter:
+  BelongsTo<Option<User>>`, `Option` because the column is nullable.
+- `Invitation::issue(email, role, &inviter)` returns the row and the link. The token is
+  `str::random(40)`; the table holds its SHA-256 hex only, the API key's pattern
+  (CQR-227). `expires_at` is 7 days out.
+- `Invitation::is_pending()` is a scope, not accepted and not expired.
+  `Invitation::find_pending(token)` hashes the token and applies it.
+- `InvitationFactory` makes an editor's invitation to a fake email, 7 days out, with
+  `expired()` and `accepted()` states.
+
+**Implemented (CQR-240),** built 2026-12-09 in the cycle
+[`cqr-240-add-the-projects-table`](./.cycles/cqr-240-add-the-projects-table/plan.md):
+
+- The `projects` table: `id`, `key` (unique, at most 64 characters), `name` (at most
+  100 characters), `description` (nullable text) and timestamps.
+- `flags.project_id`, added by a forward migration: a nullable foreign key to
+  `projects` with no `on_delete`, so PostgreSQL refuses deleting a project while a flag
+  is in it. Every existing flag starts with no project.
+- `src/models/project.rs`: `Project`, bound by key with `#[model(route_key = "key")]`,
+  with `#[has_many] flags`. `ProjectFactory` makes a slug key, a `fake.company()` name
+  and a sentence. No policy yet: CQR-241 adds it with the pages.
+- `Flag` gains `project_id: Option<u64>` and `#[belongs_to] project:
+  BelongsTo<Option<Project>>`. Unloaded, neither relationship is in the JSON;
+  `project_id` always is. The SDK payload is built from `FlagDefinition`, so apps don't
+  see it.
+- The `projects` seeder adds `checkout` ("Checkout", "Cart, payment and order pages."),
+  and `database` runs it before `flags`. The `flags` seeder puts `checkout-redesign` in
+  it when it exists, so `db:seed flags` still works alone.
+
+**Implemented (CQR-241),** built 2026-12-09 in the cycle
+[`cqr-241-manage-projects`](./.cycles/cqr-241-manage-projects/plan.md):
+
+- `ProjectPolicy` in `src/models/project.rs`: `create`, `update` and `delete`, admins
+  only. Reading needs no ability. `HandleInertiaRequests` shares
+  `auth.can.manage_projects` from `create`.
+- `src/http/handlers/projects.rs`, behind `Authenticate`: `index` serves
+  `GET /projects` with `with_count(Project::flags)`, by name; `create` and `store`
+  serve `GET /projects/create` and `POST /projects`; `edit`, `update` and `destroy`
+  serve `GET /projects/{project}/edit`, `PUT /projects/{project}` and
+  `DELETE /projects/{project}`. `NewProject` takes the environment key's rules, with
+  `create` reserved, a required name of at most 100 characters and a description of
+  at most 1000. `EditProject` has no key field, so a sent key is ignored.
+- `destroy` counts the project's flags first. With any, it returns a `project` error,
+  "Move or delete its 3 flags first." ("its 1 flag" for one), and deletes nothing; a
+  flag added after the count still meets the foreign key.
+- `Projects/Index`, `Projects/Create` and `Projects/Edit`, and the `Project` type with
+  an optional `flags_count`.
+
+**Implemented (CQR-242),** built 2026-12-09 in the cycle
+[`cqr-242-flags-in-projects`](./.cycles/cqr-242-flags-in-projects/plan.md):
+
+- `NewFlag` and `EditFlag` take `project_id: Option<u64>`, checked with
+  `exists(Project::id)`: "Choose a project from the list." An empty value is `None`.
+  Both fill `Flag`, so a flag's project can change or go on edit, unlike its key and
+  type. `flags::create` and `edit` pass `projects` by name; `flags::show` loads
+  `Flag::project`.
+- `flags::index` takes `Query<FlagFilter>`, a `#[laravel::query]` struct with an
+  optional `project` of at most 64 characters. Absent lists every flag; `none` filters
+  `project_id` is null; any other key uses `has_where(Flag::project, Project::key.eq(key))`,
+  so an unknown key lists nothing without a lookup. The paginator `appends(&filter)`,
+  and the page gets `projects` and `filter` too.
+- `NewProject` reserves `none` beside `create`, "The keys create and none are
+  reserved.", since `?project=none` means no project.
+- `components/project-select.tsx` is the forms' Project select. `Flag` in TypeScript has
+  `project_id` and an optional `project`.
+
+**Implemented (CQR-243),** built 2026-12-09 in the cycle
+[`cqr-243-scope-connections-and-keys`](./.cycles/cqr-243-scope-connections-and-keys/plan.md):
+
+- Two migrations add a nullable `project_id` to `sdk_connections` and to `api_keys`,
+  each `constrained()` with no `on_delete`, so the database refuses deleting a project
+  something reads. Null means every flag, as for every connection and key from before.
+- `SdkConnection` and `ApiKey` have `project_id: Option<u64>` and
+  `#[belongs_to] project: BelongsTo<Option<Project>>`; `Project` has
+  `#[has_many] sdk_connections` and `api_keys`.
+- `flag_definitions::for_environment(environment, project_id)` filters
+  `Flag::project_id` to the id when there is one, so a scoped app never sees a flag in
+  no project. `sdk_payloads::show` passes the connection's `project_id` and caches under
+  `sdk:payload:{environment_id}:{project_id or all}:{version}`; `evaluations::store`
+  passes the key's.
+- `NewSdkConnection` and `NewApiKey` take `project_id`, checked with
+  `exists(Project::id)`: "Choose a project from the list." An empty value is `None`.
+  `EditSdkConnection` doesn't, so a connection's project is fixed, like its
+  environment; keys have no edit form. Both `create` pages pass `projects` by name, both
+  lists load `project`, and the connection's page and edit form load it too.
+- `ApiKey::issue(&environment, project, name)` takes an `Option<&Project>`.
+- `projects::destroy` counts flags, SDK connections and API keys, and refuses with the
+  ones in use as a sentence: "Move or delete its 3 flags, 1 SDK connection and 1 API
+  key first." `projects::edit` loads all three counts.
+- `components/project-badge.tsx` is a sky badge with a folder icon and the project's
+  name. `SdkConnection` and `ApiKey` in TypeScript have `project_id` and an optional
+  `project`; `Project` has optional `sdk_connections_count` and `api_keys_count`.
+  `ProjectSelect` takes `none` and `hint`, for "All projects" on these forms.
 
 ## Evaluation
 
@@ -748,7 +980,7 @@ and on each push to `main`.
 
 | Command               | What it checks                                                                                           |
 |-----------------------|----------------------------------------------------------------------------------------------------------|
-| `cargo test`          | Tests, 229 today: sign in, sign out, the throttle and the shared user in `tests/auth.rs` (18, CQR-201), the dashboard, the `/` redirects and history encryption in `tests/dashboard.rs` (7, CQR-200), the flag factory, unique keys and `ValueType::parse` (3, CQR-203), the flags list (5, CQR-204), the flag page (4, CQR-205), creating flags (8, CQR-206) and editing and deleting them (8, CQR-207) and the list's environment states (1, CQR-212) in `tests/flags.rs`, the environment factory, unique keys and the seeder's order (3, CQR-208) and listing and creating environments (7, CQR-209) and editing and deleting them (8, CQR-210) in `tests/environments.rs`, the per-environment state, its cascades, the seeder and the toggle in `tests/flag_environments.rs` (13, CQR-211), the targeting rules table, its cascades and serialization in `tests/targeting_rules.rs` (7, CQR-213), the rollout columns' defaults, the `rollout` state and their serialization (5, CQR-220), the flag page's rules and the seeded rules there (4, CQR-215) and adding a rule, its validation and where it lands (13, CQR-216) and editing and deleting one, and the 404 for another flag's or environment's rule (7, CQR-217) and moving one up and down, at the ends, past a gap and across environments (8, CQR-218) and saving a rollout from the form, at 0% and 100%, without one, on edit and turned off, its validation and the edit form's props (8, CQR-222) and changing a percentage alone, widening it over 1,000 ids through `evaluate`, its validation, the 404s for another flag's or environment's rule and for a rule without a rollout, and guests (6, CQR-223), every case of `tests/fixtures/evaluation-cases.json` in `tests/evaluation.rs` (1, CQR-214, no database) and every case of `tests/fixtures/bucket-cases.json`, a quarter rollout's share and widening one (3, CQR-221, no database), testing attributes over HTTP, each reason, the seeded rule, the errors and old input in `tests/evaluations.rs` (8, CQR-219) and a rollout rule and its own hash attribute there (2, CQR-221), the SDK connection factory, the generated client keys, their uniqueness, an environment's connections and the cascade in `tests/sdk_connections.rs` (7, CQR-224) and listing and creating connections, a key sent with the form, their validation, guests and the seeder (9, CQR-225) and the connection page, renaming, an update that ignores the environment and key, deleting, unknown ids and guests (8, CQR-226) and the page's endpoint (1, CQR-229) and app URL (1, CQR-233), the SDK payload fixture's round trip (1, no database), every flag sorted by key, rules in position order, off and missing rows, other environments' rules, an unknown key, the cache headers and 304, and the seeded payload through `evaluate` in `tests/sdk_payloads.rs` (8, CQR-229) and a cached second request, a deleted connection's key, toggling, flag, rule, move, rollout and environment writes, and connections leaving the version alone there (10, CQR-230), the secret and its stored hash and prefix, distinct secrets, finding a key by its secret and nothing by other text or after a delete, the factory, unique hashes, the JSON without the hash and the cascade in `tests/api_keys.rs` (9, CQR-227) and guests, the list newest first without secrets, the empty list, the form's environments, the secret flashed once, bad input, deleting a key and an unknown id there (8, CQR-228) and the list's app URL (1, CQR-232), the seeded flags as the ticket shows them, every environment against the flag page, a rule, an off flag and the default, a user outside a 0% rollout, a staging key seeing only staging, the JSON 401s, `attributes` that aren't an object, a body without them and an admin's session in `tests/api_evaluations.rs` (9, CQR-232), and `/api/version`. The rest need PostgreSQL on port 5432: locally the `postgres` container in the Podman machine `podman-machine-default` |
+| `cargo test`          | Tests, 329 today: a scoped connection's payload holding only its project's flags, cached apart from an unscoped one, and a flag moved out and back in `tests/sdk_payloads.rs` (2 more, CQR-243), the connection form's projects, saving with a project or for all, an unknown project, an update ignoring the project, and the project on the list, page and edit form in `tests/sdk_connections.rs` (5 more, CQR-243), `issue` keeping the project, the key form's projects, saving with a project or for all and an unknown project in `tests/api_keys.rs` (4 more, CQR-243), a scoped key evaluating only its project's flags in `tests/api_evaluations.rs` (1 more, CQR-243), a project used by connections or keys refusing its delete with every use named, and the edit form's three counts in `tests/projects.rs` (2 more, CQR-243), the forms' projects by name, saving with a project or none, moving a flag between projects and out, an unknown project as a field error, the flag page's project, the list filtered for all, one project and none, an unknown key listing nothing, and page 2 keeping the filter in `tests/flags.rs` (8 more, CQR-242), guests sent to sign in from every `/projects` route, the list by name with flag counts, creating, bad keys and names, the edit form's count, renaming with the key fixed, deleting, the refused delete's message, editors and viewers getting 403 from both forms and every write, and unknown keys in `tests/projects.rs` (14 more, CQR-241), `manage_projects` per role in `tests/roles.rs` (CQR-241), the project factory, unique keys, a flag with no project, both relationships, unloaded relationships out of the JSON, a project with flags refusing its delete, the seeder's `checkout` and the `flags` seeder alone in `tests/projects.rs` (8, CQR-240), a valid link's form, accepting creating the user, signing them in and their new password working, a signed-in user sent to the dashboard, `/invitations/create` still needing an admin, a used link and expired, revoked and unknown links answering the 404 message on the page and the form, and bad input creating nothing in `tests/invitations.rs` (7, CQR-239), issuing keeps only the token's hash, a token per invitation, `find_pending` skipping other, expired and accepted ones, the factory's states, removing the inviter, unique hashes, non-admins refused the form, the store and the delete, the form, the link flashed once and lowercased, a user's and a pending invitation's email as field errors, bad input, `/users` listing pending invitations without their hash, and revoking in `tests/invitations.rs` (14, CQR-238), guests, viewers and editors kept from `/users` and its writes, the list by name without passwords, a role change reaching the user's next page through a real session, an unknown role, changing your own role, removing yourself, `is_last_admin`, removing a user, and a removed user signed out with Remember me in `tests/users.rs` (9, CQR-237), an editor refused every write and rule form in a protected environment with nothing changed, an editor's writes in an unprotected one beside a protected one, an admin's in a protected one, and `changeable_environments` per role in `tests/roles.rs` (4, CQR-236), the seeder protecting production only, a new environment unprotected, an admin creating a protected one and protecting and unprotecting one, the edit form's `protected`, and an editor refused protecting one in `tests/environments.rs` (6, CQR-236), every write and form page refused to a viewer with nothing changed, a viewer still reading every page and testing attributes, an editor's flag and connection writes and form pages, an editor's rollout change, an editor refused on environments and keys, an admin's environment and key writes, and `auth.can` per role and for a guest in `tests/roles.rs` (9, CQR-235), a role-less user is a viewer, the factory's roles, every role saving and loading, an unknown role failing to load, `can_edit` and `is_admin`, the shared role and the seeded users in `tests/users.rs` (7, CQR-234), sign in, sign out, the throttle and the shared user in `tests/auth.rs` (18, CQR-201), the dashboard, the `/` redirects and history encryption in `tests/dashboard.rs` (7, CQR-200), the flag factory, unique keys and `ValueType::parse` (3, CQR-203), the flags list (5, CQR-204), the flag page (4, CQR-205), creating flags (8, CQR-206) and editing and deleting them (8, CQR-207) and the list's environment states (1, CQR-212) in `tests/flags.rs`, the environment factory, unique keys and the seeder's order (3, CQR-208) and listing and creating environments (7, CQR-209) and editing and deleting them (8, CQR-210) in `tests/environments.rs`, the per-environment state, its cascades, the seeder and the toggle in `tests/flag_environments.rs` (13, CQR-211), the targeting rules table, its cascades and serialization in `tests/targeting_rules.rs` (7, CQR-213), the rollout columns' defaults, the `rollout` state and their serialization (5, CQR-220), the flag page's rules and the seeded rules there (4, CQR-215) and adding a rule, its validation and where it lands (13, CQR-216) and editing and deleting one, and the 404 for another flag's or environment's rule (7, CQR-217) and moving one up and down, at the ends, past a gap and across environments (8, CQR-218) and saving a rollout from the form, at 0% and 100%, without one, on edit and turned off, its validation and the edit form's props (8, CQR-222) and changing a percentage alone, widening it over 1,000 ids through `evaluate`, its validation, the 404s for another flag's or environment's rule and for a rule without a rollout, and guests (6, CQR-223), every case of `tests/fixtures/evaluation-cases.json` in `tests/evaluation.rs` (1, CQR-214, no database) and every case of `tests/fixtures/bucket-cases.json`, a quarter rollout's share and widening one (3, CQR-221, no database), testing attributes over HTTP, each reason, the seeded rule, the errors and old input in `tests/evaluations.rs` (8, CQR-219) and a rollout rule and its own hash attribute there (2, CQR-221), the SDK connection factory, the generated client keys, their uniqueness, an environment's connections and the cascade in `tests/sdk_connections.rs` (7, CQR-224) and listing and creating connections, a key sent with the form, their validation, guests and the seeder (9, CQR-225) and the connection page, renaming, an update that ignores the environment and key, deleting, unknown ids and guests (8, CQR-226) and the page's endpoint (1, CQR-229) and app URL (1, CQR-233), the SDK payload fixture's round trip (1, no database), every flag sorted by key, rules in position order, off and missing rows, other environments' rules, an unknown key, the cache headers and 304, and the seeded payload through `evaluate` in `tests/sdk_payloads.rs` (8, CQR-229) and a cached second request, a deleted connection's key, toggling, flag, rule, move, rollout and environment writes, and connections leaving the version alone there (10, CQR-230), the secret and its stored hash and prefix, distinct secrets, finding a key by its secret and nothing by other text or after a delete, the factory, unique hashes, the JSON without the hash and the cascade in `tests/api_keys.rs` (9, CQR-227) and guests, the list newest first without secrets, the empty list, the form's environments, the secret flashed once, bad input, deleting a key and an unknown id there (8, CQR-228) and the list's app URL (1, CQR-232), the seeded flags as the ticket shows them, every environment against the flag page, a rule, an off flag and the default, a user outside a 0% rollout, a staging key seeing only staging, the JSON 401s, `attributes` that aren't an object, a body without them and an admin's session in `tests/api_evaluations.rs` (9, CQR-232), and `/api/version`. The rest need PostgreSQL on port 5432: locally the `postgres` container in the Podman machine `podman-machine-default` |
 | `cargo clippy --all-targets` | Rust lint                                                                                        |
 | `cargo fmt`           | Rust format                                                                                              |
 | `npm run types:check` | `tsc --noEmit` over `resources/js/**` and `sdk/src/**`, strict                                           |
@@ -760,14 +992,16 @@ and on each push to `main`.
 
 - The development machine runs Node 22.14.0, below the `^22.18.0` that `package.json`
   and `vite-plus` require. npm warns on install. `vp check` and `vp build` still pass.
-- No way to create a user in production. The `database` seeder's `test@example.com`,
-  password `password`, is for local development only (CQR-201, decision 1).
+- No way to create the first admin in production. Invitations need an admin to issue
+  them (CQR-239), and the `database` seeder's `test@example.com`, password `password`,
+  is for local development only (CQR-201, decision 1).
 - History encryption needs Web Crypto, which browsers offer on HTTPS and `localhost`
   only. A plain-HTTP deployment on another host would break page loads (CQR-200).
 - An unknown URL shows the starter's `Error` page, which is light only, with no way
   back but the browser's Back (CQR-200, decision 2). No sidebar item leads there any
   more: Flags works since CQR-204, Environments since CQR-209, SDK connections since
-  CQR-225 and API keys since CQR-228.
+  CQR-225 and API keys since CQR-228. A dead invitation link shows it too, with its
+  message (CQR-239).
 - The clipboard needs HTTPS or `localhost`, like history encryption. Elsewhere, and in
   the desktop app's browser pane, which denies it, Copy reads "Couldn't copy" and the
   key has to be selected by hand (CQR-225, as-built note 1).
@@ -779,6 +1013,10 @@ and on each push to `main`.
   placeholder and doesn't read the flags (CQR-204, as-built note 3).
 - The local `.env` keeps sessions and the cache in memory, unlike `.env.example`, so a
   restart signs out anyone without a remember cookie and resets the sign-in throttle.
+- Protection covers an environment's switch, rules, order and rollouts only. An editor
+  can still edit a flag's default value, which a protected environment serves when no
+  rule matches, or delete the flag, which takes its state there with it (CQR-236,
+  known gap). Feature 8's drafts revisit flag-wide changes.
 - `POST /api/evaluations` has no rate limit, and keys have no "last used" date, so a
   key nobody uses can't be spotted. Both are out of scope for feature 6 (CQR-232).
 - Writes that fire no model events don't reach apps until the next write through the

@@ -10,12 +10,17 @@ use crate::models::SdkConnection;
 pub async fn show(mut connection: SdkConnection) -> laravel::Result<Json<Payload>> {
     connection.load(SdkConnection::environment).await?;
     let environment = &connection.environment;
-    let key = format!("sdk:payload:{}:{}", environment.id, sdk_payloads::version().await?);
+    let project = connection.project_id.map_or("all".to_owned(), |id| id.to_string());
+    let key = format!(
+        "sdk:payload:{}:{project}:{}",
+        environment.id,
+        sdk_payloads::version().await?
+    );
 
     let payload = cache::remember(&key, 1.hour(), async || {
         Ok(Payload {
             environment: environment.key.clone(),
-            features: flag_definitions::for_environment(environment).await?,
+            features: flag_definitions::for_environment(environment, connection.project_id).await?,
         })
     })
     .await?;

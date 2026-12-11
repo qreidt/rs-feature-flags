@@ -202,7 +202,74 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   credentials and the lockout after 5 failed attempts in a minute show as errors under
   the email field.
 - **Every page knows who is signed in** (CQR-201). The shared prop `auth.user` holds the
-  `id`, `name` and `email`, or `null`. The sidebar's user menu reads it (CQR-200).
+  `id`, `name` and `email`, or `null`, and `role` since CQR-234. The sidebar's user menu
+  reads it (CQR-200).
+- **A role sees only what it can use** (CQR-235). The shared prop `auth.can` says which
+  resources the user manages. Without it a page drops its Create, Edit and Delete
+  buttons, the empty state keeps its text but loses its button, and environment rows
+  stop being links. On the flag page each switch becomes a green On or zinc Off badge,
+  and Add rule, the move arrows, each rule's Edit and its rollout field go. The server
+  refuses the same writes, so hiding is only for clarity.
+- **A protected environment says why it's locked** (CQR-236). The environment forms
+  have a "Protected" switch, and the list a zinc "Protected" badge with a lock beside
+  the key. On the flag page, an editor sees a protected environment's On or Off badge
+  and "Only admins can change {environment}." with a lock, where its switch and rule
+  controls would be. The page reads `changeable_environments`, which the server fills
+  from the policy.
+- **Users is the one admin-only page** (CQR-237). The sidebar shows Users, after API
+  keys, only when `auth.can.manage_users`. `/users` lists name, email, role and date
+  added. Your own row reads "You" with your role as a badge; every other row has a
+  native role select that saves on change, its value from the server so a refused
+  change snaps back, and Remove behind a dialog: "Remove {name}?", "They lose access on
+  their next request. This can't be undone." An error from either shows above the
+  table.
+- **An invitation link shows once, like an API key's secret** (CQR-238). "Invite user"
+  in the `/users` header opens `/invitations/create`: email, and a role select with
+  Viewer first under the hint "Viewers read. Editors change flags. Admins also run
+  environments, keys and users." "Create link" lands back on
+  `/users` with a green callout, "Invitation for {email}", "Send this link yourself.
+  You won't see it again. It expires on {date}.", the link and Copy. Under the users,
+  "Pending invitations" lists email, role, invited by ("Someone removed" when the
+  inviter is gone) and expiry, with Revoke behind a dialog: "Revoke the invitation for
+  {email}?", "The link stops working. This can't be undone." Nothing pending, no
+  section. Both tables' "Actions" header is `relative`, so its `sr-only` label stays in
+  the scroll box at 375 px.
+- **Accepting an invitation looks like signing in** (CQR-239). `Invitations/Accept`
+  uses the auth layout: "Create your account", "You were invited as an editor." (a
+  viewer, an admin), the email in a read-only field with `autoComplete="username"` so
+  password managers save the pair, then Name, Password and Confirm password, and a
+  full-width "Create account". The form posts to the page's own URL, so no prop repeats
+  the token, and a failed submit clears both passwords. A dead link shows the `Error`
+  page: "404 This invitation link is no longer valid. Ask an admin for a new one."
+- **Projects read like environments** (CQR-241). Projects sits between Flags and
+  Environments in the sidebar for every role. `/projects` lists Name, Key (mono),
+  Description and Flags by name; the count, "3 flags", "1 flag" or "0 flags", links to
+  `/flags?project={key}` and is `relative` so it wins over the row link. Admins get
+  "Create project", rows that open the edit form, and the empty state "No projects
+  yet". The forms copy the environment forms: key on create only, then Name and
+  Description. Delete opens "Delete {name}?": with flags, "Move or delete what uses it
+  first:", the count as a link and Close; without, "This can't be undone.", Cancel and
+  "Delete project". A refused delete from the server shows red above the form.
+- **The flags list filters by project** (CQR-242). A select beside the heading, shown
+  when there are projects or a filter is set, offers "All projects", each project by
+  name and "No project"; choosing one visits `/flags?project={key}` or `?project=none`,
+  so the view can be shared, and an unknown key stays shown in it. A Project column,
+  when there are projects, shows the name or "—". With nothing to list: "No project
+  called {key}", "No flags outside a project" or "No flags in {name} yet", each with
+  "Show all flags" (or Create flag in a known project, for editors). The flag forms
+  add Project after Description, "No project" first, hint "Group it with related
+  flags. You can change it later." The flag page shows the project's name under the
+  title, linking to its list, or "No project".
+- **An SDK connection or API key can be limited to a project** (CQR-243). Both create
+  forms add Project after the environment, "All projects" first, hinted as fixed once
+  created like the environment. Both lists show a sky badge with a folder icon and the
+  project's name beside the environment's badge, wrapping under it on narrow screens;
+  an unscoped one shows no badge. The connection page has a Project row, the badge or
+  "All projects", and its edit form shows the project as a disabled field. The
+  project's delete dialog lists every use, each linking where it's handled: the flag
+  count to `/flags?project={key}`, connections to `/sdk-connections` and keys to
+  `/api-keys`. The keys table's `sr-only` Actions header is `relative`, as on
+  `/users`, so the page fits at 375 px.
 - **Dark mode follows the OS.** Catalyst's `dark:` variants handle it, with no toggle.
 - **`/` redirects.** Signed-in users go to `/dashboard`, guests to `/login` (CQR-202).
 - **The back button can't show admin pages after signing out** (CQR-200). Inertia
@@ -271,3 +338,11 @@ Installed versions, from `package-lock.json`:
 | CQR-233 | The SDK snippet on the connection page, implemented |
 | CQR-228 | List, create and delete API keys, implemented |
 | CQR-232 | The `curl` call in the new-key callout, implemented |
+| CQR-235 | Hide what each role can't use, implemented |
+| CQR-236 | Protect an environment, and lock it on the flag page, implemented |
+| CQR-237 | The users page and its sidebar link, implemented |
+| CQR-238 | Invite from the users page, and revoke pending invitations, implemented |
+| CQR-239 | The page that accepts an invitation, implemented |
+| CQR-241 | The projects pages and their sidebar link, implemented |
+| CQR-242 | The project filter, column, form field and flag page link, implemented |
+| CQR-243 | The project on connection and key forms, lists and pages, and the delete dialog's uses, implemented |
