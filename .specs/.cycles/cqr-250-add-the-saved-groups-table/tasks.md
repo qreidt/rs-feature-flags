@@ -35,14 +35,23 @@ its checkbox update in the same commit.
     after `projects`. Locally, `db:seed saved_groups` added both. The dev server holds
     `target/debug`'s binary open on Windows, so the gates build into `target/claude`.
     Gates: `cargo test` 394 (5 new in all), `clippy` and `fmt --check` clean,
-    `types:check`, `check`, `npm test` 598 and `build` pass.
+    `types:check`, `check`, `npm test` and `build` pass. `npm test` ran 598, the
+    repo's 202 plus the `.claude/worktrees/` copies'.
 
-- [ ] **3. Update `.specs/` to as-built (mandatory)**
+- [x] **3. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md` and
     `.cycles/README.md`.
   - Record features 7 and 8 as merged, PR #42 and PRs #43 to #48, in the roadmap and
     the README's status.
   - Commit: `docs(CQR-250): record the as-built saved groups table`.
+  - Result, 2026-12-10: `architecture.md` has a CQR-250 block under Data and the 5
+    tests in the `cargo test` row, 394 in all. `product.md` and the README's status
+    say a group is stored with no page yet. `roadmap.md` marks features 7 and 8 done,
+    #42 and #43 to #48, in the summary, the milestone row and both tables, and adds a
+    feature 9 table with CQR-250 built. The README marks both features done, adds
+    the Revisions and Audit Log and Saved Groups specs to its sources, and moves the
+    build status to this branch. `.cycles/README.md` notes the merges and adds this
+    cycle. No `features/admin-ui/README.md` change: no page moved.
 
 - [ ] **4. Open the PR and update Linear**
   - Push the branch and open a PR against `main`.

@@ -44,8 +44,8 @@ shows once (CQR-228), and `POST /api/evaluations`, which takes a bearer key and 
 user's attributes and returns every flag of the key's environment evaluated, with a
 `curl` call to try it beside a new secret (CQR-232). That completes v1 · Core.
 
-Feature 7, Projects and roles, is built in ten stacked tickets, CQR-234 to CQR-243,
-the first against `main`, all in review. Every user has a role, viewer, editor or
+Feature 7, Projects and roles, is done, built in ten stacked tickets, CQR-234 to
+CQR-243, and squash-merged into `main` as one PR, #42. Every user has a role, viewer, editor or
 admin, which every page knows (CQR-234), and the server and the pages hold each role to
 what it may change: viewers nothing, editors flags and connections, admins everything
 (CQR-235), admins can protect an environment, `production` in the seeder, from
@@ -58,8 +58,8 @@ by one (CQR-242), and an SDK connection or API key can be limited to one project
 flags (CQR-243). The ten stacked PRs were closed in favor of one, #42, for the whole
 feature.
 
-Feature 8, Revisions and audit log, is built in six stacked tickets, CQR-244 to
-CQR-249, the first against feature 7's branch, all in review. Each flag's default value,
+Feature 8, Revisions and audit log, is done, built in six stacked tickets, CQR-244 to
+CQR-249, and squash-merged into `main` as PRs #43 to #48. Each flag's default value,
 switches and rules belong to a numbered revision, and every read of live state goes
 through the published one (CQR-244), and every change to a switch, rule, order,
 rollout or default value waits in the flag's shared draft, which its page shows beside
@@ -69,12 +69,16 @@ flag's history and restore a past revision as a new draft (CQR-247). Every admin
 change records an audit event (CQR-248), which anyone reads at `/audit-log` and, for
 one flag, on its page (CQR-249).
 
+Feature 9, Saved groups, is under way in five stacked tickets, CQR-250 to CQR-254, the
+first against `main`. A saved group is a reusable list of IDs or set of conditions,
+stored with `beta-testers` and `internal-staff` seeded (CQR-250).
+
 ## Milestones
 
 | Milestone               | Features                                                                                                   | Status  |
 |-------------------------|------------------------------------------------------------------------------------------------------------|---------|
 | v1 · Core               | 1 Feature flags, 2 Environments, 3 Targeting rules, 4 Percentage rollouts, 5 SDK connections, 6 Server-side evaluation API | done |
-| v2 · Team features      | 7 Projects and roles, 8 Revisions and audit log, 9 Saved groups, 10 Attribute schema, 11 Live updates      | ticketed, features 7 and 8 in review |
+| v2 · Team features      | 7 Projects and roles, 8 Revisions and audit log, 9 Saved groups, 10 Attribute schema, 11 Live updates      | ticketed, features 7 and 8 done, feature 9 under way |
 | Later · Experimentation | 12 A/B experiments, 13 Event ingestion, 14 Stats engine, 15 Scheduled and prerequisite rules, 16 Management API and stale flags | planned |
 
 [product.md](./product.md) describes each feature.
@@ -193,32 +197,48 @@ the roles table, the users and invitations pages, projects and the flag page per
 
 | Ticket  | Step                                                     | Status                    |
 |---------|----------------------------------------------------------|---------------------------|
-| CQR-234 | Add a role to every user                                 | in review in #42, was PR #32, cycle `cqr-234-add-a-role-to-every-user` |
-| CQR-235 | Make viewers read-only                                   | in review in #42, was PR #33, cycle `cqr-235-make-viewers-read-only` |
-| CQR-236 | Protect production from editors                          | in review in #42, was PR #34, cycle `cqr-236-protect-production-from-editors` |
-| CQR-237 | Manage users at `/users`                                 | in review in #42, was PR #35, cycle `cqr-237-manage-users` |
-| CQR-238 | Invite a user from `/users`                              | in review in #42, was PR #36, cycle `cqr-238-invite-a-user` |
-| CQR-239 | Accept an invitation and set a password                  | in review in #42, was PR #37, cycle `cqr-239-accept-an-invitation` |
-| CQR-240 | Add the projects table and Project model                 | in review in #42, was PR #38, cycle `cqr-240-add-the-projects-table` |
-| CQR-241 | List, create, edit and delete projects at `/projects`    | in review in #42, was PR #39, cycle `cqr-241-manage-projects` |
-| CQR-242 | Put flags in projects and filter the flags list          | in review in #42, was PR #40, cycle `cqr-242-flags-in-projects` |
-| CQR-243 | Limit an SDK connection or API key to one project        | in review in #42, was PR #41, cycle `cqr-243-scope-connections-and-keys` |
+| CQR-234 | Add a role to every user                                 | done, merged in #42, was PR #32, cycle `cqr-234-add-a-role-to-every-user` |
+| CQR-235 | Make viewers read-only                                   | done, merged in #42, was PR #33, cycle `cqr-235-make-viewers-read-only` |
+| CQR-236 | Protect production from editors                          | done, merged in #42, was PR #34, cycle `cqr-236-protect-production-from-editors` |
+| CQR-237 | Manage users at `/users`                                 | done, merged in #42, was PR #35, cycle `cqr-237-manage-users` |
+| CQR-238 | Invite a user from `/users`                              | done, merged in #42, was PR #36, cycle `cqr-238-invite-a-user` |
+| CQR-239 | Accept an invitation and set a password                  | done, merged in #42, was PR #37, cycle `cqr-239-accept-an-invitation` |
+| CQR-240 | Add the projects table and Project model                 | done, merged in #42, was PR #38, cycle `cqr-240-add-the-projects-table` |
+| CQR-241 | List, create, edit and delete projects at `/projects`    | done, merged in #42, was PR #39, cycle `cqr-241-manage-projects` |
+| CQR-242 | Put flags in projects and filter the flags list          | done, merged in #42, was PR #40, cycle `cqr-242-flags-in-projects` |
+| CQR-243 | Limit an SDK connection or API key to one project        | done, merged in #42, was PR #41, cycle `cqr-243-scope-connections-and-keys` |
 
 ## Feature 8 in v2 · Team features
 
 Feature 8, Revisions and audit log. Six stacked tickets, each PR against the previous
-ticket's branch, the first against `feat/projects-and-roles` while feature 7 is
+ticket's branch, the first against `feat/projects-and-roles` while feature 7 was
 unmerged. The [Revisions and Audit Log spec](https://claude.ai/artifact/PckJDq6KoTzApU7QkXrinJ)
 sketches the draft banner, the review page, the history and the audit log.
 
 | Ticket  | Step                                                     | Status                    |
 |---------|----------------------------------------------------------|---------------------------|
-| CQR-244 | Add flag revisions and read live state from the published one | in review, PR #43, cycle `cqr-244-add-flag-revisions` |
-| CQR-245 | Send every flag change to a draft                        | in review, PR #44, cycle `cqr-245-send-changes-to-drafts` |
-| CQR-246 | Review and publish a draft                               | in review, PR #45, cycle `cqr-246-review-and-publish` |
-| CQR-247 | Browse past revisions and restore one                    | in review, PR #46, cycle `cqr-247-history-and-restore` |
-| CQR-248 | Record every admin change in an audit log                | in review, PR #47, cycle `cqr-248-record-audit-events` |
-| CQR-249 | Show the audit log at `/audit-log`                       | built, cycle `cqr-249-audit-log-page` |
+| CQR-244 | Add flag revisions and read live state from the published one | done, merged as PR #43, cycle `cqr-244-add-flag-revisions` |
+| CQR-245 | Send every flag change to a draft                        | done, merged as PR #44, cycle `cqr-245-send-changes-to-drafts` |
+| CQR-246 | Review and publish a draft                               | done, merged as PR #45, cycle `cqr-246-review-and-publish` |
+| CQR-247 | Browse past revisions and restore one                    | done, merged as PR #46, cycle `cqr-247-history-and-restore` |
+| CQR-248 | Record every admin change in an audit log                | done, merged as PR #47, cycle `cqr-248-record-audit-events` |
+| CQR-249 | Show the audit log at `/audit-log`                       | done, merged as PR #48, cycle `cqr-249-audit-log-page` |
+
+## Feature 9 in v2 · Team features
+
+Feature 9, Saved groups. Five stacked tickets, each PR against the previous ticket's
+branch, the first against `main`. CQR-251 also waited on feature 8's CQR-249, merged.
+The [Saved Groups spec](https://claude.ai/artifact/RxhCj8TiNhG1uKK5QC2d1P) sketches the
+table, the four group operators with test cases, the group pages, the rule form and the
+flag page.
+
+| Ticket  | Step                                                     | Status                    |
+|---------|----------------------------------------------------------|---------------------------|
+| CQR-250 | Add the saved_groups table and SavedGroup model          | built, cycle `cqr-250-add-the-saved-groups-table` |
+| CQR-251 | List, create, edit and delete saved groups at `/saved-groups` | ticketed              |
+| CQR-252 | Evaluate rules that use saved groups                     | ticketed                  |
+| CQR-253 | Use saved groups in the rule form and on the flag page   | ticketed                  |
+| CQR-254 | Port saved groups to the TypeScript SDK                  | ticketed                  |
 
 ## Roadmap risks
 

@@ -153,7 +153,9 @@ project, and [roadmap.md](./roadmap.md) tracks their status.
    with what changed and never a secret (CQR-248). Anyone signed in reads them at
    `/audit-log` as sentences, newest first, filtered by person, kind of subject or flag,
    and each flag's page shows its last five (CQR-249).
-9. **Saved groups.** Reusable lists of IDs or conditions that any rule can use.
+9. **Saved groups.** Reusable lists of IDs or conditions that any rule can use. So far
+   a group is stored as a list of IDs on one attribute or as a set of conditions, with
+   `beta-testers` and `internal-staff` seeded; no page or rule uses one yet (CQR-250).
 10. **Attribute schema.** Declared attributes and types, so the rule builder offers only
     valid fields and operators.
 11. **Live updates.** SDKs receive changes within seconds over server-sent events, and
