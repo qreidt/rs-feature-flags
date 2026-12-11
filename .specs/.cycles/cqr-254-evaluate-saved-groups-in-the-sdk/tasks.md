@@ -31,8 +31,11 @@ same commit.
     now with feature 9 in review and 7 features left, and the `.cycles/README.md` entry
     follow.
 
-- [ ] **3. Open the PR and update Linear**
+- [x] **3. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/use-saved-groups-in-rules`, stacked on
     #52.
   - Move CQR-254 to In Review and link the PR.
   - Commit: `docs(CQR-254): hand off the cycle`.
+  - Result: PR [#53](https://github.com/qreidt/rs-feature-flags/pull/53) against
+    `feat/use-saved-groups-in-rules`, stacked on #52. CQR-254 is In Review with the PR
+    linked. No checks had reported when it opened.
