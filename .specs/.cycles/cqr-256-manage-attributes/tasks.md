@@ -6,12 +6,19 @@ done.
 Branch: `feat/manage-attributes`, cut from `feat/add-the-attributes-table`. One commit
 per task, with its checkbox update in the same commit.
 
-- [ ] **1. Count each attribute's uses**
+- [x] **1. Count each attribute's uses**
   - Move CQR-256 to In Progress in Linear when this task starts.
   - Write the uses test of approach 5 against `AttributeUse::all()` and see it fail.
   - Add `AttributeUse`, per approach 1.
   - Done when: the Rust gates pass.
   - Commit: `feat(CQR-256): count each attribute's uses`.
+  - Result, 2026-12-11: CQR-256 moved to In Progress. The uses test failed first, to
+    compile, then passed: a live rule and its draft copy count once, a draft copy on a
+    new attribute counts for it, a rollout names its hash attribute and a rule without
+    one doesn't, `in_group` reads its attribute and `matches_group` names none, a
+    discarded draft counts for nothing, and ID and condition groups name their
+    attributes. Built as planned, with the row tuple named `RuleNames` for clippy.
+    `cargo test` passes 429; `clippy` and `fmt --check` are clean.
 
 - [ ] **2. Serve `/attributes`**
   - Write the handler tests of approach 5, the roles and audit log ones too, and see

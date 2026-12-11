@@ -1,11 +1,13 @@
+use std::collections::{BTreeMap, HashSet};
+
 use laravel::auth::policy;
-use laravel::db::Json;
+use laravel::db::{self, Json};
 use laravel::model::{Faker, IntoCreate, create, factory, model};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
-use crate::models::User;
+use crate::models::{Condition, GroupKind, SavedGroup, User};
 
 /// An attribute apps send, declared with a type so the admin can offer only the operators and
 /// values that fit it. The schema guides the admin only: evaluation never reads it, and apps may
@@ -38,6 +40,89 @@ pub enum DataType {
     Number,
     Boolean,
     Enum,
+}
+
+/// How many live or draft rules and saved groups name an attribute. One in use is archived
+/// rather than deleted.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+pub struct AttributeUse {
+    pub rules: usize,
+    pub groups: usize,
+}
+
+/// A rule's origin, conditions, hash attribute and rollout percentage.
+type RuleNames = (u64, Json<Vec<Condition>>, String, Option<i32>);
+
+impl AttributeUse {
+    pub fn is_unused(&self) -> bool {
+        self.rules == 0 && self.groups == 0
+    }
+
+    /// The counts of every attribute key that something names, declared or not, by key.
+    pub async fn all() -> laravel::Result<BTreeMap<String, Self>> {
+        // Rules of each flag's live revision and open draft. A draft copies its rules, so a rule
+        // and its copy share an origin and count once.
+        let rules: Vec<RuleNames> = db::table("targeting_rules as r")
+            .join(
+                "flag_environments as fe",
+                db::col("fe.id").eq(db::col("r.flag_environment_id")),
+            )
+            .join(
+                "flag_revisions as rev",
+                db::col("rev.id").eq(db::col("fe.flag_revision_id")),
+            )
+            .join("flags as f", db::col("f.id").eq(db::col("rev.flag_id")))
+            .filter(db::col("f.published_revision_id").eq(db::col("rev.id")) | db::col("rev.status").eq("draft"))
+            .select((
+                "r.origin_id",
+                "r.conditions",
+                "r.hash_attribute",
+                "r.rollout_percentage",
+            ))
+            .get()
+            .await?;
+        let mut rules_by_key: BTreeMap<String, HashSet<u64>> = BTreeMap::new();
+        for (origin_id, conditions, hash_attribute, rollout_percentage) in rules {
+            let named = conditions
+                .iter()
+                .filter(|condition| condition.operator.reads_attribute())
+                .map(|condition| condition.attribute.clone())
+                .chain(rollout_percentage.map(|_| hash_attribute));
+            for key in named.filter(|key| !key.is_empty()) {
+                rules_by_key.entry(key).or_default().insert(origin_id);
+            }
+        }
+
+        let mut uses: BTreeMap<String, Self> = rules_by_key
+            .into_iter()
+            .map(|(key, origins)| {
+                let counts = Self {
+                    rules: origins.len(),
+                    groups: 0,
+                };
+                (key, counts)
+            })
+            .collect();
+        for group in SavedGroup::query().get().await? {
+            let named: HashSet<&str> = match group.kind {
+                GroupKind::Ids => HashSet::from([group.attribute.as_str()]),
+                GroupKind::Conditions => group
+                    .conditions
+                    .iter()
+                    .map(|condition| condition.attribute.as_str())
+                    .collect(),
+            };
+            for key in named {
+                uses.entry(key.to_owned()).or_default().groups += 1;
+            }
+        }
+
+        Ok(uses)
+    }
+
+    pub async fn of(key: &str) -> laravel::Result<Self> {
+        Ok(Self::all().await?.remove(key).unwrap_or_default())
+    }
 }
 
 /// Everyone reads the schema. Editors and admins add, change or remove attributes.

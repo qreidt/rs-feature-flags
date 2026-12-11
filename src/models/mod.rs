@@ -13,7 +13,7 @@ mod targeting_rule;
 mod user;
 
 pub use api_key::{ApiKey, ApiKeyFactory, ApiKeyPolicy};
-pub use attribute::{Attribute, AttributeFactory, AttributePolicy, DataType};
+pub use attribute::{Attribute, AttributeFactory, AttributePolicy, AttributeUse, DataType};
 pub use audit_event::AuditEvent;
 pub use environment::{Environment, EnvironmentFactory, EnvironmentPolicy};
 pub use flag::{Flag, FlagFactory, FlagPolicy, ValueType};
