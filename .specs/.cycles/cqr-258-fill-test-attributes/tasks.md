@@ -21,7 +21,7 @@ the same commit.
     `npm run types:check` and `npm run check` are clean; Vitest in `resources/` passes
     191.
 
-- [ ] **2. Fill Test attributes from the schema**
+- [x] **2. Fill Test attributes from the schema**
   - Write the typed evaluation test in `tests/evaluations.rs`, per approach 3.
   - Add `components/test-attributes-input.tsx` and use it in `TestAttributes`, per
     approach 2.
@@ -31,6 +31,27 @@ the same commit.
     and the textarea with every attribute archived.
   - Done when: all seven gates pass.
   - Commit: `feat(CQR-258): fill test attributes from the schema`.
+  - Result, 2026-12-11: the typed evaluation test passed at once, as planned, since
+    evaluation reads every value as text; it guards that. Built per approach 2; the
+    kept-state risk didn't happen, as `preserveState` keeps the fields and the JSON
+    text through the redirect. As-built deltas, both found in the browser check:
+    switching tabs clears the server's error through the form's `clearErrors`, since
+    it belongs to the other input; and a key the fields now send isn't named as left
+    in the JSON, since the field's value wins when the JSON opens. Browser check as the
+    seeded editor on `checkout-redesign`: two columns of fields with their types and
+    descriptions; `u_3`, `BR`, `pro` and 30 sent `{"age":30,"country":"BR","id":"u_3","plan":"pro"}`,
+    the empty email left out, and development answered Rule 1; Edit as JSON filled
+    the textarea from them; JSON with `u_9`, `"gold"` for `plan`, `plan_tier` and
+    `"41"` for `age` evaluated to the default and, switching back, filled `id` and
+    `age` and said "Left in the JSON: plan, plan_tier"; picking a plan dropped `plan`
+    from that line and won in the JSON; `[1]` drew the server's error, which switching
+    cleared, and kept the fields with "That isn't a JSON object, so the fields kept
+    their values."; with all five archived the v1 textarea and wording came back and
+    evaluated `u_4`. All five were unarchived after. Checked at 1280 px light and
+    375 px dark, one column and no overflow at 375 px, no console errors. Not
+    browser-checked: the server's error on the Fields tab, which needs 10,000
+    characters of fields. Gates: `cargo test` 454 (1 new), `clippy`, `fmt`,
+    `types:check`, `check` clean, `npm test` 713 (317 in the repo, 30 new), build ok.
 
 - [ ] **3. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md`,

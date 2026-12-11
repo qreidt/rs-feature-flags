@@ -313,3 +313,30 @@ async fn a_group_rule_in_the_draft_evaluates_with_its_group(app: Application) ->
 
     Ok(())
 }
+
+#[laravel::test]
+async fn typed_attributes_evaluate_like_text(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let mut adults = checkout_in_three_environments().await?;
+    update!(adults {
+        conditions: Json(vec![
+            Condition::new("age", Operator::GreaterThanOrEqual, &["18"]),
+            Condition::new("beta", Operator::Equals, &["true"]),
+        ])
+    })
+    .await?;
+
+    // As Test attributes' fields send them: a number and a boolean, not their text.
+    for (age, value, reason) in [(30.5, true, "rule"), (12.0, false, "default")] {
+        app.post(EVALUATIONS)
+            .acting_as(&user)
+            .json(attributes(json!({ "age": age, "beta": true })))
+            .follow_redirects()
+            .await
+            .assert_inertia()
+            .flash("evaluations.0.value", value)
+            .flash("evaluations.0.reason", reason);
+    }
+
+    Ok(())
+}
