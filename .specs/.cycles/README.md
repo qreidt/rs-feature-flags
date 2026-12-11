@@ -786,3 +786,19 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   cargo tests, 408 in all, and 15 Vitest rows, 217 in all. All seven gates pass. In
   review as PR #50, against `feat/add-the-saved-groups-table`. Tasks in
   [tasks.md](./cqr-251-manage-saved-groups/tasks.md).
+- [CQR-252](https://linear.app/cqr/issue/CQR-252/evaluate-rules-that-use-saved-groups),
+  folder [cqr-252-evaluate-saved-groups/](./cqr-252-evaluate-saved-groups/). Evaluate
+  rules that use saved groups, step 3 of 5 for feature 9. **Status: implemented** on
+  2026-12-11, branch `feat/evaluate-saved-groups`, stacked on
+  `feat/manage-saved-groups` (PR #50). No question round. Built per
+  [plan.md](./cqr-252-evaluate-saved-groups/plan.md): the four `Operator` variants,
+  `GroupDefinition` and `SavedGroups`, `evaluate`'s third input,
+  `flag_definitions::saved_groups`, the payload's `saved_groups` and the listeners.
+  Neither planned risk happened: the fixture's ID lists are sorted, and rules with
+  group operators load as models, so the CQR-251 tests now write them that way.
+  As-built deltas: the payload's field landed with task 2, not task 1, so task 1's
+  round-trip tests kept passing; Test attributes loads one set of groups for every
+  environment. 8 cargo tests and 25 fixture cases, 416 in all; Vitest stays at 217,
+  as the SDK skips the group cases until CQR-254. All seven gates pass. In review as
+  PR #51, against `feat/manage-saved-groups`. Tasks in
+  [tasks.md](./cqr-252-evaluate-saved-groups/tasks.md).

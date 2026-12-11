@@ -125,11 +125,13 @@ describes what the service is meant to be, what is implemented, and what is plan
   `internal-staff` seeded (CQR-250). `/saved-groups` lists, creates, edits and deletes
   them, with an ID box that trims and drops repeats up to 10,000, the rule form's
   condition editor, "Used by" over live and draft rules, and a delete refused while
-  any uses the group (CQR-251). No rule can name one yet
+  any uses the group (CQR-251). Rules evaluate the four group operators, and the SDK
+  payload, `POST /api/evaluations` and Test attributes carry the groups live rules use
+  (CQR-252). The rule form can't pick a group yet
 - Not implemented yet: the rest of feature 9 and the other 7 roadmap features
-- Build status, 2026-12-11, on `feat/manage-saved-groups`: `npm run types:check`,
+- Build status, 2026-12-11, on `feat/evaluate-saved-groups`: `npm run types:check`,
   `npm run check`, `npm test` (217 tests), `npm run build`, `cargo fmt --check`,
-  `cargo clippy --all-targets` and `cargo test` (408 tests) all pass
+  `cargo clippy --all-targets` and `cargo test` (416 tests) all pass
 
 ## Document map
 

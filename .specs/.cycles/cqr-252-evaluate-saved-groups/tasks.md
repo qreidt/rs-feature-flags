@@ -37,10 +37,16 @@ per task, with its checkbox update in the same commit.
     with `"saved_groups": {}`. All seven gates pass: cargo test 416 (6 new), npm test
     217 in the repo.
 
-- [ ] **3. Update `.specs/` to as-built (mandatory)**
+- [x] **3. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md` and
     `.cycles/README.md`.
   - Commit: `docs(CQR-252): record the as-built group evaluation`.
+  - Result: `architecture.md` gains two Implemented (CQR-252) blocks, the operators
+    under saved groups and the evaluation and payload under Evaluation, and the gate
+    rows read 416 and the skipped group cases. `product.md` item 9, `roadmap.md`'s
+    paragraph and row (PR #51), `.specs/README.md`'s under-way bullet and build status,
+    and the `.cycles/README.md` entry follow. The admin UI table stays as is: nothing
+    on screen changed.
 
 - [ ] **4. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/manage-saved-groups`, stacked on #50.
