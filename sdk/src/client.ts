@@ -49,7 +49,7 @@ export function createClient(options: ClientOptions): Client {
             return { value: null, reason: 'unknown' };
         }
 
-        return evaluateFlag(features[key], attributes);
+        return evaluateFlag(features[key], attributes, payload?.saved_groups ?? {});
     }
 
     function getValue(key: string, attributes: Attributes, fallback: Json): Json {

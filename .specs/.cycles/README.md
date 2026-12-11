@@ -819,3 +819,15 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   running server at 375 and 1280 px, light and dark, with the test draft discarded.
   All seven gates pass. In review as PR #52, against `feat/evaluate-saved-groups`.
   Tasks in [tasks.md](./cqr-253-use-saved-groups-in-rules/tasks.md).
+- [CQR-254](https://linear.app/cqr/issue/CQR-254/port-saved-groups-to-the-typescript-sdk),
+  folder [cqr-254-evaluate-saved-groups-in-the-sdk/](./cqr-254-evaluate-saved-groups-in-the-sdk/).
+  Port saved groups to the TypeScript SDK, step 5 of 5 for feature 9. **Status:
+  implemented** on 2026-12-11, branch `feat/evaluate-saved-groups-in-the-sdk`, stacked
+  on `feat/use-saved-groups-in-rules` (PR #52). No question round. Built per
+  [plan.md](./cqr-254-evaluate-saved-groups-in-the-sdk/plan.md): the four operators,
+  `SavedGroup` and `SavedGroups`, `evaluate`'s third input, the client's groups and
+  0.2.0. The planned risk didn't happen: each load parses new lists, so the `WeakMap`
+  never serves an old set. As-built deltas: none. 30 Vitest rows, 260 in all; cargo
+  test stays at 421. All seven gates pass. In review as PR #53, against
+  `feat/use-saved-groups-in-rules`. Tasks in
+  [tasks.md](./cqr-254-evaluate-saved-groups-in-the-sdk/tasks.md).

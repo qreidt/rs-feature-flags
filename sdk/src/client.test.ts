@@ -52,7 +52,7 @@ describe('createClient', () => {
 
         for (const [key, flag] of Object.entries(payload.features)) {
             for (const attributes of users) {
-                expect(client.evaluate(key, attributes)).toEqual(evaluate(flag, attributes));
+                expect(client.evaluate(key, attributes)).toEqual(evaluate(flag, attributes, payload.saved_groups));
             }
         }
         expect(client.evaluate('checkout-redesign', { country: 'BR' })).toEqual({
@@ -60,6 +60,32 @@ describe('createClient', () => {
             reason: 'rule',
             rule_id: 4,
         });
+    });
+
+    it("evaluates a group rule with the payload's groups", async () => {
+        const { client } = await loaded();
+
+        expect(client.evaluate('beta-banner', { id: 'u_3' })).toEqual({ value: true, reason: 'rule', rule_id: 11 });
+        expect(client.evaluate('beta-banner', { id: 'u_9', email: 'ana@example.com' })).toEqual({
+            value: true,
+            reason: 'rule',
+            rule_id: 12,
+        });
+        expect(client.evaluate('beta-banner', { id: 'u_9', email: 'ana@acme.com' })).toEqual({
+            value: false,
+            reason: 'default',
+        });
+    });
+
+    it('loads a payload without saved_groups, whose group rules match no one', async () => {
+        const { saved_groups: _, ...older } = payload;
+        const server = fakeFetch(async () => Response.json(older));
+        const client = createClient({ apiHost: 'https://flags.example.com', clientKey, fetch: server.fetch });
+
+        await client.load();
+
+        expect(client.evaluate('beta-banner', { id: 'u_3' })).toEqual({ value: false, reason: 'default' });
+        expect(client.isOn('checkout-redesign', { country: 'BR' })).toBe(true);
     });
 
     it('makes no request to check a flag', async () => {
