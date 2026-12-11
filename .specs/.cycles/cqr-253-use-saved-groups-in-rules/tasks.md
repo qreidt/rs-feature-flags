@@ -34,13 +34,26 @@ commit per task, with its checkbox update in the same commit.
     `groupKindOf` table, 222 Vitest rows in the repo. types:check, check and npm test
     pass. The browser check waits for task 3, with the sentences.
 
-- [ ] **3. Read group rules on the flag page**
+- [x] **3. Read group rules on the flag page**
   - Add the `describeCondition` rows and see them fail, then approach 3.
   - Check it in the built-in browser as the seeded editor: add an `in_group` and a
     `matches_group` rule, edit one, read the sentences and follow a link, Test
     attributes on the draft, then discard the draft. 375 and 1280 px, light and dark.
   - Done when: all seven gates pass.
   - Commit: `feat(CQR-253): read group rules on the flag page`.
+  - Result: `describeCondition(condition, groups)` names a group with a link and an ID
+    group's size, or reads an unknown key as code; `SentencePart.href` renders as a
+    `TextLink`. `RuleSentence` takes `groups`, which `Flags/Show` passes down through
+    `Environments`. 8 `describeCondition` rows, 230 Vitest rows in the repo. Browser, as
+    the seeded editor on the running server: an empty group select refused with "Choose
+    a group."; Beta testers filled the attribute with `id`; matches group hid the
+    attribute; the draft read "If `id` is in group Beta testers (5 IDs) and the user
+    matches group Internal staff, serve `true`"; Test attributes on the draft gave Rule 1
+    for `u_3` and the default for `u_9`; the edit form restored both groups and the
+    `not_` operators kept them; the link opened Beta testers, whose Used by listed the
+    draft; the group form offered no group operator. 375 and 1280 px, light and dark.
+    Draft revision 8 discarded afterwards. All seven gates pass: cargo test 421, npm test
+    230 in the repo.
 
 - [ ] **4. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md`,

@@ -21,7 +21,15 @@ import { RuleSentence, ServedValue, sentenceOf } from '@/components/rule-sentenc
 import AppLayout from '@/layouts/app-layout';
 import { describeEvent } from '@/lib/audit-events';
 import { describeReason } from '@/lib/targeting-rules';
-import type { AuditEvent, Environment, Flag, FlagEnvironment, FlagRevision, TargetingRule } from '@/types';
+import type {
+    AuditEvent,
+    Environment,
+    Flag,
+    FlagEnvironment,
+    FlagRevision,
+    GroupSummary,
+    TargetingRule,
+} from '@/types';
 
 const dateTime = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -227,9 +235,10 @@ type EnvironmentRulesProps = {
     /** The shown revision's, served when no rule matches. */
     defaultValue: unknown;
     canChange: boolean;
+    groups: GroupSummary[];
 };
 
-function EnvironmentRules({ flag, environment, row, defaultValue, canChange }: EnvironmentRulesProps) {
+function EnvironmentRules({ flag, environment, row, defaultValue, canChange, groups }: EnvironmentRulesProps) {
     const enabled = row?.enabled ?? false;
     const rules = row?.targeting_rules ?? [];
     const rulesUrl = `/flags/${flag.key}/environments/${environment.key}/rules`;
@@ -267,7 +276,7 @@ function EnvironmentRules({ flag, environment, row, defaultValue, canChange }: E
                                     </span>
                                     <div className="min-w-0 flex-1">
                                         <p className="text-base/6 text-zinc-950 sm:text-sm/6 dark:text-white">
-                                            <RuleSentence {...sentenceOf(rule)} />
+                                            <RuleSentence {...sentenceOf(rule)} groups={groups} />
                                         </p>
                                         {rule.description && <Text>{rule.description}</Text>}
                                         {canChange && rule.rollout_percentage !== null && (
@@ -329,9 +338,10 @@ type EnvironmentsProps = {
     revision: FlagRevision;
     environments: Environment[];
     canEdit: boolean;
+    groups: GroupSummary[];
 };
 
-function Environments({ flag, revision, environments, canEdit }: EnvironmentsProps) {
+function Environments({ flag, revision, environments, canEdit, groups }: EnvironmentsProps) {
     const rows = new Map(revision.flag_environments?.map((row) => [row.environment_id, row]));
 
     return (
@@ -356,6 +366,7 @@ function Environments({ flag, revision, environments, canEdit }: EnvironmentsPro
                             row={rows.get(environment.id)}
                             defaultValue={revision.default_value}
                             canChange={canEdit}
+                            groups={groups}
                         />
                     ))}
                 </ul>
@@ -490,11 +501,13 @@ type ShowProps = {
     /** How many changes the draft holds over `live`. */
     changes: number;
     environments: Environment[];
+    /** The groups that the live and draft rules name, by name. */
+    saved_groups: GroupSummary[];
     /** The flag's last five audit events, newest first. */
     recent_events: AuditEvent[];
 };
 
-export default function Show({ flag, live, draft, changes, environments, recent_events }: ShowProps) {
+export default function Show({ flag, live, draft, changes, environments, saved_groups, recent_events }: ShowProps) {
     const canEdit = usePage().props.auth.can.manage_flags;
     const { published } = usePage().flash;
     const [tab, setTab] = useState<Tab>('draft');
@@ -553,7 +566,13 @@ export default function Show({ flag, live, draft, changes, environments, recent_
                 <DescriptionTerm>Updated</DescriptionTerm>
                 <DescriptionDetails>{dateTime.format(new Date(flag.updated_at))}</DescriptionDetails>
             </DescriptionList>
-            <Environments flag={flag} revision={shown} environments={environments} canEdit={editable} />
+            <Environments
+                flag={flag}
+                revision={shown}
+                environments={environments}
+                canEdit={editable}
+                groups={saved_groups}
+            />
             <TestAttributes
                 flag={flag}
                 revision={shown}

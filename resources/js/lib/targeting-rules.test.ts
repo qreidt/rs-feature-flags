@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import type { Evaluation, GroupKind, Operator, TargetingRule } from '@/types';
+import type { Evaluation, GroupKind, GroupSummary, Operator, TargetingRule } from '@/types';
 
 import {
     describeCondition,
@@ -13,8 +13,27 @@ import {
     valuesText,
 } from './targeting-rules';
 
-// Backticks mark code parts, as the ticket writes the sentences.
-const written = (parts: SentencePart[]) => parts.map(({ text, code }) => (code ? `\`${text}\`` : text)).join('');
+// Backticks mark code parts, as the ticket writes the sentences, and links read as Markdown.
+const written = (parts: SentencePart[]) =>
+    parts.map(({ text, code, href }) => (code ? `\`${text}\`` : href ? `[${text}](${href})` : text)).join('');
+
+const group = (key: string, name: string, kind: GroupKind, size: number): GroupSummary => ({
+    id: 1,
+    key,
+    name,
+    description: null,
+    kind,
+    attribute: 'id',
+    id_count: kind === 'ids' ? size : 0,
+    condition_count: kind === 'conditions' ? size : 0,
+});
+
+const groups = [
+    group('beta-testers', 'Beta testers', 'ids', 5),
+    group('solo', 'Solo', 'ids', 1),
+    group('everyone-big', 'Everyone big', 'ids', 10_000),
+    group('internal-staff', 'Internal staff', 'conditions', 1),
+];
 
 describe('describeCondition', () => {
     it.each<[Operator, string, string[], string]>([
@@ -29,6 +48,36 @@ describe('describeCondition', () => {
         ['less_than_or_equal', 'score', ['2.5'], '`score` is at most `2.5`'],
     ])('%s reads %#', (operator, attribute, values, sentence) => {
         expect(written(describeCondition({ attribute, operator, values }))).toBe(sentence);
+    });
+});
+
+describe('describeCondition with groups', () => {
+    it.each<[Operator, string, string, string]>([
+        ['in_group', 'id', 'beta-testers', '`id` is in group [Beta testers](/saved-groups/beta-testers/edit) (5 IDs)'],
+        ['not_in_group', 'account_id', 'solo', '`account_id` is not in group [Solo](/saved-groups/solo/edit) (1 ID)'],
+        [
+            'in_group',
+            'id',
+            'everyone-big',
+            '`id` is in group [Everyone big](/saved-groups/everyone-big/edit) (10,000 IDs)',
+        ],
+        [
+            'matches_group',
+            '',
+            'internal-staff',
+            'the user matches group [Internal staff](/saved-groups/internal-staff/edit)',
+        ],
+        [
+            'not_matches_group',
+            '',
+            'internal-staff',
+            "the user doesn't match group [Internal staff](/saved-groups/internal-staff/edit)",
+        ],
+        ['in_group', 'id', 'old-testers', '`id` is in group `old-testers`'],
+        ['matches_group', '', 'old-staff', 'the user matches group `old-staff`'],
+        ['in_group', 'id', 'internal-staff', '`id` is in group `internal-staff`'],
+    ])('%s %s %s reads %#', (operator, attribute, key, sentence) => {
+        expect(written(describeCondition({ attribute, operator, values: [key] }, groups))).toBe(sentence);
     });
 });
 
