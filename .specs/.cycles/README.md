@@ -917,7 +917,7 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
 - [CQR-261](https://linear.app/cqr/issue/CQR-261/add-webhooks-at-webhooks),
   folder [cqr-261-add-webhooks/](./cqr-261-add-webhooks/).
   Add webhooks at `/webhooks`, step 3 of 4 for feature 11.
-  **Status: implemented** on 2026-12-11, branch `feat/add-webhooks`, cut from
+  **Status: in review** as PR #60 on 2026-12-11, branch `feat/add-webhooks`, cut from
   `feat/sdk-subscribe-to-changes`. No question round. Built per
   [plan.md](./cqr-261-add-webhooks/plan.md): the `webhooks` table and `Webhook` with an
   encrypted `whsec_` secret, admin-only list, create, page, edit, delete and Rotate,

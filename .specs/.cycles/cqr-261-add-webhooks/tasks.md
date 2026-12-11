@@ -82,8 +82,12 @@ task, with its checkbox update in the same commit.
     the in-progress sentence and the build status on `feat/add-webhooks`;
     `features/admin-ui/README.md` the Webhooks decision, Users no longer the only
     admin-only page, and the tickets row; `.cycles/README.md` this cycle's entry.
-- [ ] **5. Open the PR and update Linear**
+- [x] **5. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/sdk-subscribe-to-changes`, stacked on
     #59.
   - Move CQR-261 to In Review and link the PR.
   - Commit: `docs(CQR-261): hand off the cycle`.
+  - Result, 2026-12-11: pushed `feat/add-webhooks` and opened
+    [#60](https://github.com/qreidt/rs-feature-flags/pull/60) against
+    `feat/sdk-subscribe-to-changes`, stacked on #59. CQR-261 is In Review with the PR
+    linked. CQR-262 branches from here.

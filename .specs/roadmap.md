@@ -291,7 +291,7 @@ schedule and the webhook pages.
 |---------|----------------------------------------------------------|---------------------------|
 | CQR-259 | Stream payload changes at `GET /api/sdk/{client_key}/stream` | in review, PR #58, cycle `cqr-259-stream-payload-changes` |
 | CQR-260 | Subscribe to changes in the SDK client                   | in review, PR #59, cycle `cqr-260-sdk-subscribe-to-changes` |
-| CQR-261 | Add webhooks at `/webhooks`                              | implemented, cycle `cqr-261-add-webhooks` |
+| CQR-261 | Add webhooks at `/webhooks`                              | in review, PR #60, cycle `cqr-261-add-webhooks` |
 | CQR-262 | Deliver webhooks with signatures and retries             | ticketed                  |
 
 ## Roadmap risks
