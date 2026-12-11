@@ -1,8 +1,8 @@
 use std::future::{Future, IntoFuture};
 
-use app::listeners::sdk_payloads::PayloadWatch;
-use app::models::{Environment, Flag, SdkConnection};
-use laravel::model::create;
+use app::listeners::sdk_payloads::{self, PayloadWatch};
+use app::models::{Environment, Flag, FlagEnvironment, Project, SdkConnection};
+use laravel::model::{create, update};
 use laravel::task;
 use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
@@ -153,6 +153,161 @@ async fn deleting_the_connection_ends_its_stream(app: Application) -> laravel::R
     })
     .await?;
 
+    assert_eq!(etags(&response).len(), 1);
+
+    Ok(())
+}
+
+/// The number of comment lines in the body, which is how keep-alives are sent.
+fn comments(response: &TestResponse) -> usize {
+    response.text().lines().filter(|line| line.starts_with(':')).count()
+}
+
+/// A row that has `checkout` off in `environment`, creating the flag the first time.
+async fn checkout_off_in(environment: &Environment) -> laravel::Result<FlagEnvironment> {
+    let flag = Flag::query().filter(Flag::key.eq("checkout")).first().await?;
+    let flag = match flag {
+        Some(flag) => flag,
+        None => create!(Flag::factory() { key: "checkout" }).await?,
+    };
+
+    create!(FlagEnvironment {
+        flag: &flag,
+        environment,
+        enabled: false,
+    })
+    .await
+}
+
+#[laravel::test]
+async fn a_change_in_the_streams_environment_sends_its_etag(app: Application) -> laravel::Result<()> {
+    let (production, connection) = connection_to("production").await?;
+    let mut row = checkout_off_in(&production).await?;
+    let before = payload_etag(&app, &connection).await;
+
+    let response = open_while(&app, &connection, async {
+        update!(row { enabled: true }).await?;
+        app.tick(WATCH).await
+    })
+    .await?;
+
+    let after = payload_etag(&app, &connection).await;
+    assert_ne!(before, after);
+    assert_eq!(etags(&response), [before, after]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_change_in_another_environment_sends_nothing(app: Application) -> laravel::Result<()> {
+    let (production, connection) = connection_to("production").await?;
+    let staging = create!(Environment::factory() { key: "staging" }).await?;
+    checkout_off_in(&production).await?;
+    let mut row = checkout_off_in(&staging).await?;
+    let version = sdk_payloads::version().await?;
+
+    let response = open_while(&app, &connection, async {
+        update!(row { enabled: true }).await?;
+        assert!(
+            sdk_payloads::version().await? > version,
+            "staging moves the shared version"
+        );
+        app.tick(WATCH).await
+    })
+    .await?;
+
+    assert_eq!(etags(&response), [payload_etag(&app, &connection).await]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn ticks_without_a_change_send_nothing(app: Application) -> laravel::Result<()> {
+    let (_, connection) = connection_to("production").await?;
+
+    let response = open_while(&app, &connection, async {
+        for _ in 0..3 {
+            app.tick(WATCH).await?;
+        }
+        Ok(())
+    })
+    .await?;
+
+    assert_eq!(etags(&response).len(), 1);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_scoped_stream_ignores_other_projects_flags(app: Application) -> laravel::Result<()> {
+    let production = create!(Environment::factory() { key: "production" }).await?;
+    let checkout = create!(Project::factory() { key: "checkout" }).await?;
+    let search = create!(Project::factory() { key: "search" }).await?;
+    let connection = create!(SdkConnection::factory() {
+        environment: &production,
+        project_id: Some(checkout.id),
+    })
+    .await?;
+
+    let response = open_while(&app, &connection, async {
+        create!(Flag::factory() { key: "fuzzy-search", project_id: Some(search.id) }).await?;
+        app.tick(WATCH).await?;
+        create!(Flag::factory() { key: "checkout-redesign", project_id: Some(checkout.id) }).await?;
+        app.tick(WATCH).await
+    })
+    .await?;
+
+    assert_eq!(etags(&response).len(), 2, "only the checkout flag changes the stream");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_stream_stays_open_until_its_hour_is_up(app: Application) -> laravel::Result<()> {
+    let (production, connection) = connection_to("production").await?;
+    let mut row = checkout_off_in(&production).await?;
+
+    let response = open(&app, &connection, async {
+        app.travel(59.minutes());
+        app.tick(WATCH).await?;
+        update!(row { enabled: true }).await?;
+        app.tick(WATCH).await?;
+        app.travel(2.minutes());
+        app.tick(WATCH).await
+    })
+    .await?;
+
+    assert_eq!(etags(&response).len(), 2, "the change at 59 minutes still arrives");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_idle_stream_gets_no_comment_before_25_seconds(app: Application) -> laravel::Result<()> {
+    let (_, connection) = connection_to("production").await?;
+
+    let response = open_while(&app, &connection, async {
+        task::sleep(20.seconds()).await;
+        Ok(())
+    })
+    .await?;
+
+    assert_eq!(comments(&response), 0);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_idle_stream_gets_a_comment_at_25_seconds(app: Application) -> laravel::Result<()> {
+    let (_, connection) = connection_to("production").await?;
+
+    let response = open_while(&app, &connection, async {
+        task::sleep(26.seconds()).await;
+        Ok(())
+    })
+    .await?;
+
+    assert_eq!(comments(&response), 1);
     assert_eq!(etags(&response).len(), 1);
 
     Ok(())

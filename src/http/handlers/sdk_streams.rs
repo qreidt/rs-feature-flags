@@ -13,7 +13,8 @@ pub async fn show(connection: SdkConnection) -> EventStream {
 
     EventStream::channel(async move |sender| {
         let mut connection = connection;
-        let etag = current_etag(&mut connection, version().await?).await?;
+        let mut version = version().await?;
+        let mut etag = current_etag(&mut connection, version).await?;
         sender.send(payload_event(&etag)).await?;
 
         // Subscribing after the first event means any change from here on moves the version.
@@ -23,6 +24,15 @@ pub async fn show(connection: SdkConnection) -> EventStream {
             if !snapshot.connections.contains(&connection.id) {
                 break;
             }
+            // Another environment's change moves the shared version too, so compare ETags...
+            if snapshot.version != version {
+                version = snapshot.version;
+                let latest = current_etag(&mut connection, version).await?;
+                if latest != etag {
+                    etag = latest;
+                    sender.send(payload_event(&etag)).await?;
+                }
+            }
             if closes <= laravel::now().timestamp() {
                 break;
             }
@@ -30,6 +40,7 @@ pub async fn show(connection: SdkConnection) -> EventStream {
 
         Ok(())
     })
+    .keep_alive(25.seconds())
     // A plain end, rather than the `</stream>` event, lets `EventSource` reconnect on its own...
     .without_end_event()
 }

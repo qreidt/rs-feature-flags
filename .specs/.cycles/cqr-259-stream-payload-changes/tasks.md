@@ -28,13 +28,24 @@ checkbox update in the same commit.
     event after it can show the stream stayed open. `cargo test` passes 458, 4 new, and
     the payload tests are unchanged; `clippy` and `fmt --check` are clean.
 
-- [ ] **2. Send a new ETag after a change**
+- [x] **2. Send a new ETag after a change**
   - Write the tests for a change in the stream's environment, in another environment, a
     tick with no change, a scoped stream, and the two keep-alive windows, and see the ones
     that need the version check fail.
   - Add the version check and the 25-second keep-alive, per approach 3.
   - Done when: the Rust gates pass.
   - Commit: `feat(CQR-259): send a new etag after a change`.
+  - Result, 2026-12-11: seven tests. Four failed first: a production change sent no
+    second event, a scoped stream sent one event instead of two, a change at 59 minutes
+    never arrived, and a stream idle for 20 seconds already had the framework's
+    15-second comment. Three passed at once and guard the check: a staging change, which
+    the test asserts moves the shared version, three ticks with no change, and a
+    comment at 26 seconds. Then all passed with the version check and
+    `keep_alive(25.seconds())`, per approach 3: the second ETag equals the payload's new
+    `etag` header, and a flag in another project moves the version but sends nothing.
+    Three runs of the file, no flake; the file takes 26 seconds, its two keep-alive
+    tests in parallel. `cargo test` passes 465, 11 in the file; `clippy` and
+    `fmt --check` are clean.
 
 - [ ] **3. Show the stream URL on the connection page**
   - Write the `stream_endpoint` test in `tests/sdk_connections.rs` and see it fail.
