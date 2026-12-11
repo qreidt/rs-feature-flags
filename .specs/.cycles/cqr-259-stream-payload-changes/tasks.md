@@ -47,13 +47,24 @@ checkbox update in the same commit.
     tests in parallel. `cargo test` passes 465, 11 in the file; `clippy` and
     `fmt --check` are clean.
 
-- [ ] **3. Show the stream URL on the connection page**
+- [x] **3. Show the stream URL on the connection page**
   - Write the `stream_endpoint` test in `tests/sdk_connections.rs` and see it fail.
   - Pass `stream_endpoint` and show "Payload URL" and "Stream URL", per approach 4.
   - Check in the built-in browser at 375 px and 1280 px, light and dark: both URLs, each
     Copy, and a `curl -N` of the stream URL printing its first event.
   - Done when: all seven gates pass.
   - Commit: `feat(CQR-259): show the stream url on the connection page`.
+  - Result, 2026-12-11: the test failed first, with no `stream_endpoint` prop, then
+    passed. Built per approach 4. As-built: the Stream URL carries one line, "Sends the
+    payload's ETag on connect, and a new one each time it changes." Browser check as
+    the seeded admin on "Example web app": Payload URL and Stream URL with Copy at
+    1280 px light and 375 px dark, both URLs wrapping inside the column, no horizontal
+    overflow, Copy changing its label, no console errors. `curl -N` of the stream URL
+    against the dev server printed `200`, `text/event-stream`,
+    `access-control-allow-origin: *` and one `payload` event whose ETag,
+    `"b166eb23b0c339f2d89d500ea198c34f"`, matched the payload response's `etag`.
+    Gates: `cargo test` 466 (1 new), `clippy`, `fmt`, `types:check`, `check` clean,
+    `npm test` 713 (317 in the repo), build ok.
 
 - [ ] **4. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md`,

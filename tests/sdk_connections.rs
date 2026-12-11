@@ -393,6 +393,23 @@ async fn the_connection_page_shows_its_endpoint(app: Application) -> laravel::Re
 }
 
 #[laravel::test]
+async fn the_connection_page_shows_its_stream(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let connection = SdkConnection::factory().create().await?;
+
+    app.get(format!("/sdk-connections/{}", connection.id))
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals(
+            "stream_endpoint",
+            url::to(&format!("/api/sdk/{}/stream", connection.client_key)),
+        );
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn the_connection_page_has_the_app_url_for_its_snippet(app: Application) -> laravel::Result<()> {
     let user = admin().await?;
     let connection = SdkConnection::factory().create().await?;
