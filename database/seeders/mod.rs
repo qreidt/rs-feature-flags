@@ -4,7 +4,7 @@ use serde_json::json;
 
 use crate::actions::revisions;
 use crate::models::{
-    Condition, Environment, Flag, FlagEnvironment, GroupKind, Operator, Project, SavedGroup, SdkConnection,
+    Attribute, Condition, Environment, Flag, FlagEnvironment, GroupKind, Operator, Project, SavedGroup, SdkConnection,
     TargetingRule, User, ValueType,
 };
 
@@ -32,6 +32,7 @@ pub async fn database() -> laravel::Result<()> {
     environments().await?;
     projects().await?;
     saved_groups().await?;
+    attributes().await?;
     flags().await?;
     sdk_connections().await
 }
@@ -81,6 +82,38 @@ pub async fn saved_groups() -> laravel::Result<()> {
         name: "Internal staff",
         description: "Everyone signed in with a company email.",
         conditions: Json(conditions),
+    })
+    .await?;
+
+    Ok(())
+}
+
+#[seeder(without_events)]
+pub async fn attributes() -> laravel::Result<()> {
+    // One insert each, so the ids follow this order.
+    create!(Attribute::factory().string().identifier() {
+        key: "id",
+        description: "Your user's id.",
+    })
+    .await?;
+    create!(Attribute::factory().string() {
+        key: "email",
+        description: "Sign-in email.",
+    })
+    .await?;
+    create!(Attribute::factory().string() {
+        key: "country",
+        description: "Two-letter country code, like BR.",
+    })
+    .await?;
+    create!(Attribute::factory().enumeration(&["free", "pro", "enterprise"]) {
+        key: "plan",
+        description: "Billing plan.",
+    })
+    .await?;
+    create!(Attribute::factory().number() {
+        key: "age",
+        description: "In years.",
     })
     .await?;
 

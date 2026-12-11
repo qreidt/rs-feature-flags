@@ -22,11 +22,19 @@ checkbox update in the same commit.
     migration ran locally. `cargo test` passes 427, 6 new; `clippy` and `fmt --check`
     are clean.
 
-- [ ] **2. Seed the example attributes**
+- [x] **2. Seed the example attributes**
   - Write the seeder test and see it fail.
   - Add the `attributes` seeder, per approach 3, and run it locally.
   - Done when: all seven gates pass.
   - Commit: `feat(CQR-255): seed the example attributes`.
+  - Result, 2026-12-11: the seeder test failed first, to compile, since
+    `seeders::attributes` didn't exist, then passed: `id`, `email`, `country`, `plan`
+    and `age` in that order with their types, `plan` holding `free`, `pro` and
+    `enterprise`, `id` the only identifier and none archived. Each has a one-line
+    description. `database` runs the seeder after `saved_groups`. Locally,
+    `db:seed attributes` added all five. Gates, built into `target/claude`:
+    `cargo test` 428 (7 new in all), `clippy` and `fmt --check` clean, `types:check`,
+    `check`, `npm test` (656, worktree copies included) and `build` pass.
 
 - [ ] **3. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md` and

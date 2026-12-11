@@ -1,4 +1,5 @@
 use app::models::{Attribute, DataType};
+use app::seeders;
 use laravel::db::Json;
 use laravel::model::create;
 use laravel::testing::prelude::*;
@@ -96,6 +97,39 @@ async fn identifier_and_archived_save(_app: Application) -> laravel::Result<()> 
 
     assert!(saved.identifier);
     assert!(saved.archived);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_seeder_adds_the_five_example_attributes(app: Application) -> laravel::Result<()> {
+    app.seed(seeders::attributes).await;
+
+    let attributes = Attribute::query().order_by(Attribute::id.asc()).get().await?;
+
+    let declared: Vec<_> = attributes
+        .iter()
+        .map(|attribute| (attribute.key.as_str(), attribute.data_type))
+        .collect();
+    assert_eq!(
+        declared,
+        [
+            ("id", DataType::String),
+            ("email", DataType::String),
+            ("country", DataType::String),
+            ("plan", DataType::Enum),
+            ("age", DataType::Number),
+        ]
+    );
+    let plan = &attributes[3];
+    assert_eq!(*plan.enum_values, ["free", "pro", "enterprise"]);
+    let identifiers: Vec<_> = attributes
+        .iter()
+        .filter(|attribute| attribute.identifier)
+        .map(|attribute| attribute.key.as_str())
+        .collect();
+    assert_eq!(identifiers, ["id"]);
+    assert!(attributes.iter().all(|attribute| !attribute.archived));
 
     Ok(())
 }
