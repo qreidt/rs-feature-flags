@@ -8,7 +8,9 @@ use serde_json::json;
 
 use crate::actions;
 use crate::actions::revisions::Snapshot;
-use crate::models::{AuditEvent, Environment, Flag, FlagPolicy, FlagRevision, GroupSummary, Project, User, ValueType};
+use crate::models::{
+    Attribute, AuditEvent, Environment, Flag, FlagPolicy, FlagRevision, GroupSummary, Project, User, ValueType,
+};
 
 pub mod environments;
 pub mod evaluations;
@@ -185,6 +187,7 @@ pub async fn show(mut flag: Flag) -> laravel::Result<Page> {
             .flat_map(|rule| rule.conditions.iter()),
     )
     .await?;
+    let attributes = Attribute::schema().await?;
     let recent_events = AuditEvent::query()
         .filter(AuditEvent::subject_type.eq("flag") & AuditEvent::subject_id.eq(flag.id))
         .order_by(AuditEvent::id.desc())
@@ -194,7 +197,7 @@ pub async fn show(mut flag: Flag) -> laravel::Result<Page> {
 
     Ok(inertia::render(
         "Flags/Show",
-        props! { flag, live, draft, changes, environments, saved_groups, recent_events },
+        props! { flag, live, draft, changes, environments, saved_groups, attributes, recent_events },
     ))
 }
 

@@ -1,4 +1,4 @@
-import { ArrowDownIcon, ArrowUpIcon } from '@heroicons/react/16/solid';
+import { ArrowDownIcon, ArrowUpIcon, ExclamationTriangleIcon } from '@heroicons/react/16/solid';
 import { Form, Head, router, usePage } from '@inertiajs/react';
 import clsx from 'clsx';
 import { useState } from 'react';
@@ -14,14 +14,16 @@ import { Heading, Subheading } from '@/components/catalyst/heading';
 import { Input, InputGroup } from '@/components/catalyst/input';
 import { Switch, SwitchField } from '@/components/catalyst/switch';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/catalyst/table';
-import { Text, TextLink } from '@/components/catalyst/text';
+import { Code, Text, TextLink } from '@/components/catalyst/text';
 import { Textarea } from '@/components/catalyst/textarea';
 import { FlagTypeBadge } from '@/components/flag-type-badge';
 import { RuleSentence, ServedValue, sentenceOf } from '@/components/rule-sentence';
 import AppLayout from '@/layouts/app-layout';
+import { strayAttributes } from '@/lib/attributes';
 import { describeEvent } from '@/lib/audit-events';
 import { describeReason } from '@/lib/targeting-rules';
 import type {
+    Attribute,
     AuditEvent,
     Environment,
     Flag,
@@ -236,9 +238,33 @@ type EnvironmentRulesProps = {
     defaultValue: unknown;
     canChange: boolean;
     groups: GroupSummary[];
+    attributes: Attribute[];
 };
 
-function EnvironmentRules({ flag, environment, row, defaultValue, canChange, groups }: EnvironmentRulesProps) {
+/** A rule keeps working on an attribute outside the schema; this says which ones it names. */
+function StrayAttributes({ keys }: { keys: string[] }) {
+    return keys.map((key) => (
+        <p
+            key={key}
+            className="mt-1 flex items-start gap-1.5 text-base/6 text-amber-700 sm:text-sm/6 dark:text-amber-400"
+        >
+            <ExclamationTriangleIcon aria-hidden="true" className="mt-1 size-4 shrink-0 sm:mt-0.5" />
+            <span>
+                <Code>{key}</Code> isn't in the attribute schema.
+            </span>
+        </p>
+    ));
+}
+
+function EnvironmentRules({
+    flag,
+    environment,
+    row,
+    defaultValue,
+    canChange,
+    groups,
+    attributes,
+}: EnvironmentRulesProps) {
     const enabled = row?.enabled ?? false;
     const rules = row?.targeting_rules ?? [];
     const rulesUrl = `/flags/${flag.key}/environments/${environment.key}/rules`;
@@ -278,6 +304,7 @@ function EnvironmentRules({ flag, environment, row, defaultValue, canChange, gro
                                         <p className="text-base/6 text-zinc-950 sm:text-sm/6 dark:text-white">
                                             <RuleSentence {...sentenceOf(rule)} groups={groups} />
                                         </p>
+                                        <StrayAttributes keys={strayAttributes(rule, attributes)} />
                                         {rule.description && <Text>{rule.description}</Text>}
                                         {canChange && rule.rollout_percentage !== null && (
                                             <RolloutControl
@@ -339,9 +366,10 @@ type EnvironmentsProps = {
     environments: Environment[];
     canEdit: boolean;
     groups: GroupSummary[];
+    attributes: Attribute[];
 };
 
-function Environments({ flag, revision, environments, canEdit, groups }: EnvironmentsProps) {
+function Environments({ flag, revision, environments, canEdit, groups, attributes }: EnvironmentsProps) {
     const rows = new Map(revision.flag_environments?.map((row) => [row.environment_id, row]));
 
     return (
@@ -367,6 +395,7 @@ function Environments({ flag, revision, environments, canEdit, groups }: Environ
                             defaultValue={revision.default_value}
                             canChange={canEdit}
                             groups={groups}
+                            attributes={attributes}
                         />
                     ))}
                 </ul>
@@ -503,11 +532,22 @@ type ShowProps = {
     environments: Environment[];
     /** The groups that the live and draft rules name, by name. */
     saved_groups: GroupSummary[];
+    /** The attribute schema: the unarchived attributes, by key. */
+    attributes: Attribute[];
     /** The flag's last five audit events, newest first. */
     recent_events: AuditEvent[];
 };
 
-export default function Show({ flag, live, draft, changes, environments, saved_groups, recent_events }: ShowProps) {
+export default function Show({
+    flag,
+    live,
+    draft,
+    changes,
+    environments,
+    saved_groups,
+    attributes,
+    recent_events,
+}: ShowProps) {
     const canEdit = usePage().props.auth.can.manage_flags;
     const { published } = usePage().flash;
     const [tab, setTab] = useState<Tab>('draft');
@@ -572,6 +612,7 @@ export default function Show({ flag, live, draft, changes, environments, saved_g
                 environments={environments}
                 canEdit={editable}
                 groups={saved_groups}
+                attributes={attributes}
             />
             <TestAttributes
                 flag={flag}

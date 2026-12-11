@@ -172,7 +172,10 @@ project, and [roadmap.md](./roadmap.md) tracks their status.
     seeded (CQR-255). `/attributes` lists them with how many rules and saved groups use
     each, and editors declare, edit, archive, unarchive and delete them; the key and
     type are fixed once declared, and an attribute in use can only be archived
-    (CQR-256). Rules don't read the schema yet.
+    (CQR-256). Once one is declared, the rule and saved group forms pick from the
+    unarchived attributes, offer only the operators and values each type allows, and
+    split rollouts and back ID groups by identifiers only; the server checks the same,
+    and the flag page notes a rule on an attribute outside the schema (CQR-257).
 11. **Live updates.** SDKs receive changes within seconds over server-sent events, and
     webhooks notify other systems.
 

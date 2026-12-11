@@ -703,3 +703,98 @@ async fn an_attribute_in_use_cant_be_deleted(app: Application) -> laravel::Resul
 
     Ok(())
 }
+
+#[laravel::test]
+async fn each_type_allows_its_operators_and_values(_app: Application) -> laravel::Result<()> {
+    use Operator::*;
+
+    let string = create!(Attribute::factory().string() { key: "country" }).await?;
+    let number = create!(Attribute::factory().number() { key: "age" }).await?;
+    let boolean = create!(Attribute::factory().boolean() { key: "verified" }).await?;
+    let plan = create!(Attribute::factory().enumeration(&["free", "pro"]) { key: "plan" }).await?;
+    let id = create!(Attribute::factory().string().identifier() { key: "id" }).await?;
+    create!(Attribute::factory().archived() { key: "plan_tier" }).await?;
+
+    let allowed = |attribute: &Attribute| {
+        [
+            Equals,
+            NotEquals,
+            In,
+            NotIn,
+            Contains,
+            GreaterThan,
+            GreaterThanOrEqual,
+            LessThan,
+            LessThanOrEqual,
+            InGroup,
+            NotInGroup,
+            MatchesGroup,
+            NotMatchesGroup,
+        ]
+        .into_iter()
+        .filter(|&operator| attribute.allows(operator))
+        .collect::<Vec<_>>()
+    };
+    let groups = [MatchesGroup, NotMatchesGroup];
+
+    assert_eq!(
+        allowed(&string),
+        [&[Equals, NotEquals, In, NotIn, Contains][..], &groups].concat()
+    );
+    assert_eq!(
+        allowed(&number),
+        [
+            &[
+                Equals,
+                NotEquals,
+                In,
+                NotIn,
+                GreaterThan,
+                GreaterThanOrEqual,
+                LessThan,
+                LessThanOrEqual
+            ][..],
+            &groups
+        ]
+        .concat()
+    );
+    assert_eq!(allowed(&boolean), [&[Equals, NotEquals][..], &groups].concat());
+    assert_eq!(allowed(&plan), [&[Equals, NotEquals, In, NotIn][..], &groups].concat());
+    assert_eq!(
+        allowed(&id),
+        [
+            &[Equals, NotEquals, In, NotIn, Contains, InGroup, NotInGroup][..],
+            &groups
+        ]
+        .concat()
+    );
+
+    assert_eq!(string.value_error("anything"), None);
+    assert_eq!(number.value_error("2.5"), None);
+    assert_eq!(number.value_error("-3"), None);
+    assert_eq!(number.value_error("ten").as_deref(), Some("Enter a number."));
+    assert_eq!(boolean.value_error("true"), None);
+    assert_eq!(boolean.value_error("false"), None);
+    assert_eq!(boolean.value_error("yes").as_deref(), Some("Choose true or false."));
+    assert_eq!(plan.value_error("pro"), None);
+    assert_eq!(
+        plan.value_error("gold").as_deref(),
+        Some("gold isn't one of plan's values.")
+    );
+
+    assert_eq!(DataType::Number.words(), "a number");
+    assert_eq!(DataType::Enum.words(), "an enum");
+
+    let schema: Vec<String> = Attribute::schema()
+        .await?
+        .into_iter()
+        .map(|attribute| attribute.key)
+        .collect();
+    assert_eq!(
+        schema,
+        ["age", "country", "id", "plan", "verified"],
+        "unarchived, by key"
+    );
+
+    Ok(())
+}

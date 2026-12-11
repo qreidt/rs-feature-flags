@@ -8,8 +8,8 @@ use laravel::validation::invalid;
 use serde_json::json;
 
 use crate::actions::audit;
-use crate::http::handlers::flags::environments::rules::NewCondition;
-use crate::models::{Condition, GroupKind, GroupSummary, GroupUse, SavedGroup, SavedGroupPolicy, User};
+use crate::http::handlers::flags::environments::rules::{IsIdentifier, NewCondition};
+use crate::models::{Attribute, Condition, GroupKind, GroupSummary, GroupUse, SavedGroup, SavedGroupPolicy, User};
 
 /// Every payload that uses a group carries all of its IDs.
 const MAX_IDS: usize = 10_000;
@@ -40,9 +40,10 @@ pub struct NewSavedGroup {
         required_if(kind, "ids"),
         label = "attribute",
         max_length(64),
-        regex(r"\A[A-Za-z_][A-Za-z0-9_-]*\z").message(
-            "The attribute may only use letters, digits, dashes and underscores, and must not start with a digit or dash."
+        regex(r"\A[A-Za-z_][A-Za-z0-9_.-]*\z").message(
+            "The attribute may only use letters, digits, dashes, underscores and dots, and must start with a letter or underscore."
         ),
+        IsIdentifier,
     )]
     pub attribute: Option<String>,
     /// The ID box's text: one per line or separated by commas.
@@ -63,9 +64,10 @@ pub struct EditSavedGroup {
         bail,
         label = "attribute",
         max_length(64),
-        regex(r"\A[A-Za-z_][A-Za-z0-9_-]*\z").message(
-            "The attribute may only use letters, digits, dashes and underscores, and must not start with a digit or dash."
+        regex(r"\A[A-Za-z_][A-Za-z0-9_.-]*\z").message(
+            "The attribute may only use letters, digits, dashes, underscores and dots, and must start with a letter or underscore."
         ),
+        IsIdentifier,
     )]
     pub attribute: Option<String>,
     pub ids: Option<String>,
@@ -165,7 +167,9 @@ pub async fn index() -> laravel::Result<Page> {
 pub async fn create(user: Authenticated<User>) -> laravel::Result<Page> {
     user.authorize(SavedGroupPolicy::create, ()).await?;
 
-    Ok(inertia::render("SavedGroups/Create", ()))
+    let attributes = Attribute::schema().await?;
+
+    Ok(inertia::render("SavedGroups/Create", props! { attributes }))
 }
 
 pub async fn store(
@@ -196,7 +200,9 @@ pub async fn store(
 pub async fn edit(group: SavedGroup) -> laravel::Result<Page> {
     let uses = group.uses().await?;
 
-    Ok(inertia::render("SavedGroups/Edit", props! { group, uses }))
+    let attributes = Attribute::schema().await?;
+
+    Ok(inertia::render("SavedGroups/Edit", props! { group, uses, attributes }))
 }
 
 pub async fn update(

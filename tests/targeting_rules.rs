@@ -2,7 +2,9 @@ use std::collections::HashSet;
 
 use app::actions::revisions;
 use app::evaluation::{FlagDefinition, Rollout, RuleDefinition, SavedGroups, evaluate};
-use app::models::{Condition, Environment, Flag, FlagEnvironment, Operator, SavedGroup, TargetingRule, User};
+use app::models::{
+    Attribute, Condition, Environment, Flag, FlagEnvironment, Operator, SavedGroup, TargetingRule, User,
+};
 use app::seeders;
 use laravel::db::Json;
 use laravel::model::{create, update};
@@ -773,7 +775,7 @@ async fn a_percentage_needs_a_hash_attribute(app: Application) -> laravel::Resul
         (
             "1st-visit",
             Some(
-                "The attribute may only use letters, digits, dashes and underscores, and must not start with a digit or dash.",
+                "The attribute may only use letters, digits, dashes, underscores and dots, and must start with a letter or underscore.",
             ),
         ),
         (too_long.as_str(), None),
@@ -1641,6 +1643,242 @@ async fn test_attributes_on_the_draft_agrees_with_a_new_group_rule(app: Applicat
         "evaluations",
         json!([{ "environment_id": development.id, "value": false, "reason": "default" }]),
     );
+
+    Ok(())
+}
+
+/// Declares `id` (an identifier), `country`, `age`, `verified`, `plan` and an archived
+/// `plan_tier`.
+async fn schema() -> laravel::Result<()> {
+    create!(Attribute::factory().string().identifier() { key: "id" }).await?;
+    create!(Attribute::factory().string() { key: "country" }).await?;
+    create!(Attribute::factory().number() { key: "age" }).await?;
+    create!(Attribute::factory().boolean() { key: "verified" }).await?;
+    create!(Attribute::factory().enumeration(&["free", "pro", "enterprise"]) { key: "plan" }).await?;
+    create!(Attribute::factory().enumeration(&["gold"]).archived() { key: "plan_tier" }).await?;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn without_a_schema_any_attribute_saves(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    checkout_and_development().await?;
+    create!(Attribute::factory().archived() { key: "plan_tier" }).await?;
+
+    app.post(RULES)
+        .acting_as(&user)
+        .json(json!({
+            "conditions": [
+                condition("plan_tier", "contains", &["gold"]),
+                condition("account.plan", "greater_than", &["2"]),
+            ],
+            "value": "true",
+            "rollout_percentage": "25",
+            "hash_attribute": "account.id",
+        }))
+        .await
+        .assert_redirect_to("/flags/checkout-redesign");
+
+    let rule = TargetingRule::query().first_or_fail().await?;
+    assert_eq!(
+        *rule.conditions,
+        [
+            Condition::new("plan_tier", Operator::Contains, &["gold"]),
+            Condition::new("account.plan", Operator::GreaterThan, &["2"]),
+        ]
+    );
+    assert_eq!(rule.hash_attribute, "account.id");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_schema_limits_the_attributes(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    checkout_and_development().await?;
+    schema().await?;
+
+    for attribute in ["browser", "plan_tier"] {
+        app.post(RULES)
+            .acting_as(&user)
+            .json(json!({
+                "conditions": [condition("country", "equals", &["BR"]), condition(attribute, "equals", &["x"])],
+                "value": "true",
+            }))
+            .await
+            .assert_valid(&["conditions.0.attribute"])
+            .assert_invalid_messages(&[(
+                "conditions.1.attribute",
+                format!("{attribute} isn't in the attribute schema.").as_str(),
+            )]);
+    }
+    app.assert_database_count("targeting_rules", 0).await;
+
+    create!(SavedGroup::factory().conditions() { key: "internal-staff" }).await?;
+    app.post(RULES)
+        .acting_as(&user)
+        .json(json!({
+            "conditions": [
+                condition("", "matches_group", &["internal-staff"]),
+                condition("country", "in", &["BR", "PT"]),
+            ],
+            "value": "true",
+        }))
+        .await
+        .assert_redirect_to("/flags/checkout-redesign");
+    app.assert_database_count("targeting_rules", 1).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn operators_must_fit_the_type(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    checkout_and_development().await?;
+    schema().await?;
+    create!(SavedGroup::factory() { key: "beta-testers" }).await?;
+
+    for (attribute, operator, value, message) in [
+        ("age", "contains", "1", "Choose an operator that fits a number."),
+        (
+            "verified",
+            "greater_than",
+            "1",
+            "Choose an operator that fits a boolean.",
+        ),
+        ("plan", "contains", "pro", "Choose an operator that fits an enum."),
+        (
+            "country",
+            "in_group",
+            "beta-testers",
+            "Only an identifier attribute can be in an ID group.",
+        ),
+    ] {
+        app.post(RULES)
+            .acting_as(&user)
+            .json(json!({ "conditions": [condition(attribute, operator, &[value])], "value": "true" }))
+            .await
+            .assert_valid(&["conditions.0.attribute"])
+            .assert_invalid_messages(&[("conditions.0.operator", message)]);
+    }
+    app.assert_database_count("targeting_rules", 0).await;
+
+    app.post(RULES)
+        .acting_as(&user)
+        .json(json!({
+            "conditions": [
+                condition("id", "in_group", &["beta-testers"]),
+                condition("age", "greater_than_or_equal", &["18"]),
+            ],
+            "value": "true",
+        }))
+        .await
+        .assert_redirect_to("/flags/checkout-redesign");
+    app.assert_database_count("targeting_rules", 1).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn values_must_fit_the_type(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    checkout_and_development().await?;
+    schema().await?;
+
+    for (wrong, message) in [
+        (condition("age", "equals", &["ten"]), "Enter a number."),
+        (condition("age", "in", &["18", "x"]), "Enter a number."),
+        (condition("verified", "equals", &["yes"]), "Choose true or false."),
+        (
+            condition("plan", "in", &["pro", "gold"]),
+            "gold isn't one of plan's values.",
+        ),
+        (condition("plan", "equals", &["Pro"]), "Pro isn't one of plan's values."),
+    ] {
+        app.post(RULES)
+            .acting_as(&user)
+            .json(json!({ "conditions": [wrong], "value": "true" }))
+            .await
+            .assert_valid(&["conditions.0.attribute", "conditions.0.operator"])
+            .assert_invalid_messages(&[("conditions.0.values", message)]);
+    }
+    app.assert_database_count("targeting_rules", 0).await;
+
+    app.post(RULES)
+        .acting_as(&user)
+        .json(json!({
+            "conditions": [
+                condition("age", "in", &["18", "21.5"]),
+                condition("verified", "equals", &["true"]),
+                condition("plan", "in", &["pro", "enterprise"]),
+                condition("country", "contains", &["B"]),
+            ],
+            "value": "true",
+        }))
+        .await
+        .assert_redirect_to("/flags/checkout-redesign");
+    let rule = TargetingRule::query().first_or_fail().await?;
+    assert_eq!(
+        rule.conditions[2],
+        Condition::new("plan", Operator::In, &["pro", "enterprise"])
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_hash_attribute_must_be_an_identifier(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    checkout_and_development().await?;
+    schema().await?;
+    let with_hash = |hash_attribute: &str| json!({ "conditions": [], "value": "true", "rollout_percentage": "25", "hash_attribute": hash_attribute });
+
+    for (hash_attribute, message) in [
+        ("country", "Choose an identifier attribute."),
+        ("user_id", "user_id isn't in the attribute schema."),
+        ("plan_tier", "plan_tier isn't in the attribute schema."),
+    ] {
+        app.post(RULES)
+            .acting_as(&user)
+            .json(with_hash(hash_attribute))
+            .await
+            .assert_invalid_messages(&[("hash_attribute", message)]);
+    }
+    app.assert_database_count("targeting_rules", 0).await;
+
+    create!(Attribute::factory().string().identifier() { key: "account.id" }).await?;
+    for hash_attribute in ["id", "account.id"] {
+        app.post(RULES)
+            .acting_as(&user)
+            .json(with_hash(hash_attribute))
+            .await
+            .assert_redirect_to("/flags/checkout-redesign");
+    }
+    app.assert_database_count("targeting_rules", 2).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_rule_forms_send_the_schema(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let (_, rules) = three_rules().await?;
+    schema().await?;
+
+    for url in [RULE_FORM.to_string(), format!("{}/edit", rule_url(&rules[0]))] {
+        app.get(url.as_str())
+            .acting_as(&user)
+            .await
+            .assert_inertia()
+            .has_count("attributes", 5)
+            .equals("attributes.0.key", "age")
+            .equals("attributes.0.data_type", "number")
+            .equals("attributes.2.key", "id")
+            .equals("attributes.2.identifier", true)
+            .equals("attributes.3.enum_values", json!(["free", "pro", "enterprise"]))
+            .equals("attributes.4.key", "verified");
+    }
 
     Ok(())
 }

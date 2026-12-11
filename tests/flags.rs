@@ -1,5 +1,5 @@
 use app::actions::revisions;
-use app::models::{Environment, Flag, FlagEnvironment, Project, User, ValueType};
+use app::models::{Attribute, Environment, Flag, FlagEnvironment, Project, User, ValueType};
 use laravel::model::create;
 use laravel::testing::prelude::*;
 
@@ -846,6 +846,26 @@ async fn a_filtered_list_keeps_its_filter_on_page_two(app: Application) -> larav
         .await
         .assert_inertia()
         .has_count("flags.data", 1);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_flag_page_sends_the_schema(app: Application) -> laravel::Result<()> {
+    let viewer = User::factory().viewer().create().await?;
+    create!(Flag::factory() { key: "checkout-redesign" }).await?;
+    create!(Attribute::factory().string().identifier() { key: "id" }).await?;
+    create!(Attribute::factory().enumeration(&["free", "pro"]) { key: "plan" }).await?;
+    create!(Attribute::factory().archived() { key: "plan_tier" }).await?;
+
+    app.get("/flags/checkout-redesign")
+        .acting_as(&viewer)
+        .await
+        .assert_inertia()
+        .has_count("attributes", 2)
+        .equals("attributes.0.key", "id")
+        .equals("attributes.1.key", "plan")
+        .equals("attributes.1.data_type", "enum");
 
     Ok(())
 }
