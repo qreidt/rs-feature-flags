@@ -140,8 +140,10 @@ project, and [roadmap.md](./roadmap.md) tracks their status.
 8. **Revisions and audit log.** Every change starts as a draft you review and publish,
    with a history you can compare and roll back. So far each flag's default value,
    switches and rules belong to a numbered revision, and apps and the admin read the
-   published one; every flag starts at revision 1, and nothing looks different yet
-   (CQR-244).
+   published one; every flag starts at revision 1 (CQR-244). A change to a switch, a
+   rule, its order or rollout, or the default value now waits in the flag's one shared
+   draft, shown on its page under a banner with a Live tab beside it, until someone
+   discards it; editors may draft changes to a protected environment too (CQR-245).
 9. **Saved groups.** Reusable lists of IDs or conditions that any rule can use.
 10. **Attribute schema.** Declared attributes and types, so the rule builder offers only
     valid fields and operators.

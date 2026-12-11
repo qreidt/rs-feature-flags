@@ -16,7 +16,7 @@ export default function Create({ flag, environment }: { flag: Flag; environment:
             <Heading className="mt-4">Add rule</Heading>
             <Text className="mt-2">
                 For <Code>{flag.key}</Code> in <Code>{environment.key}</Code>. New rules run after the ones already
-                there.
+                there. Adding one changes the flag's draft: apps see it once the draft is published.
             </Text>
             <TargetingRuleForm
                 flag={flag}

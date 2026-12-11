@@ -216,7 +216,18 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   the key. On the flag page, an editor sees a protected environment's On or Off badge
   and "Only admins can change {environment}." with a lock, where its switch and rule
   controls would be. The page reads `changeable_environments`, which the server fills
-  from the policy.
+  from the policy. Since CQR-245 editors change protected environments in the draft, so
+  the lock and the prop are gone; a protected environment carries a zinc "Protected"
+  badge on the flag page instead.
+- **Changes wait in a draft** (CQR-245). The first change to a switch, rule, order,
+  rollout or default value opens the flag's draft. The page then shows an amber banner,
+  "Draft revision 2 · 1 change · not live yet", with a plain Discard button behind a
+  dialog ("Discard revision 2?", "Its one change is dropped. Apps keep revision 1. The
+  draft stays in the history as Discarded."), and Draft and Live tabs below it. The
+  Draft tab edits; the Live tab shows On and Off badges and no controls. Test
+  attributes says which tab it evaluates and hides results from the other one. The
+  flag edit form and the rule pages say a save changes the draft. "Review and publish"
+  comes with CQR-246.
 - **Users is the one admin-only page** (CQR-237). The sidebar shows Users, after API
   keys, only when `auth.can.manage_users`. `/users` lists name, email, role and date
   added. Your own row reads "You" with your role as a badge; every other row has a
@@ -348,3 +359,4 @@ Installed versions, from `package-lock.json`:
 | CQR-242 | The project filter, column, form field and flag page link, implemented |
 | CQR-243 | The project on connection and key forms, lists and pages, and the delete dialog's uses, implemented |
 | CQR-244 | The flag page, its Test attributes and the list's badges read the published revision, no visible change, implemented |
+| CQR-245 | The draft banner, Draft and Live tabs, Discard, and the draft wording on the forms, implemented |

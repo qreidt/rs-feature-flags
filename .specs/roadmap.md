@@ -61,7 +61,9 @@ feature.
 Feature 8, Revisions and audit log, is in progress in six stacked tickets, CQR-244 to
 CQR-249, the first against feature 7's branch. So far each flag's default value,
 switches and rules belong to a numbered revision, and every read of live state goes
-through the published one (CQR-244).
+through the published one (CQR-244), and every change to a switch, rule, order,
+rollout or default value waits in the flag's shared draft, which its page shows beside
+the live revision and anyone who changes flags can discard (CQR-245).
 
 ## Milestones
 
@@ -207,8 +209,8 @@ sketches the draft banner, the review page, the history and the audit log.
 
 | Ticket  | Step                                                     | Status                    |
 |---------|----------------------------------------------------------|---------------------------|
-| CQR-244 | Add flag revisions and read live state from the published one | built, cycle `cqr-244-add-flag-revisions` |
-| CQR-245 | Send every flag change to a draft                        | planned                   |
+| CQR-244 | Add flag revisions and read live state from the published one | in review, PR #43, cycle `cqr-244-add-flag-revisions` |
+| CQR-245 | Send every flag change to a draft                        | built, cycle `cqr-245-send-changes-to-drafts` |
 | CQR-246 | Review and publish a draft                               | planned                   |
 | CQR-247 | Browse past revisions and restore one                    | planned                   |
 | CQR-248 | Record every admin change in an audit log                | planned                   |

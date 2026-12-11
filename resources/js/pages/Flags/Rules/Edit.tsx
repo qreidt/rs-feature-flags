@@ -27,7 +27,8 @@ function DeleteRule({ href }: { href: string }) {
             <Dialog open={open} onClose={setOpen}>
                 <DialogTitle>Delete this rule?</DialogTitle>
                 <DialogDescription>
-                    Users it matches fall through to the next rule, or to the default value. This can't be undone.
+                    It leaves the flag's draft. Once the draft is published, users it matches fall through to the next
+                    rule, or to the default value.
                 </DialogDescription>
                 <DialogActions>
                     <Button plain onClick={() => setOpen(false)}>
@@ -63,7 +64,8 @@ export default function Edit({
                 <DeleteRule href={href} />
             </div>
             <Text className="mt-2">
-                For <Code>{flag.key}</Code> in <Code>{environment.key}</Code>. Saving keeps its place in the order.
+                For <Code>{flag.key}</Code> in <Code>{environment.key}</Code>. Saving keeps its place in the order and
+                changes the flag's draft.
             </Text>
             <TargetingRuleForm
                 flag={flag}

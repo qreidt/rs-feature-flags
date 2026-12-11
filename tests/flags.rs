@@ -1,3 +1,4 @@
+use app::actions::revisions;
 use app::models::{Environment, Flag, FlagEnvironment, Project, User, ValueType};
 use laravel::model::create;
 use laravel::testing::prelude::*;
@@ -505,7 +506,8 @@ async fn an_update_saves_the_description_and_default_value(app: Application) -> 
 
     let flag = find("max-upload-mb").await?;
     assert_eq!(flag.description.as_deref(), Some("The largest upload."));
-    assert_eq!(flag.default_value, serde_json::json!(50));
+    // The default value is behavior, so it waits in the draft.
+    assert_eq!(revisions::current(&flag).await?.default_value, serde_json::json!(50));
 
     Ok(())
 }
@@ -523,7 +525,7 @@ async fn an_empty_description_clears_it(app: Application) -> laravel::Result<()>
 
     let flag = find("checkout-redesign").await?;
     assert_eq!(flag.description, None);
-    assert_eq!(flag.default_value, serde_json::json!(true));
+    assert_eq!(revisions::current(&flag).await?.default_value, serde_json::json!(true));
 
     Ok(())
 }

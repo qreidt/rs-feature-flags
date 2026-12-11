@@ -1,6 +1,11 @@
-use laravel::model::{create, update};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 
-use crate::models::{Flag, FlagRevision, RevisionStatus};
+use laravel::model::{create, update};
+use serde::Serialize;
+use serde_json::Value;
+
+use crate::evaluation::Rollout;
+use crate::models::{Condition, Environment, Flag, FlagEnvironment, FlagRevision, RevisionStatus, TargetingRule, User};
 
 /// Publishes a new flag's revision 1 with its default value, and points the flag at it.
 pub async fn create_first(flag: &Flag) -> laravel::Result<FlagRevision> {
@@ -22,4 +27,340 @@ pub async fn create_first(flag: &Flag) -> laravel::Result<FlagRevision> {
     .await?;
 
     Ok(revision)
+}
+
+/// The flag's open draft, if it has one.
+pub async fn open_draft(flag: &Flag) -> laravel::Result<Option<FlagRevision>> {
+    flag.revisions()
+        .filter(FlagRevision::status.eq(RevisionStatus::Draft))
+        .first()
+        .await
+}
+
+/// The revision the flag page edits: the open draft, or the live revision when there's none.
+pub async fn current(flag: &Flag) -> laravel::Result<FlagRevision> {
+    match open_draft(flag).await? {
+        Some(draft) => Ok(draft),
+        None => FlagRevision::find_or_fail(flag.live_revision_id()?).await,
+    }
+}
+
+/// The flag's draft, opened by `user` as a copy of the live revision when there's none. Call it
+/// inside the write's transaction: it locks the flag's row, so two first changes at once open one
+/// draft between them.
+pub async fn draft(flag: &Flag, user: &User) -> laravel::Result<FlagRevision> {
+    let flag = Flag::query()
+        .filter(Flag::id.eq(flag.id))
+        .lock_for_update()
+        .first_or_fail()
+        .await?;
+    if let Some(draft) = open_draft(&flag).await? {
+        return Ok(draft);
+    }
+
+    let live = FlagRevision::find_with_rows(flag.live_revision_id()?).await?;
+    let newest = flag.revisions().max(FlagRevision::number).await?.unwrap_or(0);
+    let draft = create!(FlagRevision {
+        flag: &flag,
+        number: newest + 1,
+        status: RevisionStatus::Draft,
+        default_value: live.default_value.clone(),
+        creator: user,
+    })
+    .await?;
+
+    for row in &live.flag_environments {
+        let copy = create!(FlagEnvironment {
+            flag: &flag,
+            flag_revision: &draft,
+            environment_id: row.environment_id,
+            enabled: row.enabled,
+        })
+        .await?;
+        for rule in &row.targeting_rules {
+            create!(TargetingRule {
+                flag_environment: &copy,
+                origin_id: rule.origin_id,
+                position: rule.position,
+                description: rule.description.clone(),
+                conditions: rule.conditions.clone(),
+                value: rule.value.clone(),
+                rollout_percentage: rule.rollout_percentage,
+                hash_attribute: rule.hash_attribute.clone(),
+            })
+            .await?;
+        }
+    }
+
+    Ok(draft)
+}
+
+/// The URL's rule as it stands in `revision`: the rule there with the same origin, in the same
+/// environment. A rule binds by id alone, so it must first be one of this flag's in that
+/// environment, in any revision. A rule `revision` doesn't hold, such as one deleted in a draft,
+/// is a 404.
+pub async fn copy_in(
+    revision: &FlagRevision,
+    environment: &Environment,
+    rule: &TargetingRule,
+) -> laravel::Result<TargetingRule> {
+    let ours = FlagEnvironment::query()
+        .filter(
+            FlagEnvironment::id.eq(rule.flag_environment_id)
+                & FlagEnvironment::flag_id.eq(revision.flag_id)
+                & FlagEnvironment::environment_id.eq(environment.id),
+        )
+        .exists()
+        .await?;
+    laravel::abort_unless(ours, 404)?;
+
+    TargetingRule::query()
+        .filter(TargetingRule::origin_id.eq(rule.origin_id))
+        .has_where(
+            TargetingRule::flag_environment,
+            FlagEnvironment::flag_revision_id.eq(revision.id) & FlagEnvironment::environment_id.eq(environment.id),
+        )
+        .first_or_fail()
+        .await
+}
+
+/// What a revision serves: its default value, and each environment's switch and rules in order.
+/// Plain data, so comparing two revisions needs no database.
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+pub struct Snapshot {
+    pub default_value: Value,
+    /// By environment id. A missing environment is off with no rules.
+    pub environments: BTreeMap<u64, EnvironmentState>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+pub struct EnvironmentState {
+    pub enabled: bool,
+    /// In position order.
+    pub rules: Vec<RuleState>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct RuleState {
+    pub origin_id: u64,
+    pub description: Option<String>,
+    pub conditions: Vec<Condition>,
+    pub value: Value,
+    pub rollout: Option<Rollout>,
+}
+
+impl From<&TargetingRule> for RuleState {
+    fn from(rule: &TargetingRule) -> Self {
+        Self {
+            origin_id: rule.origin_id,
+            description: rule.description.clone(),
+            conditions: rule.conditions.0.clone(),
+            value: rule.value.clone(),
+            rollout: rule.rollout(),
+        }
+    }
+}
+
+/// Reads the revision's loaded rows and their rules, which must be in position order.
+impl From<&FlagRevision> for Snapshot {
+    fn from(revision: &FlagRevision) -> Self {
+        Self {
+            default_value: revision.default_value.clone(),
+            environments: revision
+                .flag_environments
+                .iter()
+                .map(|row| {
+                    let rules = row.targeting_rules.iter().map(RuleState::from).collect();
+
+                    (
+                        row.environment_id,
+                        EnvironmentState {
+                            enabled: row.enabled,
+                            rules,
+                        },
+                    )
+                })
+                .collect(),
+        }
+    }
+}
+
+/// One difference between two revisions. A rule's `number` is its place from 1, as the flag page
+/// lists it: in the newer revision, or in the older one for a removed rule.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum Change {
+    DefaultValue {
+        from: Value,
+        to: Value,
+    },
+    Switch {
+        environment_id: u64,
+        from: bool,
+        to: bool,
+    },
+    RuleAdded {
+        environment_id: u64,
+        number: usize,
+        rule: RuleState,
+    },
+    RuleRemoved {
+        environment_id: u64,
+        number: usize,
+        rule: RuleState,
+    },
+    /// Its description, conditions or served value.
+    RuleEdited {
+        environment_id: u64,
+        number: usize,
+        from: RuleState,
+        to: RuleState,
+    },
+    Rollout {
+        environment_id: u64,
+        number: usize,
+        from: Option<Rollout>,
+        to: Option<Rollout>,
+    },
+    RuleMoved {
+        environment_id: u64,
+        from: usize,
+        to: usize,
+        rule: RuleState,
+    },
+}
+
+/// What changes from one revision to the next: the default value, then each environment's switch
+/// and rules. Rules match by `origin_id`, so an edit reads as an edit, not a removal and an
+/// addition.
+pub fn diff(from: &Snapshot, to: &Snapshot) -> Vec<Change> {
+    let mut changes = Vec::new();
+    if from.default_value != to.default_value {
+        changes.push(Change::DefaultValue {
+            from: from.default_value.clone(),
+            to: to.default_value.clone(),
+        });
+    }
+
+    let off = EnvironmentState::default();
+    let ids: BTreeSet<u64> = from
+        .environments
+        .keys()
+        .chain(to.environments.keys())
+        .copied()
+        .collect();
+    for environment_id in ids {
+        let before = from.environments.get(&environment_id).unwrap_or(&off);
+        let after = to.environments.get(&environment_id).unwrap_or(&off);
+
+        if before.enabled != after.enabled {
+            changes.push(Change::Switch {
+                environment_id,
+                from: before.enabled,
+                to: after.enabled,
+            });
+        }
+        diff_rules(environment_id, &before.rules, &after.rules, &mut changes);
+    }
+
+    changes
+}
+
+fn diff_rules(environment_id: u64, from: &[RuleState], to: &[RuleState], changes: &mut Vec<Change>) {
+    let number_in = |rules: &[RuleState], origin_id| rules.iter().position(|rule| rule.origin_id == origin_id);
+
+    for (at, rule) in from.iter().enumerate() {
+        if number_in(to, rule.origin_id).is_none() {
+            changes.push(Change::RuleRemoved {
+                environment_id,
+                number: at + 1,
+                rule: rule.clone(),
+            });
+        }
+    }
+
+    let kept = kept_in_order(from, to);
+    for (at, rule) in to.iter().enumerate() {
+        let number = at + 1;
+        let Some(was_at) = number_in(from, rule.origin_id) else {
+            changes.push(Change::RuleAdded {
+                environment_id,
+                number,
+                rule: rule.clone(),
+            });
+            continue;
+        };
+        let before = &from[was_at];
+
+        if (&before.description, &before.conditions, &before.value)
+            != (&rule.description, &rule.conditions, &rule.value)
+        {
+            changes.push(Change::RuleEdited {
+                environment_id,
+                number,
+                from: before.clone(),
+                to: rule.clone(),
+            });
+        }
+        if before.rollout != rule.rollout {
+            changes.push(Change::Rollout {
+                environment_id,
+                number,
+                from: before.rollout.clone(),
+                to: rule.rollout.clone(),
+            });
+        }
+        if !kept.contains(&rule.origin_id) {
+            changes.push(Change::RuleMoved {
+                environment_id,
+                from: was_at + 1,
+                to: number,
+                rule: rule.clone(),
+            });
+        }
+    }
+}
+
+/// The largest set of rules both revisions hold in the same order. Any other rule they share
+/// moved, so swapping two rules is one move, and adding a rule on top moves none.
+fn kept_in_order(from: &[RuleState], to: &[RuleState]) -> HashSet<u64> {
+    let origins = |rules: &[RuleState]| rules.iter().map(|rule| rule.origin_id).collect::<HashSet<_>>();
+    let (in_from, in_to) = (origins(from), origins(to));
+    let a: Vec<u64> = from
+        .iter()
+        .map(|rule| rule.origin_id)
+        .filter(|id| in_to.contains(id))
+        .collect();
+    let b: Vec<u64> = to
+        .iter()
+        .map(|rule| rule.origin_id)
+        .filter(|id| in_from.contains(id))
+        .collect();
+
+    // `longest[i][j]` is the longest common subsequence of `a[i..]` and `b[j..]`.
+    let mut longest = vec![vec![0usize; b.len() + 1]; a.len() + 1];
+    for i in (0..a.len()).rev() {
+        for j in (0..b.len()).rev() {
+            longest[i][j] = if a[i] == b[j] {
+                longest[i + 1][j + 1] + 1
+            } else {
+                longest[i + 1][j].max(longest[i][j + 1])
+            };
+        }
+    }
+
+    let (mut i, mut j) = (0, 0);
+    let mut kept = HashSet::new();
+    while i < a.len() && j < b.len() {
+        if a[i] == b[j] {
+            kept.insert(a[i]);
+            (i, j) = (i + 1, j + 1);
+        } else if longest[i + 1][j] >= longest[i][j + 1] {
+            i += 1;
+        } else {
+            j += 1;
+        }
+    }
+
+    kept
 }

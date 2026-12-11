@@ -1,4 +1,5 @@
-use app::models::{ApiKey, Environment, Flag, FlagEnvironment, SdkConnection, TargetingRule, User};
+use app::actions::revisions;
+use app::models::{ApiKey, Environment, Flag, FlagEnvironment, FlagRevision, SdkConnection, TargetingRule, User};
 use laravel::db::Json;
 use laravel::model::{create, update};
 use laravel::testing::TestRequest;
@@ -114,6 +115,7 @@ async fn assert_unchanged(world: &World) -> laravel::Result<()> {
     assert_eq!(rule.rollout_percentage, Some(25));
     assert_eq!(TargetingRule::query().count().await?, 1);
     assert!(!FlagEnvironment::query().first().await?.expect("the row").enabled);
+    assert_eq!(FlagRevision::query().count().await?, 1, "no draft opened");
 
     let environment = Environment::first_where(Environment::key.eq("staging")).await?;
     assert!(environment.is_some_and(|environment| environment.description.is_some()));
@@ -230,8 +232,10 @@ async fn an_editor_changes_flags_rules_and_connections(app: Application) -> lara
     let flag = Flag::find_or_fail(world.flag.id).await?;
     assert_eq!(flag.description.as_deref(), Some("Changed."));
     assert!(Flag::first_where(Flag::key.eq("new-flag")).await?.is_none());
-    assert!(FlagEnvironment::query().first().await?.expect("the row").enabled);
-    assert_eq!(TargetingRule::query().count().await?, 1);
+    let draft = revisions::open_draft(&flag).await?.expect("a draft");
+    let row = draft.flag_environments().first().await?.expect("the draft's row");
+    assert!(row.enabled);
+    assert_eq!(row.targeting_rules().count().await?, 1);
     assert_eq!(SdkConnection::query().count().await?, 1);
     assert_eq!(
         SdkConnection::query().first().await?.expect("a connection").name,
@@ -252,10 +256,12 @@ async fn an_editor_changes_a_rollout(app: Application) -> laravel::Result<()> {
         .await
         .assert_redirect_to("/flags/checkout");
 
-    assert_eq!(
-        TargetingRule::find_or_fail(world.rule.id).await?.rollout_percentage,
-        Some(50)
-    );
+    let draft = revisions::open_draft(&world.flag).await?.expect("a draft");
+    let staging = Environment::first_where(Environment::key.eq("staging"))
+        .await?
+        .expect("staging");
+    let copy = revisions::copy_in(&draft, &staging, &world.rule).await?;
+    assert_eq!(copy.rollout_percentage, Some(50));
 
     Ok(())
 }
@@ -390,30 +396,39 @@ fn staging_writes(app: &Application, world: &World) -> Vec<TestRequest> {
     ]
 }
 
-/// Fails unless every one of `staging_writes` took effect.
-async fn assert_staging_changed(world: &World) -> laravel::Result<()> {
-    assert!(FlagEnvironment::query().first().await?.expect("the row").enabled);
-    assert!(TargetingRule::find(world.rule.id).await?.is_none());
-    assert_eq!(TargetingRule::query().count().await?, 1);
+/// Fails unless every one of `staging_writes` took effect in the flag's draft, and none in the
+/// live revision.
+async fn assert_staging_drafted(world: &World) -> laravel::Result<()> {
+    let draft = revisions::open_draft(&world.flag).await?.expect("a draft");
+    let row = draft.flag_environments().first().await?.expect("the draft's row");
+    assert!(row.enabled);
+    let rules = row.targeting_rules().get().await?;
+    assert_eq!(rules.len(), 1);
+    assert_ne!(rules[0].origin_id, world.rule.origin_id, "the copied rule was deleted");
+
+    let live = TargetingRule::find_or_fail(world.rule.id).await?;
+    assert_eq!(live.rollout_percentage, Some(25));
 
     Ok(())
 }
 
 #[laravel::test]
-async fn an_editor_gets_a_403_in_a_protected_environment(app: Application) -> laravel::Result<()> {
+async fn an_editor_drafts_changes_to_a_protected_environment(app: Application) -> laravel::Result<()> {
     let editor = User::factory().editor().create().await?;
     let world = world().await?;
     protect_staging().await?;
 
-    let pages = [
+    for page in [
         app.get(format!("{RULES}/create")),
         app.get(format!("{}/edit", rule_url(&world))),
-    ];
-    for request in staging_writes(&app, &world).into_iter().chain(pages) {
-        request.acting_as(&editor).await.assert_forbidden();
+    ] {
+        page.acting_as(&editor).await.assert_ok();
+    }
+    for request in staging_writes(&app, &world) {
+        request.acting_as(&editor).await.assert_redirect_to("/flags/checkout");
     }
 
-    assert_unchanged(&world).await
+    assert_staging_drafted(&world).await
 }
 
 #[laravel::test]
@@ -426,7 +441,7 @@ async fn an_editor_still_changes_an_unprotected_environment(app: Application) ->
         request.acting_as(&editor).await.assert_redirect_to("/flags/checkout");
     }
 
-    assert_staging_changed(&world).await
+    assert_staging_drafted(&world).await
 }
 
 #[laravel::test]
@@ -439,27 +454,5 @@ async fn an_admin_changes_a_protected_environment(app: Application) -> laravel::
         request.acting_as(&admin).await.assert_redirect_to("/flags/checkout");
     }
 
-    assert_staging_changed(&world).await
-}
-
-#[laravel::test]
-async fn the_flag_page_lists_the_environments_each_role_can_change(app: Application) -> laravel::Result<()> {
-    world().await?;
-    create!(Environment::factory().protected() { key: "production" }).await?;
-
-    let cases = [
-        (User::factory().viewer().create().await?, json!([])),
-        (User::factory().editor().create().await?, json!(["staging"])),
-        (User::factory().create().await?, json!(["staging", "production"])),
-    ];
-
-    for (user, changeable) in cases {
-        app.get("/flags/checkout")
-            .acting_as(&user)
-            .await
-            .assert_inertia()
-            .equals("changeable_environments", changeable);
-    }
-
-    Ok(())
+    assert_staging_drafted(&world).await
 }

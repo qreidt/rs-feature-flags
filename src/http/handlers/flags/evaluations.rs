@@ -6,7 +6,7 @@ use serde_json::{Map, Value};
 
 use crate::actions::flag_definitions::definition;
 use crate::evaluation::{self, Evaluation};
-use crate::models::{Environment, Flag, FlagEnvironment, FlagRevision, TargetingRule};
+use crate::models::{Environment, Flag, FlagRevision};
 
 const NOT_AN_OBJECT: &str = r#"Enter a JSON object, such as {"country": "BR"}."#;
 
@@ -15,6 +15,8 @@ const NOT_AN_OBJECT: &str = r#"Enter a JSON object, such as {"country": "BR"}."#
 pub struct EvaluateFlag {
     #[validate(bail, required, max_length(10_000), JsonObject)]
     pub attributes: Option<String>,
+    /// The number of the revision the page shows. Without one, the live revision.
+    pub revision: Option<i32>,
 }
 
 /// Valid JSON isn't enough: an array, a string or a number can't be a user's attributes.
@@ -38,31 +40,39 @@ struct EnvironmentEvaluation {
     evaluation: Evaluation,
 }
 
-/// Saves nothing. The attributes come in the body, so they stay out of the URL and the logs.
-pub async fn store(mut flag: Flag, Valid(input): Valid<EvaluateFlag>) -> laravel::Result<Redirect> {
+/// Saves nothing. The attributes come in the body, so they stay out of the URL and the logs. It
+/// evaluates the revision of the page's open tab: the draft, or the live one.
+pub async fn store(flag: Flag, Valid(input): Valid<EvaluateFlag>) -> laravel::Result<Redirect> {
     let Ok(attributes) = serde_json::from_str::<Map<String, Value>>(input.attributes.as_deref().unwrap_or_default())
     else {
         invalid!(attributes => NOT_AN_OBJECT);
     };
 
-    flag.load(Flag::published_revision.with(FlagRevision::flag_environments.with(
-        FlagEnvironment::targeting_rules.query(|rules| {
-            rules
-                .order_by(TargetingRule::position.asc())
-                .order_by(TargetingRule::id.asc())
-        }),
-    )))
-    .await?;
+    let id = match input.revision {
+        Some(number) => {
+            flag.revisions()
+                .filter(FlagRevision::number.eq(number))
+                .first_or_fail()
+                .await?
+                .id
+        }
+        None => flag.live_revision_id()?,
+    };
+    let revision = FlagRevision::find_with_rows(id).await?;
     let environments = Environment::query().order_by(Environment::id.asc()).get().await?;
 
     let evaluations: Vec<_> = environments
         .iter()
         .map(|environment| {
-            let row = flag.live_rows().iter().find(|row| row.environment_id == environment.id);
+            let row = revision
+                .flag_environments
+                .iter()
+                .find(|row| row.environment_id == environment.id);
+            let definition = definition(&flag.key, &revision.default_value, row);
 
             EnvironmentEvaluation {
                 environment_id: environment.id,
-                evaluation: evaluation::evaluate(&definition(&flag, row), &attributes),
+                evaluation: evaluation::evaluate(&definition, &attributes),
             }
         })
         .collect();
