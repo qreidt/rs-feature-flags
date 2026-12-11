@@ -172,7 +172,10 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   a new one each time it changes." The endpoint is absolute, from the page's own host, and wraps
   anywhere on narrow screens. Below it, "Use it in your app" (CQR-233) says to install
   the SDK from the repository's `sdk/` folder and shows a snippet with the app's
-  `APP_URL` and this key, with Copy beside the heading. The edit form
+  `APP_URL` and this key, with Copy beside the heading. Since CQR-260 the snippet turns
+  on `streaming` and ends with a `subscribe` call, and the paragraph adds that
+  published changes arrive on their own and that Node passes `EventSource` from a
+  package such as `eventsource`. The edit form
   changes the name only, with the environment and key as disabled fields, and saving
   returns to the page. Delete asks in a dialog that says apps using the key stop
   getting flags. It can't be undone and returns to the list.
@@ -449,3 +452,4 @@ Installed versions, from `package-lock.json`:
 | CQR-257 | The typed condition editor, identifier selects and the flag page's schema note, implemented |
 | CQR-258 | Test attributes' typed fields and Edit as JSON tab, implemented |
 | CQR-259 | The connection page's Payload URL and Stream URL rows, implemented |
+| CQR-260 | The snippet's `streaming` and `subscribe`, and the paragraph on Node, implemented |

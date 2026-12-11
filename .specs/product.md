@@ -182,7 +182,9 @@ project, and [roadmap.md](./roadmap.md) tracks their status.
     webhooks notify other systems. Each SDK connection has a stream, its URL on the
     connection page, that sends the payload's ETag when an app connects and a new one
     within about a second of a change that reaches its environment; a change elsewhere
-    sends nothing (CQR-259).
+    sends nothing (CQR-259). The TypeScript SDK picks it up with one option,
+    `streaming: true`, refetching the flags and calling the app's `subscribe` listeners
+    within seconds of a publish (CQR-260).
 
 ### Later · Experimentation
 

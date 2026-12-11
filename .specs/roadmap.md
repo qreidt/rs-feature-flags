@@ -88,7 +88,9 @@ rest (CQR-258).
 Feature 11, Live updates, is being built as four stacked tickets, CQR-259 to CQR-262,
 the first against `main`. `GET /api/sdk/{client_key}/stream` sends the payload's ETag on
 connect and a new one after each change in its environment, woken by one watcher per
-server process, and the connection page shows its URL (CQR-259).
+server process, and the connection page shows its URL (CQR-259). The TypeScript SDK's
+client, 0.3.0, takes `streaming: true`, refreshes when the stream's ETag differs from
+the one it holds, and calls `subscribe` listeners when the flags changed (CQR-260).
 
 ## Milestones
 
@@ -285,7 +287,7 @@ schedule and the webhook pages.
 | Ticket  | Step                                                     | Status                    |
 |---------|----------------------------------------------------------|---------------------------|
 | CQR-259 | Stream payload changes at `GET /api/sdk/{client_key}/stream` | in review, PR #58, cycle `cqr-259-stream-payload-changes` |
-| CQR-260 | Subscribe to changes in the SDK client                   | ticketed                  |
+| CQR-260 | Subscribe to changes in the SDK client                   | in review, PR #59, cycle `cqr-260-sdk-subscribe-to-changes` |
 | CQR-261 | Add webhooks at `/webhooks`                              | ticketed                  |
 | CQR-262 | Deliver webhooks with signatures and retries             | ticketed                  |
 

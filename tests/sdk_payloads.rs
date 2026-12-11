@@ -249,6 +249,20 @@ async fn the_payload_is_cacheable(app: Application) -> laravel::Result<()> {
 }
 
 #[laravel::test]
+async fn a_browser_on_another_origin_can_read_the_etag(app: Application) -> laravel::Result<()> {
+    let (_, connection) = connection_to("production").await?;
+
+    app.get(endpoint(&connection))
+        .header("origin", "https://app.example.com")
+        .await
+        .assert_ok()
+        .assert_header("access-control-allow-origin", "*")
+        .assert_header_contains("access-control-expose-headers", "etag");
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn the_served_payload_evaluates_like_the_flag_page(app: Application) -> laravel::Result<()> {
     app.seed(seeders::database).await;
     let connection = SdkConnection::query().first_or_fail().await?;

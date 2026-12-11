@@ -900,3 +900,17 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   Stream URL row carries a line on what it sends. 12 tests, 466 in all; Vitest stays
   at 317. All seven gates pass. Tasks in
   [tasks.md](./cqr-259-stream-payload-changes/tasks.md).
+- [CQR-260](https://linear.app/cqr/issue/CQR-260/subscribe-to-changes-in-the-sdk-client),
+  folder [cqr-260-sdk-subscribe-to-changes/](./cqr-260-sdk-subscribe-to-changes/).
+  Subscribe to changes in the SDK client, step 2 of 4 for feature 11.
+  **Status: in review** as PR #59 on 2026-12-11, branch `feat/sdk-subscribe-to-changes`, cut
+  from `feat/stream-payload-changes`. No question round. Built per
+  [plan.md](./cqr-260-sdk-subscribe-to-changes/plan.md): `streaming` and an injectable
+  `EventSource`, `update` holding the body's text and the ETag, `refresh` past the
+  browser's cache, a one-at-a-time `sync`, `subscribe` and `close`, `etag` exposed to
+  other origins, and the streaming snippet. None of the three planned risks happened.
+  As-built deltas: `exposed_headers` takes `header::ETAG`; `sync` resets in a `finally`
+  so a throwing listener doesn't stop later refreshes. Checked end to end with
+  `node --experimental-eventsource` against the dev server: each publish reached a
+  subscriber in under a second. 16 Vitest tests, 333 in all; 1 Rust test, 467 in all.
+  All seven gates pass. Tasks in [tasks.md](./cqr-260-sdk-subscribe-to-changes/tasks.md).

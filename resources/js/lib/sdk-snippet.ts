@@ -6,9 +6,13 @@ export function sdkSnippet(appUrl: string, clientKey: string): string {
         'const flags = createClient({',
         `    apiHost: '${appUrl}',`,
         `    clientKey: '${clientKey}',`,
+        '    streaming: true,',
         '});',
         'await flags.load();',
         '',
         "flags.isOn('flag-key', { id: user.id });",
+        '',
+        '// Called after each published change arrives.',
+        'flags.subscribe(() => render());',
     ].join('\n');
 }
