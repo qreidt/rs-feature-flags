@@ -351,6 +351,8 @@ declare module '@inertiajs/core' {
             published?: number;
             issued_key?: IssuedKey;
             issued_invitation?: IssuedInvitation;
+            /** Set when a webhook's signing secret was just replaced. */
+            secret_rotated?: boolean;
         };
         sharedPageProps: {
             name: string;

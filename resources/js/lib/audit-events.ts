@@ -92,6 +92,8 @@ export function describeEvent(event: AuditEvent, { subject = true }: { subject?:
             return [actor, { text: ' revoked the invitation for ' }, named(false)];
         case 'invitation.accepted':
             return [actor, { text: ' accepted the invitation for ' }, named(false)];
+        case 'webhook.secret_rotated':
+            return [actor, { text: ' rotated the secret of webhook ' }, named(false)];
     }
 
     if (type in nouns && verb in verbs) {

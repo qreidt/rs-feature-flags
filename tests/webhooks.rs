@@ -123,8 +123,22 @@ async fn a_guest_is_sent_from_every_route_to_sign_in(app: Application) -> larave
         ])
         .await
         .assert_redirect_to("/login");
+    app.get(format!("{page}/edit")).await.assert_redirect_to("/login");
+    app.put(&page)
+        .form([
+            ("name", "Changed"),
+            ("url", "https://changed.example.com"),
+            ("events[]", "flags.published"),
+        ])
+        .await
+        .assert_redirect_to("/login");
+    app.put(format!("{page}/secret")).await.assert_redirect_to("/login");
+    app.delete(&page).await.assert_redirect_to("/login");
 
     app.assert_database_count("webhooks", 1).await;
+    let unchanged = Webhook::find_or_fail(webhook.id).await?;
+    assert_eq!(unchanged.name, webhook.name);
+    assert_eq!(unchanged.secret.as_str(), webhook.secret.as_str());
 
     Ok(())
 }
@@ -146,8 +160,25 @@ async fn only_admins_reach_webhooks(app: Application) -> laravel::Result<()> {
             .json(deploy_bot("https://deploy.example.com/hooks", None))
             .await
             .assert_forbidden();
+        app.get(format!("{page}/edit"))
+            .acting_as(&user)
+            .await
+            .assert_forbidden();
+        app.put(&page)
+            .acting_as(&user)
+            .json(deploy_bot("https://changed.example.com/hooks", None))
+            .await
+            .assert_forbidden();
+        app.put(format!("{page}/secret"))
+            .acting_as(&user)
+            .await
+            .assert_forbidden();
+        app.delete(&page).acting_as(&user).await.assert_forbidden();
     }
     app.assert_database_count("webhooks", 1).await;
+    let unchanged = Webhook::find_or_fail(webhook.id).await?;
+    assert_eq!(unchanged.url, webhook.url);
+    assert_eq!(unchanged.secret.as_str(), webhook.secret.as_str());
 
     Ok(())
 }
@@ -333,6 +364,152 @@ async fn the_page_shows_the_secret(app: Application) -> laravel::Result<()> {
         .equals("webhook.environment.key", "staging")
         .missing("webhook.secret")
         .equals("secret", webhook.secret.as_str());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_edit_form_has_the_webhook_environments_and_events(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().create().await?;
+    create!(Environment::factory() { key: "production" }).await?;
+    let webhook = create!(Webhook::factory() { name: "Deploy bot" }).await?;
+
+    app.get(format!("/webhooks/{}/edit", webhook.id))
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .component("Webhooks/Edit")
+        .equals("webhook.name", "Deploy bot")
+        .missing("webhook.secret")
+        .equals("environments.0.key", "production")
+        .equals("events", json!(["flags.published", "saved_group.updated"]));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn updating_records_what_changed_and_keeps_the_secret(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().create().await?;
+    let staging = create!(Environment::factory() { key: "staging" }).await?;
+    let webhook = create!(Webhook::factory() { name: "Deploy bot", url: "https://deploy.example.com/hooks" }).await?;
+    let page = format!("/webhooks/{}", webhook.id);
+
+    app.put(&page)
+        .acting_as(&admin)
+        .json(json!({
+            "name": "Deploy bot",
+            "url": "https://deploy.example.com/v2/hooks",
+            "environment_id": staging.id,
+            "events": ["flags.published", "saved_group.updated"],
+            "enabled": false,
+        }))
+        .await
+        .assert_redirect_to(&page);
+
+    let saved = Webhook::find_or_fail(webhook.id).await?;
+    assert_eq!(saved.url, "https://deploy.example.com/v2/hooks");
+    assert_eq!(saved.environment_id, Some(staging.id));
+    assert_eq!(*saved.events, WebhookEvent::ALL);
+    assert!(!saved.enabled);
+    assert_eq!(saved.secret.as_str(), webhook.secret.as_str());
+
+    let event = last_event().await?;
+    assert_eq!(event.action, "webhook.updated");
+    assert_eq!(
+        event.details,
+        json!({
+            "url": { "from": "https://deploy.example.com/hooks", "to": "https://deploy.example.com/v2/hooks" },
+            "environment": { "from": null, "to": "staging" },
+            "events": {
+                "from": ["flags.published"],
+                "to": ["flags.published", "saved_group.updated"],
+            },
+            "enabled": { "from": true, "to": false },
+        })
+    );
+
+    app.put(&page)
+        .acting_as(&admin)
+        .json(json!({
+            "name": "Deploy bot",
+            "url": "http://deploy.example.com/hooks",
+            "events": ["flags.published"],
+        }))
+        .await
+        .assert_invalid(&["url"]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn saving_without_changes_records_nothing(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().create().await?;
+    let webhook = create!(Webhook::factory() { name: "Deploy bot", url: "https://deploy.example.com/hooks" }).await?;
+
+    app.put(format!("/webhooks/{}", webhook.id))
+        .acting_as(&admin)
+        .json(deploy_bot("https://deploy.example.com/hooks", None))
+        .await
+        .assert_redirect();
+
+    app.assert_database_count("audit_events", 0).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn rotating_replaces_the_secret_and_records_neither(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().create().await?;
+    let webhook = create!(Webhook::factory() { name: "Deploy bot" }).await?;
+    let page = format!("/webhooks/{}", webhook.id);
+
+    app.put(format!("{page}/secret"))
+        .acting_as(&admin)
+        .await
+        .assert_redirect_to(&page);
+
+    let rotated = Webhook::find_or_fail(webhook.id).await?;
+    assert!(is_secret(&rotated.secret));
+    assert_ne!(rotated.secret.as_str(), webhook.secret.as_str());
+
+    let event = last_event().await?;
+    assert_eq!(event.action, "webhook.secret_rotated");
+    assert_eq!(event.subject_label, "Deploy bot");
+    assert_eq!(event.details, json!({}));
+
+    let shown = app
+        .put(format!("{page}/secret"))
+        .acting_as(&admin)
+        .follow_redirects()
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Webhooks/Show")
+        .flash("secret_rotated", true)
+        .page()
+        .props["secret"]
+        .clone();
+    let latest = Webhook::find_or_fail(webhook.id).await?;
+    assert_eq!(shown, latest.secret.as_str());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn deleting_removes_the_webhook_and_records_it(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().create().await?;
+    let webhook = create!(Webhook::factory() { name: "Deploy bot" }).await?;
+
+    app.delete(format!("/webhooks/{}", webhook.id))
+        .acting_as(&admin)
+        .await
+        .assert_redirect_to("/webhooks");
+
+    app.assert_database_count("webhooks", 0).await;
+    let event = last_event().await?;
+    assert_eq!(event.action, "webhook.deleted");
+    assert_eq!(event.subject_id, webhook.id);
+    assert_eq!(event.details, json!({}));
 
     Ok(())
 }

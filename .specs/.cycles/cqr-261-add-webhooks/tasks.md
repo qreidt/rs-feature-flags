@@ -47,7 +47,7 @@ task, with its checkbox update in the same commit.
     row moved from `webhook.created` to `experiment.created`; the sidebar's `adminOnly`
     became `can`, naming the ability. `cargo test` 481, `clippy`, `fmt`, `types:check`,
     `check` clean, `npm test` passing.
-- [ ] **3. Edit, delete and rotate a webhook's secret**
+- [x] **3. Edit, delete and rotate a webhook's secret**
   - Write the update, rotate and delete tests and the other three sentences, and see
     them fail.
   - Build `edit`, `update`, `destroy` and `webhooks::secrets::update`, `Webhooks/Edit`
@@ -55,6 +55,22 @@ task, with its checkbox update in the same commit.
   - Check in the built-in browser, per "Checks beyond the tests".
   - Done when: all seven gates pass.
   - Commit: `feat(CQR-261): edit, delete and rotate a webhook's secret`.
+  - Result, 2026-12-11: five new tests in `tests/webhooks.rs`, the four other routes
+    added to the guest and role tests, and three sentences failed first, then passed:
+    the edit form, updating with each changed field recorded and the secret kept, saving
+    without changes recording nothing, rotating with a `{}` audit event and the
+    `secret_rotated` flash on the page it lands on, and deleting. Built per approaches
+    3 and 5. As-built: `EditWebhook` authorizes with `route("webhook")`; the audit
+    names environments by key, read before and after with `environment_key`; the flash
+    is asserted by following the redirect, as `tests/api_keys.rs` does. Browser check
+    against `npm run dev`, after migrating the dev database: as admin at 1280 light,
+    the empty list, an http URL refused with the https message, a localhost URL for
+    development saved and shown with its secret, Rotate's dialog changing the secret
+    with the notice, an edit to every environment and disabled, three linked sentences
+    in the audit log; at 375 dark, the list, the page and the edit form readable, and
+    the delete dialog emptying the list. As the editor, no Webhooks link and a 403 at
+    `/webhooks`. The console had only the expected 403. All seven gates pass:
+    `cargo test` 486, `npm test` 337 in the repo.
 - [ ] **4. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md`,
     `features/admin-ui/README.md` and `.cycles/README.md`.
