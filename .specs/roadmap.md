@@ -74,7 +74,7 @@ first against `main`. A saved group is a reusable list of IDs or set of conditio
 stored with `beta-testers` and `internal-staff` seeded (CQR-250), and managed at
 `/saved-groups`, where each group shows the flags using it (CQR-251). Rules evaluate
 the four group operators on the server, and payloads carry the groups they use
-(CQR-252).
+(CQR-252). The rule form picks a group, and the flag page names it (CQR-253).
 
 ## Milestones
 
@@ -240,7 +240,7 @@ flag page.
 | CQR-250 | Add the saved_groups table and SavedGroup model          | in review, PR #49, cycle `cqr-250-add-the-saved-groups-table` |
 | CQR-251 | List, create, edit and delete saved groups at `/saved-groups` | in review, PR #50, cycle `cqr-251-manage-saved-groups` |
 | CQR-252 | Evaluate rules that use saved groups                     | in review, PR #51, cycle `cqr-252-evaluate-saved-groups` |
-| CQR-253 | Use saved groups in the rule form and on the flag page   | ticketed                  |
+| CQR-253 | Use saved groups in the rule form and on the flag page   | in review, PR #52, cycle `cqr-253-use-saved-groups-in-rules` |
 | CQR-254 | Port saved groups to the TypeScript SDK                  | ticketed                  |
 
 ## Roadmap risks

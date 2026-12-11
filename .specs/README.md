@@ -127,11 +127,13 @@ describes what the service is meant to be, what is implemented, and what is plan
   condition editor, "Used by" over live and draft rules, and a delete refused while
   any uses the group (CQR-251). Rules evaluate the four group operators, and the SDK
   payload, `POST /api/evaluations` and Test attributes carry the groups live rules use
-  (CQR-252). The rule form can't pick a group yet
+  (CQR-252). The rule form picks a group of the operator's kind, and the flag page reads
+  the rule by the group's name and size, linked (CQR-253). The TypeScript SDK doesn't
+  evaluate groups yet
 - Not implemented yet: the rest of feature 9 and the other 7 roadmap features
-- Build status, 2026-12-11, on `feat/evaluate-saved-groups`: `npm run types:check`,
-  `npm run check`, `npm test` (217 tests), `npm run build`, `cargo fmt --check`,
-  `cargo clippy --all-targets` and `cargo test` (416 tests) all pass
+- Build status, 2026-12-11, on `feat/use-saved-groups-in-rules`: `npm run types:check`,
+  `npm run check`, `npm test` (230 tests), `npm run build`, `cargo fmt --check`,
+  `cargo clippy --all-targets` and `cargo test` (421 tests) all pass
 
 ## Document map
 

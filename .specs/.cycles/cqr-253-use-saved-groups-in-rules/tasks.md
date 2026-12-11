@@ -55,10 +55,14 @@ commit per task, with its checkbox update in the same commit.
     Draft revision 8 discarded afterwards. All seven gates pass: cargo test 421, npm test
     230 in the repo.
 
-- [ ] **4. Update `.specs/` to as-built (mandatory)**
+- [x] **4. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md`,
     `.cycles/README.md` and `features/admin-ui/README.md`.
   - Commit: `docs(CQR-253): record the as-built group rules`.
+  - Result: `architecture.md` gains an Implemented (CQR-253) block under saved groups,
+    and the gate rows read 421 and 230. `product.md` item 9, `roadmap.md`'s paragraph
+    and row (PR #52), `.specs/README.md`'s under-way bullet and build status, the
+    `.cycles/README.md` entry, and an admin UI decision with its ticket row follow.
 
 - [ ] **5. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/evaluate-saved-groups`, stacked on #51.

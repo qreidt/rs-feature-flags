@@ -802,3 +802,20 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   as the SDK skips the group cases until CQR-254. All seven gates pass. In review as
   PR #51, against `feat/manage-saved-groups`. Tasks in
   [tasks.md](./cqr-252-evaluate-saved-groups/tasks.md).
+- [CQR-253](https://linear.app/cqr/issue/CQR-253/use-saved-groups-in-the-rule-form-and-on-the-flag-page),
+  folder [cqr-253-use-saved-groups-in-rules/](./cqr-253-use-saved-groups-in-rules/).
+  Use saved groups in the rule form and on the flag page, step 4 of 5 for feature 9.
+  **Status: implemented** on 2026-12-11, branch `feat/use-saved-groups-in-rules`,
+  stacked on `feat/evaluate-saved-groups` (PR #51). No question round. Built per
+  [plan.md](./cqr-253-use-saved-groups-in-rules/plan.md): `group_kind` and
+  `reads_attribute`, the implicit `AttributeRequired` and `HasValues`, the group lookup
+  in `FitsOperator`, `GroupSummary::all` and `named_in`, the editor's group select and
+  the linked sentences. Neither planned risk happened: implicit rules run on list items
+  and read the item's operator, and a blank attribute decodes as `None`. As-built
+  deltas: `Condition::group_key` now serves `flag_definitions` too; the review page
+  keeps reading keys, as the ticket names only the flag page; CQR-252's nesting test
+  names a group of each operator's kind, since the kind check runs first. 5 cargo
+  tests, 421 in all, and 13 Vitest rows, 230 in all. Checked in the browser on the
+  running server at 375 and 1280 px, light and dark, with the test draft discarded.
+  All seven gates pass. In review as PR #52, against `feat/evaluate-saved-groups`.
+  Tasks in [tasks.md](./cqr-253-use-saved-groups-in-rules/tasks.md).
