@@ -34,7 +34,7 @@ commit per task, with its checkbox update in the same commit.
     the test draft was then discarded. types:check, check, npm test (202 in the repo) and
     build pass.
 
-- [ ] **3. Build the group pages**
+- [x] **3. Build the group pages**
   - Write `saved-groups.test.ts` and the `audit-events.test.ts` rows and see them fail.
   - Add `lib/saved-groups.ts`, the three pages, the sidebar item and the audit log
     words, per approach 4.
@@ -43,6 +43,19 @@ commit per task, with its checkbox update in the same commit.
     limit, editing, Used by, the refused and the allowed delete, and the log.
   - Done when: all seven gates pass.
   - Commit: `feat(CQR-251): manage saved groups`.
+  - Result: `components/saved-group-form.tsx` holds both forms; `ConditionEditor` gained
+    `readOnly`. In the built-in browser: an ID group pasted as six entries counted and
+    saved 4 IDs on `account_id`; 10,001 IDs turned the count red and the server answered
+    "Enter at most 10,000 IDs. This list has 10,001."; a condition group with no
+    conditions was refused, then saved, then edited to 2 conditions; the log read "Ana
+    Souza edited saved group `pro-in-brazil`" with links to the group; the allowed delete
+    removed both test groups; the viewer saw no Create group, and both edit pages
+    disabled with no buttons. Used by, the dialog listing uses and the refused alert were
+    checked with sample props, since no rule can name a group before CQR-253; their
+    server side is in the feature tests. Checked at 1280 px and 375 px, light and dark.
+    Found on the way: the editor's list error used `ErrorMessage` outside a `Field`,
+    which Headless UI throws on, blanking the page; it's now a plain alert. All seven
+    gates pass: npm test 217 in the repo (15 new), cargo test 408.
 
 - [ ] **4. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md`,

@@ -58,12 +58,14 @@ function ConditionRow({
     row,
     index,
     errors,
+    readOnly,
     onChange,
     onRemove,
 }: {
     row: Row;
     index: number;
     errors: Errors;
+    readOnly: boolean;
     onChange: (row: Row) => void;
     onRemove: () => void;
 }) {
@@ -77,9 +79,11 @@ function ConditionRow({
         <div className="rounded-lg border border-zinc-950/10 p-4 dark:border-white/10">
             <div className="flex items-center justify-between gap-4">
                 <Text>{index === 0 ? 'If' : 'And'}</Text>
-                <Button plain aria-label={`Remove condition ${index + 1}`} onClick={onRemove}>
-                    <XMarkIcon />
-                </Button>
+                {!readOnly && (
+                    <Button plain aria-label={`Remove condition ${index + 1}`} onClick={onRemove}>
+                        <XMarkIcon />
+                    </Button>
+                )}
             </div>
             <div className="mt-2 grid gap-4 sm:grid-cols-3">
                 <Field>
@@ -138,8 +142,21 @@ function ConditionRow({
     );
 }
 
-/** The condition rows with Add condition, for the rule form and the condition group form. */
-export function ConditionEditor({ rows, errors, empty }: { rows: ConditionRows; errors: Errors; empty: ReactNode }) {
+/**
+ * The condition rows with Add condition, for the rule form and the condition group form. `readOnly`
+ * drops the buttons; a disabled `Fieldset` around it disables the inputs.
+ */
+export function ConditionEditor({
+    rows,
+    errors,
+    empty,
+    readOnly = false,
+}: {
+    rows: ConditionRows;
+    errors: Errors;
+    empty: ReactNode;
+    readOnly?: boolean;
+}) {
     return (
         <>
             <div className="mt-6 space-y-4">
@@ -150,16 +167,24 @@ export function ConditionEditor({ rows, errors, empty }: { rows: ConditionRows; 
                         row={current}
                         index={index}
                         errors={errors}
+                        readOnly={readOnly}
                         onChange={(changed) => rows.change(index, changed)}
                         onRemove={() => rows.remove(index)}
                     />
                 ))}
             </div>
-            {errors.conditions && <ErrorMessage className="mt-4">{errors.conditions}</ErrorMessage>}
-            <Button outline className="mt-4" disabled={rows.rows.length >= MAX_CONDITIONS} onClick={rows.add}>
-                <PlusIcon />
-                Add condition
-            </Button>
+            {/* Not an ErrorMessage: that needs a Field around it, and this error belongs to the whole list. */}
+            {errors.conditions && (
+                <p role="alert" className="mt-4 text-base/6 text-red-600 sm:text-sm/6 dark:text-red-500">
+                    {errors.conditions}
+                </p>
+            )}
+            {!readOnly && (
+                <Button outline className="mt-4" disabled={rows.rows.length >= MAX_CONDITIONS} onClick={rows.add}>
+                    <PlusIcon />
+                    Add condition
+                </Button>
+            )}
         </>
     );
 }

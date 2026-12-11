@@ -9,6 +9,7 @@ export const subjectTypes: [string, string][] = [
     ['environment', 'Environments'],
     ['sdk_connection', 'SDK connections'],
     ['project', 'Projects'],
+    ['saved_group', 'Saved groups'],
     ['api_key', 'API keys'],
     ['user', 'Users'],
     ['invitation', 'Invitations'],
@@ -16,11 +17,12 @@ export const subjectTypes: [string, string][] = [
 
 const verbs: Record<string, string> = { created: 'created', updated: 'edited', deleted: 'deleted' };
 
-/** Keys read as code: flags, environments and projects are named by their key. */
+/** Keys read as code: flags, environments, projects and saved groups are named by their key. */
 const nouns: Record<string, [string, boolean]> = {
     flag: ['flag', true],
     environment: ['environment', true],
     project: ['project', true],
+    saved_group: ['saved group', true],
     sdk_connection: ['SDK connection', false],
     api_key: ['API key', false],
 };
