@@ -64,7 +64,10 @@ commit per task, with its checkbox update in the same commit.
     and row (PR #52), `.specs/README.md`'s under-way bullet and build status, the
     `.cycles/README.md` entry, and an admin UI decision with its ticket row follow.
 
-- [ ] **5. Open the PR and update Linear**
+- [x] **5. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/evaluate-saved-groups`, stacked on #51.
   - Move CQR-253 to In Review and link the PR.
   - Commit: `docs(CQR-253): hand off the cycle`.
+  - Result: PR [#52](https://github.com/qreidt/rs-feature-flags/pull/52) against
+    `feat/evaluate-saved-groups`, stacked on #51. CQR-253 is In Review with the PR
+    linked. No checks had reported when it opened.
