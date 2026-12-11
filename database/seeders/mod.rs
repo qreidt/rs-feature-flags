@@ -4,7 +4,8 @@ use serde_json::json;
 
 use crate::actions::revisions;
 use crate::models::{
-    Condition, Environment, Flag, FlagEnvironment, Operator, Project, SdkConnection, TargetingRule, User, ValueType,
+    Condition, Environment, Flag, FlagEnvironment, GroupKind, Operator, Project, SavedGroup, SdkConnection,
+    TargetingRule, User, ValueType,
 };
 
 #[seeder(default, without_events)]
@@ -30,6 +31,7 @@ pub async fn database() -> laravel::Result<()> {
 
     environments().await?;
     projects().await?;
+    saved_groups().await?;
     flags().await?;
     sdk_connections().await
 }
@@ -54,6 +56,31 @@ pub async fn projects() -> laravel::Result<()> {
         key: "checkout",
         name: "Checkout",
         description: "Cart, payment and order pages.",
+    })
+    .await?;
+
+    Ok(())
+}
+
+#[seeder(without_events)]
+pub async fn saved_groups() -> laravel::Result<()> {
+    let ids: Vec<String> = (1..=5).map(|n| format!("u_{n}")).collect();
+    create!(SavedGroup::factory() {
+        key: "beta-testers",
+        name: "Beta testers",
+        description: "People trying features before everyone else.",
+        kind: GroupKind::Ids,
+        attribute: "id",
+        ids: Json(ids),
+    })
+    .await?;
+
+    let conditions = vec![Condition::new("email", Operator::Contains, &["@example.com"])];
+    create!(SavedGroup::factory().conditions() {
+        key: "internal-staff",
+        name: "Internal staff",
+        description: "Everyone signed in with a company email.",
+        conditions: Json(conditions),
     })
     .await?;
 

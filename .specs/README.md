@@ -71,8 +71,8 @@ describes what the service is meant to be, what is implemented, and what is plan
   secret as a bearer token and a user's attributes, returns every flag of the key's
   environment as the flag page would evaluate it, and answers a bad key with a JSON
   401, with a `curl` call to try it beside a new secret (CQR-232)
-- Built and in review: feature 7, Projects and roles, CQR-234 to CQR-243, as stacked
-  PRs, the first against `main`. Every user has a role, viewer, editor or admin, shared with
+- Done: feature 7, Projects and roles, CQR-234 to CQR-243, squash-merged into `main` as
+  PR #42. Every user has a role, viewer, editor or admin, shared with
   every page as `auth.user.role`. Users from before the column are admins, a user
   created without a role is a viewer, and the seeder adds one user per role (CQR-234).
   A policy per resource refuses a write the role doesn't allow with a 403: viewers
@@ -97,9 +97,9 @@ describes what the service is meant to be, what is implemented, and what is plan
   API key may be limited to one project when it's created: its payload or
   evaluations then hold only that project's flags, a badge shows the project on the
   lists, and a project a connection or key reads can't be deleted (CQR-243). The ten
-  PRs were closed in favor of one, #42
-- Built and in review: feature 8, Revisions and audit log, CQR-244 to CQR-249, as stacked PRs,
-  the first against `feat/projects-and-roles`. Each flag's default value, switches and
+  stacked PRs were closed in favor of one, #42
+- Done: feature 8, Revisions and audit log, CQR-244 to CQR-249, squash-merged into `main`
+  as PRs #43 to #48. Each flag's default value, switches and
   rules belong to a numbered revision, every flag starts with revision 1 published,
   and payloads, the API, the flag page, the list and Test attributes read the
   published one, naming each rule by its `origin_id` (CQR-244). Every change to a
@@ -119,10 +119,14 @@ describes what the service is meant to be, what is implemented, and what is plan
   `/audit-log` lists them as sentences for every role, 50 a page, filtered by user,
   subject type or `?flag=`, linking subjects that still exist, and the flag page shows
   its last five (CQR-249)
-- Not implemented yet: the other 8 roadmap features
-- Build status, 2026-12-10, on `feat/audit-log-page`: `npm run types:check`,
+- Under way: feature 9, Saved groups, CQR-250 to CQR-254, as stacked PRs, the first
+  against `main`. A saved group is a list of IDs on one attribute, `id` by default, or a
+  set of conditions, kept by key in `saved_groups`, with `beta-testers` and
+  `internal-staff` seeded. No page or rule uses one yet (CQR-250)
+- Not implemented yet: the rest of feature 9 and the other 7 roadmap features
+- Build status, 2026-12-10, on `feat/add-the-saved-groups-table`: `npm run types:check`,
   `npm run check`, `npm test` (202 tests), `npm run build`, `cargo fmt --check`,
-  `cargo clippy --all-targets` and `cargo test` (389 tests) all pass
+  `cargo clippy --all-targets` and `cargo test` (394 tests) all pass
 
 ## Document map
 
@@ -158,6 +162,12 @@ describes what the service is meant to be, what is implemented, and what is plan
 - The [Projects and Roles spec](https://claude.ai/artifact/YLTcGqkmvYqBpLJ4Pgn55f) holds
   the roles table, the users and invitations pages, projects and the flag page per role
   behind CQR-234 to CQR-243.
+- The [Revisions and Audit Log spec](https://claude.ai/artifact/PckJDq6KoTzApU7QkXrinJ)
+  holds the draft banner, the review page, the history and the audit log behind
+  CQR-244 to CQR-249.
+- The [Saved Groups spec](https://claude.ai/artifact/RxhCj8TiNhG1uKK5QC2d1P) holds the
+  `saved_groups` table, the four group operators with test cases, the group pages, the
+  rule form and the flag page behind CQR-250 to CQR-254.
 
 ## Source of truth rules
 

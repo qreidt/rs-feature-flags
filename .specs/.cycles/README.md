@@ -756,3 +756,17 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   all. All seven gates pass. This ends feature 8: CQR-244 to CQR-249 are PRs #43 on,
   each against the one before it, the first against #42. Tasks in
   [tasks.md](./cqr-249-audit-log-page/tasks.md).
+  Feature 7 was squash-merged into `main` as #42, and feature 8 as #43 to #48.
+- [CQR-250](https://linear.app/cqr/issue/CQR-250/add-the-saved-groups-table-and-savedgroup-model),
+  folder [cqr-250-add-the-saved-groups-table/](./cqr-250-add-the-saved-groups-table/).
+  Add the `saved_groups` table and `SavedGroup` model, step 1 of 5 for feature 9.
+  **Status: implemented** on 2026-12-10, branch `feat/add-the-saved-groups-table`, cut
+  from `main` after features 7 and 8 merged. No question round. Built per
+  [plan.md](./cqr-250-add-the-saved-groups-table/plan.md): the table, `SavedGroup`
+  with `GroupKind`, `SavedGroupPolicy`, the factory's `ids()` and `conditions()`
+  states, and the `saved_groups` seeder's `beta-testers` and `internal-staff`. The
+  planned risk didn't happen: `#[default]` works on the `Json` lists. As-built deltas:
+  each seeded group has a description; the gates build into `target/claude`, since
+  the dev server holds `target/debug`'s binary open. 5 tests, 394 in all. All seven
+  gates pass. In review as PR #49, against `main`. Tasks in
+  [tasks.md](./cqr-250-add-the-saved-groups-table/tasks.md).
