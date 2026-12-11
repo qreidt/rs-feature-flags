@@ -66,11 +66,21 @@ checkbox update in the same commit.
     Gates: `cargo test` 466 (1 new), `clippy`, `fmt`, `types:check`, `check` clean,
     `npm test` 713 (317 in the repo), build ok.
 
-- [ ] **4. Update `.specs/` to as-built (mandatory)**
+- [x] **4. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md`,
     `features/admin-ui/README.md` and `.cycles/README.md`.
   - Record feature 10 as merged, PRs #54 to #57, in the roadmap and the README's status.
   - Commit: `docs(CQR-259): record the as-built payload stream`.
+  - Result, 2026-12-11: `architecture.md` names the watcher in the layout, counts four
+    API routes, adds the Stream URL to the connection page's notes, has a CQR-259 block
+    after CQR-252's in Evaluation, and the 12 tests in the `cargo test` row, 466 in
+    all. `product.md` describes the stream under feature 11. `roadmap.md` marks feature
+    10 done, #54 to #57, in the summary, the milestone row and its table, and adds a
+    feature 11 table with CQR-259 implemented. `.specs/README.md` marks feature 10
+    done, adds feature 11 in progress and the Live Updates spec to its sources, and
+    moves the build status to this branch. `features/admin-ui/README.md` has the two
+    URL rows and the ticket row. `.cycles/README.md` notes feature 10's merge and adds
+    this cycle.
 
 - [ ] **5. Open the PR and update Linear**
   - Push the branch and open a PR against `main`.

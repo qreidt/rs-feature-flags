@@ -130,8 +130,8 @@ describes what the service is meant to be, what is implemented, and what is plan
   (CQR-252). The rule form picks a group of the operator's kind, and the flag page reads
   the rule by the group's name and size, linked (CQR-253). The TypeScript SDK, 0.2.0,
   evaluates them from the payload's groups (CQR-254)
-- In review: feature 10, Attribute schema, CQR-255 to CQR-258, as stacked PRs, the
-  first against `main`. An attribute declares a key apps send, dots allowed, with a
+- Done: feature 10, Attribute schema, CQR-255 to CQR-258, squash-merged into `main` as
+  PRs #54 to #57. An attribute declares a key apps send, dots allowed, with a
   type of `string`, `number`, `boolean` or `enum` and the enum's values in order, a
   description, and whether it identifies a user or is archived, kept by key in
   `attributes`, with `id`, `email`, `country`, `plan` and `age` seeded (CQR-255).
@@ -143,10 +143,19 @@ describes what the service is meant to be, what is implemented, and what is plan
   schema (CQR-257). The flag page's Test attributes is a typed field per attribute,
   with Edit as JSON for other keys, and stays a JSON textarea with none declared
   (CQR-258)
-- Not implemented yet: the other 6 roadmap features
-- Build status, 2026-12-11, on `feat/fill-test-attributes-from-schema`: `npm run types:check`,
+- In progress: feature 11, Live updates, CQR-259 to CQR-262, as stacked PRs, the first
+  against `main`. `GET /api/sdk/{client_key}/stream` answers with server-sent events:
+  a `payload` event carrying the payload's ETag on connect, and another whenever a change
+  gives the connection's payload a new ETag. One `watch-sdk-payloads` tick per server
+  process reads the payload version and the live connections once a second while any
+  stream is open and wakes them; each stream rebuilds its own ETag only when the version
+  moved. Idle streams get a comment every 25 seconds, end after an hour or when their
+  connection is deleted, and send no end event, so `EventSource` reconnects. The
+  connection page shows the Payload URL and the Stream URL (CQR-259)
+- Not implemented yet: the other 5 roadmap features
+- Build status, 2026-12-11, on `feat/stream-payload-changes`: `npm run types:check`,
   `npm run check`, `npm test` (317 tests), `npm run build`, `cargo fmt --check`,
-  `cargo clippy --all-targets` and `cargo test` (454 tests) all pass
+  `cargo clippy --all-targets` and `cargo test` (466 tests) all pass
 
 ## Document map
 
@@ -191,6 +200,9 @@ describes what the service is meant to be, what is implemented, and what is plan
 - The [Attribute Schema spec](https://claude.ai/artifact/6y4dtg3gRzSoFdmPam8ogj) holds
   the `attributes` table, the operators each type allows, the attribute pages, the
   typed rule form and the flag page's Test attributes behind CQR-255 to CQR-258.
+- The [Live Updates spec](https://claude.ai/artifact/Waj1swNp7u96QSXPgCmMmX) holds the
+  webhook tables, how a publish reaches streams and receivers, the stream and delivery
+  formats, the retry schedule and the webhook pages behind CQR-259 to CQR-262.
 
 ## Source of truth rules
 

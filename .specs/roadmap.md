@@ -77,20 +77,25 @@ the four group operators on the server, and payloads carry the groups they use
 (CQR-252). The rule form picks a group, and the flag page names it (CQR-253). The
 TypeScript SDK evaluates them too (CQR-254).
 
-Feature 10, Attribute schema, is built as four stacked tickets, CQR-255 to CQR-258, in
-review as PRs #54 to #57, the first against `main`. An attribute declares a key apps send and its type, stored
+Feature 10, Attribute schema, is done, built in four stacked tickets, CQR-255 to
+CQR-258, and squash-merged into `main` as PRs #54 to #57. An attribute declares a key apps send and its type, stored
 with `id`, `email`, `country`, `plan` and `age` seeded (CQR-255). `/attributes` lists,
 declares, edits, archives and deletes them, with each one's uses (CQR-256). Rules and
 saved groups are built from them, by type, and checked against them (CQR-257). The
 flag page's Test attributes fills a typed field per attribute, with Edit as JSON for the
 rest (CQR-258).
 
+Feature 11, Live updates, is being built as four stacked tickets, CQR-259 to CQR-262,
+the first against `main`. `GET /api/sdk/{client_key}/stream` sends the payload's ETag on
+connect and a new one after each change in its environment, woken by one watcher per
+server process, and the connection page shows its URL (CQR-259).
+
 ## Milestones
 
 | Milestone               | Features                                                                                                   | Status  |
 |-------------------------|------------------------------------------------------------------------------------------------------------|---------|
 | v1 · Core               | 1 Feature flags, 2 Environments, 3 Targeting rules, 4 Percentage rollouts, 5 SDK connections, 6 Server-side evaluation API | done |
-| v2 · Team features      | 7 Projects and roles, 8 Revisions and audit log, 9 Saved groups, 10 Attribute schema, 11 Live updates      | ticketed, features 7 to 9 done, feature 10 in review |
+| v2 · Team features      | 7 Projects and roles, 8 Revisions and audit log, 9 Saved groups, 10 Attribute schema, 11 Live updates      | ticketed, features 7 to 10 done, feature 11 in progress |
 | Later · Experimentation | 12 A/B experiments, 13 Event ingestion, 14 Stats engine, 15 Scheduled and prerequisite rules, 16 Management API and stale flags | planned |
 
 [product.md](./product.md) describes each feature.
@@ -263,10 +268,26 @@ flag page.
 
 | Ticket  | Step                                                     | Status                    |
 |---------|----------------------------------------------------------|---------------------------|
-| CQR-255 | Add the attributes table and Attribute model             | in review, PR #54, cycle `cqr-255-add-the-attributes-table` |
-| CQR-256 | List, create, edit and archive attributes at `/attributes` | in review, PR #55, cycle `cqr-256-manage-attributes` |
-| CQR-257 | Build rules from the attribute schema                    | in review, PR #56, cycle `cqr-257-build-rules-from-attributes` |
-| CQR-258 | Fill Test attributes from the schema                     | in review, PR #57, cycle `cqr-258-fill-test-attributes` |
+| CQR-255 | Add the attributes table and Attribute model             | done, merged as PR #54, cycle `cqr-255-add-the-attributes-table` |
+| CQR-256 | List, create, edit and archive attributes at `/attributes` | done, merged as PR #55, cycle `cqr-256-manage-attributes` |
+| CQR-257 | Build rules from the attribute schema                    | done, merged as PR #56, cycle `cqr-257-build-rules-from-attributes` |
+| CQR-258 | Fill Test attributes from the schema                     | done, merged as PR #57, cycle `cqr-258-fill-test-attributes` |
+
+## Feature 11 in v2 · Team features
+
+Feature 11, Live updates. Four stacked tickets, each PR against the previous ticket's
+branch, the first against `main`. CQR-259 and CQR-260 also waited on feature 9's
+CQR-252 and CQR-254, merged. The
+[Live Updates spec](https://claude.ai/artifact/Waj1swNp7u96QSXPgCmMmX) sketches the
+webhook tables, how a publish travels, the stream and delivery formats, the retry
+schedule and the webhook pages.
+
+| Ticket  | Step                                                     | Status                    |
+|---------|----------------------------------------------------------|---------------------------|
+| CQR-259 | Stream payload changes at `GET /api/sdk/{client_key}/stream` | implemented, cycle `cqr-259-stream-payload-changes` |
+| CQR-260 | Subscribe to changes in the SDK client                   | ticketed                  |
+| CQR-261 | Add webhooks at `/webhooks`                              | ticketed                  |
+| CQR-262 | Deliver webhooks with signatures and retries             | ticketed                  |
 
 ## Roadmap risks
 

@@ -884,3 +884,19 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   isn't named as left in the JSON. 1 test, 454 in all; 30 Vitest rows, 317 in all.
   All seven gates pass. In review as PR #57, against `feat/build-rules-from-attributes`.
   Tasks in [tasks.md](./cqr-258-fill-test-attributes/tasks.md).
+- Feature 10's four PRs, #54 to #57, were squash-merged into `main` on 2026-12-11,
+  bottom-up, each next branch first retargeted to `main`. CQR-255 to CQR-258 are Done.
+- [CQR-259](https://linear.app/cqr/issue/CQR-259/stream-payload-changes-at-get-apisdkclient-keystream),
+  folder [cqr-259-stream-payload-changes/](./cqr-259-stream-payload-changes/).
+  Stream payload changes at `GET /api/sdk/{client_key}/stream`, step 1 of 4 for
+  feature 11.
+  **Status: implemented** on 2026-12-11, branch `feat/stream-payload-changes`, cut from
+  `main` after feature 10 merged. No question round. Built per
+  [plan.md](./cqr-259-stream-payload-changes/plan.md): `payload` and `etag` split out
+  of the payload handler, the `PayloadWatch` singleton and its once-a-second
+  `watch-sdk-payloads` tick, the `sdk_streams::show` event stream, and the Payload URL
+  and Stream URL rows. None of the three planned risks happened. As-built deltas:
+  tokio gains its `sync` feature; the hour test's 59-minute half moved to task 2; the
+  Stream URL row carries a line on what it sends. 12 tests, 466 in all; Vitest stays
+  at 317. All seven gates pass. Tasks in
+  [tasks.md](./cqr-259-stream-payload-changes/tasks.md).
