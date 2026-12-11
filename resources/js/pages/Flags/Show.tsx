@@ -15,9 +15,9 @@ import { Input, InputGroup } from '@/components/catalyst/input';
 import { Switch, SwitchField } from '@/components/catalyst/switch';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/catalyst/table';
 import { Code, Text, TextLink } from '@/components/catalyst/text';
-import { Textarea } from '@/components/catalyst/textarea';
 import { FlagTypeBadge } from '@/components/flag-type-badge';
 import { RuleSentence, ServedValue, sentenceOf } from '@/components/rule-sentence';
+import { TestAttributesInput } from '@/components/test-attributes-input';
 import AppLayout from '@/layouts/app-layout';
 import { strayAttributes } from '@/lib/attributes';
 import { describeEvent } from '@/lib/audit-events';
@@ -411,9 +411,11 @@ type TestAttributesProps = {
     /** Only with a draft open, to say which tab the results are for. */
     which?: string;
     environments: Environment[];
+    /** The attribute schema. With one, the attributes are typed fields; without, a JSON textarea. */
+    attributes: Attribute[];
 };
 
-function TestAttributes({ flag, revision, which, environments }: TestAttributesProps) {
+function TestAttributes({ flag, revision, which, environments, attributes }: TestAttributesProps) {
     const { evaluations } = usePage().flash;
     // Results belong to the revision they ran on, so switching tabs hides them until the next run.
     const [evaluated, setEvaluated] = useState<number | null>(null);
@@ -424,10 +426,12 @@ function TestAttributes({ flag, revision, which, environments }: TestAttributesP
         <section className="mt-12 max-w-2xl">
             <Subheading>Test attributes</Subheading>
             <Text>
-                Type a user's attributes as a JSON object to see what each environment serves them, and why. Nothing is
-                saved.{which && ` Evaluates ${which}.`}
+                {attributes.length > 0
+                    ? "Fill in a user's attributes to see what each environment serves them, and why. Empty fields are left out."
+                    : "Type a user's attributes as a JSON object to see what each environment serves them, and why."}{' '}
+                Nothing is saved.{which && ` Evaluates ${which}.`}
             </Text>
-            {/* Kept state keeps the uncontrolled textarea's text through the redirect back here. */}
+            {/* Kept state keeps what the input holds through the redirect back here. */}
             <Form
                 action={`/flags/${flag.key}/evaluations`}
                 method="post"
@@ -435,20 +439,14 @@ function TestAttributes({ flag, revision, which, environments }: TestAttributesP
                 onSuccess={() => setEvaluated(revision.number)}
                 className="mt-6"
             >
-                {({ errors, processing }) => (
+                {({ errors, processing, clearErrors }) => (
                     <>
                         <input type="hidden" name="revision" value={revision.number} />
-                        <Field>
-                            <Label>Attributes</Label>
-                            <Textarea
-                                name="attributes"
-                                rows={4}
-                                className="font-mono"
-                                placeholder='{"country": "BR", "plan": "pro"}'
-                                invalid={Boolean(errors.attributes)}
-                            />
-                            {errors.attributes && <ErrorMessage>{errors.attributes}</ErrorMessage>}
-                        </Field>
+                        <TestAttributesInput
+                            attributes={attributes}
+                            error={errors.attributes}
+                            onModeChange={() => clearErrors('attributes')}
+                        />
                         <Button type="submit" className="mt-4" disabled={processing}>
                             Evaluate
                         </Button>
@@ -619,6 +617,7 @@ export default function Show({
                 revision={shown}
                 which={draft ? (shown === draft ? 'the draft' : 'the live revision') : undefined}
                 environments={environments}
+                attributes={attributes}
             />
             <RecentChanges flag={flag} events={recent_events} />
         </>

@@ -176,6 +176,8 @@ project, and [roadmap.md](./roadmap.md) tracks their status.
     unarchived attributes, offer only the operators and values each type allows, and
     split rollouts and back ID groups by identifiers only; the server checks the same,
     and the flag page notes a rule on an attribute outside the schema (CQR-257).
+    The flag page's Test attributes becomes a typed field per attribute, sending only
+    the filled ones, with Edit as JSON for keys the schema lacks (CQR-258).
 11. **Live updates.** SDKs receive changes within seconds over server-sent events, and
     webhooks notify other systems.
 

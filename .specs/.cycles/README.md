@@ -872,3 +872,15 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   outside their choices. 11 tests, 453 in all; 15 Vitest rows, 287 in all. All seven
   gates pass. In review as PR #56, against `feat/manage-attributes`. Tasks in
   [tasks.md](./cqr-257-build-rules-from-attributes/tasks.md).
+- [CQR-258](https://linear.app/cqr/issue/CQR-258/fill-test-attributes-from-the-schema),
+  folder [cqr-258-fill-test-attributes/](./cqr-258-fill-test-attributes/).
+  Fill Test attributes from the schema, step 4 of 4 for feature 10.
+  **Status: implemented** on 2026-12-11, branch `feat/fill-test-attributes-from-schema`,
+  cut from `feat/build-rules-from-attributes` (PR #56). No question round. Built per
+  [plan.md](./cqr-258-fill-test-attributes/plan.md): `attributesFromFields` and
+  `fieldsFromAttributes`, and `TestAttributesInput` with Fields and Edit as JSON tabs.
+  No server change. The kept-state risk didn't happen. As-built deltas, from the
+  browser check: switching tabs clears the server's error, and a key the fields send
+  isn't named as left in the JSON. 1 test, 454 in all; 30 Vitest rows, 317 in all.
+  All seven gates pass. In review as PR #57, against `feat/build-rules-from-attributes`.
+  Tasks in [tasks.md](./cqr-258-fill-test-attributes/tasks.md).
