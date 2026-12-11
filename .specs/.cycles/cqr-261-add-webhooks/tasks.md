@@ -71,10 +71,17 @@ task, with its checkbox update in the same commit.
     the delete dialog emptying the list. As the editor, no Webhooks link and a 403 at
     `/webhooks`. The console had only the expected 403. All seven gates pass:
     `cargo test` 486, `npm test` 337 in the repo.
-- [ ] **4. Update `.specs/` to as-built (mandatory)**
+- [x] **4. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md`,
     `features/admin-ui/README.md` and `.cycles/README.md`.
   - Commit: `docs(CQR-261): record the as-built webhooks`.
+  - Result, 2026-12-11: `architecture.md` gains the CQR-261 block at the end of Data
+    and `manage_webhooks` among the shared abilities, with the gate counts at 486 and
+    337; `product.md` the feature 11 sentence and the Webhook glossary entry;
+    `roadmap.md` the maturity sentence and CQR-261 as implemented; `.specs/README.md`
+    the in-progress sentence and the build status on `feat/add-webhooks`;
+    `features/admin-ui/README.md` the Webhooks decision, Users no longer the only
+    admin-only page, and the tickets row; `.cycles/README.md` this cycle's entry.
 - [ ] **5. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/sdk-subscribe-to-changes`, stacked on
     #59.

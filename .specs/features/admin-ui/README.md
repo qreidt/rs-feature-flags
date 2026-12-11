@@ -254,13 +254,26 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   `?flag={key}` adds "Showing `key` only. Show every flag". 50 a page with the
   shared paginator. The flag page ends with Recent changes, its last five events
   without the flag's name, and "See all in the audit log".
-- **Users is the one admin-only page** (CQR-237). The sidebar shows Users, after API
-  keys, only when `auth.can.manage_users`. `/users` lists name, email, role and date
+- **Users is admin-only** (CQR-237), and so is Webhooks since CQR-261. The sidebar
+  shows Users, after API keys and Webhooks, only when `auth.can.manage_users`. `/users` lists name, email, role and date
   added. Your own row reads "You" with your role as a badge; every other row has a
   native role select that saves on change, its value from the server so a refused
   change snaps back, and Remove behind a dialog: "Remove {name}?", "They lose access on
   their next request. This can't be undone." An error from either shows above the
   table.
+- **Webhooks sit after API keys in the sidebar, for admins** (CQR-261), with a bell
+  icon, shown when `auth.can.manage_webhooks`; a sidebar item names the ability that
+  shows it in `can`. `/webhooks` lists name with an Enabled or Disabled badge, URL,
+  environment or "All environments", and events, by name; empty, it explains what a
+  webhook does. "Add webhook" opens a form shared with edit: Name, URL with the https
+  rule in its hint, an Environment select with "All environments" first, Events as
+  checkboxes with a line each, `flags.published` ticked for a new one, and an Enabled
+  switch, on for a new one. The webhook's page lists URL, environment, events, the
+  signing secret in full with Copy and Rotate, and created. Rotate asks "Rotate the
+  secret of {name}?", "The receiver rejects them until it has the new one, so update
+  it right away.", and the page then says "Secret rotated. Give the new secret to the
+  receiver." Edit has Delete behind "Delete {name}?", "It stops getting deliveries,
+  and its secret is gone for good."
 - **An invitation link shows once, like an API key's secret** (CQR-238). "Invite user"
   in the `/users` header opens `/invitations/create`: email, and a role select with
   Viewer first under the hint "Viewers read. Editors change flags. Admins also run
@@ -453,3 +466,4 @@ Installed versions, from `package-lock.json`:
 | CQR-258 | Test attributes' typed fields and Edit as JSON tab, implemented |
 | CQR-259 | The connection page's Payload URL and Stream URL rows, implemented |
 | CQR-260 | The snippet's `streaming` and `subscribe`, and the paragraph on Node, implemented |
+| CQR-261 | The webhook pages, their admin-only sidebar link, and Rotate, implemented |
