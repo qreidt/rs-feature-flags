@@ -69,20 +69,24 @@ flag's history and restore a past revision as a new draft (CQR-247). Every admin
 change records an audit event (CQR-248), which anyone reads at `/audit-log` and, for
 one flag, on its page (CQR-249).
 
-Feature 9, Saved groups, is built and in review as five stacked tickets, CQR-250 to
-CQR-254, the first against `main`. A saved group is a reusable list of IDs or set of conditions,
+Feature 9, Saved groups, is done, built in five stacked tickets, CQR-250 to CQR-254,
+and squash-merged into `main` as PRs #49 to #53. A saved group is a reusable list of IDs or set of conditions,
 stored with `beta-testers` and `internal-staff` seeded (CQR-250), and managed at
 `/saved-groups`, where each group shows the flags using it (CQR-251). Rules evaluate
 the four group operators on the server, and payloads carry the groups they use
 (CQR-252). The rule form picks a group, and the flag page names it (CQR-253). The
 TypeScript SDK evaluates them too (CQR-254).
 
+Feature 10, Attribute schema, is under way as four stacked tickets, CQR-255 to CQR-258,
+the first against `main`. An attribute declares a key apps send and its type, stored
+with `id`, `email`, `country`, `plan` and `age` seeded (CQR-255).
+
 ## Milestones
 
 | Milestone               | Features                                                                                                   | Status  |
 |-------------------------|------------------------------------------------------------------------------------------------------------|---------|
 | v1 · Core               | 1 Feature flags, 2 Environments, 3 Targeting rules, 4 Percentage rollouts, 5 SDK connections, 6 Server-side evaluation API | done |
-| v2 · Team features      | 7 Projects and roles, 8 Revisions and audit log, 9 Saved groups, 10 Attribute schema, 11 Live updates      | ticketed, features 7 and 8 done, feature 9 under way |
+| v2 · Team features      | 7 Projects and roles, 8 Revisions and audit log, 9 Saved groups, 10 Attribute schema, 11 Live updates      | ticketed, features 7 to 9 done, feature 10 under way |
 | Later · Experimentation | 12 A/B experiments, 13 Event ingestion, 14 Stats engine, 15 Scheduled and prerequisite rules, 16 Management API and stale flags | planned |
 
 [product.md](./product.md) describes each feature.
@@ -238,11 +242,27 @@ flag page.
 
 | Ticket  | Step                                                     | Status                    |
 |---------|----------------------------------------------------------|---------------------------|
-| CQR-250 | Add the saved_groups table and SavedGroup model          | in review, PR #49, cycle `cqr-250-add-the-saved-groups-table` |
-| CQR-251 | List, create, edit and delete saved groups at `/saved-groups` | in review, PR #50, cycle `cqr-251-manage-saved-groups` |
-| CQR-252 | Evaluate rules that use saved groups                     | in review, PR #51, cycle `cqr-252-evaluate-saved-groups` |
-| CQR-253 | Use saved groups in the rule form and on the flag page   | in review, PR #52, cycle `cqr-253-use-saved-groups-in-rules` |
-| CQR-254 | Port saved groups to the TypeScript SDK                  | in review, PR #53, cycle `cqr-254-evaluate-saved-groups-in-the-sdk` |
+| CQR-250 | Add the saved_groups table and SavedGroup model          | done, merged as PR #49, cycle `cqr-250-add-the-saved-groups-table` |
+| CQR-251 | List, create, edit and delete saved groups at `/saved-groups` | done, merged as PR #50, cycle `cqr-251-manage-saved-groups` |
+| CQR-252 | Evaluate rules that use saved groups                     | done, merged as PR #51, cycle `cqr-252-evaluate-saved-groups` |
+| CQR-253 | Use saved groups in the rule form and on the flag page   | done, merged as PR #52, cycle `cqr-253-use-saved-groups-in-rules` |
+| CQR-254 | Port saved groups to the TypeScript SDK                  | done, merged as PR #53, cycle `cqr-254-evaluate-saved-groups-in-the-sdk` |
+
+## Feature 10 in v2 · Team features
+
+Feature 10, Attribute schema. Four stacked tickets, each PR against the previous
+ticket's branch, the first against `main`. CQR-256 and CQR-257 also waited on feature
+9's CQR-251 and CQR-253, merged. The
+[Attribute Schema spec](https://claude.ai/artifact/6y4dtg3gRzSoFdmPam8ogj) sketches the
+table, the operators each type allows, the attribute pages, the typed rule form and the
+flag page.
+
+| Ticket  | Step                                                     | Status                    |
+|---------|----------------------------------------------------------|---------------------------|
+| CQR-255 | Add the attributes table and Attribute model             | built, cycle `cqr-255-add-the-attributes-table` |
+| CQR-256 | List, create, edit and archive attributes at `/attributes` | to do                   |
+| CQR-257 | Build rules from the attribute schema                    | to do                     |
+| CQR-258 | Fill Test attributes from the schema                     | to do                     |
 
 ## Roadmap risks
 

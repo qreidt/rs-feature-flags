@@ -36,11 +36,19 @@ checkbox update in the same commit.
     `cargo test` 428 (7 new in all), `clippy` and `fmt --check` clean, `types:check`,
     `check`, `npm test` (656, worktree copies included) and `build` pass.
 
-- [ ] **3. Update `.specs/` to as-built (mandatory)**
+- [x] **3. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md` and
     `.cycles/README.md`.
   - Record feature 9 as merged, PRs #49 to #53, in the roadmap and the README's status.
   - Commit: `docs(CQR-255): record the as-built attributes table`.
+  - Result, 2026-12-11: `architecture.md` has a CQR-255 block at the end of Data and
+    the 7 tests in the `cargo test` row, 428 in all. `product.md` and the README's
+    status say an attribute is stored with no page yet. `roadmap.md` marks feature 9
+    done, #49 to #53, in the summary, the milestone row and its table, and adds a
+    feature 10 table with CQR-255 built. The README marks feature 9 done, adds the
+    Attribute Schema spec to its sources, and moves the build status to this branch.
+    `.cycles/README.md` notes the merges and adds this cycle. No
+    `features/admin-ui/README.md` change: no page moved.
 
 - [ ] **4. Open the PR and update Linear**
   - Push the branch and open a PR against `main`.
