@@ -155,7 +155,11 @@ project, and [roadmap.md](./roadmap.md) tracks their status.
    and each flag's page shows its last five (CQR-249).
 9. **Saved groups.** Reusable lists of IDs or conditions that any rule can use. So far
    a group is stored as a list of IDs on one attribute or as a set of conditions, with
-   `beta-testers` and `internal-staff` seeded; no page or rule uses one yet (CQR-250).
+   `beta-testers` and `internal-staff` seeded (CQR-250). Editors keep them at
+   `/saved-groups`: an ID box that trims and drops repeats up to 10,000, or the rule
+   form's condition editor, with "Used by" listing the flags whose live or draft rules
+   name a group, which can't be deleted until they're gone (CQR-251). No rule can name
+   one yet.
 10. **Attribute schema.** Declared attributes and types, so the rule builder offers only
     valid fields and operators.
 11. **Live updates.** SDKs receive changes within seconds over server-sent events, and

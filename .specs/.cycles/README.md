@@ -770,3 +770,19 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   the dev server holds `target/debug`'s binary open. 5 tests, 394 in all. All seven
   gates pass. In review as PR #49, against `main`. Tasks in
   [tasks.md](./cqr-250-add-the-saved-groups-table/tasks.md).
+- [CQR-251](https://linear.app/cqr/issue/CQR-251/list-create-edit-and-delete-saved-groups-at-saved-groups),
+  folder [cqr-251-manage-saved-groups/](./cqr-251-manage-saved-groups/). List, create,
+  edit and delete saved groups at `/saved-groups`, step 2 of 5 for feature 9.
+  **Status: implemented** on 2026-12-11, branch `feat/manage-saved-groups`, stacked on
+  `feat/add-the-saved-groups-table` (PR #49). No question round. Built per
+  [plan.md](./cqr-251-manage-saved-groups/plan.md): the `saved_groups` handler,
+  `SavedGroup::uses`, the audit subject and its link, `manage_saved_groups`, the shared
+  `ConditionEditor`, `SavedGroupForm` and the three pages. Neither planned risk
+  happened: `json_contains` takes a list of objects, and `values!` binds JSON into
+  `jsonb`. As-built deltas: IDs over 255 characters are refused too; the editor's list
+  error is a plain alert, since `ErrorMessage` throws outside a `Field`, a bug the rule
+  form had but couldn't reach; Used by, its dialog and the refused alert were checked
+  in the browser with sample props, as no rule can name a group before CQR-253. 14
+  cargo tests, 408 in all, and 15 Vitest rows, 217 in all. All seven gates pass. In
+  review as PR #50, against `feat/add-the-saved-groups-table`. Tasks in
+  [tasks.md](./cqr-251-manage-saved-groups/tasks.md).

@@ -303,6 +303,19 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   count to `/flags?project={key}`, connections to `/sdk-connections` and keys to
   `/api-keys`. The keys table's `sr-only` Actions header is `relative`, as on
   `/users`, so the page fits at 375 px.
+- **Saved groups read like projects** (CQR-251). Saved groups sits between Projects and
+  Environments in the sidebar for every role, with a user-group icon. `/saved-groups`
+  lists Name, Key (mono), Kind ("ID list on `account_id`" or "Conditions") and Size
+  ("1,204 IDs", "2 conditions"), every row opening the group's page; editors get
+  "Create group" and the empty state names both kinds. One form serves create and
+  edit: key, name, description and a Kind select, fixed once created, then either the
+  attribute and an IDs box with a live "4 IDs, at most 10,000." that turns red past the
+  limit, or the rule form's condition editor. Viewers see the edit page with every
+  field disabled and no buttons. "Used by" lists flag and environment with Live and
+  Draft badges, each row opening the flag. Delete opens "Delete {name}?": with uses,
+  "Remove the rules that use it first:" with each flag linked and Close; without, "No
+  rule uses it. This can't be undone." A refused delete from the server shows red
+  above the form.
 - **Dark mode follows the OS.** Catalyst's `dark:` variants handle it, with no toggle.
 - **`/` redirects.** Signed-in users go to `/dashboard`, guests to `/login` (CQR-202).
 - **The back button can't show admin pages after signing out** (CQR-200). Inertia
@@ -384,3 +397,4 @@ Installed versions, from `package-lock.json`:
 | CQR-246 | The review page, Publish and its admin rule, and the published notice, implemented |
 | CQR-247 | The history page, Restore, and the live revision link on the flag page, implemented |
 | CQR-249 | The audit log page, its sidebar item, and Recent changes on the flag page, implemented |
+| CQR-251 | The saved group pages, their sidebar link, and the condition editor shared with the rule form, implemented |

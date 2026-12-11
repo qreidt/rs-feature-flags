@@ -57,10 +57,14 @@ commit per task, with its checkbox update in the same commit.
     which Headless UI throws on, blanking the page; it's now a plain alert. All seven
     gates pass: npm test 217 in the repo (15 new), cargo test 408.
 
-- [ ] **4. Update `.specs/` to as-built (mandatory)**
+- [x] **4. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md`,
     `.cycles/README.md` and `features/admin-ui/README.md`.
   - Commit: `docs(CQR-251): record the as-built saved group pages`.
+  - Result: an "Implemented (CQR-251)" block under Data, both gate rows at 408 and 217,
+    `manage_saved_groups` with the other abilities, the product and roadmap lines, the
+    ticket table's PR #50, the build status, the cycle index entry, and the admin UI's
+    "Saved groups read like projects" decision and ticket row.
 
 - [ ] **5. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/add-the-saved-groups-table`, stacked on
