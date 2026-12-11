@@ -1,7 +1,7 @@
 import { Fragment } from 'react';
-import { Code } from '@/components/catalyst/text';
+import { Code, TextLink } from '@/components/catalyst/text';
 import { describeCondition, describeRollout, type SentencePart } from '@/lib/targeting-rules';
-import type { RuleState, TargetingRule } from '@/types';
+import type { GroupSummary, RuleState, TargetingRule } from '@/types';
 
 type Sentence = Pick<RuleState, 'conditions' | 'value' | 'rollout'>;
 
@@ -25,14 +25,25 @@ export function Parts({ parts }: { parts: SentencePart[] }) {
     return (
         <>
             {parts.map((part, index) =>
-                part.code ? <Code key={index}>{part.text}</Code> : <Fragment key={index}>{part.text}</Fragment>,
+                part.code ? (
+                    <Code key={index}>{part.text}</Code>
+                ) : part.href ? (
+                    <TextLink key={index} href={part.href}>
+                        {part.text}
+                    </TextLink>
+                ) : (
+                    <Fragment key={index}>{part.text}</Fragment>
+                ),
             )}
         </>
     );
 }
 
-/** "If `country` is one of `BR`, `PT`, serve `true` to 25% of users by `id`". */
-export function RuleSentence({ conditions, value, rollout }: Sentence) {
+/**
+ * "If `country` is one of `BR`, `PT`, serve `true` to 25% of users by `id`". `groups` names the
+ * groups that conditions point at; without them a group reads as its key.
+ */
+export function RuleSentence({ conditions, value, rollout, groups }: Sentence & { groups?: GroupSummary[] }) {
     const share = rollout ? <Parts parts={describeRollout(rollout.percentage, rollout.hash_attribute)} /> : null;
 
     if (conditions.length === 0) {
@@ -53,7 +64,7 @@ export function RuleSentence({ conditions, value, rollout }: Sentence) {
             {conditions.map((condition, index) => (
                 <Fragment key={index}>
                     {index > 0 && ' and '}
-                    <Parts parts={describeCondition(condition)} />
+                    <Parts parts={describeCondition(condition, groups)} />
                 </Fragment>
             ))}
             , serve <ServedValue value={value} />

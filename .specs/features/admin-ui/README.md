@@ -316,6 +316,15 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   "Remove the rules that use it first:" with each flag linked and Close; without, "No
   rule uses it. This can't be undone." A refused delete from the server shows red
   above the form.
+- **Rules pick groups by name** (CQR-253). The rule form's operator select ends with a
+  "Saved groups" option group: "is in group", "is not in group", "matches group" and
+  "doesn't match group". Their value is a "Group" select of that kind's groups, as
+  "Beta testers (5 IDs)" or "Internal staff (1 condition)", starting at "Choose a
+  group"; with none of the kind, a line links to Saved groups. Picking an ID group
+  fills the attribute, still editable. The `matches` operators hide the attribute and
+  the select spans two columns. The flag page reads "If `id` is in group Beta testers
+  (5 IDs), serve `true`" and "If the user matches group Internal staff, serve
+  `true`", the name a link to the group.
 - **Dark mode follows the OS.** Catalyst's `dark:` variants handle it, with no toggle.
 - **`/` redirects.** Signed-in users go to `/dashboard`, guests to `/login` (CQR-202).
 - **The back button can't show admin pages after signing out** (CQR-200). Inertia
@@ -398,3 +407,4 @@ Installed versions, from `package-lock.json`:
 | CQR-247 | The history page, Restore, and the live revision link on the flag page, implemented |
 | CQR-249 | The audit log page, its sidebar item, and Recent changes on the flag page, implemented |
 | CQR-251 | The saved group pages, their sidebar link, and the condition editor shared with the rule form, implemented |
+| CQR-253 | The rule form's group operators and select, and the flag page's group sentences, implemented |

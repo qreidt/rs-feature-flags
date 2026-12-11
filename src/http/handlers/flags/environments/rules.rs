@@ -8,7 +8,10 @@ use serde_json::Value;
 use crate::actions::revisions;
 use crate::evaluation;
 use crate::http::handlers::flags::{self, FitsValueType};
-use crate::models::{Condition, Environment, Flag, FlagEnvironment, FlagPolicy, Operator, TargetingRule, User};
+use crate::models::{
+    Condition, Environment, Flag, FlagEnvironment, FlagPolicy, GroupKind, GroupSummary, Operator, SavedGroup,
+    TargetingRule, User,
+};
 
 pub mod position;
 pub mod rollout;
@@ -56,7 +59,7 @@ pub struct NewCondition {
     // error would skip the `rules` hook, and with it the served value's error.
     #[validate(
         bail,
-        required,
+        AttributeRequired,
         label = "attribute",
         max_length(64),
         regex(r"\A[A-Za-z_][A-Za-z0-9_-]*\z").message(
@@ -66,13 +69,7 @@ pub struct NewCondition {
     pub attribute: Option<String>,
     #[validate(required, label = "operator")]
     pub operator: Operator,
-    #[validate(
-        bail,
-        label = "values",
-        required.message("Enter at least one value."),
-        each(required, max_length(255)),
-        FitsOperator,
-    )]
+    #[validate(bail, label = "values", HasValues, each(required, max_length(255)), FitsOperator)]
     pub values: Vec<String>,
 }
 
@@ -92,11 +89,73 @@ impl ValidatesRequest for NewTargetingRule {
 
 impl From<NewCondition> for Condition {
     fn from(input: NewCondition) -> Self {
+        let attribute = match input.operator.reads_attribute() {
+            true => input.attribute.unwrap_or_default(),
+            false => String::new(),
+        };
+
         Self {
-            attribute: input.attribute.unwrap_or_default(),
+            attribute,
             operator: input.operator,
             values: input.values,
         }
+    }
+}
+
+/// The operator in the same list item as `field`, if it's a known one.
+fn operator_beside(field: &Field<'_>) -> Option<Operator> {
+    field
+        .get("operator")
+        .and_then(|value| value.as_str())
+        .and_then(|name| serde_json::from_value(name.into()).ok())
+}
+
+fn is_empty(field: &Field<'_>) -> bool {
+    match field.value {
+        None => true,
+        Some(value) => {
+            value.is_null()
+                || value.as_str().is_some_and(|text| text.trim().is_empty())
+                || value.as_array().is_some_and(<[_]>::is_empty)
+        }
+    }
+}
+
+/// `required`, except for the operators that don't read the attribute.
+pub struct AttributeRequired;
+
+impl ValidationRule for AttributeRequired {
+    async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
+        let reads_attribute = operator_beside(field).is_none_or(Operator::reads_attribute);
+        if reads_attribute && is_empty(field) {
+            return Err(field.reject("The attribute field is required."));
+        }
+
+        Ok(())
+    }
+
+    fn implicit(&self) -> bool {
+        true
+    }
+}
+
+/// `required`, saying what a group operator's select asks for.
+pub struct HasValues;
+
+impl ValidationRule for HasValues {
+    async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
+        if !is_empty(field) {
+            return Ok(());
+        }
+
+        Err(match operator_beside(field).is_some_and(Operator::names_a_group) {
+            true => field.reject("Choose a group."),
+            false => field.reject("Enter at least one value."),
+        })
+    }
+
+    fn implicit(&self) -> bool {
+        true
     }
 }
 
@@ -105,13 +164,8 @@ pub struct FitsOperator;
 
 impl ValidationRule for FitsOperator {
     async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
-        let operator = field
-            .get("operator")
-            .and_then(|value| value.as_str())
-            .and_then(|name| serde_json::from_value::<Operator>(name.into()).ok());
-
         // An unknown operator is the operator field's own error.
-        let Some(operator) = operator else {
+        let Some(operator) = operator_beside(field) else {
             return Ok(());
         };
 
@@ -131,14 +185,32 @@ impl ValidationRule for FitsOperator {
             return Err(field.reject("Enter a number."));
         }
 
+        if let (Some(kind), Some(key)) = (operator.group_kind(), values[0].as_str()) {
+            let group = SavedGroup::query().filter(SavedGroup::key.eq(key)).first().await?;
+            match group {
+                None => return Err(RuleError::invalid(format!("No saved group has the key {key}."))),
+                Some(group) if group.kind != kind => {
+                    return Err(field.reject(match kind {
+                        GroupKind::Ids => "Choose an ID group.",
+                        GroupKind::Conditions => "Choose a condition group.",
+                    }));
+                }
+                Some(_) => {}
+            }
+        }
+
         Ok(())
     }
 }
 
 pub async fn create(user: Authenticated<User>, flag: Flag, environment: Environment) -> laravel::Result<Page> {
     user.authorize(FlagPolicy::update, &flag).await?;
+    let saved_groups = GroupSummary::all().await?;
 
-    Ok(inertia::render("Flags/Rules/Create", props! { flag, environment }))
+    Ok(inertia::render(
+        "Flags/Rules/Create",
+        props! { flag, environment, saved_groups },
+    ))
 }
 
 /// Adds the rule last in the environment, in the flag's draft.
@@ -192,8 +264,12 @@ pub async fn edit(
 ) -> laravel::Result<Page> {
     user.authorize(FlagPolicy::update, &flag).await?;
     let rule = revisions::copy_in(&revisions::current(&flag).await?, &environment, &rule).await?;
+    let saved_groups = GroupSummary::all().await?;
 
-    Ok(inertia::render("Flags/Rules/Edit", props! { flag, environment, rule }))
+    Ok(inertia::render(
+        "Flags/Rules/Edit",
+        props! { flag, environment, rule, saved_groups },
+    ))
 }
 
 pub async fn update(

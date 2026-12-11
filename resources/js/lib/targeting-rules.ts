@@ -1,7 +1,11 @@
-import type { Condition, Evaluation, Operator, TargetingRule } from '@/types';
+import { groupSize } from '@/lib/saved-groups';
+import type { Condition, Evaluation, GroupKind, GroupSummary, Operator, TargetingRule } from '@/types';
 
-/** A piece of a sentence. Code parts are the admin's own words: attribute names and values. */
-export type SentencePart = { text: string; code: boolean };
+/**
+ * A piece of a sentence. Code parts are the admin's own words: attribute names and values. A part
+ * with `href` links there, such as a group's name to its page.
+ */
+export type SentencePart = { text: string; code: boolean; href?: string };
 
 export const operatorWords: Record<Operator, string> = {
     equals: 'is',
@@ -13,15 +17,59 @@ export const operatorWords: Record<Operator, string> = {
     greater_than_or_equal: 'is at least',
     less_than: 'is less than',
     less_than_or_equal: 'is at most',
+    in_group: 'is in group',
+    not_in_group: 'is not in group',
+    matches_group: 'matches group',
+    not_matches_group: "doesn't match group",
 };
 
-export function describeCondition({ attribute, operator, values }: Condition): SentencePart[] {
+/** The kind of group a group operator's value names, or `null` for the other operators. */
+export function groupKindOf(operator: Operator): GroupKind | null {
+    if (operator === 'in_group' || operator === 'not_in_group') {
+        return 'ids';
+    }
+    if (operator === 'matches_group' || operator === 'not_matches_group') {
+        return 'conditions';
+    }
+
+    return null;
+}
+
+/** Whether a condition reads its own attribute. A condition group's conditions name their own. */
+export function readsAttribute(operator: Operator): boolean {
+    return groupKindOf(operator) !== 'conditions';
+}
+
+/**
+ * A condition as the flag page reads it. A group operator names the group from `groups`, linked,
+ * with an ID group's size. A key `groups` doesn't hold, such as an old revision's deleted group,
+ * reads as the key.
+ */
+export function describeCondition(condition: Condition, groups: GroupSummary[] = []): SentencePart[] {
+    const { attribute, operator, values } = condition;
+    const kind = groupKindOf(operator);
+    const words = { text: ` ${operatorWords[operator]} `, code: false };
+
+    if (kind) {
+        const key = values[0] ?? '';
+        const group = groups.find((candidate) => candidate.key === key && candidate.kind === kind);
+        const subject = kind === 'ids' ? { text: attribute, code: true } : { text: 'the user', code: false };
+        const named = group
+            ? [
+                  { text: group.name, code: false, href: `/saved-groups/${group.key}/edit` },
+                  ...(kind === 'ids' ? [{ text: ` (${groupSize(group)})`, code: false }] : []),
+              ]
+            : [{ text: key, code: true }];
+
+        return [subject, words, ...named];
+    }
+
     const listed = values.flatMap((value, index) => [
         ...(index > 0 ? [{ text: ', ', code: false }] : []),
         { text: value, code: true },
     ]);
 
-    return [{ text: attribute, code: true }, { text: ` ${operatorWords[operator]} `, code: false }, ...listed];
+    return [{ text: attribute, code: true }, words, ...listed];
 }
 
 /** Who among a rule's matching users gets its value, such as "25% of users by `id`". */

@@ -161,7 +161,9 @@ project, and [roadmap.md](./roadmap.md) tracks their status.
    name a group, which can't be deleted until they're gone (CQR-251). Rules evaluate
    `in_group`, `not_in_group`, `matches_group` and `not_matches_group`, and payloads,
    the evaluations API and Test attributes carry the groups their live rules use
-   (CQR-252). The rule form can't pick a group yet.
+   (CQR-252). The rule form offers them with a select of groups of the right kind, and
+   the flag page reads "If `id` is in group Beta testers (5 IDs)", linked (CQR-253).
+   The TypeScript SDK doesn't evaluate them yet.
 10. **Attribute schema.** Declared attributes and types, so the rule builder offers only
     valid fields and operators.
 11. **Live updates.** SDKs receive changes within seconds over server-sent events, and

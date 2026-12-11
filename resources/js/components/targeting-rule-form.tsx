@@ -8,7 +8,7 @@ import { Code, Text } from '@/components/catalyst/text';
 import { ConditionEditor, useConditionRows } from '@/components/condition-editor';
 import { DefaultValueInput } from '@/components/default-value-input';
 import { defaultValueText } from '@/lib/default-value';
-import type { Flag, TargetingRule } from '@/types';
+import type { Flag, GroupSummary, TargetingRule } from '@/types';
 
 /** The add and edit forms for a rule. Only the description and the served value are named inputs: the
  * condition rows live in state, and `transform` sends them as a list. */
@@ -18,6 +18,7 @@ export function TargetingRuleForm({
     method,
     submitLabel,
     cancelHref,
+    groups,
     rule,
 }: {
     flag: Flag;
@@ -25,6 +26,7 @@ export function TargetingRuleForm({
     method: 'post' | 'put';
     submitLabel: string;
     cancelHref: string;
+    groups: GroupSummary[];
     rule?: TargetingRule;
 }) {
     const conditionRows = useConditionRows(rule?.conditions);
@@ -60,6 +62,7 @@ export function TargetingRuleForm({
                         <ConditionEditor
                             rows={conditionRows}
                             errors={errors}
+                            groups={groups}
                             empty="No conditions. This rule matches everyone."
                         />
                     </Fieldset>

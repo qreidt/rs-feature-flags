@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::evaluation::Rollout;
-use crate::models::FlagEnvironment;
+use crate::models::{FlagEnvironment, GroupKind};
 
 /// One rule of a flag in one environment. Rules run in `position` order, and the first whose
 /// conditions all match serves its value.
@@ -50,6 +50,14 @@ impl Condition {
             values: values.iter().map(|&value| value.to_owned()).collect(),
         }
     }
+
+    /// The key of the group a group operator names.
+    pub fn group_key(&self) -> Option<&str> {
+        self.operator
+            .names_a_group()
+            .then(|| self.values.first().map(String::as_str))
+            .flatten()
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
@@ -83,7 +91,21 @@ impl Operator {
     ];
 
     pub fn names_a_group(self) -> bool {
-        Self::GROUPS.contains(&self)
+        self.group_kind().is_some()
+    }
+
+    /// The kind of group the operator's value must name.
+    pub fn group_kind(self) -> Option<GroupKind> {
+        match self {
+            Self::InGroup | Self::NotInGroup => Some(GroupKind::Ids),
+            Self::MatchesGroup | Self::NotMatchesGroup => Some(GroupKind::Conditions),
+            _ => None,
+        }
+    }
+
+    /// Whether the condition reads its own attribute. A condition group's conditions name theirs.
+    pub fn reads_attribute(self) -> bool {
+        self.group_kind() != Some(GroupKind::Conditions)
     }
 
     /// Takes a list of values. Every other operator takes one.

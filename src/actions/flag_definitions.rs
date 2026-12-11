@@ -4,7 +4,7 @@ use laravel::prelude::*;
 use serde_json::Value;
 
 use crate::evaluation::{FlagDefinition, RuleDefinition, SavedGroups};
-use crate::models::{Environment, Flag, FlagEnvironment, FlagRevision, SavedGroup, TargetingRule};
+use crate::models::{Condition, Environment, Flag, FlagEnvironment, FlagRevision, SavedGroup, TargetingRule};
 
 /// What `evaluate` needs from a flag in one environment. With no row, or an off one, the flag is
 /// off there and its rules stay out, so a payload never shows them. A rule goes out under its
@@ -72,8 +72,7 @@ pub async fn saved_groups<'a>(
         .into_iter()
         .flat_map(|definition| &definition.rules)
         .flat_map(|rule| &rule.conditions)
-        .filter(|condition| condition.operator.names_a_group())
-        .filter_map(|condition| condition.values.first().map(String::as_str))
+        .filter_map(Condition::group_key)
         .collect();
     if keys.is_empty() {
         return Ok(SavedGroups::new());

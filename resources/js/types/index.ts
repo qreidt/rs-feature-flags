@@ -225,7 +225,11 @@ export type Operator =
     | 'greater_than'
     | 'greater_than_or_equal'
     | 'less_than'
-    | 'less_than_or_equal';
+    | 'less_than_or_equal'
+    | 'in_group'
+    | 'not_in_group'
+    | 'matches_group'
+    | 'not_matches_group';
 
 export type Condition = {
     attribute: string;
