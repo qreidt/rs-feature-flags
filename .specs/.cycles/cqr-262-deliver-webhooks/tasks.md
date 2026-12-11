@@ -1,0 +1,42 @@
+# Tasks: Deliver webhooks with signatures and retries
+
+CQR-262. See [`plan.md`](./plan.md). Markers: `[ ]` to do, `[-]` in progress, `[x]`
+done.
+
+Branch: `feat/deliver-webhooks`, cut from `feat/add-webhooks`. One commit per task, with
+its checkbox update in the same commit.
+
+- [ ] **1. Add the deliveries table and the signature**
+  - Move CQR-262 to In Progress in Linear when this task starts.
+  - Write the signature example test and a delivery model test, and see them fail.
+  - Build approach 1: the migration, `WebhookDelivery` and its factory, `deliveries` on
+    `Webhook`, `sign`, and the `hmac` and `base64` dependencies.
+  - Done when: the new tests, `cargo clippy --all-targets` and `cargo fmt --check` pass.
+  - Commit: `feat(CQR-262): add the webhook deliveries table and signature`.
+- [ ] **2. Deliver a webhook with retries**
+  - Write the job tests from approach 6, and see them fail.
+  - Build approach 2: `src/jobs/`, `DeliverWebhook` and its retry schedule.
+  - Done when: the new tests, `clippy` and `fmt` pass.
+  - Commit: `feat(CQR-262): deliver signed webhooks with retries`.
+- [ ] **3. Send published flags and group changes**
+  - Write the publish and saved group tests, and see them fail.
+  - Build approaches 3 and 4 for `flags.published` and `saved_group.updated`:
+    `src/actions/webhooks.rs`, `by_environment` and `Review::reaching`, and the
+    dispatches in publications and saved groups.
+  - Done when: `cargo test`, `clippy` and `fmt` pass.
+  - Commit: `feat(CQR-262): send published flags and group changes to webhooks`.
+- [ ] **4. Send a test and list deliveries on the webhook page**
+  - Write the Send test and page tests, and see them fail.
+  - Build the ping, `webhooks/pings.rs` and its route, `deliveries` on `show`, and
+    approach 5 on `Webhooks/Show`.
+  - Check end to end and in the built-in browser, per "Checks beyond the tests".
+  - Done when: all seven gates pass.
+  - Commit: `feat(CQR-262): send a test and list deliveries on the webhook page`.
+- [ ] **5. Update `.specs/` to as-built (mandatory)**
+  - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md`,
+    `features/admin-ui/README.md` and `.cycles/README.md`.
+  - Commit: `docs(CQR-262): record the as-built webhook deliveries`.
+- [ ] **6. Open the PR and update Linear**
+  - Push the branch and open a PR against `feat/add-webhooks`, stacked on #60.
+  - Move CQR-262 to In Review and link the PR.
+  - Commit: `docs(CQR-262): hand off the cycle`.
