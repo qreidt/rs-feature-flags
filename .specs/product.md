@@ -186,7 +186,10 @@ project, and [roadmap.md](./roadmap.md) tracks their status.
     `streaming: true`, refetching the flags and calling the app's `subscribe` listeners
     within seconds of a publish (CQR-260). Admins register webhooks at `/webhooks`:
     a URL, one environment or all, the events it hears, and a signing secret to give
-    the receiver, which they can rotate (CQR-261).
+    the receiver, which they can rotate (CQR-261). Each publish then posts what
+    changed in each environment it reaches, and each saved group change posts the
+    group, signed so the receiver can check it and retried for about two and a half
+    hours; the webhook's page shows the attempts and sends a test (CQR-262).
 
 ### Later · Experimentation
 
@@ -234,7 +237,8 @@ project, and [roadmap.md](./roadmap.md) tracks their status.
 - **Saved group:** a reusable list of IDs or conditions.
 - **Webhook:** a URL the server posts to when an event it hears happens, such as
   `flags.published`. Its **signing secret**, `whsec_` and 32 letters and digits, lets
-  the receiver check that a delivery came from this server.
+  the receiver check that a delivery came from this server. A **delivery** is one
+  attempt to post an event, kept with its status or error.
 - **Revision:** a versioned set of changes to a flag, drafted then published.
 - **Experiment:** a rule that splits users across **variations** and records which one
   each user saw, an **exposure**.

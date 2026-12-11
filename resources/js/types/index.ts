@@ -209,6 +209,22 @@ export type Webhook = {
     environment?: Environment | null;
 };
 
+/** One attempt to deliver an event to a webhook. */
+export type WebhookDelivery = {
+    id: number;
+    webhook_id: number;
+    /** Such as `flags.published` or `ping`. */
+    event: string;
+    /** The `webhook-id` header, the same on every attempt. */
+    event_id: string;
+    attempt: number;
+    /** `null` when no response arrived; `error` says why. */
+    status_code: number | null;
+    error: string | null;
+    duration_ms: number;
+    created_at: string;
+};
+
 export type ApiKey = {
     id: number;
     name: string;
@@ -353,6 +369,8 @@ declare module '@inertiajs/core' {
             issued_invitation?: IssuedInvitation;
             /** Set when a webhook's signing secret was just replaced. */
             secret_rotated?: boolean;
+            /** The event id of the test just queued by Send test. */
+            ping?: string;
         };
         sharedPageProps: {
             name: string;

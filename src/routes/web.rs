@@ -115,6 +115,7 @@ pub fn routes(route: &mut Router) {
         route.put("/webhooks/{webhook}", webhooks::update);
         route.delete("/webhooks/{webhook}", webhooks::destroy);
         route.put("/webhooks/{webhook}/secret", webhooks::secrets::update);
+        route.post("/webhooks/{webhook}/pings", webhooks::pings::store);
         route.get("/audit-log", audit_events::index);
         route.get("/users", users::index);
         route.put("/users/{user}", users::update);

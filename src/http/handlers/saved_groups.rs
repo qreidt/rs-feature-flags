@@ -7,7 +7,7 @@ use laravel::prelude::*;
 use laravel::validation::invalid;
 use serde_json::json;
 
-use crate::actions::audit;
+use crate::actions::{audit, webhooks};
 use crate::http::handlers::flags::environments::rules::{IsIdentifier, NewCondition};
 use crate::models::{Attribute, Condition, GroupKind, GroupSummary, GroupUse, SavedGroup, SavedGroupPolicy, User};
 
@@ -189,7 +189,8 @@ pub async fn store(
             conditions: Json(members.conditions),
         })
         .await?;
-        audit::record(&user, "saved_group.created", &group, json!({ "kind": group.kind })).await
+        audit::record(&user, "saved_group.created", &group, json!({ "kind": group.kind })).await?;
+        webhooks::group_changed(&group, "created").await
     })
     .await?;
 
@@ -241,6 +242,7 @@ pub async fn update(
         .await?;
         if !changes.is_empty() {
             audit::record(&user, "saved_group.updated", &group, changes.into_value()).await?;
+            webhooks::group_changed(&group, "updated").await?;
         }
 
         Ok(())
@@ -261,6 +263,7 @@ pub async fn destroy(Authenticated(user): Authenticated<User>, group: SavedGroup
 
     db::transaction(async |_| {
         audit::record(&user, "saved_group.deleted", &group, json!({})).await?;
+        webhooks::group_changed(&group, "deleted").await?;
         group.delete().await
     })
     .await?;
