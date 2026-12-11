@@ -50,7 +50,11 @@ checkbox update in the same commit.
     `.cycles/README.md` notes the merges and adds this cycle. No
     `features/admin-ui/README.md` change: no page moved.
 
-- [ ] **4. Open the PR and update Linear**
+- [x] **4. Open the PR and update Linear**
   - Push the branch and open a PR against `main`.
   - Move CQR-255 to In Review and link the PR.
   - Commit: `docs(CQR-255): hand off the cycle`.
+  - Result, 2026-12-11: pushed `feat/add-the-attributes-table` and opened
+    [PR #54](https://github.com/qreidt/rs-feature-flags/pull/54) against `main`.
+    CQR-255 is In Review with the PR linked. `roadmap.md` and `.cycles/README.md` name
+    the PR.
