@@ -166,7 +166,10 @@ project, and [roadmap.md](./roadmap.md) tracks their status.
    The TypeScript SDK evaluates them from the payload's groups, as the server does
    (CQR-254).
 10. **Attribute schema.** Declared attributes and types, so the rule builder offers only
-    valid fields and operators.
+    valid fields and operators. So far an attribute is stored with its key, a type of
+    `string`, `number`, `boolean` or `enum` with its values, a description, and whether
+    it identifies a user or is archived, with `id`, `email`, `country`, `plan` and `age`
+    seeded; no page reads it yet (CQR-255).
 11. **Live updates.** SDKs receive changes within seconds over server-sent events, and
     webhooks notify other systems.
 

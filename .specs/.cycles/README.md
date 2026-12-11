@@ -831,3 +831,17 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   test stays at 421. All seven gates pass. In review as PR #53, against
   `feat/use-saved-groups-in-rules`. Tasks in
   [tasks.md](./cqr-254-evaluate-saved-groups-in-the-sdk/tasks.md).
+- Feature 9's five PRs, #49 to #53, were squash-merged into `main` on 2026-12-11,
+  bottom-up, each next branch first retargeted to `main`. CQR-250 to CQR-254 are Done.
+- [CQR-255](https://linear.app/cqr/issue/CQR-255/add-the-attributes-table-and-attribute-model),
+  folder [cqr-255-add-the-attributes-table/](./cqr-255-add-the-attributes-table/).
+  Add the `attributes` table and `Attribute` model, step 1 of 4 for feature 10.
+  **Status: implemented** on 2026-12-11, branch `feat/add-the-attributes-table`, cut
+  from `main` after feature 9 merged. No question round. Built per
+  [plan.md](./cqr-255-add-the-attributes-table/plan.md): the table, `Attribute` with
+  `DataType`, `AttributePolicy`, the factory's four type states plus `identifier()` and
+  `archived()`, and the `attributes` seeder's five. The planned risk didn't happen: a
+  variant named `Enum` derives fine. As-built deltas: a seventh test checks the
+  identifier and archived states; each seeded attribute has a description. 7 tests, 428
+  in all. All seven gates pass. In review as PR #54, against `main`. Tasks in
+  [tasks.md](./cqr-255-add-the-attributes-table/tasks.md).

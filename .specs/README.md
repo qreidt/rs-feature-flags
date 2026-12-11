@@ -119,8 +119,8 @@ describes what the service is meant to be, what is implemented, and what is plan
   `/audit-log` lists them as sentences for every role, 50 a page, filtered by user,
   subject type or `?flag=`, linking subjects that still exist, and the flag page shows
   its last five (CQR-249)
-- Under way: feature 9, Saved groups, CQR-250 to CQR-254, as stacked PRs, the first
-  against `main`. A saved group is a list of IDs on one attribute, `id` by default, or a
+- Done: feature 9, Saved groups, CQR-250 to CQR-254, squash-merged into `main` as PRs
+  #49 to #53. A saved group is a list of IDs on one attribute, `id` by default, or a
   set of conditions, kept by key in `saved_groups`, with `beta-testers` and
   `internal-staff` seeded (CQR-250). `/saved-groups` lists, creates, edits and deletes
   them, with an ID box that trims and drops repeats up to 10,000, the rule form's
@@ -129,11 +129,17 @@ describes what the service is meant to be, what is implemented, and what is plan
   payload, `POST /api/evaluations` and Test attributes carry the groups live rules use
   (CQR-252). The rule form picks a group of the operator's kind, and the flag page reads
   the rule by the group's name and size, linked (CQR-253). The TypeScript SDK, 0.2.0,
-  evaluates them from the payload's groups (CQR-254). All five are in review
-- Not implemented yet: the other 7 roadmap features
-- Build status, 2026-12-11, on `feat/evaluate-saved-groups-in-the-sdk`: `npm run types:check`,
+  evaluates them from the payload's groups (CQR-254)
+- Under way: feature 10, Attribute schema, CQR-255 to CQR-258, as stacked PRs, the
+  first against `main`. An attribute declares a key apps send, dots allowed, with a
+  type of `string`, `number`, `boolean` or `enum` and the enum's values in order, a
+  description, and whether it identifies a user or is archived, kept by key in
+  `attributes`, with `id`, `email`, `country`, `plan` and `age` seeded. Nothing reads
+  it yet (CQR-255)
+- Not implemented yet: the other 6 roadmap features
+- Build status, 2026-12-11, on `feat/add-the-attributes-table`: `npm run types:check`,
   `npm run check`, `npm test` (260 tests), `npm run build`, `cargo fmt --check`,
-  `cargo clippy --all-targets` and `cargo test` (421 tests) all pass
+  `cargo clippy --all-targets` and `cargo test` (428 tests) all pass
 
 ## Document map
 
@@ -175,6 +181,9 @@ describes what the service is meant to be, what is implemented, and what is plan
 - The [Saved Groups spec](https://claude.ai/artifact/RxhCj8TiNhG1uKK5QC2d1P) holds the
   `saved_groups` table, the four group operators with test cases, the group pages, the
   rule form and the flag page behind CQR-250 to CQR-254.
+- The [Attribute Schema spec](https://claude.ai/artifact/6y4dtg3gRzSoFdmPam8ogj) holds
+  the `attributes` table, the operators each type allows, the attribute pages, the
+  typed rule form and the flag page's Test attributes behind CQR-255 to CQR-258.
 
 ## Source of truth rules
 
