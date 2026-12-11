@@ -18,6 +18,7 @@ export type Can = {
     manage_projects: boolean;
     manage_saved_groups: boolean;
     manage_attributes: boolean;
+    manage_webhooks: boolean;
 };
 
 export type ValueType = 'boolean' | 'string' | 'number' | 'json';
@@ -193,6 +194,21 @@ export type SdkConnection = {
  * A backend's secret key for one environment. Only the prefix is listed: the server keeps a hash of
  * the secret, never the secret itself.
  */
+export type WebhookEvent = 'flags.published' | 'saved_group.updated';
+
+export type Webhook = {
+    id: number;
+    name: string;
+    url: string;
+    /** `null` hears every environment. */
+    environment_id: number | null;
+    events: WebhookEvent[];
+    enabled: boolean;
+    created_at: string;
+    updated_at: string;
+    environment?: Environment | null;
+};
+
 export type ApiKey = {
     id: number;
     name: string;

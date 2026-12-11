@@ -4,7 +4,7 @@ use laravel::prelude::*;
 
 use crate::http::handlers::{
     api_keys, attributes, audit_events, dashboard, environments, flags, invitation_acceptances, invitations, projects,
-    saved_groups, sdk_connections, session, users,
+    saved_groups, sdk_connections, session, users, webhooks,
 };
 
 pub fn routes(route: &mut Router) {
@@ -107,6 +107,10 @@ pub fn routes(route: &mut Router) {
         route.post("/api-keys", api_keys::store);
         route.get("/api-keys/create", api_keys::create);
         route.delete("/api-keys/{api_key}", api_keys::destroy);
+        route.get("/webhooks", webhooks::index);
+        route.post("/webhooks", webhooks::store);
+        route.get("/webhooks/create", webhooks::create);
+        route.get("/webhooks/{webhook}", webhooks::show);
         route.get("/audit-log", audit_events::index);
         route.get("/users", users::index);
         route.put("/users/{user}", users::update);

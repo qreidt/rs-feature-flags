@@ -12,6 +12,7 @@ export const subjectTypes: [string, string][] = [
     ['saved_group', 'Saved groups'],
     ['attribute', 'Attributes'],
     ['api_key', 'API keys'],
+    ['webhook', 'Webhooks'],
     ['user', 'Users'],
     ['invitation', 'Invitations'],
 ];
@@ -33,6 +34,7 @@ const nouns: Record<string, [string, boolean]> = {
     attribute: ['attribute', true],
     sdk_connection: ['SDK connection', false],
     api_key: ['API key', false],
+    webhook: ['webhook', false],
 };
 
 const article = (role: unknown) => (role === 'editor' || role === 'admin' ? 'an' : 'a');

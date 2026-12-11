@@ -4,7 +4,7 @@ use serde_json::json;
 
 use crate::models::{
     ApiKeyPolicy, AttributePolicy, EnvironmentPolicy, FlagPolicy, ProjectPolicy, SavedGroupPolicy, SdkConnectionPolicy,
-    User, UserPolicy,
+    User, UserPolicy, WebhookPolicy,
 };
 
 pub struct HandleInertiaRequests;
@@ -34,6 +34,7 @@ impl inertia::Middleware for HandleInertiaRequests {
                     "manage_projects": request.can(ProjectPolicy::create, ()).await?,
                     "manage_saved_groups": request.can(SavedGroupPolicy::create, ()).await?,
                     "manage_attributes": request.can(AttributePolicy::create, ()).await?,
+                    "manage_webhooks": request.can(WebhookPolicy::view_any, ()).await?,
                 },
             }),
         })

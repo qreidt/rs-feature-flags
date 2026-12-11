@@ -1,10 +1,10 @@
-use app::models::{Environment, Webhook, WebhookEvent};
+use app::models::{AuditEvent, Environment, User, Webhook, WebhookEvent};
 use laravel::crypt;
 use laravel::db;
 use laravel::db::Json;
 use laravel::model::create;
 use laravel::testing::prelude::*;
-use serde_json::json;
+use serde_json::{Value, json};
 
 fn is_secret(secret: &str) -> bool {
     secret
@@ -85,6 +85,254 @@ async fn deleting_an_environment_deletes_its_webhooks(_app: Application) -> lara
         left.iter().map(|webhook| webhook.id).collect::<Vec<_>>(),
         [everywhere.id]
     );
+
+    Ok(())
+}
+
+/// The JSON a form sends for a production webhook that hears publishes.
+fn deploy_bot(url: &str, environment: Option<u64>) -> Value {
+    json!({
+        "name": "Deploy bot",
+        "url": url,
+        "environment_id": environment,
+        "events": ["flags.published"],
+        "enabled": true,
+    })
+}
+
+async fn last_event() -> laravel::Result<AuditEvent> {
+    AuditEvent::query()
+        .order_by(AuditEvent::id.desc())
+        .first_or_fail()
+        .await
+}
+
+#[laravel::test]
+async fn a_guest_is_sent_from_every_route_to_sign_in(app: Application) -> laravel::Result<()> {
+    let webhook = Webhook::factory().create().await?;
+    let page = format!("/webhooks/{}", webhook.id);
+
+    app.get("/webhooks").await.assert_redirect_to("/login");
+    app.get("/webhooks/create").await.assert_redirect_to("/login");
+    app.get(&page).await.assert_redirect_to("/login");
+    app.post("/webhooks")
+        .form([
+            ("name", "Deploy bot"),
+            ("url", "https://deploy.example.com/hooks"),
+            ("events[]", "flags.published"),
+        ])
+        .await
+        .assert_redirect_to("/login");
+
+    app.assert_database_count("webhooks", 1).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn only_admins_reach_webhooks(app: Application) -> laravel::Result<()> {
+    let webhook = Webhook::factory().create().await?;
+    let page = format!("/webhooks/{}", webhook.id);
+
+    for user in [
+        User::factory().editor().create().await?,
+        User::factory().viewer().create().await?,
+    ] {
+        app.get("/webhooks").acting_as(&user).await.assert_forbidden();
+        app.get("/webhooks/create").acting_as(&user).await.assert_forbidden();
+        app.get(&page).acting_as(&user).await.assert_forbidden();
+        app.post("/webhooks")
+            .acting_as(&user)
+            .json(deploy_bot("https://deploy.example.com/hooks", None))
+            .await
+            .assert_forbidden();
+    }
+    app.assert_database_count("webhooks", 1).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_list_sends_every_webhook_by_name_without_secrets(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().create().await?;
+    let staging = create!(Environment::factory() { key: "staging" }).await?;
+    create!(Webhook::factory() { name: "Purge cache", environment_id: Some(staging.id), enabled: false }).await?;
+    create!(Webhook::factory() {
+        name: "Deploy bot",
+        events: Json(vec![WebhookEvent::FlagsPublished, WebhookEvent::SavedGroupUpdated]),
+    })
+    .await?;
+
+    app.get("/webhooks")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .component("Webhooks/Index")
+        .has_count("webhooks", 2)
+        .equals("webhooks.0.name", "Deploy bot")
+        .equals("webhooks.0.environment", Value::Null)
+        .equals("webhooks.0.events", json!(["flags.published", "saved_group.updated"]))
+        .equals("webhooks.0.enabled", true)
+        .equals("webhooks.1.name", "Purge cache")
+        .equals("webhooks.1.environment.key", "staging")
+        .equals("webhooks.1.enabled", false)
+        .missing("webhooks.0.secret")
+        .missing("webhooks.1.secret");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_form_offers_environments_and_events(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().create().await?;
+    create!(Environment::factory() { key: "production" }).await?;
+
+    app.get("/webhooks/create")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .component("Webhooks/Create")
+        .equals("environments.0.key", "production")
+        .equals("events", json!(["flags.published", "saved_group.updated"]));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn creating_stores_a_webhook_with_a_new_secret(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().create().await?;
+    let production = create!(Environment::factory() { key: "production" }).await?;
+
+    let response = app
+        .post("/webhooks")
+        .acting_as(&admin)
+        .json(deploy_bot("https://deploy.example.com/hooks", Some(production.id)))
+        .await;
+
+    let webhook = Webhook::query().first_or_fail().await?;
+    response.assert_redirect_to(format!("/webhooks/{}", webhook.id));
+    assert_eq!(webhook.name, "Deploy bot");
+    assert_eq!(webhook.url, "https://deploy.example.com/hooks");
+    assert_eq!(webhook.environment_id, Some(production.id));
+    assert_eq!(*webhook.events, [WebhookEvent::FlagsPublished]);
+    assert!(webhook.enabled);
+    assert!(
+        is_secret(&webhook.secret),
+        "{} isn't a signing secret",
+        webhook.secret.as_str()
+    );
+
+    let event = last_event().await?;
+    assert_eq!(event.action, "webhook.created");
+    assert_eq!(event.subject_type, "webhook");
+    assert_eq!(event.subject_label, "Deploy bot");
+    assert_eq!(
+        event.details,
+        json!({
+            "url": "https://deploy.example.com/hooks",
+            "environment": "production",
+            "events": ["flags.published"],
+            "enabled": true,
+        })
+    );
+    assert!(!event.details.to_string().contains(webhook.secret.as_str()));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_unticked_switch_saves_a_disabled_webhook(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().create().await?;
+
+    app.post("/webhooks")
+        .acting_as(&admin)
+        .form([
+            ("name", "Deploy bot"),
+            ("url", "https://deploy.example.com/hooks"),
+            ("environment_id", ""),
+            ("events[]", "flags.published"),
+            ("events[]", "saved_group.updated"),
+        ])
+        .await
+        .assert_redirect();
+
+    let webhook = Webhook::query().first_or_fail().await?;
+    assert!(!webhook.enabled);
+    assert_eq!(webhook.environment_id, None);
+    assert_eq!(*webhook.events, WebhookEvent::ALL);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn bad_input_is_rejected(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().create().await?;
+    let post = |body: Value| app.post("/webhooks").acting_as(&admin).json(body);
+    let https = "The URL must use https, except http://localhost and http://127.0.0.1.";
+
+    for (url, message) in [
+        ("http://deploy.example.com/hooks", https),
+        ("http://localhost.example.com/hooks", https),
+        ("ftp://deploy.example.com/hooks", "URL"),
+        ("deploy.example.com/hooks", "URL"),
+        ("", "required"),
+    ] {
+        post(deploy_bot(url, None))
+            .await
+            .assert_invalid_messages(&[("url", message)]);
+    }
+
+    let mut body = deploy_bot("https://deploy.example.com/hooks", None);
+    body["events"] = json!([]);
+    post(body.clone())
+        .await
+        .assert_invalid_messages(&[("events", "Choose at least one event.")]);
+    body.as_object_mut().expect("an object").remove("events");
+    post(body.clone())
+        .await
+        .assert_invalid_messages(&[("events", "Choose at least one event.")]);
+
+    let mut body = deploy_bot("https://deploy.example.com/hooks", None);
+    body["events"] = json!(["flag.deleted"]);
+    post(body).await.assert_invalid(&["events.0"]);
+
+    post(deploy_bot("https://deploy.example.com/hooks", Some(999)))
+        .await
+        .assert_invalid_messages(&[("environment_id", "Choose an environment from the list.")]);
+
+    let mut body = deploy_bot("https://deploy.example.com/hooks", None);
+    body["name"] = json!("a".repeat(101));
+    post(body).await.assert_invalid_messages(&[("name", "100")]);
+
+    app.assert_database_count("webhooks", 0).await;
+
+    for url in [
+        "http://localhost:3000/hooks",
+        "http://127.0.0.1/hooks",
+        "HTTPS://deploy.example.com/hooks",
+    ] {
+        post(deploy_bot(url, None)).await.assert_redirect();
+    }
+    app.assert_database_count("webhooks", 3).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_page_shows_the_secret(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().create().await?;
+    let staging = create!(Environment::factory() { key: "staging" }).await?;
+    let webhook = create!(Webhook::factory() { name: "Deploy bot", environment_id: Some(staging.id) }).await?;
+
+    app.get(format!("/webhooks/{}", webhook.id))
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .component("Webhooks/Show")
+        .equals("webhook.name", "Deploy bot")
+        .equals("webhook.environment.key", "staging")
+        .missing("webhook.secret")
+        .equals("secret", webhook.secret.as_str());
 
     Ok(())
 }

@@ -23,7 +23,7 @@ task, with its checkbox update in the same commit.
     `create!` takes the plain secret for the `Encrypted<String>` field, so the first
     planned risk didn't happen. As-built: the factory's URL is `fake.url()` and
     `/hooks/flags`. `clippy` and `fmt` clean.
-- [ ] **2. List, create and show webhooks**
+- [x] **2. List, create and show webhooks**
   - Write the guest, role, list, create, bad input and page tests, `manage_webhooks` in
     `tests/roles.rs`, the audit link test and the `webhook.created` sentence, and see
     them fail.
@@ -33,6 +33,20 @@ task, with its checkbox update in the same commit.
   - Done when: the Rust tests, `npm test`, `npm run types:check` and `npm run check`
     pass.
   - Commit: `feat(CQR-261): list, create and show webhooks`.
+  - Result, 2026-12-11: eight new tests in `tests/webhooks.rs`, `manage_webhooks` in
+    `tests/roles.rs`, the admin-only link in `tests/audit_log.rs` and the
+    `webhook.created` sentence failed first, then passed: guests sent to sign in, editors
+    and viewers refused every route, the list by name with environments and events and
+    no secret, the form's environments and events, creating with a new secret and its
+    audit event without it, a form post with an unticked switch saving a disabled
+    webhook for every environment, bad input, and the page's `secret` prop. Built per
+    approaches 2 to 5 for these four actions. As-built: `WebhookEvent` derives `Enum`,
+    which a validated field needs; `NewWebhook` has no `fills`, since `events` is a
+    `Vec` and the column a `Json`; an unknown event reports under `events.0`; a guest's
+    JSON post gets a 401, so the guest test posts a form; the sentence suite's fallback
+    row moved from `webhook.created` to `experiment.created`; the sidebar's `adminOnly`
+    became `can`, naming the ability. `cargo test` 481, `clippy`, `fmt`, `types:check`,
+    `check` clean, `npm test` passing.
 - [ ] **3. Edit, delete and rotate a webhook's secret**
   - Write the update, rotate and delete tests and the other three sentences, and see
     them fail.

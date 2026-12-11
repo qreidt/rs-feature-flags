@@ -2,6 +2,7 @@ use laravel::auth::policy;
 use laravel::crypt::Encrypted;
 use laravel::db::Json;
 use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
+use laravel::prelude::*;
 use laravel::str;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
@@ -31,7 +32,7 @@ pub struct Webhook {
 }
 
 /// What a webhook can hear about, by the name its deliveries carry.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 pub enum WebhookEvent {
     /// A published revision changed an environment.
     #[serde(rename = "flags.published")]

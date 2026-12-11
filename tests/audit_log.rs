@@ -1,7 +1,7 @@
 use app::actions::audit;
 use app::models::{
     ApiKey, Attribute, AuditEvent, Environment, Flag, FlagEnvironment, Invitation, Project, SavedGroup, SdkConnection,
-    TargetingRule, User,
+    TargetingRule, User, Webhook,
 };
 use laravel::model::create;
 use laravel::testing::TestRequest;
@@ -666,6 +666,29 @@ async fn an_attributes_events_link_to_its_page(app: Application) -> laravel::Res
     assert_eq!(links[&ids[0]], "/attributes/plan/edit");
     assert_eq!(links[&ids[1]], "/attributes/plan/edit");
     assert_eq!(links.get(&ids[2]), None, "a deleted attribute reads as plain text");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_webhooks_events_link_to_its_page_for_admins_only(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().create().await?;
+    let editor = User::factory().editor().create().await?;
+    let bot = create!(Webhook::factory() { name: "Deploy bot" }).await?;
+    let gone = create!(Webhook::factory() { name: "Old bot" }).await?;
+    audit::record(&admin, "webhook.created", &bot, json!({})).await?;
+    audit::record(&admin, "webhook.deleted", &gone, json!({})).await?;
+    gone.delete().await?;
+    let ids: Vec<String> = events().await?.iter().map(|event| event.id.to_string()).collect();
+
+    let links = |user: &User| {
+        let request = app.get("/audit-log?subject=webhook").acting_as(user);
+        async move { request.await.assert_inertia().has_count("events.data", 2).page().props["links"].clone() }
+    };
+    let admins = links(&admin).await;
+    assert_eq!(admins[&ids[0]], format!("/webhooks/{}", bot.id));
+    assert_eq!(admins.get(&ids[1]), None, "a deleted webhook reads as plain text");
+    assert_eq!(links(&editor).await, json!({}), "only admins open webhooks");
 
     Ok(())
 }

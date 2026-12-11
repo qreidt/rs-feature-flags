@@ -1,5 +1,6 @@
 import { ArrowRightStartOnRectangleIcon, ChevronUpIcon } from '@heroicons/react/16/solid';
 import {
+    BellAlertIcon,
     ClockIcon,
     CodeBracketSquareIcon,
     FlagIcon,
@@ -27,7 +28,8 @@ import {
 } from '@/components/catalyst/sidebar';
 import { SidebarLayout } from '@/components/catalyst/sidebar-layout';
 
-const navigation = [
+/** `can` names the ability that shows an item; the rest show to everyone. */
+const navigation: { name: string; href: string; icon: typeof HomeIcon; can?: 'manage_users' | 'manage_webhooks' }[] = [
     { name: 'Dashboard', href: '/dashboard', icon: HomeIcon },
     { name: 'Flags', href: '/flags', icon: FlagIcon },
     { name: 'Projects', href: '/projects', icon: FolderIcon },
@@ -36,7 +38,8 @@ const navigation = [
     { name: 'Environments', href: '/environments', icon: Square3Stack3DIcon },
     { name: 'SDK connections', href: '/sdk-connections', icon: CodeBracketSquareIcon },
     { name: 'API keys', href: '/api-keys', icon: KeyIcon },
-    { name: 'Users', href: '/users', icon: UsersIcon, adminOnly: true },
+    { name: 'Webhooks', href: '/webhooks', icon: BellAlertIcon, can: 'manage_webhooks' },
+    { name: 'Users', href: '/users', icon: UsersIcon, can: 'manage_users' },
     { name: 'Audit log', href: '/audit-log', icon: ClockIcon },
 ];
 
@@ -72,7 +75,7 @@ function AccountMenu({ anchor }: { anchor: 'top start' | 'bottom end' }) {
 export default function AppLayout({ children }: { children: ReactNode }) {
     const { url, props } = usePage();
     const user = props.auth.user;
-    const links = navigation.filter((item) => !item.adminOnly || props.auth.can.manage_users);
+    const links = navigation.filter((item) => !item.can || props.auth.can[item.can]);
 
     return (
         <SidebarLayout
