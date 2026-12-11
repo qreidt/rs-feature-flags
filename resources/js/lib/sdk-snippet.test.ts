@@ -17,4 +17,9 @@ describe('sdkSnippet', () => {
     it('loads before checking a flag', () => {
         expect(snippet.indexOf('await flags.load();')).toBeLessThan(snippet.indexOf('flags.isOn('));
     });
+
+    it('streams changes, and subscribes once loaded', () => {
+        expect(snippet).toContain('    streaming: true,');
+        expect(snippet.indexOf('await flags.load();')).toBeLessThan(snippet.indexOf('flags.subscribe('));
+    });
 });

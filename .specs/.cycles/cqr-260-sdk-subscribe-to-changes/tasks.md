@@ -41,7 +41,7 @@ commit per task, with its checkbox update in the same commit.
     unhandled rejection. `index.ts` exports `EventSourceLike` and
     `EventSourceConstructor`; the package is 0.3.0. `npm test`, `types:check`, the
     SDK's own `tsc` and `check` pass.
-- [ ] **3. Stream in the connection page's snippet**
+- [x] **3. Stream in the connection page's snippet**
   - Write the snippet test rows and see them fail.
   - Build approach 5.
   - Check end to end against the dev server with `node --experimental-eventsource`, and
@@ -49,6 +49,18 @@ commit per task, with its checkbox update in the same commit.
     per "Checks beyond the tests".
   - Done when: all seven gates pass.
   - Commit: `feat(CQR-260): stream in the connection page's snippet`.
+  - Result, 2026-12-11: the snippet row failed first, then passed. Built per approach
+    5. End to end: the SDK built with its own `tsc`, and a Node script run with
+    `node --experimental-eventsource` loaded "Example web app"'s development flags
+    with `streaming: true` and logged from a subscriber. As the seeded admin, turning
+    `max-upload-mb` on in development and publishing logged `on=true value=25` under
+    a second after Publish; publishing it back off logged `on=false value=null` the
+    same way. So CQR-259's watcher tick runs in the dev server's process, and the
+    flag is off again as seeded. Browser check of the connection page: the paragraph
+    and the snippet with `streaming: true` and `subscribe` at 1280 px light and 375 px
+    dark, the code scrolling inside its box, no page overflow, no console errors.
+    Gates: `cargo test` 467, `clippy`, `fmt`, `types:check`, `check` clean, `npm test`
+    333 in the repo, build ok.
 - [ ] **4. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md`,
     `features/admin-ui/README.md` and `.cycles/README.md`.

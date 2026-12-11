@@ -80,7 +80,9 @@ export default function Show({ connection, endpoint, stream_endpoint, app_url }:
                 </div>
                 <Text>
                     Install the SDK from the <Code>sdk/</Code> folder of this repository. Load the flags once, then
-                    check them as often as you need: checks don't call the server.
+                    check them as often as you need: checks don't call the server. With <Code>streaming</Code>,
+                    published changes arrive on their own. In Node, pass <Code>EventSource</Code> from a package such as{' '}
+                    <Code>eventsource</Code>.
                 </Text>
                 <pre className="mt-4 overflow-x-auto rounded-lg bg-zinc-50 p-4 font-mono text-sm/6 text-zinc-950 ring-1 ring-zinc-950/10 dark:bg-white/5 dark:text-white dark:ring-white/10">
                     {snippet}
