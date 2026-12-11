@@ -1,0 +1,45 @@
+# Tasks: List, create, edit and delete saved groups at /saved-groups
+
+CQR-251. See [`plan.md`](./plan.md). Markers: `[ ]` to do, `[-]` in progress, `[x]`
+done.
+
+Branch: `feat/manage-saved-groups`, cut from `feat/add-the-saved-groups-table`. One
+commit per task, with its checkbox update in the same commit.
+
+- [ ] **1. Serve the group routes**
+  - Move CQR-251 to In Progress in Linear when this task starts.
+  - Write the `tests/saved_groups.rs`, `tests/roles.rs` and `tests/audit_log.rs` tests
+    of the plan and see them fail.
+  - Add the inputs, `members`, `SavedGroup::uses`, the handler, its routes, the shared
+    ability, the audit subject and its link, per approaches 1 to 3, with first
+    `SavedGroups/*` pages.
+  - Done when: the Rust gates pass.
+  - Commit: `feat(CQR-251): serve the saved group routes`.
+
+- [ ] **2. Share the condition editor**
+  - Move the condition rows out of `TargetingRuleForm` into
+    `components/condition-editor.tsx`, per approach 4.
+  - Check in the built-in browser that adding and editing a rule still works.
+  - Done when: the npm gates pass.
+  - Commit: `feat(CQR-251): share the condition editor`.
+
+- [ ] **3. Build the group pages**
+  - Write `saved-groups.test.ts` and the `audit-events.test.ts` rows and see them fail.
+  - Add `lib/saved-groups.ts`, the three pages, the sidebar item and the audit log
+    words, per approach 4.
+  - Check in the built-in browser as the seeded viewer and editor at 375 px and
+    1280 px, light and dark: the list, creating each kind with pasted repeats and the
+    limit, editing, Used by, the refused and the allowed delete, and the log.
+  - Done when: all seven gates pass.
+  - Commit: `feat(CQR-251): manage saved groups`.
+
+- [ ] **4. Update `.specs/` to as-built (mandatory)**
+  - `architecture.md`, `product.md`, `roadmap.md`, `.specs/README.md`,
+    `.cycles/README.md` and `features/admin-ui/README.md`.
+  - Commit: `docs(CQR-251): record the as-built saved group pages`.
+
+- [ ] **5. Open the PR and update Linear**
+  - Push the branch and open a PR against `feat/add-the-saved-groups-table`, stacked on
+    #49.
+  - Move CQR-251 to In Review and link the PR.
+  - Commit: `docs(CQR-251): hand off the cycle`.
