@@ -20,11 +20,21 @@ its checkbox update in the same commit.
     `Webhook::signature`; the factory takes `Webhook::factory()` for its parent, as
     `SdkConnection`'s does; the lockfile only gains the two names, no new versions.
     `clippy` and `fmt` clean.
-- [ ] **2. Deliver a webhook with retries**
+- [x] **2. Deliver a webhook with retries**
   - Write the job tests from approach 6, and see them fail.
   - Build approach 2: `src/jobs/`, `DeliverWebhook` and its retry schedule.
   - Done when: the new tests, `clippy` and `fmt` pass.
   - Commit: `feat(CQR-262): deliver signed webhooks with retries`.
+  - Result, 2026-12-11: five job tests failed first, to compile with no `app::jobs`,
+    then passed: a 204 posting the body as sent with the three headers, the signature
+    verifying, and attempt 1 recorded; a 500 released after 1 minute, 5 minutes, 30
+    minutes and 2 hours on attempts 1 to 4 and failed on 5, with five rows; a failed
+    connection recording its error and released; a secret rotated after the dispatch
+    signing the attempt, since `app.job` reloads the model as a worker does; and a
+    disabled webhook's job deleted with nothing sent, while a ping to it goes. Built
+    per approach 2, the schedule as `retry_after(attempt)`. Not covered by a test: the
+    timeout's own wording, since the fake fails a connection but can't time one out.
+    `clippy` and `fmt` clean.
 - [ ] **3. Send published flags and group changes**
   - Write the publish and saved group tests, and see them fail.
   - Build approaches 3 and 4 for `flags.published` and `saved_group.updated`:
