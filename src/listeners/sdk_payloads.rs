@@ -3,7 +3,7 @@ use laravel::event::{Event, listener};
 use laravel::model::{Created, Deleted, Updated};
 use laravel::prelude::*;
 
-use crate::models::{Environment, Flag, FlagEnvironment, TargetingRule};
+use crate::models::{Environment, Flag, FlagEnvironment, SavedGroup, TargetingRule};
 
 /// One counter for every environment: writes are rare next to reads, so rebuilding them all
 /// beats working out which environment a write touched.
@@ -42,6 +42,10 @@ bump_on! {
     environment_created: Created<Environment>,
     environment_updated: Updated<Environment>,
     environment_deleted: Deleted<Environment>,
+    // Created too: a rule may name the key before the group exists.
+    saved_group_created: Created<SavedGroup>,
+    saved_group_updated: Updated<SavedGroup>,
+    saved_group_deleted: Deleted<SavedGroup>,
 }
 
 /// Bumps only for a row of its flag's live revision: a draft's rows reach no app until it's

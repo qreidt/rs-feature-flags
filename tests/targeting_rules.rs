@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 
 use app::actions::revisions;
-use app::evaluation::{FlagDefinition, Rollout, RuleDefinition, evaluate};
+use app::evaluation::{FlagDefinition, Rollout, RuleDefinition, SavedGroups, evaluate};
 use app::models::{Condition, Environment, Flag, FlagEnvironment, Operator, TargetingRule, User};
 use app::seeders;
 use laravel::db::Json;
@@ -570,6 +570,23 @@ async fn a_rule_has_at_most_20_conditions(app: Application) -> laravel::Result<(
         .json(json!({ "conditions": conditions, "value": "true" }))
         .await
         .assert_invalid(&["conditions"]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_group_operator_takes_one_group(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    checkout_and_development().await?;
+
+    for operator in ["in_group", "not_in_group", "matches_group", "not_matches_group"] {
+        let condition = json!({ "attribute": "id", "operator": operator, "values": ["beta-testers", "staff"] });
+        app.post(RULES)
+            .acting_as(&user)
+            .json(json!({ "conditions": [condition], "value": "true" }))
+            .await
+            .assert_invalid_messages(&[("conditions.0.values", "Enter one value.")]);
+    }
 
     Ok(())
 }
@@ -1308,7 +1325,7 @@ fn served(rule: &TargetingRule) -> HashSet<String> {
                 (rule.hash_attribute.clone(), json!(id)),
             ]);
 
-            evaluate(&flag, &attributes).value == Some(rule.value.clone())
+            evaluate(&flag, &attributes, &SavedGroups::new()).value == Some(rule.value.clone())
         })
         .collect()
 }

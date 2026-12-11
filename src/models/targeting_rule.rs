@@ -64,9 +64,28 @@ pub enum Operator {
     GreaterThanOrEqual,
     LessThan,
     LessThanOrEqual,
+    /// The attribute's text is among an ID group's IDs.
+    InGroup,
+    NotInGroup,
+    /// Every one of a condition group's conditions matches. The condition's own attribute isn't
+    /// read.
+    MatchesGroup,
+    NotMatchesGroup,
 }
 
 impl Operator {
+    /// The operators whose one value is a saved group's key.
+    pub const GROUPS: [Self; 4] = [
+        Self::InGroup,
+        Self::NotInGroup,
+        Self::MatchesGroup,
+        Self::NotMatchesGroup,
+    ];
+
+    pub fn names_a_group(self) -> bool {
+        Self::GROUPS.contains(&self)
+    }
+
     /// Takes a list of values. Every other operator takes one.
     pub fn takes_a_list(self) -> bool {
         matches!(self, Self::In | Self::NotIn)

@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 
-use app::evaluation::{FlagDefinition, Rollout, RuleDefinition, bucket, evaluate};
+use app::evaluation::{FlagDefinition, Rollout, RuleDefinition, SavedGroups, bucket, evaluate};
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 
@@ -9,6 +9,9 @@ use serde_json::{Map, Value, json};
 struct Case {
     name: String,
     flag: FlagDefinition,
+    /// None unless the case's rules name a group.
+    #[serde(default)]
+    saved_groups: SavedGroups,
     attributes: Map<String, Value>,
     expected: Value,
 }
@@ -29,8 +32,8 @@ fn every_fixture_case_evaluates_as_expected() {
     let failures: Vec<String> = cases
         .iter()
         .filter_map(|case| {
-            let actual =
-                serde_json::to_value(evaluate(&case.flag, &case.attributes)).expect("an evaluation serializes");
+            let evaluation = evaluate(&case.flag, &case.attributes, &case.saved_groups);
+            let actual = serde_json::to_value(evaluation).expect("an evaluation serializes");
 
             (actual != case.expected).then(|| format!("{}: expected {}, got {actual}", case.name, case.expected))
         })
@@ -100,7 +103,7 @@ fn served(flag: &FlagDefinition) -> HashSet<String> {
         .filter(|id| {
             let attributes = Map::from_iter([("id".to_string(), json!(id))]);
 
-            evaluate(flag, &attributes).value == Some(json!(true))
+            evaluate(flag, &attributes, &SavedGroups::new()).value == Some(json!(true))
         })
         .collect()
 }

@@ -4,7 +4,7 @@ use app::models::{
     SavedGroup, TargetingRule, User,
 };
 use app::seeders;
-use laravel::db::{self, Json, col, values};
+use laravel::db::Json;
 use laravel::model::{create, update};
 use laravel::testing::prelude::*;
 use serde_json::json;
@@ -387,6 +387,31 @@ async fn bad_input_is_rejected(app: Application) -> laravel::Result<()> {
 }
 
 #[laravel::test]
+async fn a_groups_conditions_cant_use_another_group(app: Application) -> laravel::Result<()> {
+    let editor = User::factory().editor().create().await?;
+    beta_testers().await?;
+
+    for operator in ["in_group", "not_in_group", "matches_group", "not_matches_group"] {
+        app.post("/saved-groups")
+            .acting_as(&editor)
+            .json(json!({
+                "key": "staff",
+                "name": "Staff",
+                "kind": "conditions",
+                "conditions": [
+                    { "attribute": "email", "operator": "contains", "values": ["@example.com"] },
+                    { "attribute": "id", "operator": operator, "values": ["beta-testers"] },
+                ],
+            }))
+            .await
+            .assert_invalid_messages(&[("conditions", "A group's conditions can't use another group.")]);
+    }
+    app.assert_database_count("saved_groups", 1).await;
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn viewers_cant_write_and_editors_can(app: Application) -> laravel::Result<()> {
     let viewer = User::factory().viewer().create().await?;
     let editor = User::factory().editor().create().await?;
@@ -541,14 +566,13 @@ async fn editing_a_condition_group_validates_its_conditions(app: Application) ->
     Ok(())
 }
 
-/// Points a rule at a group. No `Operator` names one until CQR-252, so the condition is written as
-/// JSON, and these tests never load such a rule as a model.
-async fn use_group(rule: &TargetingRule, operator: &str, values: &[&str]) -> laravel::Result<()> {
-    let conditions = json!([{ "attribute": "id", "operator": operator, "values": values }]);
-    db::table("targeting_rules")
-        .filter(col("id").eq(rule.id))
-        .update(values! { conditions: conditions })
-        .await?;
+/// Gives a rule one condition on `id`.
+async fn use_group(rule: &TargetingRule, operator: Operator, values: &[&str]) -> laravel::Result<()> {
+    let mut rule = rule.clone();
+    update!(rule {
+        conditions: Json(vec![Condition::new("id", operator, values)])
+    })
+    .await?;
 
     Ok(())
 }
@@ -584,12 +608,12 @@ async fn used_by_lists_live_and_draft_rules_only(app: Application) -> laravel::R
     // Live and in its draft.
     let (checkout, rule) = flag_with_rule("checkout-redesign", &production).await?;
     let copy = draft_copy(&checkout, &production, &rule).await?;
-    use_group(&rule, "in_group", &["beta-testers"]).await?;
-    use_group(&copy, "in_group", &["beta-testers"]).await?;
+    use_group(&rule, Operator::InGroup, &["beta-testers"]).await?;
+    use_group(&copy, Operator::InGroup, &["beta-testers"]).await?;
     // In the draft only.
     let (pricing, rule) = flag_with_rule("new-pricing", &staging).await?;
     let copy = draft_copy(&pricing, &staging, &rule).await?;
-    use_group(&copy, "not_in_group", &["beta-testers"]).await?;
+    use_group(&copy, Operator::NotInGroup, &["beta-testers"]).await?;
     // Live only, in another environment of the same flag.
     let row = create!(FlagEnvironment {
         flag: &pricing,
@@ -597,20 +621,20 @@ async fn used_by_lists_live_and_draft_rules_only(app: Application) -> laravel::R
     })
     .await?;
     let live_only = create!(TargetingRule::factory() { flag_environment: &row }).await?;
-    use_group(&live_only, "in_group", &["beta-testers"]).await?;
+    use_group(&live_only, Operator::InGroup, &["beta-testers"]).await?;
     // A discarded draft, a plain `in` with the key as a value, and another group.
     let (old, rule) = flag_with_rule("old-banner", &staging).await?;
     let copy = draft_copy(&old, &staging, &rule).await?;
-    use_group(&copy, "in_group", &["beta-testers"]).await?;
+    use_group(&copy, Operator::InGroup, &["beta-testers"]).await?;
     let mut draft = revisions::open_draft(&old).await?.expect("a draft");
     update!(draft {
         status: RevisionStatus::Discarded
     })
     .await?;
     let (_plain, rule) = flag_with_rule("plain-in", &staging).await?;
-    use_group(&rule, "in", &["beta-testers"]).await?;
+    use_group(&rule, Operator::In, &["beta-testers"]).await?;
     let (_other, rule) = flag_with_rule("other-group", &staging).await?;
-    use_group(&rule, "in_group", &["old-testers"]).await?;
+    use_group(&rule, Operator::InGroup, &["old-testers"]).await?;
 
     app.get("/saved-groups/beta-testers/edit")
         .acting_as(&editor)
@@ -641,7 +665,7 @@ async fn a_used_group_cant_be_deleted_until_its_rules_go(app: Application) -> la
     let group = create!(SavedGroup::factory().conditions() { key: "internal-staff" }).await?;
     let production = create!(Environment::factory() { key: "production" }).await?;
     let (_checkout, rule) = flag_with_rule("checkout-redesign", &production).await?;
-    use_group(&rule, "matches_group", &["internal-staff"]).await?;
+    use_group(&rule, Operator::MatchesGroup, &["internal-staff"]).await?;
 
     app.delete("/saved-groups/internal-staff")
         .acting_as(&editor)
@@ -652,7 +676,7 @@ async fn a_used_group_cant_be_deleted_until_its_rules_go(app: Application) -> la
         )]);
     assert!(SavedGroup::find(group.id).await?.is_some());
 
-    use_group(&rule, "equals", &["BR"]).await?;
+    use_group(&rule, Operator::Equals, &["BR"]).await?;
     app.delete("/saved-groups/internal-staff")
         .acting_as(&editor)
         .await

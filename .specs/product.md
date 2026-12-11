@@ -158,8 +158,10 @@ project, and [roadmap.md](./roadmap.md) tracks their status.
    `beta-testers` and `internal-staff` seeded (CQR-250). Editors keep them at
    `/saved-groups`: an ID box that trims and drops repeats up to 10,000, or the rule
    form's condition editor, with "Used by" listing the flags whose live or draft rules
-   name a group, which can't be deleted until they're gone (CQR-251). No rule can name
-   one yet.
+   name a group, which can't be deleted until they're gone (CQR-251). Rules evaluate
+   `in_group`, `not_in_group`, `matches_group` and `not_matches_group`, and payloads,
+   the evaluations API and Test attributes carry the groups their live rules use
+   (CQR-252). The rule form can't pick a group yet.
 10. **Attribute schema.** Declared attributes and types, so the rule builder offers only
     valid fields and operators.
 11. **Live updates.** SDKs receive changes within seconds over server-sent events, and

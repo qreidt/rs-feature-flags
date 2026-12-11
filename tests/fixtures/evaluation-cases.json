@@ -1280,5 +1280,573 @@
         },
         "attributes": { "id": "u_2077", "company_id": "u_8121" },
         "expected": { "value": true, "reason": "rule", "rule_id": 1 }
+    },
+    {
+        "name": "in_group matches an ID in the group",
+        "flag": {
+            "key": "beta-banner",
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "id", "operator": "in_group", "values": ["beta-testers"] }],
+                    "value": true
+                }
+            ]
+        },
+        "saved_groups": {
+            "beta-testers": { "ids": ["u_1", "u_2", "u_3", "u_4", "u_5"] },
+            "internal-staff": {
+                "conditions": [{ "attribute": "email", "operator": "contains", "values": ["@example.com"] }]
+            }
+        },
+        "attributes": { "id": "u_3" },
+        "expected": { "value": true, "reason": "rule", "rule_id": 1 }
+    },
+    {
+        "name": "in_group misses an ID outside the group",
+        "flag": {
+            "key": "beta-banner",
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "id", "operator": "in_group", "values": ["beta-testers"] }],
+                    "value": true
+                }
+            ]
+        },
+        "saved_groups": {
+            "beta-testers": { "ids": ["u_1", "u_2", "u_3", "u_4", "u_5"] },
+            "internal-staff": {
+                "conditions": [{ "attribute": "email", "operator": "contains", "values": ["@example.com"] }]
+            }
+        },
+        "attributes": { "id": "u_9" },
+        "expected": { "value": false, "reason": "default" }
+    },
+    {
+        "name": "not_in_group matches an ID outside the group",
+        "flag": {
+            "key": "beta-banner",
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "id", "operator": "not_in_group", "values": ["beta-testers"] }],
+                    "value": true
+                }
+            ]
+        },
+        "saved_groups": {
+            "beta-testers": { "ids": ["u_1", "u_2", "u_3", "u_4", "u_5"] },
+            "internal-staff": {
+                "conditions": [{ "attribute": "email", "operator": "contains", "values": ["@example.com"] }]
+            }
+        },
+        "attributes": { "id": "u_9" },
+        "expected": { "value": true, "reason": "rule", "rule_id": 1 }
+    },
+    {
+        "name": "not_in_group misses an ID in the group",
+        "flag": {
+            "key": "beta-banner",
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "id", "operator": "not_in_group", "values": ["beta-testers"] }],
+                    "value": true
+                }
+            ]
+        },
+        "saved_groups": {
+            "beta-testers": { "ids": ["u_1", "u_2", "u_3", "u_4", "u_5"] },
+            "internal-staff": {
+                "conditions": [{ "attribute": "email", "operator": "contains", "values": ["@example.com"] }]
+            }
+        },
+        "attributes": { "id": "u_3" },
+        "expected": { "value": false, "reason": "default" }
+    },
+    {
+        "name": "in_group fails a missing attribute",
+        "flag": {
+            "key": "beta-banner",
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "id", "operator": "in_group", "values": ["beta-testers"] }],
+                    "value": true
+                }
+            ]
+        },
+        "saved_groups": {
+            "beta-testers": { "ids": ["u_1", "u_2", "u_3", "u_4", "u_5"] },
+            "internal-staff": {
+                "conditions": [{ "attribute": "email", "operator": "contains", "values": ["@example.com"] }]
+            }
+        },
+        "attributes": {},
+        "expected": { "value": false, "reason": "default" }
+    },
+    {
+        "name": "not_in_group fails a missing attribute, as not_in does",
+        "flag": {
+            "key": "beta-banner",
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "id", "operator": "not_in_group", "values": ["beta-testers"] }],
+                    "value": true
+                }
+            ]
+        },
+        "saved_groups": {
+            "beta-testers": { "ids": ["u_1", "u_2", "u_3", "u_4", "u_5"] },
+            "internal-staff": {
+                "conditions": [{ "attribute": "email", "operator": "contains", "values": ["@example.com"] }]
+            }
+        },
+        "attributes": {},
+        "expected": { "value": false, "reason": "default" }
+    },
+    {
+        "name": "not_in_group fails a null attribute",
+        "flag": {
+            "key": "beta-banner",
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "id", "operator": "not_in_group", "values": ["beta-testers"] }],
+                    "value": true
+                }
+            ]
+        },
+        "saved_groups": {
+            "beta-testers": { "ids": ["u_1", "u_2", "u_3", "u_4", "u_5"] },
+            "internal-staff": {
+                "conditions": [{ "attribute": "email", "operator": "contains", "values": ["@example.com"] }]
+            }
+        },
+        "attributes": { "id": null },
+        "expected": { "value": false, "reason": "default" }
+    },
+    {
+        "name": "in_group compares a number attribute's text",
+        "flag": {
+            "key": "beta-banner",
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "seats", "operator": "in_group", "values": ["seat-holders"] }],
+                    "value": true
+                }
+            ]
+        },
+        "saved_groups": { "seat-holders": { "ids": ["3", "4"] } },
+        "attributes": { "seats": 3 },
+        "expected": { "value": true, "reason": "rule", "rule_id": 1 }
+    },
+    {
+        "name": "in_group reads the condition's attribute, not the group's",
+        "flag": {
+            "key": "beta-banner",
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "account_id", "operator": "in_group", "values": ["beta-testers"] }],
+                    "value": true
+                }
+            ]
+        },
+        "saved_groups": {
+            "beta-testers": { "ids": ["u_1", "u_2", "u_3", "u_4", "u_5"] },
+            "internal-staff": {
+                "conditions": [{ "attribute": "email", "operator": "contains", "values": ["@example.com"] }]
+            }
+        },
+        "attributes": { "id": "u_9", "account_id": "u_3" },
+        "expected": { "value": true, "reason": "rule", "rule_id": 1 }
+    },
+    {
+        "name": "in_group fails an unknown group",
+        "flag": {
+            "key": "beta-banner",
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "id", "operator": "in_group", "values": ["old-testers"] }],
+                    "value": true
+                }
+            ]
+        },
+        "attributes": { "id": "u_3" },
+        "expected": { "value": false, "reason": "default" }
+    },
+    {
+        "name": "not_in_group fails an unknown group",
+        "flag": {
+            "key": "beta-banner",
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "id", "operator": "not_in_group", "values": ["old-testers"] }],
+                    "value": true
+                }
+            ]
+        },
+        "saved_groups": {
+            "beta-testers": { "ids": ["u_1", "u_2", "u_3", "u_4", "u_5"] },
+            "internal-staff": {
+                "conditions": [{ "attribute": "email", "operator": "contains", "values": ["@example.com"] }]
+            }
+        },
+        "attributes": { "id": "u_3" },
+        "expected": { "value": false, "reason": "default" }
+    },
+    {
+        "name": "in_group fails a condition group",
+        "flag": {
+            "key": "beta-banner",
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "id", "operator": "in_group", "values": ["internal-staff"] }],
+                    "value": true
+                }
+            ]
+        },
+        "saved_groups": {
+            "beta-testers": { "ids": ["u_1", "u_2", "u_3", "u_4", "u_5"] },
+            "internal-staff": {
+                "conditions": [{ "attribute": "email", "operator": "contains", "values": ["@example.com"] }]
+            }
+        },
+        "attributes": { "id": "u_3", "email": "ana@example.com" },
+        "expected": { "value": false, "reason": "default" }
+    },
+    {
+        "name": "not_in_group fails a condition group",
+        "flag": {
+            "key": "beta-banner",
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "id", "operator": "not_in_group", "values": ["internal-staff"] }],
+                    "value": true
+                }
+            ]
+        },
+        "saved_groups": {
+            "beta-testers": { "ids": ["u_1", "u_2", "u_3", "u_4", "u_5"] },
+            "internal-staff": {
+                "conditions": [{ "attribute": "email", "operator": "contains", "values": ["@example.com"] }]
+            }
+        },
+        "attributes": { "id": "u_3" },
+        "expected": { "value": false, "reason": "default" }
+    },
+    {
+        "name": "matches_group matches when every condition matches",
+        "flag": {
+            "key": "beta-banner",
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "email", "operator": "matches_group", "values": ["internal-staff"] }],
+                    "value": true
+                }
+            ]
+        },
+        "saved_groups": {
+            "beta-testers": { "ids": ["u_1", "u_2", "u_3", "u_4", "u_5"] },
+            "internal-staff": {
+                "conditions": [{ "attribute": "email", "operator": "contains", "values": ["@example.com"] }]
+            }
+        },
+        "attributes": { "email": "ana@example.com" },
+        "expected": { "value": true, "reason": "rule", "rule_id": 1 }
+    },
+    {
+        "name": "matches_group misses when a condition fails",
+        "flag": {
+            "key": "beta-banner",
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "email", "operator": "matches_group", "values": ["internal-staff"] }],
+                    "value": true
+                }
+            ]
+        },
+        "saved_groups": {
+            "beta-testers": { "ids": ["u_1", "u_2", "u_3", "u_4", "u_5"] },
+            "internal-staff": {
+                "conditions": [{ "attribute": "email", "operator": "contains", "values": ["@example.com"] }]
+            }
+        },
+        "attributes": { "email": "ana@acme.com" },
+        "expected": { "value": false, "reason": "default" }
+    },
+    {
+        "name": "not_matches_group matches when a condition fails",
+        "flag": {
+            "key": "beta-banner",
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [
+                        { "attribute": "email", "operator": "not_matches_group", "values": ["internal-staff"] }
+                    ],
+                    "value": true
+                }
+            ]
+        },
+        "saved_groups": {
+            "beta-testers": { "ids": ["u_1", "u_2", "u_3", "u_4", "u_5"] },
+            "internal-staff": {
+                "conditions": [{ "attribute": "email", "operator": "contains", "values": ["@example.com"] }]
+            }
+        },
+        "attributes": { "email": "ana@acme.com" },
+        "expected": { "value": true, "reason": "rule", "rule_id": 1 }
+    },
+    {
+        "name": "not_matches_group misses when every condition matches",
+        "flag": {
+            "key": "beta-banner",
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [
+                        { "attribute": "email", "operator": "not_matches_group", "values": ["internal-staff"] }
+                    ],
+                    "value": true
+                }
+            ]
+        },
+        "saved_groups": {
+            "beta-testers": { "ids": ["u_1", "u_2", "u_3", "u_4", "u_5"] },
+            "internal-staff": {
+                "conditions": [{ "attribute": "email", "operator": "contains", "values": ["@example.com"] }]
+            }
+        },
+        "attributes": { "email": "ana@example.com" },
+        "expected": { "value": false, "reason": "default" }
+    },
+    {
+        "name": "not_matches_group matches a user without the group's attributes",
+        "flag": {
+            "key": "beta-banner",
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [
+                        { "attribute": "email", "operator": "not_matches_group", "values": ["internal-staff"] }
+                    ],
+                    "value": true
+                }
+            ]
+        },
+        "saved_groups": {
+            "beta-testers": { "ids": ["u_1", "u_2", "u_3", "u_4", "u_5"] },
+            "internal-staff": {
+                "conditions": [{ "attribute": "email", "operator": "contains", "values": ["@example.com"] }]
+            }
+        },
+        "attributes": {},
+        "expected": { "value": true, "reason": "rule", "rule_id": 1 }
+    },
+    {
+        "name": "matches_group needs every one of the group's conditions",
+        "flag": {
+            "key": "beta-banner",
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "", "operator": "matches_group", "values": ["pro-in-brazil"] }],
+                    "value": true
+                }
+            ]
+        },
+        "saved_groups": {
+            "pro-in-brazil": {
+                "conditions": [
+                    { "attribute": "country", "operator": "equals", "values": ["BR"] },
+                    { "attribute": "plan", "operator": "equals", "values": ["pro"] }
+                ]
+            }
+        },
+        "attributes": { "country": "BR", "plan": "free" },
+        "expected": { "value": false, "reason": "default" }
+    },
+    {
+        "name": "matches_group matches when all of the group's conditions do",
+        "flag": {
+            "key": "beta-banner",
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "", "operator": "matches_group", "values": ["pro-in-brazil"] }],
+                    "value": true
+                }
+            ]
+        },
+        "saved_groups": {
+            "pro-in-brazil": {
+                "conditions": [
+                    { "attribute": "country", "operator": "equals", "values": ["BR"] },
+                    { "attribute": "plan", "operator": "equals", "values": ["pro"] }
+                ]
+            }
+        },
+        "attributes": { "country": "BR", "plan": "pro" },
+        "expected": { "value": true, "reason": "rule", "rule_id": 1 }
+    },
+    {
+        "name": "matches_group ignores the condition's attribute",
+        "flag": {
+            "key": "beta-banner",
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "id", "operator": "matches_group", "values": ["internal-staff"] }],
+                    "value": true
+                }
+            ]
+        },
+        "saved_groups": {
+            "beta-testers": { "ids": ["u_1", "u_2", "u_3", "u_4", "u_5"] },
+            "internal-staff": {
+                "conditions": [{ "attribute": "email", "operator": "contains", "values": ["@example.com"] }]
+            }
+        },
+        "attributes": { "email": "ana@example.com" },
+        "expected": { "value": true, "reason": "rule", "rule_id": 1 }
+    },
+    {
+        "name": "matches_group fails an unknown group",
+        "flag": {
+            "key": "beta-banner",
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "", "operator": "matches_group", "values": ["old-staff"] }],
+                    "value": true
+                }
+            ]
+        },
+        "attributes": { "email": "ana@example.com" },
+        "expected": { "value": false, "reason": "default" }
+    },
+    {
+        "name": "not_matches_group fails an unknown group",
+        "flag": {
+            "key": "beta-banner",
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "", "operator": "not_matches_group", "values": ["old-staff"] }],
+                    "value": true
+                }
+            ]
+        },
+        "saved_groups": {
+            "beta-testers": { "ids": ["u_1", "u_2", "u_3", "u_4", "u_5"] },
+            "internal-staff": {
+                "conditions": [{ "attribute": "email", "operator": "contains", "values": ["@example.com"] }]
+            }
+        },
+        "attributes": { "email": "ana@acme.com" },
+        "expected": { "value": false, "reason": "default" }
+    },
+    {
+        "name": "matches_group fails an ID group",
+        "flag": {
+            "key": "beta-banner",
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "id", "operator": "matches_group", "values": ["beta-testers"] }],
+                    "value": true
+                }
+            ]
+        },
+        "saved_groups": {
+            "beta-testers": { "ids": ["u_1", "u_2", "u_3", "u_4", "u_5"] },
+            "internal-staff": {
+                "conditions": [{ "attribute": "email", "operator": "contains", "values": ["@example.com"] }]
+            }
+        },
+        "attributes": { "id": "u_3" },
+        "expected": { "value": false, "reason": "default" }
+    },
+    {
+        "name": "not_matches_group fails an ID group",
+        "flag": {
+            "key": "beta-banner",
+            "enabled": true,
+            "default_value": false,
+            "rules": [
+                {
+                    "id": 1,
+                    "conditions": [{ "attribute": "id", "operator": "not_matches_group", "values": ["beta-testers"] }],
+                    "value": true
+                }
+            ]
+        },
+        "saved_groups": {
+            "beta-testers": { "ids": ["u_1", "u_2", "u_3", "u_4", "u_5"] },
+            "internal-staff": {
+                "conditions": [{ "attribute": "email", "operator": "contains", "values": ["@example.com"] }]
+            }
+        },
+        "attributes": { "id": "u_9" },
+        "expected": { "value": false, "reason": "default" }
     }
 ]

@@ -31,11 +31,12 @@ pub async fn store(
     key.load(ApiKey::environment).await?;
     let attributes = input.attributes.unwrap_or_default();
 
-    let features = flag_definitions::for_environment(&key.environment, key.project_id)
-        .await?
+    let definitions = flag_definitions::for_environment(&key.environment, key.project_id).await?;
+    let groups = flag_definitions::saved_groups(definitions.values()).await?;
+    let features = definitions
         .into_iter()
         .map(|(flag, definition)| {
-            let evaluation = evaluate(&definition, &attributes);
+            let evaluation = evaluate(&definition, &attributes, &groups);
             (flag, evaluation)
         })
         .collect();

@@ -4,7 +4,7 @@ use laravel::validation::{Field, RuleError, ValidationRule, invalid};
 use serde::Serialize;
 use serde_json::{Map, Value};
 
-use crate::actions::flag_definitions::definition;
+use crate::actions::flag_definitions::{definition, saved_groups};
 use crate::evaluation::{self, Evaluation};
 use crate::models::{Environment, Flag, FlagRevision};
 
@@ -61,19 +61,24 @@ pub async fn store(flag: Flag, Valid(input): Valid<EvaluateFlag>) -> laravel::Re
     let revision = FlagRevision::find_with_rows(id).await?;
     let environments = Environment::query().order_by(Environment::id.asc()).get().await?;
 
-    let evaluations: Vec<_> = environments
+    let definitions: Vec<_> = environments
         .iter()
         .map(|environment| {
             let row = revision
                 .flag_environments
                 .iter()
                 .find(|row| row.environment_id == environment.id);
-            let definition = definition(&flag.key, &revision.default_value, row);
 
-            EnvironmentEvaluation {
-                environment_id: environment.id,
-                evaluation: evaluation::evaluate(&definition, &attributes),
-            }
+            (environment.id, definition(&flag.key, &revision.default_value, row))
+        })
+        .collect();
+    let groups = saved_groups(definitions.iter().map(|(_, definition)| definition)).await?;
+
+    let evaluations: Vec<_> = definitions
+        .iter()
+        .map(|(environment_id, definition)| EnvironmentEvaluation {
+            environment_id: *environment_id,
+            evaluation: evaluation::evaluate(definition, &attributes, &groups),
         })
         .collect();
 

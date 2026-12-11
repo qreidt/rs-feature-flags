@@ -6,6 +6,7 @@ use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
+use crate::evaluation::GroupDefinition;
 use crate::models::{Condition, Operator, User};
 
 /// A reusable list of IDs, like beta testers, or set of conditions, like internal staff, that
@@ -65,9 +66,6 @@ impl From<&SavedGroup> for GroupSummary {
     }
 }
 
-/// The operators whose value is a group's key.
-pub const GROUP_OPERATORS: [&str; 4] = ["in_group", "not_in_group", "matches_group", "not_matches_group"];
-
 /// A flag and environment with a rule naming a group, in its live revision, its open draft or
 /// both.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -92,10 +90,18 @@ impl GroupUse {
 }
 
 impl SavedGroup {
+    /// What evaluation reads: the IDs or the conditions, by kind.
+    pub fn definition(&self) -> GroupDefinition {
+        match self.kind {
+            GroupKind::Ids => GroupDefinition::Ids(self.ids.iter().cloned().collect()),
+            GroupKind::Conditions => GroupDefinition::Conditions(self.conditions.0.clone()),
+        }
+    }
+
     /// Every flag and environment whose live revision or open draft has a rule naming this group,
     /// by flag key and then environment.
     pub async fn uses(&self) -> laravel::Result<Vec<GroupUse>> {
-        let names_this_group = db::any(GROUP_OPERATORS.map(|operator| {
+        let names_this_group = db::any(Operator::GROUPS.map(|operator| {
             db::col("r.conditions").json_contains(json!([{ "operator": operator, "values": [&self.key] }]))
         }));
         let rows: Vec<(String, String, bool)> = db::table("targeting_rules as r")
