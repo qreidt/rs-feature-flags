@@ -1,0 +1,32 @@
+# Tasks: Give the flag page four tabs
+
+CQR-266. See [`plan.md`](./plan.md). Markers: `[ ]` to do, `[-]` in progress, `[x]` done.
+
+Branch: `feat/flag-page-tabs`, cut from `feat/search-flags`. One commit per task, with its
+checkbox update in the same commit.
+
+- [ ] **1. Share one header between Overview and History**
+  - Write `lib/flag-tabs.test.ts`, the header and `?view=live` tests, and move the recent
+    events test to the history. See them fail, then build approach 1.
+  - Done when: all seven gates pass.
+  - Commit: `feat(CQR-266): share one header between a flag's pages`.
+- [ ] **2. Review the draft on its own tab**
+  - Move the review tests to `/draft` and add the empty one. See them fail, then build
+    approach 2.
+  - Done when: all seven gates pass.
+  - Commit: `feat(CQR-266): review a draft at /flags/{flag}/draft`.
+- [ ] **3. Test attributes on their own tab**
+  - Change the evaluation tests first. See them fail, then build approach 3.
+  - Check all four tabs in the built-in browser at 375 px and 1280 px, light and dark, as
+    the seeded viewer, editor and admin: publish, discard, restore, delete and `?view=live`.
+  - Done when: all seven gates pass.
+  - Commit: `feat(CQR-266): test attributes on their own tab`.
+- [ ] **4. Update `.specs/` to as-built (mandatory)**
+  - `architecture.md`, `roadmap.md`, `.specs/README.md`, `features/admin-ui/README.md`,
+    `features/admin-ui/redesign.md`, `.cycles/README.md`, and `product.md` if it names the
+    moved pages.
+  - Commit: `docs(CQR-266): record the as-built tabs`.
+- [ ] **5. Open the PR and update Linear**
+  - Push the branch and open a PR against `feat/search-flags`, stacked on #64.
+  - Move CQR-266 to In Review and link the PR.
+  - Commit: `docs(CQR-266): hand off the cycle`.
