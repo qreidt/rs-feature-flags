@@ -5,10 +5,15 @@ CQR-265. See [`plan.md`](./plan.md). Markers: `[ ]` to do, `[-]` in progress, `[
 Branch: `feat/search-flags`, cut from `feat/lists-in-cards`. One commit per task, with its
 checkbox update in the same commit.
 
-- [ ] **1. Keep a list's filters when paging**
+- [x] **1. Keep a list's filters when paging**
   - Write `lib/paginator.test.ts` and see it fail, then link by the server's queries.
   - Done when: `npm test`, `npm run types:check` and `npm run check` pass.
   - Commit: `fix(CQR-265): keep a list's filters when paging`.
+  - Result, 2026-12-16: `lib/paginator.test.ts`, 2 tests, failed on the missing module, then
+    passed. The server's links for `/audit-log?user=1` read `?user=1&page=1` in the page
+    data, while the paginator linked to `?page=N`. `PaginatorData` gains `prev_page_url` and
+    `next_page_url`, and a gap is a link with no URL. The browser check is with task 3, on a
+    list long enough to page.
 - [ ] **2. Filter flags by key and by open draft**
   - Write the four tests in `tests/flags.rs` and see them fail.
   - Build approach 2.

@@ -6,13 +6,11 @@ import {
     PaginationPage,
     PaginationPrevious,
 } from '@/components/catalyst/pagination';
+import { pageHref } from '@/lib/paginator';
 import type { Paginator as PaginatorData } from '@/types';
 
-// The paginator's own URLs are absolute, and the kit's links are for app URLs, so pages link by query.
-const href = (page: number) => `?page=${page}`;
-
 export function Paginator({ paginator, className }: { paginator: PaginatorData<unknown>; className?: string }) {
-    const { current_page, last_page, links } = paginator;
+    const { last_page, links, prev_page_url, next_page_url } = paginator;
 
     if (last_page <= 1) {
         return null;
@@ -20,19 +18,19 @@ export function Paginator({ paginator, className }: { paginator: PaginatorData<u
 
     return (
         <Pagination className={className}>
-            <PaginationPrevious href={current_page > 1 ? href(current_page - 1) : null} />
+            <PaginationPrevious href={prev_page_url && pageHref(prev_page_url)} />
             <PaginationList>
                 {links.slice(1, -1).map((link, index) =>
-                    link.page === undefined ? (
+                    link.url === null ? (
                         <PaginationGap key={`gap-${index}`} />
                     ) : (
-                        <PaginationPage key={link.page} href={href(link.page)} current={link.active}>
-                            {link.page}
+                        <PaginationPage key={link.url} href={pageHref(link.url)} current={link.active}>
+                            {link.label}
                         </PaginationPage>
                     ),
                 )}
             </PaginationList>
-            <PaginationNext href={current_page < last_page ? href(current_page + 1) : null} />
+            <PaginationNext href={next_page_url && pageHref(next_page_url)} />
         </Pagination>
     );
 }

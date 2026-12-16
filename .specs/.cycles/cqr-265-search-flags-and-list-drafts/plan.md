@@ -44,7 +44,7 @@ filter, through `appends(&filter)`. They are absolute, so `pageHref(url)` in
 
 | File                             | Test                                                         |
 |----------------------------------|--------------------------------------------------------------|
-| `lib/paginator.test.ts`          | A page URL keeps its other parameters, and no URL gives none |
+| `lib/paginator.test.ts`          | A page URL keeps its other parameters                        |
 | `lib/flag-environments.test.ts`  | `activeRules`: rows not loaded, none, on, off, and both      |
 | `lib/flag-filter.test.ts`        | `flagsHref` for no filter, one, all three, and a blank search |
 | `tests/flags.rs`                 | The search matches any part of the key, in any case, and takes `%` and `_` literally |
