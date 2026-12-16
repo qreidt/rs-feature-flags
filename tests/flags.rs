@@ -488,20 +488,20 @@ async fn the_edit_form_renders(app: Application) -> laravel::Result<()> {
 }
 
 #[laravel::test]
-async fn an_update_saves_the_description_and_default_value(app: Application) -> laravel::Result<()> {
+async fn the_details_save_without_a_draft(app: Application) -> laravel::Result<()> {
     let user = admin().await?;
     Flag::factory().number().create().key("max-upload-mb").await?;
 
     app.put("/flags/max-upload-mb")
         .acting_as(&user)
+        // The default value has its own route, so this one leaves it alone.
         .form([("description", "The largest upload."), ("default_value", "50")])
         .await
         .assert_redirect_to("/flags/max-upload-mb");
 
     let flag = find("max-upload-mb").await?;
     assert_eq!(flag.description.as_deref(), Some("The largest upload."));
-    // The default value is behavior, so it waits in the draft.
-    assert_eq!(revisions::current(&flag).await?.default_value, serde_json::json!(50));
+    assert!(revisions::open_draft(&flag).await?.is_none());
 
     Ok(())
 }
@@ -513,30 +513,12 @@ async fn an_empty_description_clears_it(app: Application) -> laravel::Result<()>
 
     app.put("/flags/checkout-redesign")
         .acting_as(&user)
-        .form([("description", ""), ("default_value", "true")])
+        .form([("description", "")])
         .await
         .assert_redirect_to("/flags/checkout-redesign");
 
     let flag = find("checkout-redesign").await?;
     assert_eq!(flag.description, None);
-    assert_eq!(revisions::current(&flag).await?.default_value, serde_json::json!(true));
-
-    Ok(())
-}
-
-#[laravel::test]
-async fn the_stored_type_decides_the_default_value(app: Application) -> laravel::Result<()> {
-    let user = admin().await?;
-    let flag = Flag::factory().number().create().key("max-upload-mb").await?;
-
-    app.put("/flags/max-upload-mb")
-        .acting_as(&user)
-        .form([("value_type", "string"), ("default_value", "abc")])
-        .await
-        .assert_invalid(&["default_value"])
-        .assert_invalid_messages(&[("default_value", "The default value must be a number.")]);
-
-    assert_eq!(find("max-upload-mb").await?.default_value, flag.default_value);
 
     Ok(())
 }
@@ -627,7 +609,6 @@ async fn key_and_type_cannot_change(app: Application) -> laravel::Result<()> {
             ("key", "renamed"),
             ("value_type", "string"),
             ("description", "Still a boolean."),
-            ("default_value", "true"),
         ])
         .await
         .assert_redirect_to("/flags/checkout-redesign");
@@ -666,7 +647,7 @@ async fn unknown_keys_are_not_found_on_edit_update_and_delete(app: Application) 
     app.get("/flags/nope/edit").acting_as(&user).await.assert_not_found();
     app.put("/flags/nope")
         .acting_as(&user)
-        .form([("default_value", "true")])
+        .form([("description", "Gone.")])
         .await
         .assert_not_found();
     app.delete("/flags/nope").acting_as(&user).await.assert_not_found();
@@ -746,14 +727,14 @@ async fn the_project_changes_on_edit_or_goes(app: Application) -> laravel::Resul
     let id = search.id.to_string();
     app.put("/flags/checkout-redesign")
         .acting_as(&user)
-        .form([("default_value", "false"), ("project_id", id.as_str())])
+        .form([("project_id", id.as_str())])
         .await
         .assert_redirect_to("/flags/checkout-redesign");
     assert_eq!(find("checkout-redesign").await?.project_id, Some(search.id));
 
     app.put("/flags/checkout-redesign")
         .acting_as(&user)
-        .form([("default_value", "false"), ("project_id", "")])
+        .form([("project_id", "")])
         .await
         .assert_redirect_to("/flags/checkout-redesign");
     assert_eq!(find("checkout-redesign").await?.project_id, None);

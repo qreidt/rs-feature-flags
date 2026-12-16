@@ -606,43 +606,33 @@ async fn a_write_that_fails_opens_no_draft(app: Application) -> laravel::Result<
 }
 
 #[laravel::test]
-async fn labels_save_at_once_and_a_new_default_value_goes_to_the_draft(app: Application) -> laravel::Result<()> {
+async fn details_save_at_once_and_a_new_default_value_goes_to_the_draft(app: Application) -> laravel::Result<()> {
     let user = User::factory().editor().create().await?;
     let (flag, _) = checkout_live().await?;
     let project = Project::factory().create().await?;
 
     app.put("/flags/checkout-redesign")
         .acting_as(&user)
-        .json(json!({ "description": "Relabeled.", "default_value": "false", "project_id": project.id }))
+        .json(json!({ "description": "Relabeled.", "project_id": project.id }))
         .await
         .assert_redirect_to("/flags/checkout-redesign");
 
     let saved = Flag::find_or_fail(flag.id).await?;
     assert_eq!(saved.description.as_deref(), Some("Relabeled."));
     assert_eq!(saved.project_id, Some(project.id));
-    assert_eq!(
-        revisions_of(&flag).await?.len(),
-        1,
-        "an unchanged default value opens no draft"
-    );
+    assert_eq!(revisions_of(&flag).await?.len(), 1, "details open no draft");
 
-    app.put("/flags/checkout-redesign")
+    app.put("/flags/checkout-redesign/default-value")
         .acting_as(&user)
-        .json(json!({ "description": "Relabeled.", "default_value": "true" }))
-        .await
-        .assert_redirect_to("/flags/checkout-redesign");
-
-    let draft = draft_of(&flag).await?;
-    assert_eq!(draft.default_value, json!(true));
-    let saved = Flag::find_or_fail(flag.id).await?;
-    assert_eq!(saved.default_value, json!(false));
-    let live = FlagRevision::find_or_fail(saved.live_revision_id()?).await?;
-    assert_eq!(live.default_value, json!(false));
-    app.get("/flags/checkout-redesign/edit")
-        .acting_as(&user)
+        .json(json!({ "default_value": "true" }))
+        .follow_redirects()
         .await
         .assert_inertia()
-        .equals("default_value", true);
+        .equals("draft.default_value", true)
+        .equals("live.default_value", false);
+
+    let saved = Flag::find_or_fail(flag.id).await?;
+    assert_eq!(saved.default_value, json!(false));
 
     Ok(())
 }
@@ -816,7 +806,7 @@ async fn test_attributes_evaluate_the_revision_of_the_open_tab(app: Application)
     let user = User::factory().editor().create().await?;
     checkout_live().await?;
     toggle_staging(&app).acting_as(&user).await;
-    app.put("/flags/checkout-redesign")
+    app.put("/flags/checkout-redesign/default-value")
         .acting_as(&user)
         .json(json!({ "default_value": "true" }))
         .await;
@@ -869,7 +859,7 @@ async fn publishing_makes_the_draft_live_and_bumps_the_version_once(app: Applica
     let editor = User::factory().editor().create().await?;
     let (flag, _) = checkout_live().await?;
     toggle_staging(&app).acting_as(&editor).await;
-    app.put("/flags/checkout-redesign")
+    app.put("/flags/checkout-redesign/default-value")
         .acting_as(&editor)
         .json(json!({ "default_value": "true" }))
         .await;
@@ -955,7 +945,7 @@ async fn a_new_default_value_reaches_the_protected_environments_where_the_flag_i
     let editor = User::factory().editor().create().await?;
     checkout_live().await?;
     protect("production").await?;
-    app.put("/flags/checkout-redesign")
+    app.put("/flags/checkout-redesign/default-value")
         .acting_as(&editor)
         .json(json!({ "default_value": "true" }))
         .await;

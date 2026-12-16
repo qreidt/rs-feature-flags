@@ -66,8 +66,7 @@ fn writes(app: &Application, world: &World) -> Vec<TestRequest> {
     vec![
         app.post("/flags")
             .json(json!({ "key": "new-flag", "value_type": "boolean", "default_value": "false" })),
-        app.put("/flags/checkout")
-            .json(json!({ "description": "Changed.", "default_value": "true" })),
+        app.put("/flags/checkout").json(json!({ "description": "Changed." })),
         app.delete("/flags/checkout"),
         app.put("/flags/checkout/default-value")
             .json(json!({ "default_value": "true" })),
@@ -212,8 +211,7 @@ async fn an_editor_changes_flags_rules_and_connections(app: Application) -> lara
     let writes = [
         app.post("/flags")
             .json(json!({ "key": "new-flag", "value_type": "boolean", "default_value": "false" })),
-        app.put("/flags/checkout")
-            .json(json!({ "description": "Changed.", "default_value": "true" })),
+        app.put("/flags/checkout").json(json!({ "description": "Changed." })),
         app.put("/flags/checkout/default-value")
             .json(json!({ "default_value": "true" })),
         app.put("/flags/checkout/environments/staging")

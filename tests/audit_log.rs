@@ -68,7 +68,7 @@ async fn creating_editing_and_deleting_a_flag_are_recorded(app: Application) -> 
 
     app.put("/flags/new-checkout")
         .acting_as(&editor)
-        .json(json!({ "description": "The new flow.", "default_value": "true", "project_id": project.id }))
+        .json(json!({ "description": "The new flow.", "project_id": project.id }))
         .await
         .assert_redirect();
     let updated = last().await?;
@@ -100,11 +100,11 @@ async fn creating_editing_and_deleting_a_flag_are_recorded(app: Application) -> 
 #[laravel::test]
 async fn a_new_default_value_records_the_draft_it_opens_not_a_flag_update(app: Application) -> laravel::Result<()> {
     let editor = User::factory().editor().create().await?;
-    let flag = checkout().await?;
+    checkout().await?;
 
-    app.put("/flags/checkout-redesign")
+    app.put("/flags/checkout-redesign/default-value")
         .acting_as(&editor)
-        .json(json!({ "description": flag.description, "default_value": "true" }))
+        .json(json!({ "default_value": "true" }))
         .await
         .assert_redirect();
 

@@ -230,7 +230,7 @@ async fn publishing_sends_each_changed_environment_to_the_webhooks_hearing_it(ap
             .await
             .assert_redirect();
     }
-    app.put("/flags/checkout-redesign")
+    app.put("/flags/checkout-redesign/default-value")
         .acting_as(&admin)
         .json(json!({ "default_value": "true" }))
         .await
