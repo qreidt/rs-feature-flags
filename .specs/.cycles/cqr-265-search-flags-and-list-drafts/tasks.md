@@ -1,0 +1,31 @@
+# Tasks: Search flags and list the ones with drafts
+
+CQR-265. See [`plan.md`](./plan.md). Markers: `[ ]` to do, `[-]` in progress, `[x]` done.
+
+Branch: `feat/search-flags`, cut from `feat/lists-in-cards`. One commit per task, with its
+checkbox update in the same commit.
+
+- [ ] **1. Keep a list's filters when paging**
+  - Write `lib/paginator.test.ts` and see it fail, then link by the server's queries.
+  - Done when: `npm test`, `npm run types:check` and `npm run check` pass.
+  - Commit: `fix(CQR-265): keep a list's filters when paging`.
+- [ ] **2. Filter flags by key and by open draft**
+  - Write the four tests in `tests/flags.rs` and see them fail.
+  - Build approach 2.
+  - Done when: `cargo test`, `cargo clippy --all-targets` and `cargo fmt --check` pass.
+  - Commit: `feat(CQR-265): filter flags by key and by open draft`.
+- [ ] **3. Lay out the flag list**
+  - Write the `activeRules` and `flagsHref` tests and see them fail.
+  - Build approach 3.
+  - Check in the built-in browser at 375 px and 1280 px, light and dark, as the seeded
+    viewer, editor and admin.
+  - Done when: all seven gates pass.
+  - Commit: `feat(CQR-265): search the flag list and show its drafts`.
+- [ ] **4. Update `.specs/` to as-built (mandatory)**
+  - `architecture.md`, `roadmap.md`, `.specs/README.md`, `features/admin-ui/README.md`,
+    `features/admin-ui/redesign.md` and `.cycles/README.md`.
+  - Commit: `docs(CQR-265): record the as-built flag list`.
+- [ ] **5. Open the PR and update Linear**
+  - Push the branch and open a PR against `feat/lists-in-cards`, stacked on #63.
+  - Move CQR-265 to In Review and link the PR.
+  - Commit: `docs(CQR-265): hand off the cycle`.
