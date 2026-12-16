@@ -5,14 +5,15 @@ import { Badge } from '@/components/catalyst/badge';
 import { Button } from '@/components/catalyst/button';
 import { ErrorMessage, Field } from '@/components/catalyst/fieldset';
 import { Subheading } from '@/components/catalyst/heading';
-import { Input, InputGroup } from '@/components/catalyst/input';
 import { Code } from '@/components/catalyst/text';
 import { FlagValue } from '@/components/flag-value';
+import { PercentageInput } from '@/components/percentage-input';
+import { RuleDialog } from '@/components/rule-dialog';
 import { Parts } from '@/components/rule-sentence';
 import { strayAttributes } from '@/lib/attributes';
 import type { RuleMark } from '@/lib/rule-marks';
 import { describeCondition, describeRollout, percentageOf, ruleTitle } from '@/lib/targeting-rules';
-import type { Attribute, Flag, GroupSummary, TargetingRule } from '@/types';
+import type { Attribute, Flag, GroupSummary, OpenDraft, TargetingRule } from '@/types';
 
 /** How many values of a list a card shows before "and N more". The rule form has them all. */
 const VALUES_SHOWN = 4;
@@ -50,22 +51,12 @@ function RolloutForm({ url, number, percentage, hashAttribute }: RolloutFormProp
                 <Field>
                     <div data-slot="control" className="flex flex-wrap items-center gap-x-3 gap-y-2">
                         <RolloutBar percentage={percentageOf(text) ?? percentage} />
-                        <div className="w-21">
-                            <InputGroup>
-                                <Input
-                                    name="rollout_percentage"
-                                    value={text}
-                                    onChange={({ target }) => setTyped(target.value === saved ? null : target.value)}
-                                    inputMode="numeric"
-                                    autoComplete="off"
-                                    aria-label={`Percentage for rule ${number}`}
-                                    invalid={typed !== null && Boolean(errors.rollout_percentage)}
-                                />
-                                <span data-slot="icon" className="text-center text-base/5 sm:text-sm/4">
-                                    %
-                                </span>
-                            </InputGroup>
-                        </div>
+                        <PercentageInput
+                            value={text}
+                            onChange={(changed) => setTyped(changed === saved ? null : changed)}
+                            aria-label={`Percentage for rule ${number}`}
+                            invalid={typed !== null && Boolean(errors.rollout_percentage)}
+                        />
                         <span>
                             of users by <Code>{hashAttribute}</Code>
                         </span>
@@ -110,17 +101,30 @@ type RuleCardProps = {
     /** Its place in the list, from 1. */
     number: number;
     last: boolean;
-    /** The rules of its environment, such as `/flags/checkout/environments/production/rules`. */
-    rulesUrl: string;
+    /** Its environment's key. */
+    environment: string;
     /** How it differs from the live revision, on a draft. */
     mark: RuleMark | null;
+    draft: OpenDraft | null;
     canChange: boolean;
     groups: GroupSummary[];
     attributes: Attribute[];
 };
 
-export function RuleCard({ flag, rule, number, last, rulesUrl, mark, canChange, groups, attributes }: RuleCardProps) {
-    const url = `${rulesUrl}/${rule.id}`;
+export function RuleCard({
+    flag,
+    rule,
+    number,
+    last,
+    environment,
+    mark,
+    draft,
+    canChange,
+    groups,
+    attributes,
+}: RuleCardProps) {
+    const [editing, setEditing] = useState(false);
+    const url = `/flags/${flag.key}/environments/${environment}/rules/${rule.id}`;
     const move = (direction: 'up' | 'down') => router.put(`${url}/position`, { direction }, { preserveScroll: true });
 
     return (
@@ -154,9 +158,19 @@ export function RuleCard({ flag, rule, number, last, rulesUrl, mark, canChange, 
                         >
                             <ArrowDownIcon />
                         </Button>
-                        <Button plain href={`${url}/edit`} aria-label={`Edit rule ${number}`}>
+                        <Button plain aria-label={`Edit rule ${number}`} onClick={() => setEditing(true)}>
                             Edit
                         </Button>
+                        <RuleDialog
+                            open={editing}
+                            onClose={() => setEditing(false)}
+                            flag={flag}
+                            environment={environment}
+                            draft={draft}
+                            groups={groups}
+                            attributes={attributes}
+                            editing={{ rule, number }}
+                        />
                     </div>
                 )}
             </div>

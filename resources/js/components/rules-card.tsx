@@ -7,9 +7,10 @@ import { Text } from '@/components/catalyst/text';
 import { DefaultValueControl } from '@/components/default-value-control';
 import { FlagValue } from '@/components/flag-value';
 import { RuleCard } from '@/components/rule-card';
+import { RuleDialog } from '@/components/rule-dialog';
 import { TabPanel, TabPanels, Tabs } from '@/components/tabs';
 import { ruleMark } from '@/lib/rule-marks';
-import type { Attribute, Environment, Flag, FlagEnvironment, GroupSummary } from '@/types';
+import type { Attribute, Environment, Flag, FlagEnvironment, GroupSummary, OpenDraft } from '@/types';
 
 /** What users no rule matches get, and the only value of a flag with no rules. */
 function DefaultValue({
@@ -51,6 +52,7 @@ type RulesCardProps = {
     liveRows: Map<number, FlagEnvironment> | null;
     /** The shown revision's. */
     defaultValue: unknown;
+    draft: OpenDraft | null;
     canChange: boolean;
     groups: GroupSummary[];
     attributes: Attribute[];
@@ -62,6 +64,7 @@ export function RulesCard({
     rows,
     liveRows,
     defaultValue,
+    draft,
     canChange,
     groups,
     attributes,
@@ -69,7 +72,7 @@ export function RulesCard({
     const [selected, setSelected] = useState(
         () => (environments.find((environment) => environment.protected) ?? environments[0])?.key,
     );
-    const rulesUrl = (key: string) => `/flags/${flag.key}/environments/${key}/rules`;
+    const [adding, setAdding] = useState(false);
     const rulesIn = (environment: Environment) => rows.get(environment.id)?.targeting_rules ?? [];
 
     return (
@@ -80,10 +83,21 @@ export function RulesCard({
                     <Text>Rules run in order. The first that matches serves its value.</Text>
                 </div>
                 {canChange && selected && (
-                    <Button outline href={`${rulesUrl(selected)}/create`}>
-                        <PlusIcon />
-                        Add rule
-                    </Button>
+                    <>
+                        <Button outline onClick={() => setAdding(true)}>
+                            <PlusIcon />
+                            Add rule
+                        </Button>
+                        <RuleDialog
+                            open={adding}
+                            onClose={() => setAdding(false)}
+                            flag={flag}
+                            environment={selected}
+                            draft={draft}
+                            groups={groups}
+                            attributes={attributes}
+                        />
+                    </>
                 )}
             </div>
             {environments.length === 0 ? (
@@ -123,8 +137,9 @@ export function RulesCard({
                                                     rule={rule}
                                                     number={index + 1}
                                                     last={index === rules.length - 1}
-                                                    rulesUrl={rulesUrl(environment.key)}
+                                                    environment={environment.key}
                                                     mark={liveRows && ruleMark(rule, liveRules)}
+                                                    draft={draft}
                                                     canChange={canChange}
                                                     groups={groups}
                                                     attributes={attributes}

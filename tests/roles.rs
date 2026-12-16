@@ -96,8 +96,6 @@ fn form_pages(app: &Application, world: &World) -> Vec<TestRequest> {
     vec![
         app.get("/flags/create"),
         app.get("/flags/checkout/edit"),
-        app.get(format!("{RULES}/create")),
-        app.get(format!("{}/edit", rule_url(world))),
         app.get("/environments/create"),
         app.get("/environments/staging/edit"),
         app.get("/sdk-connections/create"),
@@ -199,8 +197,6 @@ async fn an_editor_changes_flags_rules_and_connections(app: Application) -> lara
     let pages = [
         app.get("/flags/create"),
         app.get("/flags/checkout/edit"),
-        app.get(format!("{RULES}/create")),
-        app.get(format!("{rule}/edit")),
         app.get("/sdk-connections/create"),
         app.get(format!("/sdk-connections/{}/edit", world.connection.id)),
     ];
@@ -444,12 +440,6 @@ async fn an_editor_drafts_changes_to_a_protected_environment(app: Application) -
     let world = world().await?;
     protect_staging().await?;
 
-    for page in [
-        app.get(format!("{RULES}/create")),
-        app.get(format!("{}/edit", rule_url(&world))),
-    ] {
-        page.acting_as(&editor).await.assert_ok();
-    }
     for request in staging_writes(&app, &world) {
         request.acting_as(&editor).await.assert_redirect_to("/flags/checkout");
     }

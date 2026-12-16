@@ -54,6 +54,7 @@ export default function Show({ flag, header, live, draft, environments, saved_gr
                 rows={rows}
                 liveRows={shown === draft ? rowsOf(live) : null}
                 defaultValue={shown.default_value}
+                draft={header.draft}
                 canChange={canChange}
                 groups={saved_groups}
                 attributes={attributes}

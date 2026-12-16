@@ -1020,8 +1020,10 @@ async fn the_flag_page_sends_the_schema(app: Application) -> laravel::Result<()>
         .assert_inertia()
         .has_count("attributes", 2)
         .equals("attributes.0.key", "id")
+        .equals("attributes.0.identifier", true)
         .equals("attributes.1.key", "plan")
-        .equals("attributes.1.data_type", "enum");
+        .equals("attributes.1.data_type", "enum")
+        .equals("attributes.1.enum_values", serde_json::json!(["free", "pro"]));
 
     Ok(())
 }

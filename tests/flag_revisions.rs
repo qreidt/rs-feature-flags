@@ -512,11 +512,6 @@ async fn a_page_loaded_before_the_draft_changes_the_drafts_copies(app: Applicati
     let (brazil, pro) = (&rules[0], &rules[1]);
     toggle_staging(&app).acting_as(&user).await;
 
-    app.get(format!("{PRODUCTION_RULES}/{}/edit", brazil.id))
-        .acting_as(&user)
-        .await
-        .assert_inertia()
-        .equals("rule.id", copy_of(&draft_of(&flag).await?, brazil).expect("a copy").id);
     app.put(format!("{PRODUCTION_RULES}/{}", brazil.id))
         .acting_as(&user)
         .json(json!({ "conditions": [], "value": "false" }))
@@ -576,7 +571,6 @@ async fn a_rule_deleted_in_the_draft_is_not_found(app: Application) -> laravel::
         .json(json!({ "conditions": [], "value": "false" }))
         .await
         .assert_not_found();
-    app.get(format!("{url}/edit")).acting_as(&user).await.assert_not_found();
     app.delete(&url).acting_as(&user).await.assert_not_found();
 
     Ok(())

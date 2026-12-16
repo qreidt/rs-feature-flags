@@ -317,7 +317,6 @@ async fn the_flags_seeder_alone_adds_no_rules(app: Application) -> laravel::Resu
     Ok(())
 }
 
-const RULE_FORM: &str = "/flags/checkout-redesign/environments/development/rules/create";
 const RULES: &str = "/flags/checkout-redesign/environments/development/rules";
 
 async fn checkout_and_development() -> laravel::Result<(Flag, Environment)> {
@@ -332,27 +331,8 @@ fn condition(attribute: &str, operator: &str, values: &[&str]) -> serde_json::Va
 }
 
 #[laravel::test]
-async fn the_rule_form_shows_the_flag_and_environment(app: Application) -> laravel::Result<()> {
-    let user = admin().await?;
+async fn a_guest_cannot_add_a_rule(app: Application) -> laravel::Result<()> {
     checkout_and_development().await?;
-
-    app.get(RULE_FORM)
-        .acting_as(&user)
-        .await
-        .assert_ok()
-        .assert_inertia()
-        .component("Flags/Rules/Create")
-        .equals("flag.key", "checkout-redesign")
-        .equals("environment.key", "development");
-
-    Ok(())
-}
-
-#[laravel::test]
-async fn a_guest_is_sent_from_the_rule_form_to_sign_in(app: Application) -> laravel::Result<()> {
-    checkout_and_development().await?;
-
-    app.get(RULE_FORM).await.assert_redirect_to("/login");
 
     // As Inertia's router sends it: a JSON body on an HTML visit.
     app.post(RULES)
@@ -374,14 +354,6 @@ async fn unknown_keys_on_the_rule_routes_are_not_found(app: Application) -> lara
     checkout_and_development().await?;
     let body = json!({ "conditions": [], "value": "true" });
 
-    app.get("/flags/nope/environments/development/rules/create")
-        .acting_as(&user)
-        .await
-        .assert_not_found();
-    app.get("/flags/checkout-redesign/environments/nope/rules/create")
-        .acting_as(&user)
-        .await
-        .assert_not_found();
     app.post("/flags/nope/environments/development/rules")
         .acting_as(&user)
         .json(body.clone())
@@ -843,31 +815,10 @@ async fn three_rules() -> laravel::Result<(FlagEnvironment, Vec<TargetingRule>)>
 }
 
 #[laravel::test]
-async fn the_edit_form_shows_the_rule(app: Application) -> laravel::Result<()> {
-    let user = admin().await?;
-    let (_, rules) = three_rules().await?;
-
-    app.get(format!("{}/edit", rule_url(&rules[1])))
-        .acting_as(&user)
-        .await
-        .assert_ok()
-        .assert_inertia()
-        .component("Flags/Rules/Edit")
-        .equals("flag.key", "checkout-redesign")
-        .equals("environment.key", "development")
-        .equals("rule.id", rules[1].id)
-        .equals("rule.conditions.0.attribute", "country")
-        .equals("rule.value", true);
-
-    Ok(())
-}
-
-#[laravel::test]
 async fn a_guest_cannot_edit_or_delete_a_rule(app: Application) -> laravel::Result<()> {
     let (_, rules) = three_rules().await?;
     let url = rule_url(&rules[0]);
 
-    app.get(format!("{url}/edit")).await.assert_redirect_to("/login");
     app.put(url.as_str())
         .json(json!({ "conditions": [], "value": "false" }))
         .header("x-inertia", "true")
@@ -907,7 +858,6 @@ async fn another_flags_or_environments_rule_is_not_found(app: Application) -> la
     ];
 
     for url in urls {
-        app.get(format!("{url}/edit")).acting_as(&user).await.assert_not_found();
         app.put(url.as_str())
             .acting_as(&user)
             .json(body.clone())
@@ -1010,24 +960,6 @@ async fn editing_validates_like_adding(app: Application) -> laravel::Result<()> 
         vec![Condition::new("country", Operator::Equals, &["BR"])]
     );
     assert_eq!(rule.value, json!(true));
-
-    Ok(())
-}
-
-#[laravel::test]
-async fn the_edit_form_shows_the_rollout(app: Application) -> laravel::Result<()> {
-    let user = admin().await?;
-    let (flag, development) = checkout_and_development().await?;
-    let row = create!(FlagEnvironment::factory() { flag: &flag, environment: &development }).await?;
-    let rule =
-        create!(TargetingRule::factory().rollout(25) { flag_environment: &row, hash_attribute: "company_id" }).await?;
-
-    app.get(format!("{}/edit", rule_url(&rule)))
-        .acting_as(&user)
-        .await
-        .assert_inertia()
-        .equals("rule.rollout_percentage", 25)
-        .equals("rule.hash_attribute", "company_id");
 
     Ok(())
 }
@@ -1558,30 +1490,6 @@ async fn a_group_rule_names_a_group_of_its_kind(app: Application) -> laravel::Re
 }
 
 #[laravel::test]
-async fn the_rule_forms_list_every_group_by_name(app: Application) -> laravel::Result<()> {
-    let user = admin().await?;
-    let (_, rules) = three_rules().await?;
-    create!(SavedGroup::factory() { key: "accountants", name: "Accountants" }).await?;
-    two_groups().await?;
-
-    for url in [RULE_FORM.to_string(), format!("{}/edit", rule_url(&rules[0]))] {
-        app.get(url.as_str())
-            .acting_as(&user)
-            .await
-            .assert_inertia()
-            .has_count("saved_groups", 3)
-            .equals("saved_groups.0.name", "Accountants")
-            .equals("saved_groups.1.key", "beta-testers")
-            .equals("saved_groups.1.attribute", "id")
-            .equals("saved_groups.1.id_count", 5)
-            .equals("saved_groups.2.kind", "conditions")
-            .missing("saved_groups.1.ids");
-    }
-
-    Ok(())
-}
-
-#[laravel::test]
 async fn the_flag_page_lists_every_group_by_name(app: Application) -> laravel::Result<()> {
     let user = admin().await?;
     checkout_and_development().await?;
@@ -1846,29 +1754,6 @@ async fn the_hash_attribute_must_be_an_identifier(app: Application) -> laravel::
             .assert_redirect_to("/flags/checkout-redesign");
     }
     app.assert_database_count("targeting_rules", 2).await;
-
-    Ok(())
-}
-
-#[laravel::test]
-async fn the_rule_forms_send_the_schema(app: Application) -> laravel::Result<()> {
-    let user = admin().await?;
-    let (_, rules) = three_rules().await?;
-    schema().await?;
-
-    for url in [RULE_FORM.to_string(), format!("{}/edit", rule_url(&rules[0]))] {
-        app.get(url.as_str())
-            .acting_as(&user)
-            .await
-            .assert_inertia()
-            .has_count("attributes", 5)
-            .equals("attributes.0.key", "age")
-            .equals("attributes.0.data_type", "number")
-            .equals("attributes.2.key", "id")
-            .equals("attributes.2.identifier", true)
-            .equals("attributes.3.enum_values", json!(["free", "pro", "enterprise"]))
-            .equals("attributes.4.key", "verified");
-    }
 
     Ok(())
 }
