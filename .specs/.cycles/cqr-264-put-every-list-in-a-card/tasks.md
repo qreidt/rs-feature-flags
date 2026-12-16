@@ -26,7 +26,11 @@ task, with its checkbox update in the same commit.
     `.specs/README.md` the Redesign sentence and status; `features/admin-ui/README.md` the
     cards decision; `redesign.md` this ticket's as-built notes; `.cycles/README.md` this
     cycle's entry.
-- [ ] **3. Open the PR and update Linear**
+- [x] **3. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/group-sidebar-and-top-bar`, stacked on #62.
   - Move CQR-264 to In Review and link the PR.
   - Commit: `docs(CQR-264): hand off the cycle`.
+  - Result, 2026-12-16: pushed `feat/lists-in-cards` and opened
+    [#63](https://github.com/qreidt/rs-feature-flags/pull/63) against
+    `feat/group-sidebar-and-top-bar`, stacked on #62. CQR-264 is In Review with the PR
+    linked. CQR-265 branches from here.
