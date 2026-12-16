@@ -237,10 +237,15 @@ tests.
 
 **Accept when**
 
-- [ ] Switches, order and percentages still save to the draft
-- [ ] New and Edited match what the review lists
-- [ ] A list of 204 IDs takes one line on a desktop
-- [ ] With no environments, the page still links to create one
+- [x] Switches, order and percentages still save to the draft
+- [x] New and Edited match what the review lists
+- [x] A list of 204 IDs takes one line on a desktop
+- [x] With no environments, the page still links to create one
+
+**As-built, 2026-12-16.** A condition takes at most 100 values, so the longest list ends in
+"and 96 more". The Default value section went, since the last row has the value. The add and
+edit pages still return to the first tab, until CQR-269 makes them a dialog. The tab rows
+scroll to the current tab on a phone, the flag's own four included.
 
 ### CQR-268. Change the default value from the flag page
 

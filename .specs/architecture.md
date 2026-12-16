@@ -188,7 +188,8 @@ merged as PR #9:
   its switch, then its rules as numbered sentences, then "Everyone else gets" the
   default. An off environment shows a line saying apps get no value there, and its
   rules at half opacity. No rules reads "No rules. Everyone gets the default value."
-  The page no longer uses `enabledEnvironmentIds`.
+  The page no longer uses `enabledEnvironmentIds`. CQR-267 replaced the list with two
+  cards.
 - `resources/js/lib/targeting-rules.ts`: `describeCondition` returns sentence parts,
   with the attribute and each value marked as code, and `operatorWords` holds the words
   per operator, such as "is one of" for `in`. Its 9-row test sits beside it.
@@ -274,7 +275,8 @@ merged as PR #9:
   neighbor in that list and swaps their positions with `update!`. At either end it
   changes nothing. Reading the list, rather than looking for `position - 1`, steps over
   the gaps a delete leaves.
-- `Flags/Show`: each rule's line ends with Move up and Move down, arrow icons named
+- `Flags/Show`, until CQR-267 made each rule a card and disabled the two end arrows: each
+  rule's line ends with Move up and Move down, arrow icons named
   "Move rule N up" and "Move rule N down", before "Edit". The first rule's Move up and
   the last one's Move down are `invisible`, which hides them from sight, clicks, the
   tab order and screen readers, and keeps the columns lined up. A click sends
@@ -350,7 +352,8 @@ merged as PR #9:
   a rule without a percentage 404s too: turning a rollout on or off stays in the rule
   form. `update!` changes only `rollout_percentage`; the parse after the pattern is
   guarded with `invalid!` rather than saving `None`.
-- `Flags/Show`: `RolloutControl` under each rollout rule's sentence and description,
+- `Flags/Show`, until CQR-267's `RolloutForm`: `RolloutControl` under each rollout rule's
+  sentence and description,
   an Inertia `<Form>` with `preserveScroll` and `preserveState`: a narrow numeric
   text input with a `%` suffix and an outline Save, both labeled for the rule's
   number. Each `<Form>` keeps its own errors, so an error shows under the rule that was
@@ -488,6 +491,33 @@ merged as PR #9:
   `components/revision-changes.tsx` lists the changes for `Flags/Draft` and
   `Flags/Revisions/Show`.
 - In TypeScript, `FlagHeader` and `OpenDraft` are new, and `Flag` loses `project`.
+
+**Implemented (CQR-267),** built 2026-12-16 in the cycle
+[`cqr-267-show-environments-and-rules-as-cards`](./.cycles/cqr-267-show-environments-and-rules-as-cards/plan.md):
+
+- `Flags/Show` is the published notice and two cards. It maps the shown revision's rows by
+  environment id for both, and the live one's for the marks when it shows a draft.
+- `components/environments-card.tsx`: a tile per environment with its switch, or its On or
+  Off badge for those who can't change it, and the line linking to `/environments` when
+  there are none.
+- `components/rules-card.tsx`: a tab per environment with its rule count, starting on the
+  first protected environment, else the first. The open tab is component state, which
+  Inertia keeps through a PUT, a POST or a DELETE. The last row is the default value.
+- `components/rule-card.tsx`: the number, title and mark, the If, And, Serve and To lines as
+  a `dl`, the schema warning, and Move up, Move down and Edit. Cards are keyed by
+  `origin_id`, since the first change opens a draft whose rules have new ids.
+- `RolloutForm`, in the same file, holds a typed percentage only while it differs from the
+  saved one. The bar follows it through `percentageOf`, Save to draft shows beside it, and
+  Enter in an unchanged field sends nothing.
+- `lib/rule-marks.ts`: `ruleMark(rule, liveRules)` is New, Edited or null. It compares what
+  `actions::revisions::diff` compares: description, conditions, value and rollout.
+- `lib/targeting-rules.ts`: `describeCondition` takes a limit, after which it ends with "and
+  N more". The card passes 4 and the review none. `ruleTitle` and `percentageOf` are new.
+- `components/flag-value.tsx` draws a value by the flag's type: a dot and the word for a
+  boolean, `Code` for a string or number, a block for JSON.
+- `components/tabs.tsx`: `Tabs` wraps Headless UI's `TabGroup`, for the environments and for
+  Fields and Edit as JSON on Test. It shares `tabClass` and `useTabInView` with `LinkTabs`.
+  The hook scrolls a row to its current tab, which a phone may cut off.
 
 ## Auth
 
@@ -1010,7 +1040,7 @@ merged as PR #9:
   ("An admin has to publish changes to production") when `blocked_by` isn't empty, or
   "There's nothing to publish" with Discard alone.
 - Shared components: `components/rule-sentence.tsx` (`RuleSentence`, `ServedValue`,
-  `Parts`, `sentenceOf`), `components/discard-draft.tsx` and
+  `Parts`), `components/discard-draft.tsx` and
   `components/revision-status-badge.tsx`. `lib/revision-changes.ts` has
   `changesByEnvironment`, `defaultValueChange`, `rolloutText` and `blockedMessage`.
   TypeScript adds `Rollout`, `RuleState` and `Change`, `FlagRevision.creator`, and the
@@ -1204,7 +1234,8 @@ merged as PR #9:
 - `describeCondition(condition, groups)` reads "`id` is in group Beta testers (5 IDs)"
   and "the user matches group Internal staff", the name linking to the group's page
   through `SentencePart.href`. A key with no summary reads as code. `RuleSentence`
-  takes `groups`; only `Flags/Show` passes them, so the review page reads keys.
+  takes `groups`; only `Flags/Show` passed them, so the review page reads keys. The rule
+  card calls `describeCondition` itself since CQR-267.
 
 **Implemented (CQR-255),** built 2026-12-11 in the cycle
 [`cqr-255-add-the-attributes-table`](./.cycles/cqr-255-add-the-attributes-table/plan.md):
@@ -1304,7 +1335,7 @@ merged as PR #9:
   `components/identifier-field.tsx` is the identifier select for "Bucket users by"
   and an ID group's attribute.
 - `strayAttributes` in `lib/attributes.ts` lists a rule's attributes outside the
-  schema, and `Flags/Show` notes each under the rule's sentence.
+  schema, and `Flags/Show` notes each under the rule.
 
 **Implemented (CQR-258),** built 2026-12-11 in the cycle
 [`cqr-258-fill-test-attributes`](./.cycles/cqr-258-fill-test-attributes/plan.md):
@@ -1704,7 +1735,7 @@ and on each push to `main`.
 | `npm run types:check` | `tsc --noEmit` over `resources/js/**` and `sdk/src/**`, strict                                           |
 | `npm run check`       | `vp check`. Lint with `denyWarnings`, `typeAware` and `typeCheck`. Format with 4-space indent, single quotes, print width 120. Markdown and `resources/views/` are not formatted |
 | `npm run build`       | Production frontend build                                                                                |
-| `npm test`            | `vp test`, the Vitest 5.1 bundled with Vite+, run once over `resources/js/**/*.test.ts` and `sdk/src/**/*.test.ts`. Unit tests only, no DOM. Today: the 15-row `isAppHref` table (CQR-198), the 9-row `defaultValueText` table (CQR-207), the 5-row `enabledEnvironmentIds` table (CQR-212), the 9-row `describeCondition` table (CQR-215) the 7-row `valuesFromText` and 4-row `valuesText` tables (CQR-216) and the `describeReason` table (CQR-219, 6 rows since CQR-244) and the 3-row `describeRollout` table (CQR-222), and the SDK's 90 evaluation cases (25 of them group cases since CQR-254), 13 bucket cases and 8 direct checks in `sdk/src/evaluate.test.ts` (CQR-231), and the 3-row `sdkSnippet` test and the client's 10 tests in `sdk/src/client.test.ts` (CQR-233), and the 3-row `evaluationCurl` test (CQR-232), and the 10 rows of `revision-changes.test.ts` (CQR-246), and the 32 rows of `audit-events.test.ts`, one per action plus the flag page's short forms and an unknown action (CQR-249, 35 since CQR-251), and the 12 rows of `saved-groups.test.ts` (CQR-251), and the 5-row `groupKindOf` table and 8 `describeCondition` rows with groups (CQR-253), and the SDK's 3 prototype-key checks and the client's 2 group tests (CQR-254), and the 7-row `describeUse` table and 5 attribute sentences in `audit-events.test.ts` (CQR-256), and the 6-row `operatorsFor` table and 9-row `strayAttributes` table (CQR-257), and 15 `attributesFromFields` and 15 `fieldsFromAttributes` rows in `test-attributes.test.ts` (CQR-258), and the client's 15 streaming tests with a fake server and a fake `EventSource` and the snippet's streaming row (CQR-260), and 4 webhook sentences in `audit-events.test.ts`, its unknown-action row now `experiment.created` (CQR-261), and the 8 navigation tests (CQR-263), and 2 `pageHref` tests, 6 `flagsHref` tests and the 6-row `activeRules` table in place of `enabledEnvironmentIds`'s 5 rows (CQR-265), and the `flagTabs` and `revisionPage` tests, 13 in all (CQR-266), 367 in all. A `.claude/worktrees/` copy of the repo on disk adds its own tests to the run, so the local count can read higher |
+| `npm test`            | `vp test`, the Vitest 5.1 bundled with Vite+, run once over `resources/js/**/*.test.ts` and `sdk/src/**/*.test.ts`. Unit tests only, no DOM. Today: the 15-row `isAppHref` table (CQR-198), the 9-row `defaultValueText` table (CQR-207), the 5-row `enabledEnvironmentIds` table (CQR-212), the 9-row `describeCondition` table (CQR-215) the 7-row `valuesFromText` and 4-row `valuesText` tables (CQR-216) and the `describeReason` table (CQR-219, 6 rows since CQR-244) and the 3-row `describeRollout` table (CQR-222), and the SDK's 90 evaluation cases (25 of them group cases since CQR-254), 13 bucket cases and 8 direct checks in `sdk/src/evaluate.test.ts` (CQR-231), and the 3-row `sdkSnippet` test and the client's 10 tests in `sdk/src/client.test.ts` (CQR-233), and the 3-row `evaluationCurl` test (CQR-232), and the 10 rows of `revision-changes.test.ts` (CQR-246), and the 32 rows of `audit-events.test.ts`, one per action plus the flag page's short forms and an unknown action (CQR-249, 35 since CQR-251), and the 12 rows of `saved-groups.test.ts` (CQR-251), and the 5-row `groupKindOf` table and 8 `describeCondition` rows with groups (CQR-253), and the SDK's 3 prototype-key checks and the client's 2 group tests (CQR-254), and the 7-row `describeUse` table and 5 attribute sentences in `audit-events.test.ts` (CQR-256), and the 6-row `operatorsFor` table and 9-row `strayAttributes` table (CQR-257), and 15 `attributesFromFields` and 15 `fieldsFromAttributes` rows in `test-attributes.test.ts` (CQR-258), and the client's 15 streaming tests with a fake server and a fake `EventSource` and the snippet's streaming row (CQR-260), and 4 webhook sentences in `audit-events.test.ts`, its unknown-action row now `experiment.created` (CQR-261), and the 8 navigation tests (CQR-263), and 2 `pageHref` tests, 6 `flagsHref` tests and the 6-row `activeRules` table in place of `enabledEnvironmentIds`'s 5 rows (CQR-265), and the `flagTabs` and `revisionPage` tests, 13 in all (CQR-266), and `describeCondition` with a limit, `ruleTitle`, `percentageOf` and `ruleMark`, 27 in all (CQR-267), 394 in all. A `.claude/worktrees/` copy of the repo on disk adds its own tests to the run, so the local count can read higher |
 
 ## Known technical gaps
 

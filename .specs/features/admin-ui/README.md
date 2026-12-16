@@ -124,19 +124,25 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   the key as a disabled field. Delete asks in a dialog that names the key and warns
   that every flag's state in the environment goes with it. It can't be undone and
   returns to the list.
-- **A flag's page has a switch per environment** (CQR-211). Below the description list,
-  an Environments section explains that off means apps get no value, then one green
-  `Switch` per environment, oldest first, labeled with the key and its description.
-  Flipping one saves at once and keeps the scroll position. With no environments, a
-  line links to `/environments`.
-- **Each environment lists its rules under its switch** (CQR-215). Rules read as
-  numbered sentences in position order, "1. If `country` is one of `BR`, `PT`, serve
-  `true`", with the attribute and values in Catalyst's `Code` and the rule's
-  description under it. Then "Everyone else gets" the default value. An off
-  environment says apps get no value there and dims its rules. An environment with no
-  rules says everyone gets the default value.
+- **A flag's page has a switch per environment** (CQR-211). In the Environments card since
+  CQR-267, which explains that off means apps get no value: a tile per environment, oldest
+  first, side by side when there's room, with its key, its description, a Protected badge
+  when it has one, and a green `Switch`. Flipping one saves at once and keeps the scroll
+  position. With no environments, a line links to `/environments`.
+- **The Rules card has a tab per environment** (CQR-215, CQR-267). Each tab counts its
+  rules. The card opens on the first protected environment, or the first one, and stays on
+  the open tab while the page's controls change things. Each rule is a card: its number,
+  its description as the title ("Everyone" for a rule with no conditions, else "No
+  description"), then "If" and "And" lines such as "`country` is one of `BR`, `PT`",
+  "Serve" with the value, and "To" for a rollout. A list longer than four values ends with
+  "and 96 more". The last row, "Everyone else gets the default value", has the value. An
+  off environment says apps get no value there. One with no rules says "No rules. Everyone
+  gets the default value".
+- **A draft marks what it adds and edits** (CQR-267). Beside the title, an amber New for a
+  rule the live revision lacks, or Edited for one whose description, conditions, value or
+  rollout differs. A rule that only moved has no mark.
 - **Rules are added at `/flags/{key}/environments/{key}/rules/create`** (CQR-216).
-  Each environment's block ends with an outline "Add rule" button. The form has an
+  The Rules card's "Add rule" button adds to the open tab's environment. The form has an
   optional description, then condition rows reading "If" and "And": attribute,
   operator in words, and a value, or a textarea of one value per line for "is one of"
   and "is none of". Rows add up to 20 and each has a remove button. With none, the
@@ -144,15 +150,14 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   input for its type, labeled "Serve". A bad submit shows every error at once, under
   its row. A new rule goes last, and adding one never turns the flag on.
 - **A rule is edited at `/flags/{key}/environments/{key}/rules/{id}/edit`, and deleted
-  from there** (CQR-217). Each rule's line on the flag page ends with a plain "Edit".
+  from there** (CQR-217). Each rule's card has a plain "Edit".
   The form is the add form, filled in, with "Save changes", and saving keeps the rule's
   place. A Delete button beside the heading asks in a dialog, "Delete this rule?",
   warning that users it matches fall through to the next rule or the default. The
   other rules keep their order.
-- **Rules move one step at a time** (CQR-218). Each rule's line ends with up and down
-  arrows before "Edit". The first rule has no up arrow and the last no down arrow,
-  hidden rather than removed so the columns line up. A move saves at once and keeps
-  the scroll position. No drag and drop in v1.
+- **Rules move one step at a time** (CQR-218). Each rule's card has up and down arrows
+  before "Edit". The first rule's up arrow and the last one's down arrow are disabled. A
+  move saves at once and keeps the scroll position. No drag and drop in v1.
 - **The flag page tests a user's attributes** (CQR-219). "Test attributes", on the Test
   tab since CQR-266: a monospace textarea for a JSON object, with
   `{"country": "BR", "plan": "pro"}` as its placeholder, and an "Evaluate" button.
@@ -165,12 +170,12 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   Percentage with a `%` suffix, a whole number from 0 to 100, and "Bucket users by", a
   monospace attribute starting at `id`, described with `account_id` keeping accounts
   together. Turning the switch off and saving removes the rollout. On the flag page the
-  rule's sentence ends "to 25% of users by `id`", and a rule with no conditions reads
-  "50% of users by `id` get `true`".
-- **A rollout widens from the flag page** (CQR-223). Under each rollout rule's
-  sentence, a narrow percentage field with a `%` suffix and an outline Save. Saving
-  keeps the scroll position and the typed text; an error shows under that rule only.
-  Rules without a rollout show no field: turning one on or off stays in the rule form.
+  rule's "To" line has a bar and "25% of users by `id`".
+- **A rollout widens from the flag page** (CQR-223). The percentage on a rule's "To" line is
+  a field for those who change flags. The bar follows what's typed, and "Save to draft"
+  shows once it differs from what's saved (CQR-267). Saving keeps the scroll position; an
+  error shows under that rule only, with the typed text. Rules without a rollout show no
+  field: turning one on or off stays in the rule form.
 - **SDK connections are listed at `/sdk-connections` and created at
   `/sdk-connections/create`** (CQR-225). A table with the name, the environment's key
   as a zinc monospace badge, the client key in monospace with a Copy button, and the
@@ -505,3 +510,4 @@ Installed versions, from `package-lock.json`:
 | CQR-264 | The page header and the card around each list, implemented |
 | CQR-265 | The flag list's search, its Drafts tab and its Active rules column, implemented |
 | CQR-266 | The flag page's shared header and its four tabs, implemented |
+| CQR-267 | The flag page's Environments and Rules cards, with New and Edited marks, implemented |

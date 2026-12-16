@@ -44,11 +44,13 @@ checkbox update in the same commit.
     page, since the dev data has neither.
   - Two phone fixes came out of it. A card's title has a line of its own under the buttons,
     and a row of tabs scrolls to the current one, the flag's own four included.
-- [ ] **4. Update `.specs/` to as-built (mandatory)**
+- [x] **4. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `roadmap.md`, `.specs/README.md`, `features/admin-ui/README.md`,
     `features/admin-ui/redesign.md`, `.cycles/README.md`, and `product.md` if it names what
     changed.
   - Commit: `docs(CQR-267): record the as-built cards`.
+  - Result, 2026-12-16: updated the six files, and `product.md`, which described the rules as
+    sentences under their switches.
 - [ ] **5. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/flag-page-tabs`, stacked on #65.
   - Move CQR-267 to In Review and link the PR.

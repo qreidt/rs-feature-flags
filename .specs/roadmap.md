@@ -103,7 +103,8 @@ bar, lists in cards, and a flag page split into Overview, Review, Test and Histo
 groups, and a top bar holds breadcrumbs and the account menu (CQR-263). The nine lists
 apart from Flags sit in cards under a shared header (CQR-264). The flag list has a
 search, a Drafts tab and a count of active rules (CQR-265). A flag's page is four tabs
-under one header (CQR-266).
+under one header (CQR-266). Its Overview shows environments and rules as cards
+(CQR-267).
 
 ## Milestones
 
@@ -317,7 +318,7 @@ pages, and the [redesign plan](./features/admin-ui/redesign.md) holds the decisi
 | CQR-264 | Put every list in a card                                 | in review, PR #63, cycle `cqr-264-put-every-list-in-a-card` |
 | CQR-265 | Search flags and list the ones with drafts               | in review, PR #64, cycle `cqr-265-search-flags-and-list-drafts` |
 | CQR-266 | Give the flag page four tabs                             | in review, PR #65, cycle `cqr-266-give-the-flag-page-four-tabs` |
-| CQR-267 | Show environments and rules as cards                     | ticketed |
+| CQR-267 | Show environments and rules as cards                     | in review, PR #66, cycle `cqr-267-show-environments-and-rules-as-cards` |
 | CQR-268 | Change the default value from the flag page              | ticketed |
 | CQR-269 | Add and edit rules in a dialog                           | ticketed |
 | CQR-270 | Review a draft in two columns                            | ticketed |
