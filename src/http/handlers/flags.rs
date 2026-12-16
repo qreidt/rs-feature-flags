@@ -243,15 +243,7 @@ pub async fn show(flag: Flag, Query(view): Query<RevisionView>) -> laravel::Resu
     let header = header(&flag, &heads).await?.viewing(&view);
     let Heads { live, draft } = heads;
     let environments = Environment::query().order_by(Environment::id.asc()).get().await?;
-    let saved_groups = GroupSummary::named_in(
-        [Some(&live), draft.as_ref()]
-            .into_iter()
-            .flatten()
-            .flat_map(|revision| revision.flag_environments.iter())
-            .flat_map(|row| row.targeting_rules.iter())
-            .flat_map(|rule| rule.conditions.iter()),
-    )
-    .await?;
+    let saved_groups = GroupSummary::all().await?;
     let attributes = Attribute::schema().await?;
 
     Ok(inertia::render(

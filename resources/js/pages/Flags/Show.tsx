@@ -26,7 +26,7 @@ type ShowProps = {
     /** The open draft, loaded like `live`. Every change goes here. */
     draft: FlagRevision | null;
     environments: Environment[];
-    /** The groups that the live and draft rules name, by name. */
+    /** Every saved group, by name. */
     saved_groups: GroupSummary[];
     /** The attribute schema: the unarchived attributes, by key. */
     attributes: Attribute[];

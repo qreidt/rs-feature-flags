@@ -7,7 +7,7 @@ use app::models::{
 };
 use app::seeders;
 use laravel::db::Json;
-use laravel::model::{create, update};
+use laravel::model::create;
 use laravel::testing::prelude::*;
 use serde_json::{Map, json};
 
@@ -1582,33 +1582,23 @@ async fn the_rule_forms_list_every_group_by_name(app: Application) -> laravel::R
 }
 
 #[laravel::test]
-async fn the_flag_page_sends_the_groups_its_rules_name(app: Application) -> laravel::Result<()> {
+async fn the_flag_page_lists_every_group_by_name(app: Application) -> laravel::Result<()> {
     let user = admin().await?;
-    let (row, rules) = three_rules().await?;
+    checkout_and_development().await?;
+    create!(SavedGroup::factory() { key: "accountants", name: "Accountants" }).await?;
     two_groups().await?;
-    create!(SavedGroup::factory() { key: "unused" }).await?;
-    let mut live = rules[0].clone();
-    update!(live {
-        conditions: Json(vec![Condition::new("id", Operator::InGroup, &["beta-testers"])])
-    })
-    .await?;
-
-    app.post(RULES)
-        .acting_as(&user)
-        .json(json!({ "conditions": [condition("", "matches_group", &["internal-staff"])], "value": "true" }))
-        .await
-        .assert_redirect_to("/flags/checkout-redesign");
-    assert_ne!(drafted_row(&row).await?.id, row.id, "the rule went to a draft");
 
     app.get("/flags/checkout-redesign")
         .acting_as(&user)
         .await
         .assert_inertia()
-        .has_count("saved_groups", 2)
-        .equals("saved_groups.0.key", "beta-testers")
-        .equals("saved_groups.0.name", "Beta testers")
-        .equals("saved_groups.0.id_count", 5)
-        .equals("saved_groups.1.key", "internal-staff");
+        .has_count("saved_groups", 3)
+        .equals("saved_groups.0.name", "Accountants")
+        .equals("saved_groups.1.key", "beta-testers")
+        .equals("saved_groups.1.attribute", "id")
+        .equals("saved_groups.1.id_count", 5)
+        .equals("saved_groups.2.kind", "conditions")
+        .missing("saved_groups.1.ids");
 
     Ok(())
 }
