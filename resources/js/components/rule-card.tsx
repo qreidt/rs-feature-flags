@@ -1,6 +1,7 @@
 import { ArrowDownIcon, ArrowUpIcon, ExclamationTriangleIcon } from '@heroicons/react/16/solid';
 import { Form, router } from '@inertiajs/react';
 import { Fragment, useState } from 'react';
+import { Badge } from '@/components/catalyst/badge';
 import { Button } from '@/components/catalyst/button';
 import { ErrorMessage, Field } from '@/components/catalyst/fieldset';
 import { Subheading } from '@/components/catalyst/heading';
@@ -9,6 +10,7 @@ import { Code } from '@/components/catalyst/text';
 import { FlagValue } from '@/components/flag-value';
 import { Parts } from '@/components/rule-sentence';
 import { strayAttributes } from '@/lib/attributes';
+import type { RuleMark } from '@/lib/rule-marks';
 import { describeCondition, describeRollout, percentageOf, ruleTitle } from '@/lib/targeting-rules';
 import type { Attribute, Flag, GroupSummary, TargetingRule } from '@/types';
 
@@ -110,26 +112,32 @@ type RuleCardProps = {
     last: boolean;
     /** The rules of its environment, such as `/flags/checkout/environments/production/rules`. */
     rulesUrl: string;
+    /** How it differs from the live revision, on a draft. */
+    mark: RuleMark | null;
     canChange: boolean;
     groups: GroupSummary[];
     attributes: Attribute[];
 };
 
-export function RuleCard({ flag, rule, number, last, rulesUrl, canChange, groups, attributes }: RuleCardProps) {
+export function RuleCard({ flag, rule, number, last, rulesUrl, mark, canChange, groups, attributes }: RuleCardProps) {
     const url = `${rulesUrl}/${rule.id}`;
     const move = (direction: 'up' | 'down') => router.put(`${url}/position`, { direction }, { preserveScroll: true });
 
     return (
         <li className="rounded-lg bg-zinc-50 px-4 pt-3.5 pb-4 ring-1 ring-zinc-950/10 ring-inset dark:bg-zinc-900 dark:ring-white/10">
-            <div className="flex items-start gap-x-2.5">
+            {/* On a phone the title goes under the number and the buttons, which leave it no room. */}
+            <div className="flex flex-wrap items-start gap-x-2.5 gap-y-1 sm:flex-nowrap">
                 <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-zinc-950/7.5 text-sm/6 font-semibold text-zinc-950 tabular-nums dark:bg-white/10 dark:text-white">
                     {number}
                 </span>
-                <Subheading level={3} className="min-w-0 flex-1 wrap-anywhere sm:leading-6!">
-                    {ruleTitle(rule)}
+                <Subheading
+                    level={3}
+                    className="order-last basis-full wrap-anywhere sm:order-none sm:min-w-0 sm:flex-1 sm:leading-6!"
+                >
+                    {ruleTitle(rule)} {mark && <Badge color="amber">{mark}</Badge>}
                 </Subheading>
                 {canChange && (
-                    <div className="-my-1.5 -mr-2 flex shrink-0">
+                    <div className="-my-1.5 -mr-2 ml-auto flex shrink-0">
                         <Button
                             plain
                             disabled={number === 1}

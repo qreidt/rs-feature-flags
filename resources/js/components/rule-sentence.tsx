@@ -1,21 +1,9 @@
 import { Fragment } from 'react';
 import { Code, TextLink } from '@/components/catalyst/text';
 import { describeCondition, describeRollout, type SentencePart } from '@/lib/targeting-rules';
-import type { GroupSummary, RuleState, TargetingRule } from '@/types';
+import type { GroupSummary, RuleState } from '@/types';
 
 type Sentence = Pick<RuleState, 'conditions' | 'value' | 'rollout'>;
-
-/** A saved rule in the shape the sentence reads, which is how revisions compare it too. */
-export function sentenceOf(rule: TargetingRule): Sentence {
-    return {
-        conditions: rule.conditions,
-        value: rule.value,
-        rollout:
-            rule.rollout_percentage === null
-                ? null
-                : { percentage: rule.rollout_percentage, hash_attribute: rule.hash_attribute },
-    };
-}
 
 export function ServedValue({ value }: { value: unknown }) {
     return <Code className="break-all">{JSON.stringify(value)}</Code>;

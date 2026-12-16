@@ -7,6 +7,7 @@ import { Text } from '@/components/catalyst/text';
 import { FlagValue } from '@/components/flag-value';
 import { RuleCard } from '@/components/rule-card';
 import { TabPanel, TabPanels, Tabs } from '@/components/tabs';
+import { ruleMark } from '@/lib/rule-marks';
 import type { Attribute, Environment, Flag, FlagEnvironment, GroupSummary } from '@/types';
 
 /** What users no rule matches get, and the only value of a flag with no rules. */
@@ -31,6 +32,8 @@ type RulesCardProps = {
     environments: Environment[];
     /** The shown revision's rows, by environment id, with their rules in order. */
     rows: Map<number, FlagEnvironment>;
+    /** The live revision's rows when a draft is shown, to mark what the draft adds and edits. */
+    liveRows: Map<number, FlagEnvironment> | null;
     /** The shown revision's. */
     defaultValue: unknown;
     canChange: boolean;
@@ -38,7 +41,16 @@ type RulesCardProps = {
     attributes: Attribute[];
 };
 
-export function RulesCard({ flag, environments, rows, defaultValue, canChange, groups, attributes }: RulesCardProps) {
+export function RulesCard({
+    flag,
+    environments,
+    rows,
+    liveRows,
+    defaultValue,
+    canChange,
+    groups,
+    attributes,
+}: RulesCardProps) {
     const [selected, setSelected] = useState(
         () => (environments.find((environment) => environment.protected) ?? environments[0])?.key,
     );
@@ -77,6 +89,7 @@ export function RulesCard({ flag, environments, rows, defaultValue, canChange, g
                     <TabPanels>
                         {environments.map((environment) => {
                             const rules = rulesIn(environment);
+                            const liveRules = liveRows?.get(environment.id)?.targeting_rules ?? [];
 
                             return (
                                 <TabPanel key={environment.id} className="pt-4 -outline-offset-2">
@@ -96,6 +109,7 @@ export function RulesCard({ flag, environments, rows, defaultValue, canChange, g
                                                     number={index + 1}
                                                     last={index === rules.length - 1}
                                                     rulesUrl={rulesUrl(environment.key)}
+                                                    mark={liveRows && ruleMark(rule, liveRules)}
                                                     canChange={canChange}
                                                     groups={groups}
                                                     attributes={attributes}

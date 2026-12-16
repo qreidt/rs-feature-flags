@@ -4,7 +4,7 @@ import { RulesCard } from '@/components/rules-card';
 import AppLayout from '@/layouts/app-layout';
 import FlagLayout from '@/layouts/flag-layout';
 import { crumbs, flagCrumb } from '@/lib/crumbs';
-import type { Attribute, Environment, Flag, FlagHeader, FlagRevision, GroupSummary } from '@/types';
+import type { Attribute, Environment, Flag, FlagEnvironment, FlagHeader, FlagRevision, GroupSummary } from '@/types';
 
 /** Shown once, right after a publish. */
 function PublishedNotice({ number }: { number: number }) {
@@ -32,10 +32,14 @@ type ShowProps = {
     attributes: Attribute[];
 };
 
+function rowsOf(revision: FlagRevision): Map<number, FlagEnvironment> {
+    return new Map(revision.flag_environments?.map((row) => [row.environment_id, row]));
+}
+
 export default function Show({ flag, header, live, draft, environments, saved_groups, attributes }: ShowProps) {
     const { published } = usePage().flash;
     const shown = draft && !header.viewing_live ? draft : live;
-    const rows = new Map(shown.flag_environments?.map((row) => [row.environment_id, row]));
+    const rows = rowsOf(shown);
     // With a draft open, the live revision is read-only: every change goes to the draft.
     const canChange = usePage().props.auth.can.manage_flags && !header.viewing_live;
 
@@ -48,6 +52,7 @@ export default function Show({ flag, header, live, draft, environments, saved_gr
                 flag={flag}
                 environments={environments}
                 rows={rows}
+                liveRows={shown === draft ? rowsOf(live) : null}
                 defaultValue={shown.default_value}
                 canChange={canChange}
                 groups={saved_groups}
