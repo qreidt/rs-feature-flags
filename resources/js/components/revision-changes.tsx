@@ -216,7 +216,7 @@ export function RevisionChanges({
             ))}
             {unchanged.length > 0 && (
                 <Text className="border-t border-zinc-950/5 py-4 dark:border-white/5">
-                    No switch or rule changes in {keyList(unchanged)}.
+                    Switches and rules stay the same in {keyList(unchanged)}.
                 </Text>
             )}
         </Card>

@@ -8,6 +8,7 @@ import {
     defaultValueChange,
     describeRule,
     keyList,
+    reachText,
     rolloutNote,
     rolloutText,
 } from './revision-changes';
@@ -238,6 +239,16 @@ describe('keyList', () => {
         [['eu', 'us', 'asia'], 'eu, us and asia'],
     ])('%j reads %j', (keys, text) => {
         expect(keyList(keys)).toBe(text);
+    });
+});
+
+describe('reachText', () => {
+    it.each<[string[], string]>([
+        [['production'], 'Publishing reaches production.'],
+        [['staging', 'production'], 'Publishing reaches staging and production.'],
+        [[], 'Publishing reaches no environment yet, as the flag is off in all of them.'],
+    ])('%j reads %j', (keys, text) => {
+        expect(reachText(keys)).toBe(text);
     });
 });
 

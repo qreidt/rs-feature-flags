@@ -1034,6 +1034,37 @@ async fn the_review_page_lists_the_drafts_changes_by_environment(app: Applicatio
 }
 
 #[laravel::test]
+async fn the_review_page_says_what_the_draft_reaches_and_who_published_the_live_revision(
+    app: Application,
+) -> laravel::Result<()> {
+    let editor = User::factory().editor().create().await?;
+    let admin = User::factory().create().await?;
+    checkout_live().await?;
+    let review = async || {
+        let page = app.get(DRAFT).acting_as(&editor).await.assert_inertia();
+
+        page.prop("review").cloned().expect("a draft is open")
+    };
+
+    toggle_staging(&app).acting_as(&editor).await;
+    let first = review().await;
+    assert_eq!(first["reaches"], json!(["staging"]));
+    assert_eq!(first["live"]["publisher"], Value::Null, "nobody published revision 1");
+
+    publish(&app, 2).acting_as(&admin).await;
+    app.put("/flags/checkout-redesign/default-value")
+        .acting_as(&editor)
+        .json(json!({ "default_value": "true" }))
+        .await;
+    let second = review().await;
+    assert_eq!(second["reaches"], json!(["production", "staging"]));
+    assert_eq!(second["live"]["publisher"], json!(admin.name));
+    assert!(second["live"]["published_at"].is_string());
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn the_pages_that_list_changes_name_the_saved_groups(app: Application) -> laravel::Result<()> {
     let editor = User::factory().editor().create().await?;
     let admin = User::factory().create().await?;

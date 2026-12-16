@@ -158,6 +158,13 @@ export function keyList(keys: string[]): string {
     return keys.length <= 1 ? (keys[0] ?? '') : `${keys.slice(0, -1).join(', ')} and ${keys[keys.length - 1]}`;
 }
 
+/** Where publishing changes something for apps. Only a default value can reach nowhere, with every switch off. */
+export function reachText(keys: string[]): string {
+    return keys.length > 0
+        ? `Publishing reaches ${keyList(keys)}.`
+        : 'Publishing reaches no environment yet, as the flag is off in all of them.';
+}
+
 /** Why an editor can't publish: the protected environments the draft reaches. */
 export function blockedMessage(keys: string[]): string {
     return `An admin has to publish changes to ${keyList(keys)}`;
