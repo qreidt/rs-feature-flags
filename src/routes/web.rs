@@ -27,6 +27,7 @@ pub fn routes(route: &mut Router) {
         route.get("/flags/{flag}/edit", flags::edit);
         route.put("/flags/{flag}", flags::update);
         route.delete("/flags/{flag}", flags::destroy);
+        route.put("/flags/{flag}/default-value", flags::default_value::update);
         route.get("/flags/{flag}/draft", flags::draft::show);
         route.get("/flags/{flag}/evaluations/create", flags::evaluations::create);
         route.post("/flags/{flag}/evaluations", flags::evaluations::store);

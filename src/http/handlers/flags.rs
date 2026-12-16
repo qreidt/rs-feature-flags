@@ -13,6 +13,7 @@ use crate::models::{
     User, ValueType,
 };
 
+pub mod default_value;
 pub mod draft;
 pub mod environments;
 pub mod evaluations;

@@ -542,6 +542,81 @@ async fn the_stored_type_decides_the_default_value(app: Application) -> laravel:
 }
 
 #[laravel::test]
+async fn a_new_default_value_of_each_type_waits_in_the_draft(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let cases = [
+        (Flag::factory(), "true", serde_json::json!(true)),
+        (Flag::factory().string(), "dark", serde_json::json!("dark")),
+        (Flag::factory().number(), "50", serde_json::json!(50)),
+        (
+            Flag::factory().json(),
+            r#"{"plans": ["free"]}"#,
+            serde_json::json!({ "plans": ["free"] }),
+        ),
+    ];
+
+    for (factory, input, expected) in cases {
+        let flag = factory.create().await?;
+
+        app.put(format!("/flags/{}/default-value", flag.key))
+            .acting_as(&user)
+            .form([("default_value", input)])
+            .await
+            .assert_redirect_to(format!("/flags/{}", flag.key));
+
+        assert_eq!(revisions::current(&flag).await?.default_value, expected);
+        assert_eq!(find(&flag.key).await?.default_value, flag.default_value);
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_stored_type_decides_the_new_default_value(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let cases = [
+        (Flag::factory(), "yes", "The default value must be true or false."),
+        (Flag::factory().number(), "abc", "The default value must be a number."),
+        (Flag::factory().json(), "{bad", "The default value must be valid JSON."),
+    ];
+
+    for (factory, input, message) in cases {
+        let flag = factory.create().await?;
+
+        app.put(format!("/flags/{}/default-value", flag.key))
+            .acting_as(&user)
+            .form([("value_type", "string"), ("default_value", input)])
+            .await
+            .assert_invalid(&["default_value"])
+            .assert_invalid_messages(&[("default_value", message)]);
+
+        assert!(revisions::open_draft(&flag).await?.is_none());
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_unchanged_default_value_opens_no_draft(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let flag = create!(Flag::factory() {
+        key: "checkout-redesign",
+        default_value: serde_json::json!(false),
+    })
+    .await?;
+
+    app.put("/flags/checkout-redesign/default-value")
+        .acting_as(&user)
+        .form([("default_value", "false")])
+        .await
+        .assert_redirect_to("/flags/checkout-redesign");
+
+    assert!(revisions::open_draft(&flag).await?.is_none());
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn key_and_type_cannot_change(app: Application) -> laravel::Result<()> {
     let user = admin().await?;
     create!(Flag::factory() { key: "checkout-redesign" }).await?;

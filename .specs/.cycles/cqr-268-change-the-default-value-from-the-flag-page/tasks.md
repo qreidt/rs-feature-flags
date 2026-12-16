@@ -5,10 +5,12 @@ CQR-268. See [`plan.md`](./plan.md). Markers: `[ ]` to do, `[-]` in progress, `[
 Branch: `feat/default-value-on-the-flag-page`, cut from `feat/rules-as-cards`. One commit per
 task, with its checkbox update in the same commit.
 
-- [ ] **1. Change the default value on the Overview**
+- [x] **1. Change the default value on the Overview**
   - Write the new route's tests. See them fail, then build approach 1.
   - Done when: all seven gates pass.
   - Commit: `feat(CQR-268): change the default value on the overview`.
+  - Result, 2026-12-16: the three new flag tests and the two role tests failed first, then
+    passed. All seven gates pass, with 508 cargo tests and 394 Vitest.
 - [ ] **2. Take it off the details form**
   - Change the tests that send a default value to `PUT /flags/{flag}`. See them fail, then
     build approach 2.
