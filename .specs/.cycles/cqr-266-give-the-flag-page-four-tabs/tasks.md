@@ -47,7 +47,9 @@ checkbox update in the same commit.
   - Commit: `docs(CQR-266): record the as-built tabs`.
   - Result, 2026-12-16: updated the six files, and `product.md`, which placed Test attributes
     and the Live tab on the flag page.
-- [ ] **5. Open the PR and update Linear**
+- [x] **5. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/search-flags`, stacked on #64.
   - Move CQR-266 to In Review and link the PR.
   - Commit: `docs(CQR-266): hand off the cycle`.
+  - Result, 2026-12-16: [PR #65](https://github.com/qreidt/rs-feature-flags/pull/65) against
+    `feat/search-flags`. CQR-266 is In Review with the PR linked. Merging is the user's call.
