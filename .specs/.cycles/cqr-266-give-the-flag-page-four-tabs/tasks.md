@@ -40,11 +40,13 @@ checkbox update in the same commit.
     revision changes, and the results go; publish, restore, the old draft URL and Delete
     from the menu. As an editor: Discard from History. As a viewer: no tab offers a write,
     and no page scrolls sideways at 375 px. On a phone the tabs scroll without a bar.
-- [ ] **4. Update `.specs/` to as-built (mandatory)**
+- [x] **4. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `roadmap.md`, `.specs/README.md`, `features/admin-ui/README.md`,
     `features/admin-ui/redesign.md`, `.cycles/README.md`, and `product.md` if it names the
     moved pages.
   - Commit: `docs(CQR-266): record the as-built tabs`.
+  - Result, 2026-12-16: updated the six files, and `product.md`, which placed Test attributes
+    and the Live tab on the flag page.
 - [ ] **5. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/search-flags`, stacked on #64.
   - Move CQR-266 to In Review and link the PR.

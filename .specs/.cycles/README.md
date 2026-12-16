@@ -976,3 +976,12 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   `flags::index`, the new columns, `LinkTabs`, and a paginator that keeps a list's filters.
   501 Rust tests, 354 Vitest. All seven gates pass. Tasks in
   [tasks.md](./cqr-265-search-flags-and-list-drafts/tasks.md).
+- [CQR-266](https://linear.app/cqr/issue/CQR-266/give-the-flag-page-four-tabs),
+  folder [cqr-266-give-the-flag-page-four-tabs/](./cqr-266-give-the-flag-page-four-tabs/).
+  Give the flag page four tabs, step 4 of 9 for the redesign.
+  **Status: in review** as PR #65 on 2026-12-16, branch `feat/flag-page-tabs`, cut from
+  `feat/search-flags`. No question round. Built per
+  [plan.md](./cqr-266-give-the-flag-page-four-tabs/plan.md) in three slices: the shared
+  header, Review at `/draft`, and Test at `/evaluations/create`. 505 Rust tests, 367
+  Vitest. All seven gates pass. Tasks in
+  [tasks.md](./cqr-266-give-the-flag-page-four-tabs/tasks.md).

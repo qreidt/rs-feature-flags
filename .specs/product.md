@@ -52,7 +52,7 @@ Features 1 to 11 are **implemented** and merged (CQR-203 to CQR-262). The other 
    Adding a rule never turns a flag on. Each rule's "Edit" opens the same form filled
    in, where it can be changed in place or deleted (CQR-217). Move up and Move down
    swap a rule with its neighbor, so a narrow rule can run before a broad one
-   (CQR-218). "Test attributes" on the flag page takes a user's attributes as JSON and
+   (CQR-218). "Test attributes", a tab of the flag page, takes a user's attributes as JSON and
    shows what each environment serves them, and why: off, a numbered rule or the
    default value. Nothing is saved, and the attributes stay out of URLs and logs
    (CQR-219). Conditions compare
@@ -143,7 +143,7 @@ Features 1 to 11 are **implemented** and merged (CQR-203 to CQR-262). The other 
    switches and rules belong to a numbered revision, and apps and the admin read the
    published one; every flag starts at revision 1 (CQR-244). A change to a switch, a
    rule, its order or rollout, or the default value now waits in the flag's one shared
-   draft, shown on its page under a banner with a Live tab beside it, until someone
+   draft, shown on its page under a banner that opens its review, until someone
    discards it; editors may draft changes to a protected environment too (CQR-245).
    Anyone reads a draft's review, environment by environment; editors publish it with a
    comment, unless it reaches a protected environment, which takes an admin, and apps

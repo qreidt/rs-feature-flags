@@ -173,11 +173,12 @@ describes what the service is meant to be, what is implemented, and what is plan
   against `main`. It adds no feature. The sidebar groups its links under Features,
   Delivery and Admin, and a top bar holds breadcrumbs and the account menu on every page
   (CQR-263). The other lists sit in cards under a shared header (CQR-264). The flag list
-  has a search, a Drafts tab and a count of active rules (CQR-265)
+  has a search, a Drafts tab and a count of active rules (CQR-265). A flag's page is
+  four tabs under one header: Overview, Review and publish, Test and History (CQR-266)
 - Not implemented yet: the other 5 roadmap features
-- Build status, 2026-12-16, on `feat/search-flags`: `npm run types:check`,
-  `npm run check`, `npm test` (354 tests), `npm run build`, `cargo fmt --check`,
-  `cargo clippy --all-targets` and `cargo test` (501 tests) all pass
+- Build status, 2026-12-16, on `feat/flag-page-tabs`: `npm run types:check`,
+  `npm run check`, `npm test` (367 tests), `npm run build`, `cargo fmt --check`,
+  `cargo clippy --all-targets` and `cargo test` (505 tests) all pass
 
 ## Document map
 
