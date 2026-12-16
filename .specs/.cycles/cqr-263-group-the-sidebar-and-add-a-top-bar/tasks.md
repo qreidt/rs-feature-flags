@@ -1,0 +1,29 @@
+# Tasks: Group the sidebar and add a top bar
+
+CQR-263. See [`plan.md`](./plan.md). Markers: `[ ]` to do, `[-]` in progress, `[x]` done.
+
+Branch: `feat/group-sidebar-and-top-bar`, cut from `main`. One commit per task, with its
+checkbox update in the same commit.
+
+- [ ] **1. Group the sidebar**
+  - Write `lib/navigation.test.ts` and see it fail.
+  - Add `lib/navigation.ts` and read it from `AppLayout`, with a heading per group.
+  - Done when: `npm test`, `npm run types:check` and `npm run check` pass.
+  - Commit: `feat(CQR-263): group the sidebar`.
+- [ ] **2. Add the top bar and breadcrumbs**
+  - Add `layouts/app-frame.tsx`, `components/breadcrumbs.tsx` and `lib/crumbs.ts`, and move
+    the account menu to the top bar.
+  - Give each page its crumbs, and delete `BackLink` with its 23 uses.
+  - Check in the built-in browser at 375 px and 1280 px, light and dark, as the seeded
+    viewer, editor and admin.
+  - Done when: all seven gates pass.
+  - Commit: `feat(CQR-263): add a top bar with breadcrumbs`.
+- [ ] **3. Update `.specs/` to as-built (mandatory)**
+  - `architecture.md`, `roadmap.md`, `.specs/README.md`, `features/admin-ui/README.md`,
+    `features/admin-ui/redesign.md` and `.cycles/README.md`. Record feature 11 as merged in
+    #58 to #61.
+  - Commit: `docs(CQR-263): record the as-built frame`.
+- [ ] **4. Open the PR and update Linear**
+  - Push the branch and open a PR against `main`.
+  - Move CQR-263 to In Review and link the PR.
+  - Commit: `docs(CQR-263): hand off the cycle`.
