@@ -176,11 +176,12 @@ describes what the service is meant to be, what is implemented, and what is plan
   has a search, a Drafts tab and a count of active rules (CQR-265). A flag's page is
   four tabs under one header: Overview, Review and publish, Test and History (CQR-266).
   Its Overview has a card of environments and a card of rules, marked New or Edited
-  against the live revision (CQR-267)
+  against the live revision (CQR-267). The default value changes there too, and the
+  details form keeps the description and project (CQR-268)
 - Not implemented yet: the other 5 roadmap features
-- Build status, 2026-12-16, on `feat/rules-as-cards`: `npm run types:check`,
+- Build status, 2026-12-16, on `feat/default-value-on-the-flag-page`: `npm run types:check`,
   `npm run check`, `npm test` (394 tests), `npm run build`, `cargo fmt --check`,
-  `cargo clippy --all-targets` and `cargo test` (505 tests) all pass
+  `cargo clippy --all-targets` and `cargo test` (507 tests) all pass
 
 ## Document map
 

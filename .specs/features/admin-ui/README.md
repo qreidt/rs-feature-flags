@@ -112,8 +112,8 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   change later, and the form says so. Errors show under each field, all at once.
   Saving opens the new flag's page.
 - **Flags are edited at `/flags/{key}/edit` and deleted from their page** (CQR-207).
-  The form changes the description and default value, and shows key and type as
-  disabled fields. Delete asks in a dialog that names the key, and can't be undone.
+  The form changes the description and the project, and shows key and type as
+  disabled fields. Both save at once, without a draft. Delete asks in a dialog that names the key, and can't be undone.
 - **Environments are listed at `/environments` and created at `/environments/create`**
   (CQR-209). A table with the key in monospace, the description (a dash when empty)
   and the created date, oldest first, not paginated. With none, an empty state with
@@ -138,6 +138,10 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   "and 96 more". The last row, "Everyone else gets the default value", has the value. An
   off environment says apps get no value there. One with no rules says "No rules. Everyone
   gets the default value".
+- **The default value changes where it's read** (CQR-268). In the last row of the Rules
+  card, a boolean has a select that saves on change. The other types show the value with an
+  Edit button, which opens a dialog, "Edit default value", with "Save to draft". A value of
+  the wrong type is an error in the dialog. Viewers and the live view show the value alone.
 - **A draft marks what it adds and edits** (CQR-267). Beside the title, an amber New for a
   rule the live revision lacks, or Edited for one whose description, conditions, value or
   rollout differs. A rule that only moved has no mark.
@@ -250,7 +254,7 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   "Discard draft" behind a dialog ("Discard revision 2?", "Its one change is dropped. Apps
   keep revision 1. The draft stays in the history as Discarded."). Overview and Test show
   the draft. Until CQR-266 a Live tab showed what apps have; the revision picker does now.
-  The flag edit form and the rule pages say a save changes the draft.
+  The default value's dialog and the rule pages say a save changes the draft.
 - **A draft is reviewed, then published** (CQR-246). The "Review and publish" tab, at
   `/flags/{flag}/draft` since CQR-266, says "Review revision 3", who opened it, the
   default value, and each environment as "Unchanged" or its changes, one per line with a
@@ -511,3 +515,4 @@ Installed versions, from `package-lock.json`:
 | CQR-265 | The flag list's search, its Drafts tab and its Active rules column, implemented |
 | CQR-266 | The flag page's shared header and its four tabs, implemented |
 | CQR-267 | The flag page's Environments and Rules cards, with New and Edited marks, implemented |
+| CQR-268 | The default value's select and dialog on the flag page, implemented |

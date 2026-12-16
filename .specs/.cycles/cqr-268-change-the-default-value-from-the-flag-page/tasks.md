@@ -26,10 +26,11 @@ task, with its checkbox update in the same commit.
     the boolean select, the JSON dialog with an error and its text kept, the number dialog
     with an unchanged value, and the details form, with no draft after either. As an editor: a
     string. As a viewer: the value alone, and a 403 from the route.
-- [ ] **3. Update `.specs/` to as-built (mandatory)**
+- [x] **3. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `roadmap.md`, `.specs/README.md`, `features/admin-ui/README.md`,
     `features/admin-ui/redesign.md`, `.cycles/README.md` and `product.md`.
   - Commit: `docs(CQR-268): record the as-built default value`.
+  - Result, 2026-12-16: updated the seven files.
 - [ ] **4. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/rules-as-cards`, stacked on #66.
   - Move CQR-268 to In Review and link the PR.
