@@ -105,7 +105,8 @@ apart from Flags sit in cards under a shared header (CQR-264). The flag list has
 search, a Drafts tab and a count of active rules (CQR-265). A flag's page is four tabs
 under one header (CQR-266). Its Overview shows environments and rules as cards
 (CQR-267). The default value changes there too (CQR-268). Rules are added and edited in
-a dialog (CQR-269).
+a dialog (CQR-269). The review shows what differs in color, with Publish in a second
+column (CQR-270).
 
 ## Milestones
 
@@ -322,7 +323,7 @@ pages, and the [redesign plan](./features/admin-ui/redesign.md) holds the decisi
 | CQR-267 | Show environments and rules as cards                     | in review, PR #66, cycle `cqr-267-show-environments-and-rules-as-cards` |
 | CQR-268 | Change the default value from the flag page              | in review, PR #67, cycle `cqr-268-change-the-default-value-from-the-flag-page` |
 | CQR-269 | Add and edit rules in a dialog                           | in review, PR #68, cycle `cqr-269-add-and-edit-rules-in-a-dialog` |
-| CQR-270 | Review a draft in two columns                            | ticketed |
+| CQR-270 | Review a draft in two columns                            | in review, PR #69, cycle `cqr-270-review-a-draft-in-two-columns` |
 | CQR-271 | Lay out Test and History                                 | ticketed |
 
 ## Roadmap risks

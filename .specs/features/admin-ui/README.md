@@ -257,19 +257,28 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   keep revision 1. The draft stays in the history as Discarded."). Overview and Test show
   the draft. Until CQR-266 a Live tab showed what apps have; the revision picker does now.
   The default value's dialog and the rule dialog say a save changes the draft.
-- **A draft is reviewed, then published** (CQR-246). The "Review and publish" tab, at
-  `/flags/{flag}/draft` since CQR-266, says "Review revision 3", who opened it, the
-  default value, and each environment as "Unchanged" or its changes, one per line with a
-  green, red or amber left border and the old value struck through. Below, a Comment
-  field, Discard, and Publish, disabled for an editor with "An admin has to publish
-  changes to production". With no changes the page says there's nothing to publish and
-  offers Discard. After Publish the flag page shows a green "Published revision 3. Apps
-  get it on their next request."
+- **A draft is reviewed, then published** (CQR-246, laid out in CQR-270). The "Review and
+  publish" tab, at `/flags/{flag}/draft` since CQR-266, has "What changes in revision 3" on
+  the left: the change count, the default value under "Every environment", then each
+  environment that changes. Environments whose switches and rules stay the same share one
+  line. A switch, a default value and a rollout read as before and after, the old one struck
+  through in red and the new one bold in green. A rollout also has both percentages on one
+  bar, and says whether users stay in it. An edited rule shows Was and Now with only the
+  differing parts in color, and a long value list always shows the values that came or went.
+  Under that, Activity says who opened the draft and who published the live revision.
+- **The Publish panel** (CQR-270) is on the right, and stays in view while the changes
+  scroll. On a phone it comes after the changes. It says which environments publishing
+  reaches, then has a Comment field, "Publish revision 3" and Discard. An editor who can't
+  publish sees "An admin has to publish changes to production." and a disabled button, with no
+  comment field. An empty draft says there's nothing to publish and offers Discard. Viewers
+  have no panel. After Publish the flag page shows a green "Published revision 3. Apps get it
+  on their next request."
 - **Every revision stays in the history** (CQR-247). The History tab, at
   `/flags/{flag}/revisions`, is a table of number, status badge (Live, Draft, Published,
   Discarded), who made and published it, the date, the comment and a one-line summary,
   newest first. A past revision's page is read-only, says which revision it's compared
-  with, and offers "Restore this revision" as an outline button, or "Discard the open
+  with, shows its changes as the review does, and offers "Restore this revision" as an
+  outline button, or "Discard the open
   draft first" linking to the draft.
 - **The audit log reads as sentences** (CQR-249). Audit log, last in the sidebar for
   every role, opens `/audit-log`: two selects, Everyone or one person and All subjects
@@ -519,3 +528,4 @@ Installed versions, from `package-lock.json`:
 | CQR-267 | The flag page's Environments and Rules cards, with New and Edited marks, implemented |
 | CQR-268 | The default value's select and dialog on the flag page, implemented |
 | CQR-269 | The rule dialog on the flag page, in place of the two rule pages, implemented |
+| CQR-270 | The review in two columns, with what differs in color and the Publish panel, implemented |

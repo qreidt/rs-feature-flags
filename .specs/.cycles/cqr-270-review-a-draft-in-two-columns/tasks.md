@@ -30,10 +30,11 @@ checkbox update in the same commit.
     activity. As an editor, at 1280 px and 375 px light: the reason and a disabled Publish for
     production, a draft that reaches no environment, a refused comment, a publish, and an
     empty draft. As a viewer, at 1280 px dark: no panel, and the changes take the full width.
-- [ ] **3. Update `.specs/` to as-built (mandatory)**
+- [x] **3. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `roadmap.md`, `.specs/README.md`, `features/admin-ui/README.md`,
     `features/admin-ui/redesign.md` and `.cycles/README.md`.
   - Commit: `docs(CQR-270): record the as-built review`.
+  - Result, 2026-12-16: updated the six files.
 - [ ] **4. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/rule-dialog`, stacked on #68.
   - Move CQR-270 to In Review and link the PR.
