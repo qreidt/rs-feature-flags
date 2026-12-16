@@ -1,9 +1,9 @@
 import { Head } from '@inertiajs/react';
-import { BackLink } from '@/components/back-link';
 import { Heading } from '@/components/catalyst/heading';
 import { Code, Text } from '@/components/catalyst/text';
 import { TargetingRuleForm } from '@/components/targeting-rule-form';
 import AppLayout from '@/layouts/app-layout';
+import { crumbs, flagCrumb } from '@/lib/crumbs';
 import type { Attribute, Environment, Flag, GroupSummary } from '@/types';
 
 export default function Create({
@@ -22,8 +22,7 @@ export default function Create({
     return (
         <>
             <Head title={`Add rule · ${flag.key}`} />
-            <BackLink href={flagPage}>{flag.key}</BackLink>
-            <Heading className="mt-4">Add rule</Heading>
+            <Heading>Add rule</Heading>
             <Text className="mt-2">
                 For <Code>{flag.key}</Code> in <Code>{environment.key}</Code>. New rules run after the ones already
                 there. Adding one changes the flag's draft: apps see it once the draft is published.
@@ -41,4 +40,4 @@ export default function Create({
     );
 }
 
-Create.layout = AppLayout;
+Create.layout = ({ flag }: { flag: Flag }) => [AppLayout, crumbs(flagCrumb(flag), { name: 'Add rule' })];

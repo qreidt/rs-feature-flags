@@ -1,12 +1,12 @@
 import { Form, Head, router } from '@inertiajs/react';
 import { useState } from 'react';
-import { BackLink } from '@/components/back-link';
 import { Button } from '@/components/catalyst/button';
 import { Dialog, DialogActions, DialogDescription, DialogTitle } from '@/components/catalyst/dialog';
 import { Description, ErrorMessage, Field, FieldGroup, Fieldset, Label } from '@/components/catalyst/fieldset';
 import { Heading } from '@/components/catalyst/heading';
 import { Input } from '@/components/catalyst/input';
 import AppLayout from '@/layouts/app-layout';
+import { crumbs } from '@/lib/crumbs';
 import type { SdkConnection } from '@/types';
 
 function DeleteConnection({ connection }: { connection: SdkConnection }) {
@@ -46,8 +46,7 @@ export default function Edit({ connection }: { connection: SdkConnection }) {
     return (
         <>
             <Head title={`Edit ${connection.name}`} />
-            <BackLink href={page}>{connection.name}</BackLink>
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-4">
                 <Heading>Edit connection</Heading>
                 <DeleteConnection connection={connection} />
             </div>
@@ -103,4 +102,7 @@ export default function Edit({ connection }: { connection: SdkConnection }) {
     );
 }
 
-Edit.layout = AppLayout;
+Edit.layout = ({ connection }: { connection: SdkConnection }) => [
+    AppLayout,
+    crumbs({ name: connection.name, href: `/sdk-connections/${connection.id}` }, { name: 'Edit' }),
+];

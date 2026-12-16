@@ -14,7 +14,7 @@ checkbox update in the same commit.
     then passed. Built per approach 1: an item's `also` names the other path it covers, so
     the invitation form now marks Users as current. The sidebar shows the four groups,
     still in the kit's layout. `npm test`, `types:check` and `check` pass.
-- [ ] **2. Add the top bar and breadcrumbs**
+- [x] **2. Add the top bar and breadcrumbs**
   - Add `layouts/app-frame.tsx`, `components/breadcrumbs.tsx` and `lib/crumbs.ts`, and move
     the account menu to the top bar.
   - Give each page its crumbs, and delete `BackLink` with its 23 uses.
@@ -22,6 +22,17 @@ checkbox update in the same commit.
     viewer, editor and admin.
   - Done when: all seven gates pass.
   - Commit: `feat(CQR-263): add a top bar with breadcrumbs`.
+  - Result, 2026-12-16: built per approaches 2 and 3. As-built: below `sm` the trail shows
+    only the page and its parent, since four levels don't fit beside the account button; a
+    page that is a thing's only page, such as an environment's edit form, uses its name or
+    key as the last crumb, for every role. The headings under a back link lost their top
+    margin. Browser check against `npm run dev`: as admin, the crumbs and current sidebar
+    item of 31 pages read from the page, each crumb but the last a link; at 1280 light and
+    dark, the frame and the account menu with the name, email and Sign out; at 375 dark, a
+    four-level trail, the menu opening the same groups and closing on a link, and no
+    sideways scroll. As viewer and editor, no Webhooks or Users, and Admin with Audit log.
+    A production SSR build rendered `/attributes/plan/edit` with its crumbs. All seven gates
+    pass: `cargo test` 498, `npm test` 345 in the repo.
 - [ ] **3. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `roadmap.md`, `.specs/README.md`, `features/admin-ui/README.md`,
     `features/admin-ui/redesign.md` and `.cycles/README.md`. Record feature 11 as merged in

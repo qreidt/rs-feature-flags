@@ -1,7 +1,6 @@
 import { Form, Head, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import clsx from 'clsx';
-import { BackLink } from '@/components/back-link';
 import { Badge } from '@/components/catalyst/badge';
 import { Button } from '@/components/catalyst/button';
 import { Description, ErrorMessage, Field, Label } from '@/components/catalyst/fieldset';
@@ -12,6 +11,7 @@ import { DiscardDraft } from '@/components/discard-draft';
 import { RevisionStatusBadge } from '@/components/revision-status-badge';
 import { RuleSentence, ServedValue } from '@/components/rule-sentence';
 import AppLayout from '@/layouts/app-layout';
+import { crumbs, flagCrumb } from '@/lib/crumbs';
 import { blockedMessage, changesByEnvironment, defaultValueChange, rolloutText } from '@/lib/revision-changes';
 import type { Change, Environment, Flag, FlagRevision } from '@/types';
 
@@ -247,8 +247,7 @@ export default function Show({
     return (
         <>
             <Head title={`Revision ${revision.number} · ${flag.key}`} />
-            <BackLink href={`/flags/${flag.key}`}>{flag.key}</BackLink>
-            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <Heading>Revision {revision.number}</Heading>
                 <RevisionStatusBadge flag={flag} revision={revision} />
             </div>
@@ -304,4 +303,11 @@ export default function Show({
     );
 }
 
-Show.layout = AppLayout;
+Show.layout = ({ flag, revision }: ShowProps) => [
+    AppLayout,
+    crumbs(
+        flagCrumb(flag),
+        { name: 'Revisions', href: `/flags/${flag.key}/revisions` },
+        { name: `Revision ${revision.number}` },
+    ),
+];

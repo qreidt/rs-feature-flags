@@ -1,12 +1,12 @@
 import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
-import { BackLink } from '@/components/back-link';
 import { Button } from '@/components/catalyst/button';
 import { Dialog, DialogActions, DialogDescription, DialogTitle } from '@/components/catalyst/dialog';
 import { Heading } from '@/components/catalyst/heading';
 import { Code, Text } from '@/components/catalyst/text';
 import { TargetingRuleForm } from '@/components/targeting-rule-form';
 import AppLayout from '@/layouts/app-layout';
+import { crumbs, flagCrumb } from '@/lib/crumbs';
 import type { Attribute, Environment, Flag, GroupSummary, TargetingRule } from '@/types';
 
 function DeleteRule({ href }: { href: string }) {
@@ -62,8 +62,7 @@ export default function Edit({
     return (
         <>
             <Head title={`Edit rule · ${flag.key}`} />
-            <BackLink href={flagPage}>{flag.key}</BackLink>
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-4">
                 <Heading>Edit rule</Heading>
                 <DeleteRule href={href} />
             </div>
@@ -85,4 +84,4 @@ export default function Edit({
     );
 }
 
-Edit.layout = AppLayout;
+Edit.layout = ({ flag }: { flag: Flag }) => [AppLayout, crumbs(flagCrumb(flag), { name: 'Edit rule' })];

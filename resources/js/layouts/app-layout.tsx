@@ -1,22 +1,33 @@
-import { ArrowRightStartOnRectangleIcon, ChevronUpIcon } from '@heroicons/react/16/solid';
+import { ArrowRightStartOnRectangleIcon, ChevronDownIcon } from '@heroicons/react/16/solid';
 import { FlagIcon } from '@heroicons/react/20/solid';
 import { usePage } from '@inertiajs/react';
+import clsx from 'clsx';
 import type { ReactNode } from 'react';
+import { Breadcrumbs } from '@/components/breadcrumbs';
 import { Avatar } from '@/components/catalyst/avatar';
-import { Dropdown, DropdownButton, DropdownItem, DropdownLabel, DropdownMenu } from '@/components/catalyst/dropdown';
-import { Navbar, NavbarItem, NavbarSection, NavbarSpacer } from '@/components/catalyst/navbar';
+import {
+    Dropdown,
+    DropdownButton,
+    DropdownDivider,
+    DropdownHeader,
+    DropdownItem,
+    DropdownLabel,
+    DropdownMenu,
+} from '@/components/catalyst/dropdown';
+import { NavbarItem, NavbarLabel } from '@/components/catalyst/navbar';
 import {
     Sidebar,
     SidebarBody,
-    SidebarFooter,
     SidebarHeader,
     SidebarHeading,
     SidebarItem,
     SidebarLabel,
     SidebarSection,
 } from '@/components/catalyst/sidebar';
-import { SidebarLayout } from '@/components/catalyst/sidebar-layout';
+import { AppFrame } from '@/layouts/app-frame';
+import type { Crumb } from '@/lib/crumbs';
 import { currentItem, visibleGroups } from '@/lib/navigation';
+import type { User } from '@/types';
 
 function initials(name: string) {
     return name
@@ -28,94 +39,82 @@ function initials(name: string) {
         .toUpperCase();
 }
 
-const avatarColors = 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900';
-
-function AccountMenu({ anchor }: { anchor: 'top start' | 'bottom end' }) {
+function AccountMenu({ user }: { user: User }) {
     return (
-        <DropdownMenu className="min-w-64" anchor={anchor}>
-            <DropdownItem href="/logout" method="post">
-                <ArrowRightStartOnRectangleIcon />
-                <DropdownLabel>Sign out</DropdownLabel>
-            </DropdownItem>
-        </DropdownMenu>
+        <Dropdown>
+            <DropdownButton as={NavbarItem} className="-mr-2 shrink-0" aria-label={`${user.name}, account menu`}>
+                <Avatar
+                    initials={initials(user.name)}
+                    className="bg-zinc-900 text-white dark:bg-white dark:text-zinc-900"
+                    square
+                />
+                <NavbarLabel className="max-w-48 max-sm:hidden">{user.name}</NavbarLabel>
+                <ChevronDownIcon className="max-sm:hidden" />
+            </DropdownButton>
+            <DropdownMenu className="min-w-64" anchor="bottom end">
+                <DropdownHeader>
+                    <div className="truncate text-sm/5 font-medium text-zinc-950 dark:text-white">{user.name}</div>
+                    <div className="truncate text-xs/5 text-zinc-500 dark:text-zinc-400">{user.email}</div>
+                </DropdownHeader>
+                <DropdownDivider />
+                <DropdownItem href="/logout" method="post">
+                    <ArrowRightStartOnRectangleIcon />
+                    <DropdownLabel>Sign out</DropdownLabel>
+                </DropdownItem>
+            </DropdownMenu>
+        </Dropdown>
     );
 }
 
-export default function AppLayout({ children }: { children: ReactNode }) {
+export default function AppLayout({ crumbs = [], children }: { crumbs?: Crumb[]; children: ReactNode }) {
     const { url, props } = usePage();
     const user = props.auth.user;
     const current = currentItem(url);
 
     return (
-        <SidebarLayout
-            navbar={
-                <Navbar>
-                    <NavbarSpacer />
-                    {user && (
-                        <NavbarSection>
-                            <Dropdown>
-                                <DropdownButton as={NavbarItem} aria-label="Account menu">
-                                    <Avatar initials={initials(user.name)} className={avatarColors} square />
-                                </DropdownButton>
-                                <AccountMenu anchor="bottom end" />
-                            </Dropdown>
-                        </NavbarSection>
-                    )}
-                </Navbar>
-            }
+        <AppFrame
             sidebar={
-                <Sidebar>
-                    <SidebarHeader>
+                <Sidebar aria-label="Main">
+                    <SidebarHeader className="lg:h-14 lg:justify-center lg:py-0">
                         <SidebarItem href="/dashboard">
                             <FlagIcon />
                             <SidebarLabel>{props.name}</SidebarLabel>
                         </SidebarItem>
                     </SidebarHeader>
-
                     <SidebarBody>
                         {visibleGroups(props.auth.can).map((group) => (
                             <SidebarSection key={group.name ?? 'top'}>
                                 {group.name && <SidebarHeading>{group.name}</SidebarHeading>}
-                                {group.items.map((item) => (
-                                    <SidebarItem key={item.href} href={item.href} current={item.href === current?.href}>
-                                        <item.icon />
-                                        <SidebarLabel>{item.name}</SidebarLabel>
-                                    </SidebarItem>
-                                ))}
+                                {group.items.map((item) => {
+                                    const isCurrent = item === current;
+
+                                    return (
+                                        <SidebarItem
+                                            key={item.href}
+                                            href={item.href}
+                                            current={isCurrent}
+                                            className={clsx(isCurrent && 'rounded-lg bg-zinc-950/5 dark:bg-white/5')}
+                                        >
+                                            <item.icon />
+                                            <SidebarLabel>{item.name}</SidebarLabel>
+                                        </SidebarItem>
+                                    );
+                                })}
                             </SidebarSection>
                         ))}
                     </SidebarBody>
-
-                    {user && (
-                        <SidebarFooter className="max-lg:hidden">
-                            <Dropdown>
-                                <DropdownButton as={SidebarItem}>
-                                    <span className="flex min-w-0 items-center gap-3">
-                                        <Avatar
-                                            initials={initials(user.name)}
-                                            className={`size-10 ${avatarColors}`}
-                                            square
-                                            alt=""
-                                        />
-                                        <span className="min-w-0">
-                                            <span className="block truncate text-sm/5 font-medium text-zinc-950 dark:text-white">
-                                                {user.name}
-                                            </span>
-                                            <span className="block truncate text-xs/5 font-normal text-zinc-500 dark:text-zinc-400">
-                                                {user.email}
-                                            </span>
-                                        </span>
-                                    </span>
-                                    <ChevronUpIcon />
-                                </DropdownButton>
-                                <AccountMenu anchor="top start" />
-                            </Dropdown>
-                        </SidebarFooter>
-                    )}
                 </Sidebar>
+            }
+            topBar={
+                <>
+                    <div className="min-w-0 flex-1">
+                        <Breadcrumbs crumbs={current ? [current, ...crumbs] : crumbs} />
+                    </div>
+                    {user && <AccountMenu user={user} />}
+                </>
             }
         >
             {children}
-        </SidebarLayout>
+        </AppFrame>
     );
 }

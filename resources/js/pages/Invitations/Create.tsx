@@ -1,5 +1,4 @@
 import { Form, Head } from '@inertiajs/react';
-import { BackLink } from '@/components/back-link';
 import { Button } from '@/components/catalyst/button';
 import { Description, ErrorMessage, Field, FieldGroup, Fieldset, Label } from '@/components/catalyst/fieldset';
 import { Heading } from '@/components/catalyst/heading';
@@ -7,13 +6,13 @@ import { Input } from '@/components/catalyst/input';
 import { Select } from '@/components/catalyst/select';
 import { Text } from '@/components/catalyst/text';
 import AppLayout from '@/layouts/app-layout';
+import { crumbs } from '@/lib/crumbs';
 
 export default function Create() {
     return (
         <>
             <Head title="Invite user" />
-            <BackLink href="/users">Users</BackLink>
-            <Heading className="mt-4">Invite user</Heading>
+            <Heading>Invite user</Heading>
             <Text className="mt-2">You'll get a link to send them. It works once, for 7 days.</Text>
             <Form action="/invitations" method="post" className="mt-10 max-w-xl">
                 {({ errors, processing }) => (
@@ -63,4 +62,4 @@ export default function Create() {
     );
 }
 
-Create.layout = AppLayout;
+Create.layout = () => [AppLayout, crumbs({ name: 'Invite user' })];
