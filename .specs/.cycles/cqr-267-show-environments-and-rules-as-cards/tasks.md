@@ -5,10 +5,15 @@ CQR-267. See [`plan.md`](./plan.md). Markers: `[ ]` to do, `[-]` in progress, `[
 Branch: `feat/rules-as-cards`, cut from `feat/flag-page-tabs`. One commit per task, with its
 checkbox update in the same commit.
 
-- [ ] **1. Split the Overview into two cards**
+- [x] **1. Split the Overview into two cards**
   - Build approach 1. The rules keep their sentences.
   - Done when: all seven gates pass.
   - Commit: `feat(CQR-267): put environments and rules in two cards`.
+  - Result, 2026-12-16: `LinkTabs`, the environment tabs and the Test page's two tabs share
+    `tabClass`. A flag with no rules says "No rules. Everyone gets the default value" in the
+    last row, where the canvas says it twice. The rows are read once, in `Flags/Show`. All
+    seven gates pass, with 505 cargo tests and 367 Vitest. Looked at in the browser at
+    1280 px.
 - [ ] **2. Draw each rule as a card**
   - Write the `targeting-rules` tests. See them fail, then build approach 2.
   - Done when: all seven gates pass.
