@@ -44,7 +44,9 @@ checkbox update in the same commit.
   - Commit: `docs(CQR-265): record the as-built flag list`.
   - Result, 2026-12-16: updated the six files, and `product.md`, which said the list
     shows where each flag is on.
-- [ ] **5. Open the PR and update Linear**
+- [x] **5. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/lists-in-cards`, stacked on #63.
   - Move CQR-265 to In Review and link the PR.
   - Commit: `docs(CQR-265): hand off the cycle`.
+  - Result, 2026-12-16: [PR #64](https://github.com/qreidt/rs-feature-flags/pull/64) against
+    `feat/lists-in-cards`. CQR-265 is In Review with the PR linked. Merging is the user's call.
