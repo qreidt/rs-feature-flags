@@ -38,7 +38,9 @@ checkbox update in the same commit.
     `features/admin-ui/redesign.md` and `.cycles/README.md`.
   - Commit: `docs(CQR-270): record the as-built review`.
   - Result, 2026-12-16: updated the six files.
-- [ ] **4. Open the PR and update Linear**
+- [x] **4. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/rule-dialog`, stacked on #68.
   - Move CQR-270 to In Review and link the PR.
   - Commit: `docs(CQR-270): hand off the cycle`.
+  - Result, 2026-12-16: [PR #69](https://github.com/qreidt/rs-feature-flags/pull/69) against
+    `feat/rule-dialog`. CQR-270 is In Review with the PR linked. Merging is the user's call.
