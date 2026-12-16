@@ -37,7 +37,7 @@ export type Flag = {
     updated_at: string;
     /** Only when the server loaded it: null for a flag in no project. */
     project?: Project | null;
-    /** Only when the server loaded it, with its rows for the list's badges. */
+    /** Only when the server loaded it, with its rows for the list. */
     published_revision?: FlagRevision | null;
 };
 
@@ -275,6 +275,8 @@ export type FlagEnvironment = {
     created_at: string;
     updated_at: string;
     targeting_rules?: TargetingRule[];
+    /** Only on the flag list, which loads no rules. */
+    targeting_rules_count?: number;
 };
 
 export type Operator =

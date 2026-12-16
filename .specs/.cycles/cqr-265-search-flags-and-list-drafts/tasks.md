@@ -23,13 +23,21 @@ checkbox update in the same commit.
     `FlagFilter::matching` and `FlagFilter::drafts` returning a `Builder<Flag>` that the list
     and `FlagCounts` share. The rule count test replaces the one for the environment badges.
     `cargo test` 501, `clippy` and `fmt` clean.
-- [ ] **3. Lay out the flag list**
+- [x] **3. Lay out the flag list**
   - Write the `activeRules` and `flagsHref` tests and see them fail.
   - Build approach 3.
   - Check in the built-in browser at 375 px and 1280 px, light and dark, as the seeded
     viewer, editor and admin.
   - Done when: all seven gates pass.
   - Commit: `feat(CQR-265): search the flag list and show its drafts`.
+  - Result, 2026-12-16: `activeRules` and `flagsHref` tests failed first, then passed. All
+    seven gates pass, with 501 cargo tests and 354 Vitest. Checked in the built-in browser at
+    1280 px and 375 px, light and dark. The search keeps its focus while typing and adds no
+    history entry. "Show all flags" clears every filter. A JSON flag's Default is blank. A
+    viewer gets no Create flag.
+  - Paging was checked with the page size set to 1 for the check, since the development data
+    has two flags: page 2 of `?project=checkout` kept the project. A draft opened from the
+    flag page appeared under Drafts, and left it when discarded.
 - [ ] **4. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `roadmap.md`, `.specs/README.md`, `features/admin-ui/README.md`,
     `features/admin-ui/redesign.md` and `.cycles/README.md`.

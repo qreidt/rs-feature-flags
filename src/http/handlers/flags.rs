@@ -153,12 +153,11 @@ pub async fn index(Query(filter): Query<FlagFilter>) -> laravel::Result<Page> {
         all: filter.matching().count().await?,
         drafts: filter.drafts().count().await?,
     };
-    let environments = Environment::query().order_by(Environment::id.asc()).get().await?;
     let projects = projects().await?;
 
     Ok(inertia::render(
         "Flags/Index",
-        props! { flags, counts, environments, projects, filter },
+        props! { flags, counts, projects, filter },
     ))
 }
 
