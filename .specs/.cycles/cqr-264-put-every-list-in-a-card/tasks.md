@@ -18,10 +18,14 @@ task, with its checkbox update in the same commit.
     976 px of table in 327; at 1280 the nine lists in light, and Saved groups and Users in
     dark; the create buttons per role, none for the viewer, three for the editor, all for
     the admin. All seven gates pass: `cargo test` 498, `npm test` 345 in the repo.
-- [ ] **2. Update `.specs/` to as-built (mandatory)**
+- [x] **2. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `roadmap.md`, `.specs/README.md`, `features/admin-ui/README.md`,
     `features/admin-ui/redesign.md` and `.cycles/README.md`.
   - Commit: `docs(CQR-264): record the as-built lists`.
+  - Result, 2026-12-16: `architecture.md` gains the CQR-264 block; `roadmap.md` and
+    `.specs/README.md` the Redesign sentence and status; `features/admin-ui/README.md` the
+    cards decision; `redesign.md` this ticket's as-built notes; `.cycles/README.md` this
+    cycle's entry.
 - [ ] **3. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/group-sidebar-and-top-bar`, stacked on #62.
   - Move CQR-264 to In Review and link the PR.

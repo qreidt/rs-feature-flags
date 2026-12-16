@@ -434,6 +434,16 @@ merged as PR #9:
   from `lib/crumbs.ts`. It has to be an arrow function, since that's how Inertia tells it
   from a component. `BackLink` is gone.
 
+**Implemented (CQR-264),** built 2026-12-16 in the cycle
+[`cqr-264-put-every-list-in-a-card`](./.cycles/cqr-264-put-every-list-in-a-card/plan.md):
+
+- `components/card.tsx` has `Card`, the app's one card, which sets the kit's `--gutter`,
+  and `TableCard`, a card around the kit's `Table` with `bleed`, so the table runs to the
+  card's edges and scrolls sideways inside it. `TableCard` is `relative`, which keeps an
+  `sr-only` column header from widening the page.
+- `components/page-header.tsx` is a list page's title, its one line and its action. The
+  nine lists apart from Flags use both; the audit log, a list, sits in a plain `Card`.
+
 ## Auth
 
 **Implemented:** `src/app.rs` configures a session guard for the `User` model.
