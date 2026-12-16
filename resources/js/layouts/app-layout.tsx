@@ -1,17 +1,5 @@
 import { ArrowRightStartOnRectangleIcon, ChevronUpIcon } from '@heroicons/react/16/solid';
-import {
-    BellAlertIcon,
-    ClockIcon,
-    CodeBracketSquareIcon,
-    FlagIcon,
-    FolderIcon,
-    HomeIcon,
-    KeyIcon,
-    Square3Stack3DIcon,
-    TagIcon,
-    UserGroupIcon,
-    UsersIcon,
-} from '@heroicons/react/20/solid';
+import { FlagIcon } from '@heroicons/react/20/solid';
 import { usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { Avatar } from '@/components/catalyst/avatar';
@@ -22,32 +10,13 @@ import {
     SidebarBody,
     SidebarFooter,
     SidebarHeader,
+    SidebarHeading,
     SidebarItem,
     SidebarLabel,
     SidebarSection,
 } from '@/components/catalyst/sidebar';
 import { SidebarLayout } from '@/components/catalyst/sidebar-layout';
-
-/** `can` names the ability that shows an item; the rest show to everyone. */
-const navigation: { name: string; href: string; icon: typeof HomeIcon; can?: 'manage_users' | 'manage_webhooks' }[] = [
-    { name: 'Dashboard', href: '/dashboard', icon: HomeIcon },
-    { name: 'Flags', href: '/flags', icon: FlagIcon },
-    { name: 'Projects', href: '/projects', icon: FolderIcon },
-    { name: 'Saved groups', href: '/saved-groups', icon: UserGroupIcon },
-    { name: 'Attributes', href: '/attributes', icon: TagIcon },
-    { name: 'Environments', href: '/environments', icon: Square3Stack3DIcon },
-    { name: 'SDK connections', href: '/sdk-connections', icon: CodeBracketSquareIcon },
-    { name: 'API keys', href: '/api-keys', icon: KeyIcon },
-    { name: 'Webhooks', href: '/webhooks', icon: BellAlertIcon, can: 'manage_webhooks' },
-    { name: 'Users', href: '/users', icon: UsersIcon, can: 'manage_users' },
-    { name: 'Audit log', href: '/audit-log', icon: ClockIcon },
-];
-
-function isCurrent(url: string, href: string) {
-    const path = url.split('?')[0];
-
-    return path === href || path.startsWith(`${href}/`);
-}
+import { currentItem, visibleGroups } from '@/lib/navigation';
 
 function initials(name: string) {
     return name
@@ -75,7 +44,7 @@ function AccountMenu({ anchor }: { anchor: 'top start' | 'bottom end' }) {
 export default function AppLayout({ children }: { children: ReactNode }) {
     const { url, props } = usePage();
     const user = props.auth.user;
-    const links = navigation.filter((item) => !item.can || props.auth.can[item.can]);
+    const current = currentItem(url);
 
     return (
         <SidebarLayout
@@ -104,14 +73,17 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                     </SidebarHeader>
 
                     <SidebarBody>
-                        <SidebarSection>
-                            {links.map((item) => (
-                                <SidebarItem key={item.href} href={item.href} current={isCurrent(url, item.href)}>
-                                    <item.icon />
-                                    <SidebarLabel>{item.name}</SidebarLabel>
-                                </SidebarItem>
-                            ))}
-                        </SidebarSection>
+                        {visibleGroups(props.auth.can).map((group) => (
+                            <SidebarSection key={group.name ?? 'top'}>
+                                {group.name && <SidebarHeading>{group.name}</SidebarHeading>}
+                                {group.items.map((item) => (
+                                    <SidebarItem key={item.href} href={item.href} current={item.href === current?.href}>
+                                        <item.icon />
+                                        <SidebarLabel>{item.name}</SidebarLabel>
+                                    </SidebarItem>
+                                ))}
+                            </SidebarSection>
+                        ))}
                     </SidebarBody>
 
                     {user && (

@@ -5,11 +5,15 @@ CQR-263. See [`plan.md`](./plan.md). Markers: `[ ]` to do, `[-]` in progress, `[
 Branch: `feat/group-sidebar-and-top-bar`, cut from `main`. One commit per task, with its
 checkbox update in the same commit.
 
-- [ ] **1. Group the sidebar**
+- [x] **1. Group the sidebar**
   - Write `lib/navigation.test.ts` and see it fail.
   - Add `lib/navigation.ts` and read it from `AppLayout`, with a heading per group.
   - Done when: `npm test`, `npm run types:check` and `npm run check` pass.
   - Commit: `feat(CQR-263): group the sidebar`.
+  - Result, 2026-12-16: `lib/navigation.test.ts`, 8 tests, failed on the missing module,
+    then passed. Built per approach 1: an item's `also` names the other path it covers, so
+    the invitation form now marks Users as current. The sidebar shows the four groups,
+    still in the kit's layout. `npm test`, `types:check` and `check` pass.
 - [ ] **2. Add the top bar and breadcrumbs**
   - Add `layouts/app-frame.tsx`, `components/breadcrumbs.tsx` and `lib/crumbs.ts`, and move
     the account menu to the top bar.
