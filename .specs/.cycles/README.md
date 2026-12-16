@@ -967,3 +967,12 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   tests, since nothing but markup changed; the browser check measured every table at 375.
   498 Rust tests, 345 Vitest. All seven gates pass. Tasks in
   [tasks.md](./cqr-264-put-every-list-in-a-card/tasks.md).
+- [CQR-265](https://linear.app/cqr/issue/CQR-265/search-flags-and-list-the-ones-with-drafts),
+  folder [cqr-265-search-flags-and-list-drafts/](./cqr-265-search-flags-and-list-drafts/).
+  Search flags and list the ones with drafts, step 3 of 9 for the redesign.
+  **Status: in review** as PR #64 on 2026-12-16, branch `feat/search-flags`, cut from
+  `feat/lists-in-cards`. No question round. Built per
+  [plan.md](./cqr-265-search-flags-and-list-drafts/plan.md): two filters and two counts in
+  `flags::index`, the new columns, `LinkTabs`, and a paginator that keeps a list's filters.
+  501 Rust tests, 354 Vitest. All seven gates pass. Tasks in
+  [tasks.md](./cqr-265-search-flags-and-list-drafts/tasks.md).

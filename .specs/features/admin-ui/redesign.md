@@ -165,11 +165,15 @@ have the canvas's plus icon.
 
 **Accept when**
 
-- [ ] `/flags?search=checkout&status=draft&project=none` applies all three, and page 2
+- [x] `/flags?search=checkout&status=draft&project=none` applies all three, and page 2
       keeps them
-- [ ] Rules in an environment where the flag is off don't count
-- [ ] A draft's unpublished rules don't count
-- [ ] A published or discarded draft leaves the Drafts tab
+- [x] Rules in an environment where the flag is off don't count
+- [x] A draft's unpublished rules don't count
+- [x] A published or discarded draft leaves the Drafts tab
+
+**As-built, 2026-12-16.** The shared paginator linked to a bare `?page=N` and dropped every
+filter, on this list and the audit log, so this ticket fixes it. An empty Drafts tab says
+"No open drafts". The tabs are `components/link-tabs.tsx`, which CQR-266 reuses.
 
 ### CQR-266. Give the flag page four tabs
 

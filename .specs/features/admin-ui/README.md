@@ -91,13 +91,17 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
 - **The dashboard is the home page** (CQR-202, folded into CQR-200). For now it says
   there are no flags yet, with a button to Flags, even when flags exist (CQR-204,
   as-built note 3).
-- **Flags are listed at `/flags`** (CQR-204). A table with the key, a colored type
-  badge, the default value as JSON and the last update, newest update first, 50 per page.
-  An Environments column after the type (CQR-212) has a badge per environment, oldest
-  first, green when the flag is on there and zinc when off, with the state in
-  screen-reader text too. Since CQR-244 the badges, like the flag page's environments
-  and Test attributes, show the published revision, with no visible change. The badges wrap on a narrow table, and the column is left out
-  when there are no environments. Switching stays on the flag page.
+- **Flags are listed at `/flags`** (CQR-204, laid out again in CQR-265). A table, newest
+  update first, 50 per page, with Key, Project, Active rules, a colored Type badge,
+  Default as JSON and Last updated. Active rules counts the published rules in the
+  environments where the flag is on. A JSON flag's Default is blank, since its value is
+  too long to read there. Two tabs, "All flags" and "Drafts", carry their counts under the
+  current search and project. The list doesn't show where a flag is on, so the
+  Environments column of CQR-212 is gone; the flag page has the switches.
+- **The flags list searches by key** (CQR-265). "Search by key" matches any part of the
+  key and runs once typing pauses. The search, the project and the tab combine in the
+  URL, and paging keeps them. With nothing to list: "No flags match" for a search, "No
+  open drafts" for an empty Drafts tab, each with "Show all flags".
   With no flags, the same empty state as the dashboard. Its "Create flag" button opens
   the form.
 - **Each flag has a page at `/flags/{key}`** (CQR-205). The list rows link to it. It
@@ -322,7 +326,7 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   Description. Delete opens "Delete {name}?": with flags, "Move or delete what uses it
   first:", the count as a link and Close; without, "This can't be undone.", Cancel and
   "Delete project". A refused delete from the server shows red above the form.
-- **The flags list filters by project** (CQR-242). A select beside the heading, shown
+- **The flags list filters by project** (CQR-242). A select, beside the search since CQR-265, shown
   when there are projects or a filter is set, offers "All projects", each project by
   name and "No project"; choosing one visits `/flags?project={key}` or `?project=none`,
   so the view can be shared, and an unknown key stays shown in it. A Project column,
@@ -491,3 +495,4 @@ Installed versions, from `package-lock.json`:
 | CQR-262 | Send test and the Deliveries table on the webhook page, implemented |
 | CQR-263 | The grouped sidebar, the top bar and breadcrumbs, implemented |
 | CQR-264 | The page header and the card around each list, implemented |
+| CQR-265 | The flag list's search, its Drafts tab and its Active rules column, implemented |

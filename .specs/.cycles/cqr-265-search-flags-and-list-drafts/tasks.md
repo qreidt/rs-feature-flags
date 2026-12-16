@@ -38,10 +38,12 @@ checkbox update in the same commit.
   - Paging was checked with the page size set to 1 for the check, since the development data
     has two flags: page 2 of `?project=checkout` kept the project. A draft opened from the
     flag page appeared under Drafts, and left it when discarded.
-- [ ] **4. Update `.specs/` to as-built (mandatory)**
+- [x] **4. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `roadmap.md`, `.specs/README.md`, `features/admin-ui/README.md`,
     `features/admin-ui/redesign.md` and `.cycles/README.md`.
   - Commit: `docs(CQR-265): record the as-built flag list`.
+  - Result, 2026-12-16: updated the six files, and `product.md`, which said the list
+    shows where each flag is on.
 - [ ] **5. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/lists-in-cards`, stacked on #63.
   - Move CQR-265 to In Review and link the PR.

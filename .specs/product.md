@@ -34,10 +34,12 @@ Features 1 to 11 are **implemented** and merged (CQR-203 to CQR-262). The other 
 1. **Feature flags.** Each flag has a type (boolean, string, number or JSON), a key, a
    description and a default value. Admins list, create, read, edit and delete flags
    at `/flags`. Key and type are fixed once a flag exists, and delete is permanent.
+   The list counts each flag's active rules, searches by key and has a tab for the flags
+   with an open draft (CQR-265).
 2. **Environments.** Each flag has its own on/off state and rules in every environment.
    Admins list, create, edit and delete environments at `/environments` (CQR-209 and
-   CQR-210), and flip a flag on or off per environment on its page (CQR-211). The flags
-   list shows where each flag is on (CQR-212). A flag starts off everywhere. Off means apps get no value for it there and use their own
+   CQR-210), and flip a flag on or off per environment on its page (CQR-211). A flag
+   starts off everywhere. Off means apps get no value for it there and use their own
    default. Rules per environment come with feature 3.
 3. **Targeting rules.** Ordered rules return a specific value when user attributes match
    conditions like `country = "BR"`. Each rule belongs to one flag in one environment and
