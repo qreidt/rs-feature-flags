@@ -4,16 +4,17 @@ import clsx from 'clsx';
 import { Badge } from '@/components/catalyst/badge';
 import { Button } from '@/components/catalyst/button';
 import { Description, ErrorMessage, Field, Label } from '@/components/catalyst/fieldset';
-import { Heading, Subheading } from '@/components/catalyst/heading';
+import { Subheading } from '@/components/catalyst/heading';
 import { Text, TextLink } from '@/components/catalyst/text';
 import { Textarea } from '@/components/catalyst/textarea';
 import { DiscardDraft } from '@/components/discard-draft';
 import { RevisionStatusBadge } from '@/components/revision-status-badge';
 import { RuleSentence, ServedValue } from '@/components/rule-sentence';
 import AppLayout from '@/layouts/app-layout';
+import FlagLayout from '@/layouts/flag-layout';
 import { crumbs, flagCrumb } from '@/lib/crumbs';
 import { blockedMessage, changesByEnvironment, defaultValueChange, rolloutText } from '@/lib/revision-changes';
-import type { Change, Environment, Flag, FlagRevision } from '@/types';
+import type { Change, Environment, Flag, FlagHeader, FlagRevision, OpenDraft } from '@/types';
 
 const date = new Intl.DateTimeFormat('en', { dateStyle: 'medium' });
 
@@ -125,16 +126,16 @@ function EnvironmentChanges({ environment, changes }: { environment: Environment
     );
 }
 
-type PublishProps = { flag: Flag; revision: FlagRevision; liveNumber: number; changes: number; blockedBy: string[] };
+type PublishProps = { flag: Flag; draft: OpenDraft; live: number; blockedBy: string[] };
 
 /** The comment and Publish, or why there's nothing to publish. Discard sits beside either. */
-function Publish({ flag, revision, liveNumber, changes, blockedBy }: PublishProps) {
-    const discard = <DiscardDraft flag={flag} draft={revision} liveNumber={liveNumber} changes={changes} />;
+function Publish({ flag, draft, live, blockedBy }: PublishProps) {
+    const discard = <DiscardDraft flag={flag} draft={draft} live={live} />;
 
-    if (changes === 0) {
+    if (draft.changes === 0) {
         return (
             <section className="mt-10 max-w-2xl">
-                <Text>There's nothing to publish: this draft serves what revision {liveNumber} does.</Text>
+                <Text>There's nothing to publish: this draft serves what revision {live} does.</Text>
                 <div className="mt-4">{discard}</div>
             </section>
         );
@@ -142,7 +143,7 @@ function Publish({ flag, revision, liveNumber, changes, blockedBy }: PublishProp
 
     return (
         <Form
-            action={`/flags/${flag.key}/revisions/${revision.number}/publications`}
+            action={`/flags/${flag.key}/revisions/${draft.number}/publications`}
             method="post"
             className="mt-10 max-w-2xl"
         >
@@ -171,6 +172,7 @@ function Publish({ flag, revision, liveNumber, changes, blockedBy }: PublishProp
 
 type ShowProps = {
     flag: Flag;
+    header: FlagHeader;
     /** With its creator. */
     revision: FlagRevision;
     /** The revision published just before it, which it's compared with. Null for revision 1. */
@@ -182,19 +184,17 @@ type ShowProps = {
     blocked_by: string[];
     /** A past published revision, which can come back as a new draft. */
     restorable: boolean;
-    /** The open draft's number, which has to go before anything is restored. */
-    open_draft: number | null;
 };
 
 /** Restore, or why not yet: a restored revision opens as a draft, so an open draft goes first. */
-function Restore({ flag, revision, openDraft }: { flag: Flag; revision: FlagRevision; openDraft: number | null }) {
+function Restore({ flag, revision, draft }: { flag: Flag; revision: FlagRevision; draft: OpenDraft | null }) {
     const [restoring, setRestoring] = useState(false);
 
-    if (openDraft !== null) {
+    if (draft) {
         return (
             <Text className="mt-10">
                 Discard the open draft first:{' '}
-                <TextLink href={`/flags/${flag.key}/revisions/${openDraft}`}>revision {openDraft}</TextLink>.
+                <TextLink href={`/flags/${flag.key}/revisions/${draft.number}`}>revision {draft.number}</TextLink>.
             </Text>
         );
     }
@@ -231,13 +231,13 @@ function comparedWith(flag: Flag, base: FlagRevision | null): string {
 
 export default function Show({
     flag,
+    header,
     revision,
     base,
     changes,
     environments,
     blocked_by,
     restorable,
-    open_draft,
 }: ShowProps) {
     const canEdit = usePage().props.auth.can.manage_flags;
     const byEnvironment = changesByEnvironment(changes);
@@ -247,8 +247,8 @@ export default function Show({
     return (
         <>
             <Head title={`Revision ${revision.number} · ${flag.key}`} />
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                <Heading>Revision {revision.number}</Heading>
+            <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-2">
+                <Subheading>Revision {revision.number}</Subheading>
                 <RevisionStatusBadge flag={flag} revision={revision} />
             </div>
             <Text className="mt-1">
@@ -289,25 +289,22 @@ export default function Show({
                     ))}
                 </ul>
             </section>
-            {restorable && canEdit && <Restore flag={flag} revision={revision} openDraft={open_draft} />}
-            {isDraft && canEdit && base && (
-                <Publish
-                    flag={flag}
-                    revision={revision}
-                    liveNumber={base.number}
-                    changes={changes.length}
-                    blockedBy={blocked_by}
-                />
+            {restorable && canEdit && <Restore flag={flag} revision={revision} draft={header.draft} />}
+            {isDraft && canEdit && header.draft && (
+                <Publish flag={flag} draft={header.draft} live={header.live} blockedBy={blocked_by} />
             )}
         </>
     );
 }
 
-Show.layout = ({ flag, revision }: ShowProps) => [
-    AppLayout,
-    crumbs(
-        flagCrumb(flag),
-        { name: 'Revisions', href: `/flags/${flag.key}/revisions` },
-        { name: `Revision ${revision.number}` },
-    ),
+Show.layout = ({ flag, header, revision }: ShowProps) => [
+    [
+        AppLayout,
+        crumbs(
+            flagCrumb(flag),
+            { name: 'History', href: `/flags/${flag.key}/revisions` },
+            { name: `Revision ${revision.number}` },
+        ),
+    ],
+    [FlagLayout, { flag, header, tab: 'history' }],
 ];

@@ -7,10 +7,10 @@ use serde::Serialize;
 use serde_json::json;
 
 use crate::actions;
-use crate::actions::revisions::Snapshot;
+use crate::actions::revisions::{Heads, Snapshot};
 use crate::models::{
-    Attribute, AuditEvent, Environment, Flag, FlagEnvironment, FlagPolicy, FlagRevision, GroupSummary, Project,
-    RevisionStatus, User, ValueType,
+    Attribute, Environment, Flag, FlagEnvironment, FlagPolicy, FlagRevision, GroupSummary, Project, RevisionStatus,
+    User, ValueType,
 };
 
 pub mod environments;
@@ -205,17 +205,56 @@ pub async fn store(
     Ok(redirect!(show, &flag))
 }
 
-/// The live revision, and the draft with how many changes it holds when one is open.
-pub async fn show(mut flag: Flag) -> laravel::Result<Page> {
-    flag.load(Flag::project).await?;
-    let live = FlagRevision::find_with_rows(flag.live_revision_id()?).await?;
-    let draft = match actions::revisions::open_draft(&flag).await? {
-        Some(draft) => Some(FlagRevision::find_with_rows(draft.id).await?),
-        None => None,
-    };
-    let changes = draft.as_ref().map_or(0, |draft| {
-        actions::revisions::diff(&Snapshot::from(&live), &Snapshot::from(draft)).len()
-    });
+/// `?view=live` shows the live revision while a draft is open. Without it, a tab shows the draft.
+#[laravel::query]
+pub struct RevisionView {
+    #[validate(one_of("live"))]
+    pub view: Option<String>,
+}
+
+/// What every tab of a flag's page says above its own content.
+#[derive(Serialize)]
+pub struct Header {
+    project: Option<Project>,
+    /// The live revision's number.
+    live: i32,
+    draft: Option<OpenDraft>,
+    /// Whether the tab shows the live revision though a draft is open.
+    viewing_live: bool,
+}
+
+#[derive(Serialize)]
+struct OpenDraft {
+    number: i32,
+    changes: usize,
+}
+
+impl Header {
+    pub fn viewing(mut self, view: &RevisionView) -> Self {
+        self.viewing_live = self.draft.is_some() && view.view.is_some();
+        self
+    }
+}
+
+pub async fn header(flag: &Flag, heads: &Heads) -> laravel::Result<Header> {
+    let live = Snapshot::from(&heads.live);
+
+    Ok(Header {
+        project: flag.project().first().await?,
+        live: heads.live.number,
+        draft: heads.draft.as_ref().map(|draft| OpenDraft {
+            number: draft.number,
+            changes: actions::revisions::diff(&live, &Snapshot::from(draft)).len(),
+        }),
+        viewing_live: false,
+    })
+}
+
+/// The Overview tab. It gets both revisions, so the draft can be told from what apps have.
+pub async fn show(flag: Flag, Query(view): Query<RevisionView>) -> laravel::Result<Page> {
+    let heads = actions::revisions::heads(&flag).await?;
+    let header = header(&flag, &heads).await?.viewing(&view);
+    let Heads { live, draft } = heads;
     let environments = Environment::query().order_by(Environment::id.asc()).get().await?;
     let saved_groups = GroupSummary::named_in(
         [Some(&live), draft.as_ref()]
@@ -227,16 +266,10 @@ pub async fn show(mut flag: Flag) -> laravel::Result<Page> {
     )
     .await?;
     let attributes = Attribute::schema().await?;
-    let recent_events = AuditEvent::query()
-        .filter(AuditEvent::subject_type.eq("flag") & AuditEvent::subject_id.eq(flag.id))
-        .order_by(AuditEvent::id.desc())
-        .limit(5)
-        .get()
-        .await?;
 
     Ok(inertia::render(
         "Flags/Show",
-        props! { flag, live, draft, changes, environments, saved_groups, attributes, recent_events },
+        props! { flag, header, live, draft, environments, saved_groups, attributes },
     ))
 }
 

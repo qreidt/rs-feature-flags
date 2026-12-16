@@ -599,14 +599,14 @@ async fn subjects_that_still_exist_link_to_their_pages(app: Application) -> lara
 }
 
 #[laravel::test]
-async fn the_flag_page_sends_its_last_five_events(app: Application) -> laravel::Result<()> {
+async fn a_flags_history_sends_its_last_five_events(app: Application) -> laravel::Result<()> {
     let editor = User::factory().editor().create().await?;
     let flag = checkout().await?;
     let other = create!(Flag::factory() { key: "other" }).await?;
     record(&editor, &flag, 7).await?;
     audit::record(&editor, "flag.created", &other, json!({})).await?;
 
-    app.get("/flags/checkout-redesign")
+    app.get("/flags/checkout-redesign/revisions")
         .acting_as(&editor)
         .await
         .assert_inertia()

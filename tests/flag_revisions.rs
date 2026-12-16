@@ -710,6 +710,67 @@ async fn only_an_open_draft_can_be_discarded(app: Application) -> laravel::Resul
     Ok(())
 }
 
+/// What every tab of a flag in no project says above its own content.
+fn header(live: i32, draft: Option<(i32, usize)>, viewing_live: bool) -> Value {
+    json!({
+        "project": null,
+        "live": live,
+        "draft": draft.map(|(number, changes)| json!({ "number": number, "changes": changes })),
+        "viewing_live": viewing_live,
+    })
+}
+
+#[laravel::test]
+async fn every_tab_has_the_same_header(app: Application) -> laravel::Result<()> {
+    let viewer = User::factory().viewer().create().await?;
+    let editor = User::factory().editor().create().await?;
+    checkout_live().await?;
+    let tabs = ["/flags/checkout-redesign", "/flags/checkout-redesign/revisions"];
+
+    for tab in tabs {
+        app.get(tab)
+            .acting_as(&viewer)
+            .await
+            .assert_inertia()
+            .equals("flag.key", "checkout-redesign")
+            .equals("header", header(1, None, false));
+    }
+
+    toggle_staging(&app).acting_as(&editor).await;
+    for tab in tabs {
+        app.get(tab)
+            .acting_as(&viewer)
+            .await
+            .assert_inertia()
+            .equals("header", header(1, Some((2, 1)), false));
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_live_view_counts_only_while_a_draft_is_open(app: Application) -> laravel::Result<()> {
+    let editor = User::factory().editor().create().await?;
+    checkout_live().await?;
+    let viewing_live = async |query: &str| {
+        let page = app
+            .get(format!("/flags/checkout-redesign{query}"))
+            .acting_as(&editor)
+            .await
+            .assert_inertia();
+
+        page.prop("header.viewing_live").cloned()
+    };
+    assert_eq!(viewing_live("?view=live").await, Some(json!(false)));
+
+    toggle_staging(&app).acting_as(&editor).await;
+    assert_eq!(viewing_live("?view=live").await, Some(json!(true)));
+    assert_eq!(viewing_live("?view=nope").await, Some(json!(false)));
+    assert_eq!(viewing_live("").await, Some(json!(false)));
+
+    Ok(())
+}
+
 #[laravel::test]
 async fn the_flag_page_shows_the_draft_and_how_many_changes_it_holds(app: Application) -> laravel::Result<()> {
     let user = User::factory().editor().create().await?;
@@ -720,7 +781,7 @@ async fn the_flag_page_shows_the_draft_and_how_many_changes_it_holds(app: Applic
         .await
         .assert_inertia()
         .equals("draft", Value::Null)
-        .equals("changes", 0);
+        .equals("header", header(1, None, false));
 
     toggle_staging(&app).acting_as(&user).await;
     app.put(format!("{PRODUCTION_RULES}/{}", rules[0].id))
@@ -736,7 +797,7 @@ async fn the_flag_page_shows_the_draft_and_how_many_changes_it_holds(app: Applic
         .equals("draft.status", "draft")
         .has_count("draft.flag_environments", 2)
         .equals("draft.flag_environments.0.targeting_rules.0.value", false)
-        .equals("changes", 2)
+        .equals("header", header(1, Some((2, 2)), false))
         .equals("live.number", 1)
         .has_count("live.flag_environments", 1);
 
@@ -1187,7 +1248,7 @@ async fn the_review_page_offers_restore_on_a_past_published_revision(app: Applic
         .await
         .assert_inertia()
         .equals("restorable", true)
-        .equals("open_draft", Value::Null);
+        .equals("header.draft", Value::Null);
     page(2).await.assert_inertia().equals("restorable", false);
 
     toggle_staging(&app).acting_as(&editor).await;
@@ -1195,7 +1256,7 @@ async fn the_review_page_offers_restore_on_a_past_published_revision(app: Applic
         .acting_as(&editor)
         .json(json!({ "enabled": false }))
         .await;
-    page(1).await.assert_inertia().equals("open_draft", 3);
+    page(1).await.assert_inertia().equals("header.draft.number", 3);
 
     Ok(())
 }

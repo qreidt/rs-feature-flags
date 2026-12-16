@@ -35,10 +35,24 @@ export type Flag = {
     published_revision_id: number | null;
     created_at: string;
     updated_at: string;
-    /** Only when the server loaded it: null for a flag in no project. */
-    project?: Project | null;
     /** Only when the server loaded it, with its rows for the list. */
     published_revision?: FlagRevision | null;
+};
+
+/** What every tab of a flag's page says above its own content. */
+export type FlagHeader = {
+    project: Project | null;
+    /** The live revision's number. */
+    live: number;
+    draft: OpenDraft | null;
+    /** Whether the tab shows the live revision though a draft is open. */
+    viewing_live: boolean;
+};
+
+export type OpenDraft = {
+    number: number;
+    /** How many changes it holds over the live revision. */
+    changes: number;
 };
 
 /** Only the flag's pointer says which published revision is live. */

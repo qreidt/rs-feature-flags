@@ -2,14 +2,13 @@ import { router } from '@inertiajs/react';
 import { useState } from 'react';
 import { Button } from '@/components/catalyst/button';
 import { Dialog, DialogActions, DialogDescription, DialogTitle } from '@/components/catalyst/dialog';
-import type { Flag, FlagRevision } from '@/types';
+import type { Flag, OpenDraft } from '@/types';
 
 type DiscardDraftProps = {
     flag: Flag;
-    draft: FlagRevision;
+    draft: OpenDraft;
     /** The live revision's number, which apps keep. */
-    liveNumber: number;
-    changes: number;
+    live: number;
 };
 
 function droppedSentence(changes: number): string {
@@ -21,7 +20,7 @@ function droppedSentence(changes: number): string {
 }
 
 /** Discard, behind a dialog: the draft stays in the history, and apps keep the live revision. */
-export function DiscardDraft({ flag, draft, liveNumber, changes }: DiscardDraftProps) {
+export function DiscardDraft({ flag, draft, live }: DiscardDraftProps) {
     const [open, setOpen] = useState(false);
     const [discarding, setDiscarding] = useState(false);
 
@@ -34,12 +33,12 @@ export function DiscardDraft({ flag, draft, liveNumber, changes }: DiscardDraftP
     return (
         <>
             <Button plain onClick={() => setOpen(true)}>
-                Discard
+                Discard draft
             </Button>
             <Dialog open={open} onClose={setOpen}>
                 <DialogTitle>Discard revision {draft.number}?</DialogTitle>
                 <DialogDescription>
-                    {droppedSentence(changes)} Apps keep revision {liveNumber}. The draft stays in the history as
+                    {droppedSentence(draft.changes)} Apps keep revision {live}. The draft stays in the history as
                     Discarded.
                 </DialogDescription>
                 <DialogActions>

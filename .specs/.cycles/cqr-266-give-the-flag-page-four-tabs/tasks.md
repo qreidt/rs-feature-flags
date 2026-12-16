@@ -5,11 +5,16 @@ CQR-266. See [`plan.md`](./plan.md). Markers: `[ ]` to do, `[-]` in progress, `[
 Branch: `feat/flag-page-tabs`, cut from `feat/search-flags`. One commit per task, with its
 checkbox update in the same commit.
 
-- [ ] **1. Share one header between Overview and History**
+- [x] **1. Share one header between Overview and History**
   - Write `lib/flag-tabs.test.ts`, the header and `?view=live` tests, and move the recent
     events test to the history. See them fail, then build approach 1.
   - Done when: all seven gates pass.
   - Commit: `feat(CQR-266): share one header between a flag's pages`.
+  - Result, 2026-12-16: the `flagTabs`, header, `?view=live` and recent events tests failed
+    first, then passed. `?view=live` is a `viewing` step on `Header`, so History and the
+    revision page don't pass a view. The flag's project moved from `flag` to `header`, and
+    `flag.project` left the TypeScript type. All seven gates pass, with 503 cargo tests and
+    358 Vitest. Both pages looked at in the browser with and without a draft.
 - [ ] **2. Review the draft on its own tab**
   - Move the review tests to `/draft` and add the empty one. See them fail, then build
     approach 2.
