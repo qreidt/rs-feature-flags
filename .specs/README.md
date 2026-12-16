@@ -1,6 +1,6 @@
 # rs-feature-flags canonical spec
 
-Snapshot date: 2026-12-07. First snapshot 2026-12-04, seeded by the CQR-196 cycle.
+Snapshot date: 2026-12-16. First snapshot 2026-12-04, seeded by the CQR-196 cycle.
 
 This directory is the canonical product and architecture spec for `rs-feature-flags`. It
 describes what the service is meant to be, what is implemented, and what is planned.
@@ -143,8 +143,8 @@ describes what the service is meant to be, what is implemented, and what is plan
   schema (CQR-257). The flag page's Test attributes is a typed field per attribute,
   with Edit as JSON for other keys, and stays a JSON textarea with none declared
   (CQR-258)
-- In progress: feature 11, Live updates, CQR-259 to CQR-262, as stacked PRs, the first
-  against `main`. `GET /api/sdk/{client_key}/stream` answers with server-sent events:
+- Done: feature 11, Live updates, CQR-259 to CQR-262, squash-merged into `main` as PRs
+  #58 to #61, which completes v2 · Team features. `GET /api/sdk/{client_key}/stream` answers with server-sent events:
   a `payload` event carrying the payload's ETag on connect, and another whenever a change
   gives the connection's payload a new ETag. One `watch-sdk-payloads` tick per server
   process reads the payload version and the live connections once a second while any
@@ -169,9 +169,13 @@ describes what the service is meant to be, what is implemented, and what is plan
   minute, 5 minutes, 30 minutes and 2 hours, and recorded. The webhook's page lists
   the last 20 attempts and has Send test, which queues a `ping` and watches for it
   (CQR-262)
+- In progress: the Redesign milestone, CQR-263 to CQR-271, as stacked PRs, the first
+  against `main`. It adds no feature. The sidebar groups its links under Features,
+  Delivery and Admin, and a top bar holds breadcrumbs and the account menu on every page
+  (CQR-263)
 - Not implemented yet: the other 5 roadmap features
-- Build status, 2026-12-11, on `feat/deliver-webhooks`: `npm run types:check`,
-  `npm run check`, `npm test` (337 tests), `npm run build`, `cargo fmt --check`,
+- Build status, 2026-12-16, on `feat/group-sidebar-and-top-bar`: `npm run types:check`,
+  `npm run check`, `npm test` (345 tests), `npm run build`, `cargo fmt --check`,
   `cargo clippy --all-targets` and `cargo test` (498 tests) all pass
 
 ## Document map
@@ -185,6 +189,8 @@ describes what the service is meant to be, what is implemented, and what is plan
   Linear issue
 - [features/admin-ui/README.md](./features/admin-ui/README.md): the web admin built on
   the Catalyst kit
+- [features/admin-ui/redesign.md](./features/admin-ui/redesign.md): the plan behind
+  CQR-263 to CQR-271
 
 ## Sources
 

@@ -84,10 +84,9 @@ always expect JSON, whatever the `Accept` header, so their 401s and 422s are JSO
   `@inertiajs/core`'s `InertiaConfig`, so `usePage().props` is typed everywhere
   (CQR-201).
 
-- `resources/js/layouts/app-layout.tsx`: the sidebar shell (CQR-200), attached as
-  `Page.layout = AppLayout`. The header is the shared `name`, the nav has Dashboard,
-  Flags, Projects (since CQR-241), Environments, SDK connections, API keys and, for
-  admins, Users (since CQR-237), and the user menu holds Sign out.
+- `resources/js/layouts/app-layout.tsx`: the shell (CQR-200), attached as
+  `Page.layout = AppLayout`, with the shared `name` above the nav. CQR-263 rebuilt it;
+  see the end of this section.
 - `resources/js/pages/Dashboard.tsx`: the home page, an empty state for now (CQR-202).
 - The starter's Welcome page, its WebGPU terrain, `resources/images/`, the `vgpu`
   packages and the WGSL Vite plugin are gone (CQR-202).
@@ -109,7 +108,7 @@ Built 2026-12-05 in the cycle
 - `src/http/handlers/flags.rs`: `index` serves `GET /flags`, behind `Authenticate`,
   newest update first, by `updated_at` then `id` descending, with `paginate(50)`.
 - `resources/js/pages/Flags/Show.tsx` and `flags::show` (CQR-205, merged): the flag
-  page at `/flags/{key}`, with a back link, the key and type badge, and a description
+  page at `/flags/{key}`, with a back link until CQR-263, the key and type badge, and a description
   list of the description, type, default value (indented JSON for the json type) and
   dates. `Flag` is bound by key through `#[model(route_key = "key")]`, so an unknown
   key or a numeric id is a 404. List rows link to it.
@@ -417,6 +416,23 @@ merged as PR #9:
 - Since CQR-232, `index` also passes `app_url`, and the callout adds "Try it:" with its
   own `CopyButton` above a `curl` call to `POST /api/evaluations` with the new secret,
   in a `pre` that scrolls sideways. `resources/js/lib/evaluation-curl.ts` builds it.
+
+**Implemented (CQR-263),** built 2026-12-16 in the cycle
+[`cqr-263-group-the-sidebar-and-add-a-top-bar`](./.cycles/cqr-263-group-the-sidebar-and-add-a-top-bar/plan.md):
+
+- `lib/navigation.ts` holds the sidebar's groups as data: each item's href, icon, the
+  ability that shows it (`can`) and another path it covers (`also`, `/invitations` for
+  Users). `visibleGroups(can)` and `currentItem(url)` read it, with 8 Vitest tests.
+- `layouts/app-frame.tsx` is the frame: a fixed sidebar from `lg` up, the same sidebar in
+  a drawer below it, a top bar, and the page at `max-w-6xl`. It replaces the kit's
+  `SidebarLayout`, which has no slot for a top bar and stays as shipped, unused.
+- The top bar has `components/breadcrumbs.tsx` on the left and the account menu, with the
+  name, email and Sign out, on the right. Below `sm` the trail is the page and its parent.
+- The first crumb is the current sidebar item. A page names the rest with a layout
+  function, which Inertia calls with the page's props on the server and the client:
+  `Edit.layout = ({ flag }) => [AppLayout, crumbs(flagCrumb(flag), { name: 'Edit' })]`,
+  from `lib/crumbs.ts`. It has to be an arrow function, since that's how Inertia tells it
+  from a component. `BackLink` is gone.
 
 ## Auth
 
@@ -1631,7 +1647,7 @@ and on each push to `main`.
 | `npm run types:check` | `tsc --noEmit` over `resources/js/**` and `sdk/src/**`, strict                                           |
 | `npm run check`       | `vp check`. Lint with `denyWarnings`, `typeAware` and `typeCheck`. Format with 4-space indent, single quotes, print width 120. Markdown and `resources/views/` are not formatted |
 | `npm run build`       | Production frontend build                                                                                |
-| `npm test`            | `vp test`, the Vitest 5.1 bundled with Vite+, run once over `resources/js/**/*.test.ts` and `sdk/src/**/*.test.ts`. Unit tests only, no DOM. Today: the 15-row `isAppHref` table (CQR-198), the 9-row `defaultValueText` table (CQR-207), the 5-row `enabledEnvironmentIds` table (CQR-212), the 9-row `describeCondition` table (CQR-215) the 7-row `valuesFromText` and 4-row `valuesText` tables (CQR-216) and the `describeReason` table (CQR-219, 6 rows since CQR-244) and the 3-row `describeRollout` table (CQR-222), and the SDK's 90 evaluation cases (25 of them group cases since CQR-254), 13 bucket cases and 8 direct checks in `sdk/src/evaluate.test.ts` (CQR-231), and the 3-row `sdkSnippet` test and the client's 10 tests in `sdk/src/client.test.ts` (CQR-233), and the 3-row `evaluationCurl` test (CQR-232), and the 10 rows of `revision-changes.test.ts` (CQR-246), and the 32 rows of `audit-events.test.ts`, one per action plus the flag page's short forms and an unknown action (CQR-249, 35 since CQR-251), and the 12 rows of `saved-groups.test.ts` (CQR-251), and the 5-row `groupKindOf` table and 8 `describeCondition` rows with groups (CQR-253), and the SDK's 3 prototype-key checks and the client's 2 group tests (CQR-254), and the 7-row `describeUse` table and 5 attribute sentences in `audit-events.test.ts` (CQR-256), and the 6-row `operatorsFor` table and 9-row `strayAttributes` table (CQR-257), and 15 `attributesFromFields` and 15 `fieldsFromAttributes` rows in `test-attributes.test.ts` (CQR-258), and the client's 15 streaming tests with a fake server and a fake `EventSource` and the snippet's streaming row (CQR-260), and 4 webhook sentences in `audit-events.test.ts`, its unknown-action row now `experiment.created` (CQR-261), 337 in all. A `.claude/worktrees/` copy of the repo on disk adds its own tests to the run, so the local count can read higher |
+| `npm test`            | `vp test`, the Vitest 5.1 bundled with Vite+, run once over `resources/js/**/*.test.ts` and `sdk/src/**/*.test.ts`. Unit tests only, no DOM. Today: the 15-row `isAppHref` table (CQR-198), the 9-row `defaultValueText` table (CQR-207), the 5-row `enabledEnvironmentIds` table (CQR-212), the 9-row `describeCondition` table (CQR-215) the 7-row `valuesFromText` and 4-row `valuesText` tables (CQR-216) and the `describeReason` table (CQR-219, 6 rows since CQR-244) and the 3-row `describeRollout` table (CQR-222), and the SDK's 90 evaluation cases (25 of them group cases since CQR-254), 13 bucket cases and 8 direct checks in `sdk/src/evaluate.test.ts` (CQR-231), and the 3-row `sdkSnippet` test and the client's 10 tests in `sdk/src/client.test.ts` (CQR-233), and the 3-row `evaluationCurl` test (CQR-232), and the 10 rows of `revision-changes.test.ts` (CQR-246), and the 32 rows of `audit-events.test.ts`, one per action plus the flag page's short forms and an unknown action (CQR-249, 35 since CQR-251), and the 12 rows of `saved-groups.test.ts` (CQR-251), and the 5-row `groupKindOf` table and 8 `describeCondition` rows with groups (CQR-253), and the SDK's 3 prototype-key checks and the client's 2 group tests (CQR-254), and the 7-row `describeUse` table and 5 attribute sentences in `audit-events.test.ts` (CQR-256), and the 6-row `operatorsFor` table and 9-row `strayAttributes` table (CQR-257), and 15 `attributesFromFields` and 15 `fieldsFromAttributes` rows in `test-attributes.test.ts` (CQR-258), and the client's 15 streaming tests with a fake server and a fake `EventSource` and the snippet's streaming row (CQR-260), and 4 webhook sentences in `audit-events.test.ts`, its unknown-action row now `experiment.created` (CQR-261), and the 8 navigation tests (CQR-263), 345 in all. A `.claude/worktrees/` copy of the repo on disk adds its own tests to the run, so the local count can read higher |
 
 ## Known technical gaps
 
@@ -1652,7 +1668,7 @@ and on each push to `main`.
   key has to be selected by hand (CQR-225, as-built note 1).
 - Browser Back restores an Inertia page from history without asking the server. After
   turning a flag on from its page, Back to `/flags` shows the old badges until the
-  next visit. The back link and the sidebar make fresh visits (CQR-212, as-built
+  next visit. The breadcrumbs and the sidebar make fresh visits (CQR-212, as-built
   note 2).
 - The dashboard says "No flags yet" even when flags exist. It is still the CQR-202
   placeholder and doesn't read the flags (CQR-204, as-built note 3).

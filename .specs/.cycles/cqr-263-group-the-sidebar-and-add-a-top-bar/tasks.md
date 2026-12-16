@@ -33,11 +33,17 @@ checkbox update in the same commit.
     sideways scroll. As viewer and editor, no Webhooks or Users, and Admin with Audit log.
     A production SSR build rendered `/attributes/plan/edit` with its crumbs. All seven gates
     pass: `cargo test` 498, `npm test` 345 in the repo.
-- [ ] **3. Update `.specs/` to as-built (mandatory)**
+- [x] **3. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `roadmap.md`, `.specs/README.md`, `features/admin-ui/README.md`,
     `features/admin-ui/redesign.md` and `.cycles/README.md`. Record feature 11 as merged in
     #58 to #61.
   - Commit: `docs(CQR-263): record the as-built frame`.
+  - Result, 2026-12-16: `architecture.md` gains the CQR-263 block at the end of Frontend
+    structure; `product.md` counts features 1 to 11 as implemented; `roadmap.md` has the
+    Redesign milestone and its nine tickets, with feature 11 done; `.specs/README.md` the
+    same, the plan in its document map and the build status; `features/admin-ui/README.md`
+    the shell, breadcrumbs and user menu decisions; `redesign.md` this ticket's as-built
+    notes; `.cycles/README.md` this cycle's entry.
 - [ ] **4. Open the PR and update Linear**
   - Push the branch and open a PR against `main`.
   - Move CQR-263 to In Review and link the PR.

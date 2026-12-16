@@ -116,10 +116,14 @@ and the 23 pages with a back link.
 
 **Accept when**
 
-- [ ] Every signed-in page shows its crumbs, and each crumb but the last is a link
-- [ ] Viewers and editors don't see Webhooks or Users, and Admin still shows Audit log
-- [ ] On a phone the menu button opens the same groups
-- [ ] No page has a back link
+- [x] Every signed-in page shows its crumbs, and each crumb but the last is a link
+- [x] Viewers and editors don't see Webhooks or Users, and Admin still shows Audit log
+- [x] On a phone the menu button opens the same groups
+- [x] No page has a back link
+
+**As-built, 2026-12-16.** The first crumb comes from the sidebar item the URL is under, so a
+page names only what follows. On a phone the trail is the page and its parent.
+`components/card.tsx` moved to CQR-264, its first use.
 
 ### CQR-264. Put every list in a card
 
