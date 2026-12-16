@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import type { FlagHeader } from '@/types';
+import type { FlagHeader, OpenDraft } from '@/types';
 import { flagTabs, type FlagTab } from './flag-tabs';
 
 const header = (change: Partial<FlagHeader> = {}): FlagHeader => ({
@@ -14,7 +14,11 @@ const hrefs = (header: FlagHeader) => flagTabs('checkout-redesign', header, 'ove
 
 describe('flagTabs', () => {
     it('links each tab to its own page', () => {
-        expect(hrefs(header())).toEqual(['/flags/checkout-redesign', '/flags/checkout-redesign/revisions']);
+        expect(hrefs(header())).toEqual([
+            '/flags/checkout-redesign',
+            '/flags/checkout-redesign/draft',
+            '/flags/checkout-redesign/revisions',
+        ]);
     });
 
     it('keeps the live view on the tabs that show a revision', () => {
@@ -22,14 +26,28 @@ describe('flagTabs', () => {
 
         expect(hrefs(viewingLive)).toEqual([
             '/flags/checkout-redesign?view=live',
+            '/flags/checkout-redesign/draft',
             '/flags/checkout-redesign/revisions',
         ]);
     });
 
-    it.each<FlagTab>(['overview', 'history'])('marks %s as the current one', (current) => {
-        const names = { overview: 'Overview', history: 'History' };
+    it.each<[OpenDraft | null, number | undefined]>([
+        [null, undefined],
+        [{ number: 2, changes: 0 }, 0],
+        [{ number: 2, changes: 3 }, 3],
+    ])('with draft %j, Review counts %j', (draft, count) => {
+        const [, review] = flagTabs('checkout-redesign', header({ draft }), 'overview');
+
+        expect(review.count).toBe(count);
+    });
+
+    it.each<[FlagTab, string]>([
+        ['overview', 'Overview'],
+        ['review', 'Review and publish'],
+        ['history', 'History'],
+    ])('marks %s as the current one', (current, name) => {
         const marked = flagTabs('checkout-redesign', header(), current).filter((tab) => tab.current);
 
-        expect(marked.map((tab) => tab.name)).toEqual([names[current]]);
+        expect(marked.map((tab) => tab.name)).toEqual([name]);
     });
 });

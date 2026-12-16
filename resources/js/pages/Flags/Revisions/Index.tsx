@@ -100,7 +100,15 @@ export default function Index({ flag, revisions, recent_events }: IndexProps) {
                     {revisions.map((revision) => (
                         <TableRow key={revision.id}>
                             <TableCell className="font-mono">
-                                <TextLink href={`${page}/revisions/${revision.number}`}>{revision.number}</TextLink>
+                                <TextLink
+                                    href={
+                                        revision.status === 'draft'
+                                            ? `${page}/draft`
+                                            : `${page}/revisions/${revision.number}`
+                                    }
+                                >
+                                    {revision.number}
+                                </TextLink>
                             </TableCell>
                             <TableCell>
                                 <RevisionStatusBadge flag={flag} revision={revision} />

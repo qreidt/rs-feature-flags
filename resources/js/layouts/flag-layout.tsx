@@ -122,7 +122,7 @@ type DraftBarProps = { flag: Flag; draft: OpenDraft; header: FlagHeader; canEdit
 /** The open draft: what it holds, its review, and Discard for those who change flags. */
 function DraftBar({ flag, draft, header, canEdit }: DraftBarProps) {
     const page = `/flags/${flag.key}`;
-    const review = `${page}/revisions/${draft.number}`;
+    const review = `${page}/draft`;
 
     return (
         <div className="mt-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg bg-amber-50 px-4 py-3 ring-1 ring-amber-600/20 ring-inset dark:bg-amber-400/10 dark:ring-amber-400/20">
@@ -183,7 +183,10 @@ export default function FlagLayout({ flag, header, tab, children }: FlagLayoutPr
                 </div>
             </div>
             <LinkTabs className="mt-4" label="Flag" tabs={flagTabs(flag.key, header, tab)} />
-            {header.draft && <DraftBar flag={flag} draft={header.draft} header={header} canEdit={canEdit} />}
+            {/* The Review tab says all this itself. */}
+            {header.draft && tab !== 'review' && (
+                <DraftBar flag={flag} draft={header.draft} header={header} canEdit={canEdit} />
+            )}
             {children}
         </>
     );

@@ -1,4 +1,5 @@
 import clsx from 'clsx';
+import { Badge } from '@/components/catalyst/badge';
 import { Link } from '@/components/catalyst/link';
 
 export type LinkTab = {
@@ -6,6 +7,8 @@ export type LinkTab = {
     href: string;
     current: boolean;
     count?: number;
+    /** Draws the count in amber, for something that waits on someone. */
+    pending?: boolean;
 };
 
 /** Tabs that are pages of their own, so they're links in a `nav` and not an ARIA tablist. */
@@ -13,7 +16,7 @@ export function LinkTabs({ label, tabs, className }: { label: string; tabs: Link
     return (
         <nav aria-label={label} className={clsx(className, 'border-b border-zinc-950/10 dark:border-white/10')}>
             <ul className="-mb-px flex gap-6 overflow-x-auto">
-                {tabs.map(({ name, href, current, count }) => (
+                {tabs.map(({ name, href, current, count, pending }) => (
                     <li key={href} className="shrink-0">
                         <Link
                             href={href}
@@ -28,9 +31,9 @@ export function LinkTabs({ label, tabs, className }: { label: string; tabs: Link
                         >
                             {name}
                             {count !== undefined && (
-                                <span className="rounded-md bg-zinc-950/5 px-1.5 text-xs/5 text-zinc-600 tabular-nums dark:bg-white/10 dark:text-zinc-300">
+                                <Badge color={pending ? 'amber' : 'zinc'} className="tabular-nums">
                                     {count}
-                                </span>
+                                </Badge>
                             )}
                         </Link>
                     </li>
