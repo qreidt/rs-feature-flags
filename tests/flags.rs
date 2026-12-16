@@ -1,5 +1,5 @@
 use app::actions::revisions;
-use app::models::{Attribute, Environment, Flag, FlagEnvironment, Project, User, ValueType};
+use app::models::{Attribute, Flag, FlagEnvironment, Project, TargetingRule, User, ValueType};
 use laravel::model::create;
 use laravel::testing::prelude::*;
 
@@ -186,43 +186,37 @@ async fn an_empty_list_has_no_flags(app: Application) -> laravel::Result<()> {
 }
 
 #[laravel::test]
-async fn the_list_carries_each_flags_environment_states(app: Application) -> laravel::Result<()> {
+async fn the_list_counts_the_live_rules_per_environment(app: Application) -> laravel::Result<()> {
     let user = admin().await?;
     let now = laravel::now();
-    let mut environments = Vec::new();
-    for key in ["development", "staging", "production"] {
-        environments.push(create!(Environment::factory() { key }).await?);
-    }
     let checkout = create!(Flag::factory() { key: "checkout-redesign", updated_at: now.clone() }).await?;
     create!(Flag::factory() { key: "untouched", updated_at: now.minus(1.hours()) }).await?;
-    create!(FlagEnvironment::factory() { flag: &checkout, environment: &environments[0] }).await?;
-    create!(FlagEnvironment::factory() {
-        flag: &checkout,
-        environment: &environments[1],
-        enabled: false,
-    })
-    .await?;
+    let on = create!(FlagEnvironment::factory() { flag: &checkout }).await?;
+    let off = create!(FlagEnvironment::factory() { flag: &checkout, enabled: false }).await?;
+    for row in [&on, &on, &off] {
+        create!(TargetingRule::factory() { flag_environment: row }).await?;
+    }
+    let draft = revisions::draft(&Flag::find_or_fail(checkout.id).await?, &user).await?;
+    let drafted = draft.flag_environments().first_or_fail().await?;
+    create!(TargetingRule::factory() { flag_environment: &drafted }).await?;
 
     app.get("/flags")
         .acting_as(&user)
         .await
         .assert_inertia()
         .component("Flags/Index")
-        .has_count("environments", 3)
-        .equals("environments.0.key", "development")
-        .equals("environments.2.key", "production")
         .equals("flags.data.0.key", "checkout-redesign")
         .has_count("flags.data.0.published_revision.flag_environments", 2)
-        .equals(
-            "flags.data.0.published_revision.flag_environments.0.environment_id",
-            environments[0].id,
+        .satisfies(
+            "flags.data.0.published_revision.flag_environments",
+            |rows: Vec<serde_json::Value>| {
+                rows.iter()
+                    .any(|row| row["enabled"] == true && row["targeting_rules_count"] == 2)
+                    && rows
+                        .iter()
+                        .any(|row| row["enabled"] == false && row["targeting_rules_count"] == 1)
+            },
         )
-        .equals("flags.data.0.published_revision.flag_environments.0.enabled", true)
-        .equals(
-            "flags.data.0.published_revision.flag_environments.1.environment_id",
-            environments[1].id,
-        )
-        .equals("flags.data.0.published_revision.flag_environments.1.enabled", false)
         // Present though empty: relationships are never lazy-loaded, so only `with` puts it here.
         .has_count("flags.data.1.published_revision.flag_environments", 0);
 
@@ -846,6 +840,112 @@ async fn a_filtered_list_keeps_its_filter_on_page_two(app: Application) -> larav
         .await
         .assert_inertia()
         .has_count("flags.data", 1);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_search_matches_any_part_of_the_key(app: Application) -> laravel::Result<()> {
+    let user = User::factory().viewer().create().await?;
+    for key in [
+        "checkout-redesign",
+        "express-checkout",
+        "max_upload-mb",
+        "maxi-upload-mb",
+    ] {
+        create!(Flag::factory() { key }).await?;
+    }
+
+    for (search, found) in [
+        ("checkout", 2),
+        ("CHECKOUT", 2),
+        ("redes", 1),
+        ("max_", 1),
+        ("%", 0),
+        ("", 4),
+    ] {
+        app.get(format!("/flags?search={}", search.replace('%', "%25")))
+            .acting_as(&user)
+            .await
+            .assert_inertia()
+            .equals("flags.total", found)
+            .equals("counts.all", found)
+            .equals("counts.drafts", 0);
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_drafts_tab_lists_flags_until_their_draft_closes(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let published = create!(Flag::factory() { key: "published" }).await?;
+    let discarded = create!(Flag::factory() { key: "discarded" }).await?;
+    create!(Flag::factory() { key: "untouched" }).await?;
+    let drafts = async || {
+        let page = app.get("/flags?status=draft").acting_as(&user).await.assert_inertia();
+        page.equals("filter.status", "draft").equals("counts.all", 3);
+        let flags = page.prop("flags.data").and_then(|flags| flags.as_array()).cloned();
+
+        flags
+            .unwrap_or_default()
+            .iter()
+            .filter_map(|flag| flag["key"].as_str().map(str::to_owned))
+            .collect::<Vec<_>>()
+    };
+    assert!(drafts().await.is_empty());
+
+    for flag in [&published, &discarded] {
+        revisions::draft(&Flag::find_or_fail(flag.id).await?, &user).await?;
+    }
+    assert_eq!(drafts().await.len(), 2);
+
+    let flag = Flag::find_or_fail(published.id).await?;
+    let draft = revisions::draft(&flag, &user).await?;
+    revisions::publish(&flag, &draft, &user, None).await?;
+    assert_eq!(drafts().await, ["discarded"]);
+
+    app.delete("/flags/discarded/revisions/2").acting_as(&user).await;
+    assert!(drafts().await.is_empty());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_filters_combine_and_page_two_keeps_them(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let (checkout, _) = checkout_and_search().await?;
+    for number in 0..51 {
+        let flag = create!(Flag::factory() { key: format!("checkout-{number}") }).await?;
+        revisions::draft(&Flag::find_or_fail(flag.id).await?, &user).await?;
+    }
+    // Each of these misses one of the three.
+    let elsewhere = create!(Flag::factory() { key: "checkout-in-project", project_id: Some(checkout.id) }).await?;
+    let unmatched = create!(Flag::factory() { key: "max-upload-mb" }).await?;
+    for flag in [&elsewhere, &unmatched] {
+        revisions::draft(&Flag::find_or_fail(flag.id).await?, &user).await?;
+    }
+    create!(Flag::factory() { key: "checkout-without-draft" }).await?;
+
+    app.get("/flags?project=none&search=checkout&status=draft")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("flags.total", 51)
+        .equals("counts.all", 52)
+        .equals("counts.drafts", 51)
+        .satisfies("flags.next_page_url", |url: String| {
+            ["project=none", "search=checkout", "status=draft", "page=2"]
+                .iter()
+                .all(|part| url.contains(part))
+        });
+
+    app.get("/flags?status=published")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("filter.status", ())
+        .equals("flags.total", 54);
 
     Ok(())
 }

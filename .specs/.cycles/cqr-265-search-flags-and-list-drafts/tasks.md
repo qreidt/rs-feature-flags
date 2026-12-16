@@ -14,11 +14,15 @@ checkbox update in the same commit.
     data, while the paginator linked to `?page=N`. `PaginatorData` gains `prev_page_url` and
     `next_page_url`, and a gap is a link with no URL. The browser check is with task 3, on a
     list long enough to page.
-- [ ] **2. Filter flags by key and by open draft**
+- [x] **2. Filter flags by key and by open draft**
   - Write the four tests in `tests/flags.rs` and see them fail.
   - Build approach 2.
   - Done when: `cargo test`, `cargo clippy --all-targets` and `cargo fmt --check` pass.
   - Commit: `feat(CQR-265): filter flags by key and by open draft`.
+  - Result, 2026-12-16: the four tests failed first, then passed. Built per approach 2, with
+    `FlagFilter::matching` and `FlagFilter::drafts` returning a `Builder<Flag>` that the list
+    and `FlagCounts` share. The rule count test replaces the one for the environment badges.
+    `cargo test` 501, `clippy` and `fmt` clean.
 - [ ] **3. Lay out the flag list**
   - Write the `activeRules` and `flagsHref` tests and see them fail.
   - Build approach 3.
