@@ -44,7 +44,10 @@ checkbox update in the same commit.
     same, the plan in its document map and the build status; `features/admin-ui/README.md`
     the shell, breadcrumbs and user menu decisions; `redesign.md` this ticket's as-built
     notes; `.cycles/README.md` this cycle's entry.
-- [ ] **4. Open the PR and update Linear**
+- [x] **4. Open the PR and update Linear**
   - Push the branch and open a PR against `main`.
   - Move CQR-263 to In Review and link the PR.
   - Commit: `docs(CQR-263): hand off the cycle`.
+  - Result, 2026-12-16: pushed `feat/group-sidebar-and-top-bar` and opened
+    [#62](https://github.com/qreidt/rs-feature-flags/pull/62) against `main`. CQR-263 is In
+    Review with the PR linked. CQR-264 branches from here.

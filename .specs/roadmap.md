@@ -310,7 +310,7 @@ pages, and the [redesign plan](./features/admin-ui/redesign.md) holds the decisi
 
 | Ticket  | Step                                                     | Status                    |
 |---------|----------------------------------------------------------|---------------------------|
-| CQR-263 | Group the sidebar and add a top bar                      | in progress, cycle `cqr-263-group-the-sidebar-and-add-a-top-bar` |
+| CQR-263 | Group the sidebar and add a top bar                      | in review, PR #62, cycle `cqr-263-group-the-sidebar-and-add-a-top-bar` |
 | CQR-264 | Put every list in a card                                 | ticketed |
 | CQR-265 | Search flags and list the ones with drafts               | ticketed |
 | CQR-266 | Give the flag page four tabs                             | ticketed |
