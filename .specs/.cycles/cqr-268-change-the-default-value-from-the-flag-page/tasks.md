@@ -31,7 +31,10 @@ task, with its checkbox update in the same commit.
     `features/admin-ui/redesign.md`, `.cycles/README.md` and `product.md`.
   - Commit: `docs(CQR-268): record the as-built default value`.
   - Result, 2026-12-16: updated the seven files.
-- [ ] **4. Open the PR and update Linear**
+- [x] **4. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/rules-as-cards`, stacked on #66.
   - Move CQR-268 to In Review and link the PR.
   - Commit: `docs(CQR-268): hand off the cycle`.
+  - Result, 2026-12-16: [PR #67](https://github.com/qreidt/rs-feature-flags/pull/67) against
+    `feat/rules-as-cards`. CQR-268 is In Review with the PR linked. Merging is the user's
+    call.
