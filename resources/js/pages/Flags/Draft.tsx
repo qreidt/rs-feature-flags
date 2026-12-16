@@ -2,7 +2,6 @@ import { CheckCircleIcon } from '@heroicons/react/24/outline';
 import { Form, Head, usePage } from '@inertiajs/react';
 import { Button } from '@/components/catalyst/button';
 import { Description, ErrorMessage, Field, Label } from '@/components/catalyst/fieldset';
-import { Subheading } from '@/components/catalyst/heading';
 import { Text } from '@/components/catalyst/text';
 import { Textarea } from '@/components/catalyst/textarea';
 import { DiscardDraft } from '@/components/discard-draft';
@@ -12,7 +11,7 @@ import AppLayout from '@/layouts/app-layout';
 import FlagLayout from '@/layouts/flag-layout';
 import { crumbs, flagCrumb } from '@/lib/crumbs';
 import { blockedMessage } from '@/lib/revision-changes';
-import type { Change, Environment, Flag, FlagHeader, FlagRevision, OpenDraft } from '@/types';
+import type { Change, Environment, Flag, FlagHeader, FlagRevision, GroupSummary, OpenDraft } from '@/types';
 
 const date = new Intl.DateTimeFormat('en', { dateStyle: 'medium' });
 
@@ -73,9 +72,11 @@ type DraftProps = {
         blocked_by: string[];
     } | null;
     environments: Environment[];
+    /** Every saved group, by name. */
+    saved_groups: GroupSummary[];
 };
 
-export default function Draft({ flag, header, review, environments }: DraftProps) {
+export default function Draft({ flag, header, review, environments, saved_groups }: DraftProps) {
     const canEdit = usePage().props.auth.can.manage_flags;
 
     if (!review || !header.draft) {
@@ -102,13 +103,18 @@ export default function Draft({ flag, header, review, environments }: DraftProps
     return (
         <>
             <Head title={`Review · ${flag.key}`} />
-            <Subheading className="mt-8">Review revision {draft.number}</Subheading>
-            <Text className="mt-1">
+            <Text className="mt-8">
                 {/* No name for a removed user. */}
                 Opened{draft.creator && ` by ${draft.creator.name}`} on {date.format(new Date(draft.created_at))}.
-                Compared with revision {header.live}, live.
             </Text>
-            <RevisionChanges changes={changes} environments={environments} defaultValue={draft.default_value} />
+            <RevisionChanges
+                className="mt-6"
+                title={`What changes in revision ${draft.number}`}
+                comparedWith={`Compared with revision ${header.live}, live now.`}
+                changes={changes}
+                environments={environments}
+                groups={saved_groups}
+            />
             {canEdit && <Publish flag={flag} draft={header.draft} live={header.live} blockedBy={blocked_by} />}
         </>
     );

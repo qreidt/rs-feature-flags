@@ -5,12 +5,18 @@ CQR-270. See [`plan.md`](./plan.md). Markers: `[ ]` to do, `[-]` in progress, `[
 Branch: `feat/two-column-review`, cut from `feat/rule-dialog`. One commit per task, with its
 checkbox update in the same commit.
 
-- [ ] **1. Show what differs in each change**
+- [x] **1. Show what differs in each change**
   - Write the tests of approach 1. See them fail, then build it.
   - Check all seven kinds of change in the built-in browser, on the review and on a past
     revision.
   - Done when: all seven gates pass.
   - Commit: `feat(CQR-270): show what differs in each change`.
+  - Result, 2026-12-16: the new tests failed first, then passed. All seven gates pass, with
+    503 cargo tests and 416 Vitest.
+  - Checked in the built-in browser as an admin, on one draft with all seven kinds of change:
+    a list of 100 IDs with two removed and two added, a description on its own, a rollout that
+    grows and one that shrinks, and both kinds of group. At 1280 px light and dark, and at
+    375 px light. A past revision's page at 1280 px dark.
 - [ ] **2. Publish from a second column**
   - Write the tests of approach 2. See them fail, then build it.
   - Check at 375 px and 1280 px, light and dark, as the seeded viewer, editor and admin: a

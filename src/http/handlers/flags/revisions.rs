@@ -12,7 +12,8 @@ use crate::actions::audit;
 use crate::actions::revisions::{self, Snapshot};
 use crate::http::handlers::flags;
 use crate::models::{
-    AuditEvent, Environment, Flag, FlagEnvironment, FlagPolicy, FlagRevision, RevisionStatus, TargetingRule, User,
+    AuditEvent, Environment, Flag, FlagEnvironment, FlagPolicy, FlagRevision, GroupSummary, RevisionStatus,
+    TargetingRule, User,
 };
 
 pub mod publications;
@@ -108,6 +109,7 @@ pub async fn show(flag: Flag, mut revision: FlagRevision) -> laravel::Result<Res
     let review = revisions::review(&flag, &revision).await?;
     revision.load(FlagRevision::creator).await?;
     let environments = Environment::query().order_by(Environment::id.asc()).get().await?;
+    let saved_groups = GroupSummary::all().await?;
     let base = review.base;
     let changes = review.changes;
     // A past published revision may be restored, once no draft is open.
@@ -115,7 +117,7 @@ pub async fn show(flag: Flag, mut revision: FlagRevision) -> laravel::Result<Res
 
     let page = inertia::render(
         "Flags/Revisions/Show",
-        props! { flag, header, revision, base, changes, environments, restorable },
+        props! { flag, header, revision, base, changes, environments, saved_groups, restorable },
     );
 
     Ok(page.into_response())

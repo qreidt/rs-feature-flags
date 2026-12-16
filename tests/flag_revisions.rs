@@ -2,8 +2,8 @@ use app::actions::revisions::{self, Snapshot};
 use app::evaluation::Payload;
 use app::listeners::sdk_payloads;
 use app::models::{
-    ApiKey, Environment, Flag, FlagEnvironment, FlagRevision, Project, RevisionStatus, SdkConnection, TargetingRule,
-    User,
+    ApiKey, Environment, Flag, FlagEnvironment, FlagRevision, Project, RevisionStatus, SavedGroup, SdkConnection,
+    TargetingRule, User,
 };
 use laravel::db::Json;
 use laravel::model::{create, update};
@@ -1029,6 +1029,25 @@ async fn the_review_page_lists_the_drafts_changes_by_environment(app: Applicatio
         .acting_as(&editor)
         .await
         .assert_not_found();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_pages_that_list_changes_name_the_saved_groups(app: Application) -> laravel::Result<()> {
+    let editor = User::factory().editor().create().await?;
+    let admin = User::factory().create().await?;
+    checkout_with_a_history(&app, &editor, &admin).await?;
+    create!(SavedGroup::factory() { key: "beta-testers", name: "Beta testers" }).await?;
+
+    for page in [DRAFT, "/flags/checkout-redesign/revisions/3"] {
+        app.get(page)
+            .acting_as(&editor)
+            .await
+            .assert_inertia()
+            .has_count("saved_groups", 1)
+            .equals("saved_groups.0.name", "Beta testers");
+    }
 
     Ok(())
 }

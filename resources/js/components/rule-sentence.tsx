@@ -1,62 +1,46 @@
-import { Fragment } from 'react';
+import type { ReactNode } from 'react';
 import { Code, TextLink } from '@/components/catalyst/text';
-import { describeCondition, describeRollout, type SentencePart } from '@/lib/targeting-rules';
-import type { GroupSummary, RuleState } from '@/types';
-
-type Sentence = Pick<RuleState, 'conditions' | 'value' | 'rollout'>;
+import type { SentencePart } from '@/lib/targeting-rules';
 
 export function ServedValue({ value }: { value: unknown }) {
     return <Code className="break-all">{JSON.stringify(value)}</Code>;
 }
 
-export function Parts({ parts }: { parts: SentencePart[] }) {
+/** Struck through: what a revision takes away. Its color reaches the codes and links inside, which set their own. */
+export function Before({ children }: { children: ReactNode }) {
     return (
-        <>
-            {parts.map((part, index) =>
-                part.code ? (
-                    <Code key={index}>{part.text}</Code>
-                ) : part.href ? (
-                    <TextLink key={index} href={part.href}>
-                        {part.text}
-                    </TextLink>
-                ) : (
-                    <Fragment key={index}>{part.text}</Fragment>
-                ),
-            )}
-        </>
+        <del className="text-red-700 dark:text-red-400 [&_:is(a,code)]:text-red-700 dark:[&_:is(a,code)]:text-red-400">
+            {children}
+        </del>
     );
 }
 
-/**
- * "If `country` is one of `BR`, `PT`, serve `true` to 25% of users by `id`". `groups` names the
- * groups that conditions point at; without them a group reads as its key.
- */
-export function RuleSentence({ conditions, value, rollout, groups }: Sentence & { groups?: GroupSummary[] }) {
-    const share = rollout ? <Parts parts={describeRollout(rollout.percentage, rollout.hash_attribute)} /> : null;
+/** What a revision puts in its place. */
+export function After({ children }: { children: ReactNode }) {
+    return (
+        <ins className="font-semibold text-green-700 no-underline dark:text-green-400 [&_:is(a,code)]:font-semibold [&_:is(a,code)]:text-green-700 dark:[&_:is(a,code)]:text-green-400">
+            {children}
+        </ins>
+    );
+}
 
-    if (conditions.length === 0) {
-        return share ? (
-            <>
-                {share} get <ServedValue value={value} />
-            </>
-        ) : (
-            <>
-                Everyone gets <ServedValue value={value} />
-            </>
-        );
+function Part({ part }: { part: SentencePart }) {
+    if (part.code) {
+        return <Code>{part.text}</Code>;
     }
 
-    return (
-        <>
-            If{' '}
-            {conditions.map((condition, index) => (
-                <Fragment key={index}>
-                    {index > 0 && ' and '}
-                    <Parts parts={describeCondition(condition, groups)} />
-                </Fragment>
-            ))}
-            , serve <ServedValue value={value} />
-            {share && <> to {share}</>}
-        </>
+    return part.href ? <TextLink href={part.href}>{part.text}</TextLink> : part.text;
+}
+
+/** A sentence's parts, with the changed ones as `Before` in an old version or `After` in a new one. */
+export function Parts({ parts, changed: Changed }: { parts: SentencePart[]; changed?: typeof Before }) {
+    return parts.map((part, index) =>
+        part.changed && Changed ? (
+            <Changed key={index}>
+                <Part part={part} />
+            </Changed>
+        ) : (
+            <Part key={index} part={part} />
+        ),
     );
 }

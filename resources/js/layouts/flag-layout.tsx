@@ -18,6 +18,7 @@ import { DiscardDraft } from '@/components/discard-draft';
 import { FlagTypeBadge } from '@/components/flag-type-badge';
 import { LinkTabs } from '@/components/link-tabs';
 import { type FlagTab, flagTabs, revisionPage } from '@/lib/flag-tabs';
+import { changeCount } from '@/lib/revision-changes';
 import type { Flag, FlagHeader, OpenDraft } from '@/types';
 
 const date = new Intl.DateTimeFormat('en', { dateStyle: 'medium' });
@@ -109,15 +110,6 @@ function FlagActions({ flag }: { flag: Flag }) {
             </Dialog>
         </>
     );
-}
-
-/** "no changes", "1 change" or "3 changes". */
-function changeCount(changes: number): string {
-    if (changes === 0) {
-        return 'no changes';
-    }
-
-    return changes === 1 ? '1 change' : `${changes} changes`;
 }
 
 type DraftBarProps = { flag: Flag; draft: OpenDraft; header: FlagHeader; tab: FlagTab; canEdit: boolean };

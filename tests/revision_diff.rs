@@ -126,10 +126,11 @@ fn a_new_rollout_is_its_own_change() {
     });
 
     assert_eq!(
-        diff(&production(vec![before]), &production(vec![after])),
+        diff(&production(vec![before]), &production(vec![after.clone()])),
         [Change::Rollout {
             environment_id: PRODUCTION,
             number: 1,
+            rule: after,
             from: Some(ten),
             to: Some(Rollout {
                 percentage: 25,
