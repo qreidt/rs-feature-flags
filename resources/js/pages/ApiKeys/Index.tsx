@@ -1,16 +1,19 @@
+import { PlusIcon } from '@heroicons/react/16/solid';
 import { KeyIcon } from '@heroicons/react/24/outline';
 import { Head, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { Badge } from '@/components/catalyst/badge';
 import { Button } from '@/components/catalyst/button';
 import { Dialog, DialogActions, DialogDescription, DialogTitle } from '@/components/catalyst/dialog';
-import { Heading, Subheading } from '@/components/catalyst/heading';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/catalyst/table';
+import { Subheading } from '@/components/catalyst/heading';
+import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/catalyst/table';
 import { Text } from '@/components/catalyst/text';
+import { TableCard } from '@/components/card';
 import { CopyButton } from '@/components/copy-button';
 import { EmptyState } from '@/components/empty-state';
 import { ProjectBadge } from '@/components/project-badge';
 import { evaluationCurl } from '@/lib/evaluation-curl';
+import { PageHeader } from '@/components/page-header';
 import AppLayout from '@/layouts/app-layout';
 import type { ApiKey, IssuedKey } from '@/types';
 
@@ -77,14 +80,21 @@ function DeleteKey({ apiKey }: { apiKey: ApiKey }) {
 export default function Index({ keys, app_url }: { keys: ApiKey[]; app_url: string }) {
     const { issued_key } = usePage().flash;
     const { can } = usePage().props.auth;
+    const create = can.manage_api_keys && (
+        <Button href="/api-keys/create">
+            <PlusIcon />
+            Create key
+        </Button>
+    );
 
     return (
         <>
             <Head title="API keys" />
-            <div className="flex flex-wrap items-end justify-between gap-4">
-                <Heading>API keys</Heading>
-                {can.manage_api_keys && <Button href="/api-keys/create">Create key</Button>}
-            </div>
+            <PageHeader
+                title="API keys"
+                description="Secret keys that let a backend evaluate flags in one environment."
+                action={create}
+            />
             {issued_key && <IssuedKeyCallout issued={issued_key} appUrl={app_url} />}
             {keys.length === 0 ? (
                 <EmptyState
@@ -92,10 +102,10 @@ export default function Index({ keys, app_url }: { keys: ApiKey[]; app_url: stri
                     icon={KeyIcon}
                     title="No API keys yet"
                     description="An API key lets one backend evaluate flags in one environment. Create one for each service that asks."
-                    action={can.manage_api_keys && <Button href="/api-keys/create">Create key</Button>}
+                    action={create}
                 />
             ) : (
-                <Table className="mt-8">
+                <TableCard className="mt-8">
                     <TableHead>
                         <TableRow>
                             <TableHeader>Name</TableHeader>
@@ -103,8 +113,7 @@ export default function Index({ keys, app_url }: { keys: ApiKey[]; app_url: stri
                             <TableHeader>Key</TableHeader>
                             <TableHeader>Created</TableHeader>
                             {can.manage_api_keys && (
-                                // relative keeps the sr-only label inside the table's scroll box on narrow screens
-                                <TableHeader className="relative">
+                                <TableHeader>
                                     <span className="sr-only">Actions</span>
                                 </TableHeader>
                             )}
@@ -132,7 +141,7 @@ export default function Index({ keys, app_url }: { keys: ApiKey[]; app_url: stri
                             </TableRow>
                         ))}
                     </TableBody>
-                </Table>
+                </TableCard>
             )}
         </>
     );

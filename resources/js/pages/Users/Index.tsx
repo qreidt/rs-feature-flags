@@ -1,13 +1,16 @@
+import { PlusIcon } from '@heroicons/react/16/solid';
 import { Head, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { Badge } from '@/components/catalyst/badge';
 import { Button } from '@/components/catalyst/button';
 import { Dialog, DialogActions, DialogDescription, DialogTitle } from '@/components/catalyst/dialog';
-import { Heading, Subheading } from '@/components/catalyst/heading';
+import { Subheading } from '@/components/catalyst/heading';
 import { Select } from '@/components/catalyst/select';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/catalyst/table';
+import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/catalyst/table';
 import { Text } from '@/components/catalyst/text';
+import { TableCard } from '@/components/card';
 import { CopyButton } from '@/components/copy-button';
+import { PageHeader } from '@/components/page-header';
 import AppLayout from '@/layouts/app-layout';
 import type { Invitation, IssuedInvitation, Role, User } from '@/types';
 
@@ -129,15 +132,14 @@ function PendingInvitations({ invitations }: { invitations: Invitation[] }) {
     return (
         <section className="mt-12">
             <Subheading>Pending invitations</Subheading>
-            <Table className="mt-4">
+            <TableCard className="mt-4">
                 <TableHead>
                     <TableRow>
                         <TableHeader>Email</TableHeader>
                         <TableHeader>Role</TableHeader>
                         <TableHeader>Invited by</TableHeader>
                         <TableHeader>Expires</TableHeader>
-                        {/* relative keeps the sr-only label inside the table's scroll box on narrow screens */}
-                        <TableHeader className="relative">
+                        <TableHeader>
                             <span className="sr-only">Actions</span>
                         </TableHeader>
                     </TableRow>
@@ -159,7 +161,7 @@ function PendingInvitations({ invitations }: { invitations: Invitation[] }) {
                         </TableRow>
                     ))}
                 </TableBody>
-            </Table>
+            </TableCard>
         </section>
     );
 }
@@ -172,25 +174,30 @@ export default function Index({ users, invitations }: { users: ListedUser[]; inv
     return (
         <>
             <Head title="Users" />
-            <div className="flex flex-wrap items-end justify-between gap-4">
-                <Heading>Users</Heading>
-                <Button href="/invitations/create">Invite user</Button>
-            </div>
+            <PageHeader
+                title="Users"
+                description="Who can sign in, and what each of them can change."
+                action={
+                    <Button href="/invitations/create">
+                        <PlusIcon />
+                        Invite user
+                    </Button>
+                }
+            />
             {issued_invitation && <IssuedInvitationCallout issued={issued_invitation} />}
             {error && (
                 <p role="alert" className="mt-6 text-base/6 text-red-600 sm:text-sm/6 dark:text-red-500">
                     {error}
                 </p>
             )}
-            <Table className="mt-8">
+            <TableCard className="mt-8">
                 <TableHead>
                     <TableRow>
                         <TableHeader>Name</TableHeader>
                         <TableHeader>Email</TableHeader>
                         <TableHeader>Role</TableHeader>
                         <TableHeader>Added</TableHeader>
-                        {/* relative keeps the sr-only label inside the table's scroll box on narrow screens */}
-                        <TableHeader className="relative">
+                        <TableHeader>
                             <span className="sr-only">Actions</span>
                         </TableHeader>
                     </TableRow>
@@ -223,7 +230,7 @@ export default function Index({ users, invitations }: { users: ListedUser[]; inv
                         );
                     })}
                 </TableBody>
-            </Table>
+            </TableCard>
             {invitations.length > 0 && <PendingInvitations invitations={invitations} />}
         </>
     );

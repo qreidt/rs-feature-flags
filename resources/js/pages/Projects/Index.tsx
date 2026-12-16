@@ -1,9 +1,11 @@
+import { PlusIcon } from '@heroicons/react/16/solid';
 import { FolderIcon } from '@heroicons/react/24/outline';
 import { Head, Link, usePage } from '@inertiajs/react';
 import { Button } from '@/components/catalyst/button';
-import { Heading } from '@/components/catalyst/heading';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/catalyst/table';
+import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/catalyst/table';
+import { TableCard } from '@/components/card';
 import { EmptyState } from '@/components/empty-state';
+import { PageHeader } from '@/components/page-header';
 import AppLayout from '@/layouts/app-layout';
 import type { Project } from '@/types';
 
@@ -13,24 +15,31 @@ function flagCount(count: number) {
 
 export default function Index({ projects }: { projects: Project[] }) {
     const { can } = usePage().props.auth;
+    const create = can.manage_projects && (
+        <Button href="/projects/create">
+            <PlusIcon />
+            Create project
+        </Button>
+    );
 
     return (
         <>
             <Head title="Projects" />
-            <div className="flex flex-wrap items-end justify-between gap-4">
-                <Heading>Projects</Heading>
-                {can.manage_projects && <Button href="/projects/create">Create project</Button>}
-            </div>
+            <PageHeader
+                title="Projects"
+                description="Flags that belong together, like everything in checkout."
+                action={create}
+            />
             {projects.length === 0 ? (
                 <EmptyState
                     className="mt-8"
                     icon={FolderIcon}
                     title="No projects yet"
                     description="Create a project, like checkout or onboarding, to group the flags that belong together."
-                    action={can.manage_projects && <Button href="/projects/create">Create project</Button>}
+                    action={create}
                 />
             ) : (
-                <Table className="mt-8">
+                <TableCard className="mt-8">
                     <TableHead>
                         <TableRow>
                             <TableHeader>Name</TableHeader>
@@ -63,7 +72,7 @@ export default function Index({ projects }: { projects: Project[] }) {
                             </TableRow>
                         ))}
                     </TableBody>
-                </Table>
+                </TableCard>
             )}
         </>
     );

@@ -1,10 +1,11 @@
 import { ClockIcon } from '@heroicons/react/24/outline';
 import { Head, router } from '@inertiajs/react';
-import { Heading } from '@/components/catalyst/heading';
 import { Select } from '@/components/catalyst/select';
 import { Code, Text, TextLink } from '@/components/catalyst/text';
+import { Card } from '@/components/card';
 import { EmptyState } from '@/components/empty-state';
 import { EventSentence } from '@/components/event-sentence';
+import { PageHeader } from '@/components/page-header';
 import { Paginator } from '@/components/paginator';
 import AppLayout from '@/layouts/app-layout';
 import { describeEvent, subjectTypes } from '@/lib/audit-events';
@@ -36,8 +37,7 @@ export default function Index({ events, links, users, filter }: IndexProps) {
     return (
         <>
             <Head title="Audit log" />
-            <Heading>Audit log</Heading>
-            <Text className="mt-1">Every change made in the admin, newest first.</Text>
+            <PageHeader title="Audit log" description="Every change made in the admin, newest first." />
             <div className="mt-6 flex flex-wrap gap-4">
                 <div className="w-full sm:w-48">
                     <Select
@@ -94,24 +94,26 @@ export default function Index({ events, links, users, filter }: IndexProps) {
                 />
             ) : (
                 <>
-                    <ul className="mt-6 divide-y divide-zinc-950/5 border-t border-zinc-950/5 dark:divide-white/5 dark:border-white/5">
-                        {events.data.map((event) => (
-                            <li
-                                key={event.id}
-                                className="flex flex-col gap-1 py-3 text-base/6 text-zinc-950 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6 sm:text-sm/6 dark:text-white"
-                            >
-                                <span className="min-w-0 break-words">
-                                    <EventSentence parts={describeEvent(event)} href={links[event.id]} />
-                                </span>
-                                <time
-                                    dateTime={event.created_at}
-                                    className="shrink-0 text-zinc-500 sm:text-sm/6 dark:text-zinc-400"
+                    <Card className="mt-6">
+                        <ul className="divide-y divide-zinc-950/5 dark:divide-white/5">
+                            {events.data.map((event) => (
+                                <li
+                                    key={event.id}
+                                    className="flex flex-col gap-1 py-3 text-base/6 text-zinc-950 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6 sm:text-sm/6 dark:text-white"
                                 >
-                                    {dateTime.format(new Date(event.created_at))}
-                                </time>
-                            </li>
-                        ))}
-                    </ul>
+                                    <span className="min-w-0 break-words">
+                                        <EventSentence parts={describeEvent(event)} href={links[event.id]} />
+                                    </span>
+                                    <time
+                                        dateTime={event.created_at}
+                                        className="shrink-0 text-zinc-500 sm:text-sm/6 dark:text-zinc-400"
+                                    >
+                                        {dateTime.format(new Date(event.created_at))}
+                                    </time>
+                                </li>
+                            ))}
+                        </ul>
+                    </Card>
                     <Paginator paginator={events} className="mt-6" />
                 </>
             )}

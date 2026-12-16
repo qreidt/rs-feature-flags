@@ -5,13 +5,19 @@ CQR-264. See [`plan.md`](./plan.md). Markers: `[ ]` to do, `[-]` in progress, `[
 Branch: `feat/lists-in-cards`, cut from `feat/group-sidebar-and-top-bar`. One commit per
 task, with its checkbox update in the same commit.
 
-- [ ] **1. Put the nine lists in cards under a shared header**
+- [x] **1. Put the nine lists in cards under a shared header**
   - Add `components/card.tsx` and `components/page-header.tsx`, and use them on the nine
     pages.
   - Check in the built-in browser at 375 px and 1280 px, light and dark, as the seeded
     viewer, editor and admin.
   - Done when: all seven gates pass.
   - Commit: `feat(CQR-264): put every list in a card`.
+  - Result, 2026-12-16: built per approaches 1 to 3. Browser check against `npm run dev`,
+    with a temporary webhook, invitation and archived attribute, removed after: at 375 no
+    page scrolls sideways and each of the 10 tables scrolls inside its card, from 475 to
+    976 px of table in 327; at 1280 the nine lists in light, and Saved groups and Users in
+    dark; the create buttons per role, none for the viewer, three for the editor, all for
+    the admin. All seven gates pass: `cargo test` 498, `npm test` 345 in the repo.
 - [ ] **2. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `roadmap.md`, `.specs/README.md`, `features/admin-ui/README.md`,
     `features/admin-ui/redesign.md` and `.cycles/README.md`.

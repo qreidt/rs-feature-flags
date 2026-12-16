@@ -1,12 +1,15 @@
+import { PlusIcon } from '@heroicons/react/16/solid';
 import { TagIcon } from '@heroicons/react/24/outline';
 import { Head, router, usePage } from '@inertiajs/react';
 import { Badge } from '@/components/catalyst/badge';
 import { Button } from '@/components/catalyst/button';
-import { Heading, Subheading } from '@/components/catalyst/heading';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/catalyst/table';
+import { Subheading } from '@/components/catalyst/heading';
+import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/catalyst/table';
 import { Text, TextLink } from '@/components/catalyst/text';
+import { TableCard } from '@/components/card';
 import { DataTypeBadge } from '@/components/data-type-badge';
 import { EmptyState } from '@/components/empty-state';
+import { PageHeader } from '@/components/page-header';
 import AppLayout from '@/layouts/app-layout';
 import { describeUse } from '@/lib/attributes';
 import type { AttributeRow } from '@/types';
@@ -36,31 +39,37 @@ function unarchive(row: AttributeRow) {
 
 export default function Index({ attributes }: { attributes: AttributeRow[] }) {
     const { can } = usePage().props.auth;
-    const add = can.manage_attributes && <Button href="/attributes/create">Add attribute</Button>;
+    const create = can.manage_attributes && (
+        <Button href="/attributes/create">
+            <PlusIcon />
+            Add attribute
+        </Button>
+    );
     const active = attributes.filter((row) => !row.archived);
     const archived = attributes.filter((row) => row.archived);
 
     return (
         <>
             <Head title="Attributes" />
-            <div className="flex flex-wrap items-end justify-between gap-4">
-                <Heading>Attributes</Heading>
-                {add}
-            </div>
+            <PageHeader
+                title="Attributes"
+                description="What your apps say about a user, for rules to match on."
+                action={create}
+            />
             {attributes.length === 0 ? (
                 <EmptyState
                     className="mt-8"
                     icon={TagIcon}
                     title="No attributes declared"
                     description="Rules take any attribute name until you declare the first one. Declare the attributes your apps send, with their types, and the rule form offers only those."
-                    action={add}
+                    action={create}
                 />
             ) : (
                 <>
                     {active.length === 0 ? (
                         <Text className="mt-8">Every attribute is archived, so rules take any attribute name.</Text>
                     ) : (
-                        <Table className="mt-8">
+                        <TableCard className="mt-8">
                             <TableHead>
                                 <TableRow>
                                     <TableHeader>Key</TableHeader>
@@ -83,13 +92,13 @@ export default function Index({ attributes }: { attributes: AttributeRow[] }) {
                                     </TableRow>
                                 ))}
                             </TableBody>
-                        </Table>
+                        </TableCard>
                     )}
                     {archived.length > 0 && (
                         <section className="mt-14">
                             <Subheading>Archived</Subheading>
                             <Text>Left out of the rule form. Rules that already use them keep working.</Text>
-                            <Table className="mt-4">
+                            <TableCard className="mt-4">
                                 <TableHead>
                                     <TableRow>
                                         <TableHeader>Key</TableHeader>
@@ -132,7 +141,7 @@ export default function Index({ attributes }: { attributes: AttributeRow[] }) {
                                         </TableRow>
                                     ))}
                                 </TableBody>
-                            </Table>
+                            </TableCard>
                         </section>
                     )}
                 </>

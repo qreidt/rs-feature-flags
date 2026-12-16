@@ -1,31 +1,41 @@
+import { PlusIcon } from '@heroicons/react/16/solid';
 import { BellAlertIcon } from '@heroicons/react/24/outline';
 import { Head } from '@inertiajs/react';
 import { Badge } from '@/components/catalyst/badge';
 import { Button } from '@/components/catalyst/button';
-import { Heading } from '@/components/catalyst/heading';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/catalyst/table';
+import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/catalyst/table';
+import { TableCard } from '@/components/card';
 import { EmptyState } from '@/components/empty-state';
+import { PageHeader } from '@/components/page-header';
 import AppLayout from '@/layouts/app-layout';
 import type { Webhook } from '@/types';
 
 export default function Index({ webhooks }: { webhooks: Webhook[] }) {
+    const create = (
+        <Button href="/webhooks/create">
+            <PlusIcon />
+            Add webhook
+        </Button>
+    );
+
     return (
         <>
             <Head title="Webhooks" />
-            <div className="flex flex-wrap items-end justify-between gap-4">
-                <Heading>Webhooks</Heading>
-                <Button href="/webhooks/create">Add webhook</Button>
-            </div>
+            <PageHeader
+                title="Webhooks"
+                description="Signed messages to other systems when flags or saved groups change."
+                action={create}
+            />
             {webhooks.length === 0 ? (
                 <EmptyState
                     className="mt-8"
                     icon={BellAlertIcon}
                     title="No webhooks yet"
                     description="A webhook tells another system, such as a deploy bot or a cache purge, when flags change. Each delivery is signed, so it can check where it came from."
-                    action={<Button href="/webhooks/create">Add webhook</Button>}
+                    action={create}
                 />
             ) : (
-                <Table className="mt-8">
+                <TableCard className="mt-8">
                     <TableHead>
                         <TableRow>
                             <TableHeader>Name</TableHeader>
@@ -67,7 +77,7 @@ export default function Index({ webhooks }: { webhooks: Webhook[] }) {
                             </TableRow>
                         ))}
                     </TableBody>
-                </Table>
+                </TableCard>
             )}
         </>
     );
