@@ -1,0 +1,31 @@
+# Tasks: Show environments and rules as cards
+
+CQR-267. See [`plan.md`](./plan.md). Markers: `[ ]` to do, `[-]` in progress, `[x]` done.
+
+Branch: `feat/rules-as-cards`, cut from `feat/flag-page-tabs`. One commit per task, with its
+checkbox update in the same commit.
+
+- [ ] **1. Split the Overview into two cards**
+  - Build approach 1. The rules keep their sentences.
+  - Done when: all seven gates pass.
+  - Commit: `feat(CQR-267): put environments and rules in two cards`.
+- [ ] **2. Draw each rule as a card**
+  - Write the `targeting-rules` tests. See them fail, then build approach 2.
+  - Done when: all seven gates pass.
+  - Commit: `feat(CQR-267): show each rule as a card`.
+- [ ] **3. Mark new and edited rules**
+  - Write `lib/rule-marks.test.ts`. See it fail, then build approach 3.
+  - Check the Overview in the built-in browser at 375 px and 1280 px, light and dark, as the
+    seeded viewer, editor and admin: switches, order, percentages, the open tab, a list of
+    204 IDs, JSON values, marks against the review, and no environments.
+  - Done when: all seven gates pass.
+  - Commit: `feat(CQR-267): mark a draft's new and edited rules`.
+- [ ] **4. Update `.specs/` to as-built (mandatory)**
+  - `architecture.md`, `roadmap.md`, `.specs/README.md`, `features/admin-ui/README.md`,
+    `features/admin-ui/redesign.md`, `.cycles/README.md`, and `product.md` if it names what
+    changed.
+  - Commit: `docs(CQR-267): record the as-built cards`.
+- [ ] **5. Open the PR and update Linear**
+  - Push the branch and open a PR against `feat/flag-page-tabs`, stacked on #65.
+  - Move CQR-267 to In Review and link the PR.
+  - Commit: `docs(CQR-267): hand off the cycle`.
