@@ -145,20 +145,22 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
 - **A draft marks what it adds and edits** (CQR-267). Beside the title, an amber New for a
   rule the live revision lacks, or Edited for one whose description, conditions, value or
   rollout differs. A rule that only moved has no mark.
-- **Rules are added at `/flags/{key}/environments/{key}/rules/create`** (CQR-216).
-  The Rules card's "Add rule" button adds to the open tab's environment. The form has an
+- **Rules are added in a dialog** (CQR-216, CQR-269). The Rules card's "Add rule" button
+  adds to the open tab's environment, and the dialog's title names it: "Add rule in
+  `production`". Below, it says "Changes go to draft revision 7." or "Saving opens a new
+  draft.". The form has an
   optional description, then condition rows reading "If" and "And": attribute,
   operator in words, and a value, or a textarea of one value per line for "is one of"
   and "is none of". Rows add up to 20 and each has a remove button. With none, the
   form says the rule matches everyone. The serve input is the flag's default value
   input for its type, labeled "Serve". A bad submit shows every error at once, under
-  its row. A new rule goes last, and adding one never turns the flag on.
-- **A rule is edited at `/flags/{key}/environments/{key}/rules/{id}/edit`, and deleted
-  from there** (CQR-217). Each rule's card has a plain "Edit".
-  The form is the add form, filled in, with "Save changes", and saving keeps the rule's
-  place. A Delete button beside the heading asks in a dialog, "Delete this rule?",
-  warning that users it matches fall through to the next rule or the default. The
-  other rules keep their order.
+  its row, keeps what was typed and moves the focus to the first one. A new rule goes last,
+  and adding one never turns the flag on. Escape, Cancel and a save close the dialog, the
+  focus goes back to the button that opened it, and the tab stays.
+- **A rule is edited and deleted in the same dialog** (CQR-217, CQR-269). Each rule's card
+  has a plain "Edit". The form is the add form, filled in, and saving keeps the rule's
+  place. "Delete rule", in the footer, asks nothing: it only changes the draft, and
+  discarding the draft brings the rule back. The other rules keep their order.
 - **Rules move one step at a time** (CQR-218). Each rule's card has up and down arrows
   before "Edit". The first rule's up arrow and the last one's down arrow are disabled. A
   move saves at once and keeps the scroll position. No drag and drop in v1.
@@ -169,10 +171,10 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   and why: "Off", "Rule N" as the list above numbers it, or "Default value". The
   textarea keeps its text, and anything that isn't a JSON object is an error under
   it. Nothing is saved, and leaving the page or changing the revision clears the results.
-- **A rule can roll out to a share of the users it matches** (CQR-222). Below the
-  conditions, a "Roll out to a percentage of users" switch shows two fields: a
-  Percentage with a `%` suffix, a whole number from 0 to 100, and "Bucket users by", a
-  monospace attribute starting at `id`, described with `account_id` keeping accounts
+- **A rule can roll out to a share of the users it matches** (CQR-222). Last in the form, a
+  "Roll out to a percentage of users" switch shows two fields: a Percentage, a slider and a
+  number with a `%` suffix that stay in step (CQR-269), starting at 10%, and "Bucket users
+  by", a monospace attribute starting at `id`, described with `account_id` keeping accounts
   together. Turning the switch off and saving removes the rollout. On the flag page the
   rule's "To" line has a bar and "25% of users by `id`".
 - **A rollout widens from the flag page** (CQR-223). The percentage on a rule's "To" line is
@@ -254,7 +256,7 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   "Discard draft" behind a dialog ("Discard revision 2?", "Its one change is dropped. Apps
   keep revision 1. The draft stays in the history as Discarded."). Overview and Test show
   the draft. Until CQR-266 a Live tab showed what apps have; the revision picker does now.
-  The default value's dialog and the rule pages say a save changes the draft.
+  The default value's dialog and the rule dialog say a save changes the draft.
 - **A draft is reviewed, then published** (CQR-246). The "Review and publish" tab, at
   `/flags/{flag}/draft` since CQR-266, says "Review revision 3", who opened it, the
   default value, and each environment as "Unchanged" or its changes, one per line with a
@@ -516,3 +518,4 @@ Installed versions, from `package-lock.json`:
 | CQR-266 | The flag page's shared header and its four tabs, implemented |
 | CQR-267 | The flag page's Environments and Rules cards, with New and Edited marks, implemented |
 | CQR-268 | The default value's select and dialog on the flag page, implemented |
+| CQR-269 | The rule dialog on the flag page, in place of the two rule pages, implemented |

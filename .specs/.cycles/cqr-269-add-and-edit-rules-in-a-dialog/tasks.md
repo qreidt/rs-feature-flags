@@ -30,10 +30,11 @@ task, with its checkbox update in the same commit.
     viewer: no Add rule or Edit.
   - The old edit link is a 404. The old add link is a 405, because `/rules/{targeting_rule}`
     still takes PUT and DELETE.
-- [ ] **3. Update `.specs/` to as-built (mandatory)**
+- [x] **3. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `roadmap.md`, `.specs/README.md`, `features/admin-ui/README.md`,
     `features/admin-ui/redesign.md` and `.cycles/README.md`.
   - Commit: `docs(CQR-269): record the as-built rule dialog`.
+  - Result, 2026-12-16: updated the six files.
 - [ ] **4. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/default-value-on-the-flag-page`, stacked on
     #67.
