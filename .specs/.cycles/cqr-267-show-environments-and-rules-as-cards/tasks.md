@@ -14,10 +14,17 @@ checkbox update in the same commit.
     last row, where the canvas says it twice. The rows are read once, in `Flags/Show`. All
     seven gates pass, with 505 cargo tests and 367 Vitest. Looked at in the browser at
     1280 px.
-- [ ] **2. Draw each rule as a card**
+- [x] **2. Draw each rule as a card**
   - Write the `targeting-rules` tests. See them fail, then build approach 2.
   - Done when: all seven gates pass.
   - Commit: `feat(CQR-267): show each rule as a card`.
+  - Result, 2026-12-16: 15 of the 17 new `targeting-rules` cases failed first, then passed. The
+    two that already passed pin what the review relies on: a short list, and no limit. The
+    percentage field keeps only an unsaved edit in its state. Without that, the card outlives a
+    discarded draft and keeps showing the draft's percentage. A condition holds at most 100
+    values, so the longest line ends in "and 96 more". All seven gates pass, with 505 cargo
+    tests and 384 Vitest. In the browser: a percentage saved, refused and typed back, and the
+    open tab kept after a save, a move and a switch.
 - [ ] **3. Mark new and edited rules**
   - Write `lib/rule-marks.test.ts`. See it fail, then build approach 3.
   - Check the Overview in the built-in browser at 375 px and 1280 px, light and dark, as the

@@ -43,9 +43,9 @@ export function readsAttribute(operator: Operator): boolean {
 /**
  * A condition as the flag page reads it. A group operator names the group from `groups`, linked,
  * with an ID group's size. A key `groups` doesn't hold, such as an old revision's deleted group,
- * reads as the key.
+ * reads as the key. A list longer than `limit` ends with how many more it has.
  */
-export function describeCondition(condition: Condition, groups: GroupSummary[] = []): SentencePart[] {
+export function describeCondition(condition: Condition, groups: GroupSummary[] = [], limit = Infinity): SentencePart[] {
     const { attribute, operator, values } = condition;
     const kind = groupKindOf(operator);
     const words = { text: ` ${operatorWords[operator]} `, code: false };
@@ -64,12 +64,17 @@ export function describeCondition(condition: Condition, groups: GroupSummary[] =
         return [subject, words, ...named];
     }
 
-    const listed = values.flatMap((value, index) => [
-        ...(index > 0 ? [{ text: ', ', code: false }] : []),
-        { text: value, code: true },
-    ]);
+    const listed = values
+        .slice(0, limit)
+        .flatMap((value, index) => [...(index > 0 ? [{ text: ', ', code: false }] : []), { text: value, code: true }]);
+    const more = values.length - limit;
 
-    return [{ text: attribute, code: true }, words, ...listed];
+    return [
+        { text: attribute, code: true },
+        words,
+        ...listed,
+        ...(more > 0 ? [{ text: ` and ${more.toLocaleString('en-US')} more`, code: false }] : []),
+    ];
 }
 
 /** Who among a rule's matching users gets its value, such as "25% of users by `id`". */
@@ -78,6 +83,16 @@ export function describeRollout(percentage: number, hashAttribute: string): Sent
         { text: `${percentage}% of users by `, code: false },
         { text: hashAttribute, code: true },
     ];
+}
+
+/** What a rule is called on its card. */
+export function ruleTitle({ description, conditions }: Pick<TargetingRule, 'description' | 'conditions'>): string {
+    return description ?? (conditions.length === 0 ? 'Everyone' : 'No description');
+}
+
+/** The whole number from 0 to 100 that someone typed, or null for text the server would refuse. */
+export function percentageOf(text: string): number | null {
+    return /^(?:100|[1-9]?\d)$/.test(text) ? Number(text) : null;
 }
 
 export function takesList(operator: Operator): boolean {

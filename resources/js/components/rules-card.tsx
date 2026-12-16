@@ -91,6 +91,7 @@ export function RulesCard({ flag, environments, rows, defaultValue, canChange, g
                                                 // A draft's copy of a rule has its own id, and the card outlives that.
                                                 <RuleCard
                                                     key={rule.origin_id}
+                                                    flag={flag}
                                                     rule={rule}
                                                     number={index + 1}
                                                     last={index === rules.length - 1}

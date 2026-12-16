@@ -7,7 +7,9 @@ import {
     describeReason,
     describeRollout,
     groupKindOf,
+    percentageOf,
     readsAttribute,
+    ruleTitle,
     type SentencePart,
     valuesFromText,
     valuesText,
@@ -48,6 +50,55 @@ describe('describeCondition', () => {
         ['less_than_or_equal', 'score', ['2.5'], '`score` is at most `2.5`'],
     ])('%s reads %#', (operator, attribute, values, sentence) => {
         expect(written(describeCondition({ attribute, operator, values }))).toBe(sentence);
+    });
+});
+
+describe('describeCondition with a limit', () => {
+    const ids = (count: number) => Array.from({ length: count }, (_, index) => `u${index + 1}`);
+
+    it.each([
+        [4, '`id` is one of `u1`, `u2`, `u3`, `u4`'],
+        [5, '`id` is one of `u1`, `u2`, `u3`, `u4` and 1 more'],
+        [204, '`id` is one of `u1`, `u2`, `u3`, `u4` and 200 more'],
+        [5004, '`id` is one of `u1`, `u2`, `u3`, `u4` and 5,000 more'],
+    ])('shows four of %i values', (count, sentence) => {
+        const condition = { attribute: 'id', operator: 'in' as const, values: ids(count) };
+
+        expect(written(describeCondition(condition, [], 4))).toBe(sentence);
+    });
+
+    it('shows them all without one', () => {
+        const parts = describeCondition({ attribute: 'id', operator: 'in', values: ids(204) });
+
+        expect(parts.filter((part) => /^u\d+$/.test(part.text))).toHaveLength(204);
+    });
+});
+
+describe('ruleTitle', () => {
+    const country = { attribute: 'country', operator: 'equals' as const, values: ['BR'] };
+
+    it.each([
+        ['its description', { description: 'Beta testers', conditions: [country] }, 'Beta testers'],
+        ['everyone, with no conditions', { description: null, conditions: [] }, 'Everyone'],
+        ['that it has none', { description: null, conditions: [country] }, 'No description'],
+    ])('is %s', (_, rule, title) => {
+        expect(ruleTitle(rule)).toBe(title);
+    });
+});
+
+describe('percentageOf', () => {
+    it.each([
+        ['0', 0],
+        ['25', 25],
+        ['100', 100],
+        ['', null],
+        ['101', null],
+        ['2.5', null],
+        ['-1', null],
+        ['025', null],
+        ['1e1', null],
+    ])('reads %j as %j', (text, percentage) => {
+        expect(percentageOf(text)).toBe(percentage);
     });
 });
 
