@@ -183,7 +183,7 @@ describes what the service is meant to be, what is implemented, and what is plan
 - Not implemented yet: the other 5 roadmap features
 - Build status, 2026-12-16, on `feat/two-column-review`: `npm run types:check`,
   `npm run check`, `npm test` (419 tests), `npm run build`, `cargo fmt --check`,
-  `cargo clippy --all-targets` and `cargo test` (504 tests) all pass
+  `cargo clippy --all-targets` and `cargo test` (505 tests) all pass
 
 ## Document map
 

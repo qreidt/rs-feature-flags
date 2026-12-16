@@ -35,7 +35,7 @@ pub async fn published(
         }
 
         let summary = revisions::summarize(changes, &BTreeMap::from([(*environment_id, key.clone())]));
-        let changes = changes.iter().map(without_environment).collect::<Result<Vec<_>, _>>()?;
+        let changes = changes.iter().map(change_body).collect::<Result<Vec<_>, _>>()?;
         let fields = json!({
             "environment": { "key": key },
             "flag": { "key": flag.key, "value_type": flag.value_type },
@@ -122,11 +122,15 @@ async fn send<'a>(
     Ok(id)
 }
 
-/// A change as a body carries it: the event names its environment once, by key.
-fn without_environment(change: &Change) -> serde_json::Result<Value> {
+/// A change as a body carries it: the event names its environment once, by key, and a rollout
+/// sends its percentages without the rule, which only the review shows.
+fn change_body(change: &Change) -> serde_json::Result<Value> {
     let mut value = serde_json::to_value(change)?;
     if let Some(fields) = value.as_object_mut() {
         fields.remove("environment_id");
+        if matches!(change, Change::Rollout { .. }) {
+            fields.remove("rule");
+        }
     }
 
     Ok(value)

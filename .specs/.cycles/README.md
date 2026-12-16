@@ -1020,5 +1020,5 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   PR #69 on 2026-12-16, branch `feat/two-column-review`, cut from `feat/rule-dialog`. No
   question round. Built per
   [plan.md](./cqr-270-review-a-draft-in-two-columns/plan.md) in two slices: how the changes
-  read, then the Publish panel and the activity. 504 Rust tests, 419 Vitest. All seven gates
+  read, then the Publish panel and the activity. 505 Rust tests, 419 Vitest. All seven gates
   pass. Tasks in [tasks.md](./cqr-270-review-a-draft-in-two-columns/tasks.md).

@@ -17,6 +17,9 @@ checkbox update in the same commit.
     a list of 100 IDs with two removed and two added, a description on its own, a rollout that
     grows and one that shrinks, and both kinds of group. At 1280 px light and dark, and at
     375 px light. A past revision's page at 1280 px dark.
+  - Fixed after task 3: the rule on `Change::Rollout` also went out in `flags.published`
+    webhooks. Writing the PR turned it up. The body is as it was before, with a test that
+    failed first. All seven gates pass, with 505 cargo tests and 419 Vitest.
 - [x] **2. Publish from a second column**
   - Write the tests of approach 2. See them fail, then build it.
   - Check at 375 px and 1280 px, light and dark, as the seeded viewer, editor and admin: a
