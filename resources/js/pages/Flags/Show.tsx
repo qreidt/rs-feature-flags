@@ -1,22 +1,18 @@
 import { ArrowDownIcon, ArrowUpIcon, ExclamationTriangleIcon } from '@heroicons/react/16/solid';
 import { Form, Head, router, usePage } from '@inertiajs/react';
 import clsx from 'clsx';
-import { useState } from 'react';
 import { Badge } from '@/components/catalyst/badge';
 import { Button } from '@/components/catalyst/button';
 import { Description, ErrorMessage, Field, Label } from '@/components/catalyst/fieldset';
 import { Subheading } from '@/components/catalyst/heading';
 import { Input, InputGroup } from '@/components/catalyst/input';
 import { Switch, SwitchField } from '@/components/catalyst/switch';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/catalyst/table';
 import { Code, Text, TextLink } from '@/components/catalyst/text';
 import { RuleSentence, ServedValue, sentenceOf } from '@/components/rule-sentence';
-import { TestAttributesInput } from '@/components/test-attributes-input';
 import AppLayout from '@/layouts/app-layout';
 import FlagLayout from '@/layouts/flag-layout';
 import { crumbs, flagCrumb } from '@/lib/crumbs';
 import { strayAttributes } from '@/lib/attributes';
-import { describeReason } from '@/lib/targeting-rules';
 import type {
     Attribute,
     Environment,
@@ -281,90 +277,6 @@ function Environments({ flag, revision, environments, canEdit, groups, attribute
     );
 }
 
-type TestAttributesProps = {
-    flag: Flag;
-    /** The revision of the open tab, which the attributes run against. */
-    revision: FlagRevision;
-    /** Only with a draft open, to say which tab the results are for. */
-    which?: string;
-    environments: Environment[];
-    /** The attribute schema. With one, the attributes are typed fields; without, a JSON textarea. */
-    attributes: Attribute[];
-};
-
-function TestAttributes({ flag, revision, which, environments, attributes }: TestAttributesProps) {
-    const { evaluations } = usePage().flash;
-    // Results belong to the revision they ran on, so switching tabs hides them until the next run.
-    const [evaluated, setEvaluated] = useState<number | null>(null);
-    const keys = new Map(environments.map((environment) => [environment.id, environment.key]));
-    const rows = new Map(revision.flag_environments?.map((row) => [row.environment_id, row]));
-
-    return (
-        <section className="mt-12 max-w-2xl">
-            <Subheading>Test attributes</Subheading>
-            <Text>
-                {attributes.length > 0
-                    ? "Fill in a user's attributes to see what each environment serves them, and why. Empty fields are left out."
-                    : "Type a user's attributes as a JSON object to see what each environment serves them, and why."}{' '}
-                Nothing is saved.{which && ` Evaluates ${which}.`}
-            </Text>
-            {/* Kept state keeps what the input holds through the redirect back here. */}
-            <Form
-                action={`/flags/${flag.key}/evaluations`}
-                method="post"
-                options={{ preserveScroll: true, preserveState: true }}
-                onSuccess={() => setEvaluated(revision.number)}
-                className="mt-6"
-            >
-                {({ errors, processing, clearErrors }) => (
-                    <>
-                        <input type="hidden" name="revision" value={revision.number} />
-                        <TestAttributesInput
-                            attributes={attributes}
-                            error={errors.attributes}
-                            onModeChange={() => clearErrors('attributes')}
-                        />
-                        <Button type="submit" className="mt-4" disabled={processing}>
-                            Evaluate
-                        </Button>
-                    </>
-                )}
-            </Form>
-            {evaluated === revision.number && evaluations && evaluations.length > 0 && (
-                <Table className="mt-8">
-                    <TableHead>
-                        <TableRow>
-                            <TableHeader>Environment</TableHeader>
-                            <TableHeader>Serves</TableHeader>
-                            <TableHeader>Why</TableHeader>
-                        </TableRow>
-                    </TableHead>
-                    <TableBody>
-                        {evaluations.map((evaluation) => (
-                            <TableRow key={evaluation.environment_id}>
-                                <TableCell className="font-mono">{keys.get(evaluation.environment_id)}</TableCell>
-                                <TableCell>
-                                    {evaluation.reason === 'off' ? (
-                                        <span className="text-zinc-500 dark:text-zinc-400">No value</span>
-                                    ) : (
-                                        <ServedValue value={evaluation.value} />
-                                    )}
-                                </TableCell>
-                                <TableCell>
-                                    {describeReason(
-                                        evaluation,
-                                        rows.get(evaluation.environment_id)?.targeting_rules ?? [],
-                                    )}
-                                </TableCell>
-                            </TableRow>
-                        ))}
-                    </TableBody>
-                </Table>
-            )}
-        </section>
-    );
-}
-
 type ShowProps = {
     flag: Flag;
     header: FlagHeader;
@@ -401,13 +313,6 @@ export default function Show({ flag, header, live, draft, environments, saved_gr
                 <Subheading>Default value</Subheading>
                 <DefaultValue flag={flag} value={shown.default_value} />
             </section>
-            <TestAttributes
-                flag={flag}
-                revision={shown}
-                which={draft ? (shown === draft ? 'the draft' : 'the live revision') : undefined}
-                environments={environments}
-                attributes={attributes}
-            />
         </>
     );
 }

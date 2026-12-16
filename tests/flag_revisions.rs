@@ -381,9 +381,9 @@ async fn rules_go_out_under_their_origin_ids(app: Application) -> laravel::Resul
         .follow_redirects()
         .await
         .assert_inertia()
-        .equals("live.number", 2)
-        .equals("live.flag_environments.0.targeting_rules.0.id", copy.id)
-        .equals("live.flag_environments.0.targeting_rules.0.origin_id", brazil.id)
+        .equals("revision.number", 2)
+        .equals("revision.flag_environments.0.targeting_rules.0.id", copy.id)
+        .equals("revision.flag_environments.0.targeting_rules.0.origin_id", brazil.id)
         .flash(
             "evaluations",
             json!([{ "environment_id": production.id, "value": true, "reason": "rule", "rule_id": brazil.id }]),
@@ -727,7 +727,12 @@ async fn every_tab_has_the_same_header(app: Application) -> laravel::Result<()> 
     let viewer = User::factory().viewer().create().await?;
     let editor = User::factory().editor().create().await?;
     checkout_live().await?;
-    let tabs = ["/flags/checkout-redesign", DRAFT, "/flags/checkout-redesign/revisions"];
+    let tabs = [
+        "/flags/checkout-redesign",
+        DRAFT,
+        "/flags/checkout-redesign/evaluations/create",
+        "/flags/checkout-redesign/revisions",
+    ];
 
     for tab in tabs {
         app.get(tab)

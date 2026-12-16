@@ -1,12 +1,14 @@
-use laravel::inertia;
+use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use laravel::validation::{Field, RuleError, ValidationRule, invalid};
 use serde::Serialize;
 use serde_json::{Map, Value};
 
 use crate::actions::flag_definitions::{definition, saved_groups};
+use crate::actions::revisions;
 use crate::evaluation::{self, Evaluation};
-use crate::models::{Environment, Flag, FlagRevision};
+use crate::http::handlers::flags::{self, RevisionView};
+use crate::models::{Attribute, Environment, Flag, FlagRevision};
 
 const NOT_AN_OBJECT: &str = r#"Enter a JSON object, such as {"country": "BR"}."#;
 
@@ -40,8 +42,25 @@ struct EnvironmentEvaluation {
     evaluation: Evaluation,
 }
 
+/// The Test tab, on the revision the Overview shows: the draft, or the live one.
+pub async fn create(flag: Flag, Query(view): Query<RevisionView>) -> laravel::Result<Page> {
+    let heads = revisions::heads(&flag).await?;
+    let header = flags::header(&flag, &heads).await?.viewing(&view);
+    let revision = match heads.draft {
+        Some(draft) if !header.viewing_live => draft,
+        _ => heads.live,
+    };
+    let environments = Environment::query().order_by(Environment::id.asc()).get().await?;
+    let attributes = Attribute::schema().await?;
+
+    Ok(inertia::render(
+        "Flags/Evaluations/Create",
+        props! { flag, header, revision, environments, attributes },
+    ))
+}
+
 /// Saves nothing. The attributes come in the body, so they stay out of the URL and the logs. It
-/// evaluates the revision of the page's open tab: the draft, or the live one.
+/// evaluates the revision the page shows, and goes back to it.
 pub async fn store(flag: Flag, Valid(input): Valid<EvaluateFlag>) -> laravel::Result<Redirect> {
     let Ok(attributes) = serde_json::from_str::<Map<String, Value>>(input.attributes.as_deref().unwrap_or_default())
     else {
@@ -84,5 +103,11 @@ pub async fn store(flag: Flag, Valid(input): Valid<EvaluateFlag>) -> laravel::Re
 
     inertia::flash("evaluations", evaluations)?;
 
-    Ok(redirect!(super::show, &flag))
+    let back = redirect!(create, &flag);
+    let draft = revisions::open_draft(&flag).await?;
+    Ok(if draft.is_some_and(|draft| draft.id != revision.id) {
+        back.with_query([("view", "live")])
+    } else {
+        back
+    })
 }

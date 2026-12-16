@@ -17,7 +17,7 @@ import { Text, TextLink } from '@/components/catalyst/text';
 import { DiscardDraft } from '@/components/discard-draft';
 import { FlagTypeBadge } from '@/components/flag-type-badge';
 import { LinkTabs } from '@/components/link-tabs';
-import { type FlagTab, flagTabs } from '@/lib/flag-tabs';
+import { type FlagTab, flagTabs, revisionPage } from '@/lib/flag-tabs';
 import type { Flag, FlagHeader, OpenDraft } from '@/types';
 
 const date = new Intl.DateTimeFormat('en', { dateStyle: 'medium' });
@@ -30,10 +30,13 @@ function StatusBadge({ draft, className }: { draft: boolean; className?: string 
     );
 }
 
-/** Which revision the page shows: the open draft, or the live one. The history has the rest. */
-function RevisionPicker({ flag, header }: { flag: Flag; header: FlagHeader }) {
+/**
+ * Which revision the page shows: the open draft, or the live one. The history has the rest.
+ * Test keeps its state, so the attributes typed there run against either.
+ */
+function RevisionPicker({ flag, header, tab }: { flag: Flag; header: FlagHeader; tab: FlagTab }) {
     const { live, draft, viewing_live } = header;
-    const page = `/flags/${flag.key}`;
+    const page = revisionPage(flag.key, tab);
     const shown = draft && !viewing_live ? draft.number : live;
 
     return (
@@ -45,17 +48,17 @@ function RevisionPicker({ flag, header }: { flag: Flag; header: FlagHeader }) {
             </DropdownButton>
             <DropdownMenu className="min-w-56" anchor="bottom end">
                 {draft && (
-                    <DropdownItem href={page}>
+                    <DropdownItem href={page} preserveState>
                         <DropdownLabel>Revision {draft.number}</DropdownLabel>
                         <StatusBadge draft className="col-start-5" />
                     </DropdownItem>
                 )}
-                <DropdownItem href={draft ? `${page}?view=live` : page}>
+                <DropdownItem href={draft ? `${page}?view=live` : page} preserveState>
                     <DropdownLabel>Revision {live}</DropdownLabel>
                     <StatusBadge draft={false} className="col-start-5" />
                 </DropdownItem>
                 <DropdownDivider />
-                <DropdownItem href={`${page}/revisions`}>
+                <DropdownItem href={`/flags/${flag.key}/revisions`}>
                     <DropdownLabel>See all revisions</DropdownLabel>
                 </DropdownItem>
             </DropdownMenu>
@@ -117,15 +120,14 @@ function changeCount(changes: number): string {
     return changes === 1 ? '1 change' : `${changes} changes`;
 }
 
-type DraftBarProps = { flag: Flag; draft: OpenDraft; header: FlagHeader; canEdit: boolean };
+type DraftBarProps = { flag: Flag; draft: OpenDraft; header: FlagHeader; tab: FlagTab; canEdit: boolean };
 
 /** The open draft: what it holds, its review, and Discard for those who change flags. */
-function DraftBar({ flag, draft, header, canEdit }: DraftBarProps) {
-    const page = `/flags/${flag.key}`;
-    const review = `${page}/draft`;
+function DraftBar({ flag, draft, header, tab, canEdit }: DraftBarProps) {
+    const review = `/flags/${flag.key}/draft`;
 
     return (
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg bg-amber-50 px-4 py-3 ring-1 ring-amber-600/20 ring-inset dark:bg-amber-400/10 dark:ring-amber-400/20">
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg bg-amber-50 px-3 py-3 sm:px-4 ring-1 ring-amber-600/20 ring-inset dark:bg-amber-400/10 dark:ring-amber-400/20">
             <p className="text-base/6 text-amber-900 sm:text-sm/6 dark:text-amber-200">
                 <span className="font-semibold">Draft revision {draft.number}</span> ·{' '}
                 {header.viewing_live
@@ -134,7 +136,7 @@ function DraftBar({ flag, draft, header, canEdit }: DraftBarProps) {
             </p>
             <div className="flex flex-wrap gap-2">
                 {header.viewing_live ? (
-                    <Button plain href={page}>
+                    <Button plain href={revisionPage(flag.key, tab)} preserveState>
                         View draft
                     </Button>
                 ) : (
@@ -178,14 +180,14 @@ export default function FlagLayout({ flag, header, tab, children }: FlagLayoutPr
                     </Text>
                 </div>
                 <div className="flex gap-2">
-                    <RevisionPicker flag={flag} header={header} />
+                    <RevisionPicker flag={flag} header={header} tab={tab} />
                     {canEdit && <FlagActions flag={flag} />}
                 </div>
             </div>
             <LinkTabs className="mt-4" label="Flag" tabs={flagTabs(flag.key, header, tab)} />
             {/* The Review tab says all this itself. */}
             {header.draft && tab !== 'review' && (
-                <DraftBar flag={flag} draft={header.draft} header={header} canEdit={canEdit} />
+                <DraftBar flag={flag} draft={header.draft} header={header} tab={tab} canEdit={canEdit} />
             )}
             {children}
         </>

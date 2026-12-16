@@ -25,12 +25,21 @@ checkbox update in the same commit.
     changes. The review has no `base`, since an open draft's base is always the live
     revision, which the header names. All seven gates pass, with 504 cargo tests and 362
     Vitest. The browser check is with task 3.
-- [ ] **3. Test attributes on their own tab**
+- [x] **3. Test attributes on their own tab**
   - Change the evaluation tests first. See them fail, then build approach 3.
   - Check all four tabs in the built-in browser at 375 px and 1280 px, light and dark, as
     the seeded viewer, editor and admin: publish, discard, restore, delete and `?view=live`.
   - Done when: all seven gates pass.
   - Commit: `feat(CQR-266): test attributes on their own tab`.
+  - Result, 2026-12-16: four Rust tests and three `flagTabs` rows failed first, then passed.
+    `rules_go_out_under_their_origin_ids` reads `revision` in place of `live`, since
+    evaluating lands on Test. `revisionPage` says where the picker leads from each tab.
+    All seven gates pass, with 505 cargo tests and 367 Vitest.
+  - Checked in the built-in browser at 1280 px and 375 px, light and dark. As an admin: the
+    live view has no switches and follows to Test; attributes typed there stay when the
+    revision changes, and the results go; publish, restore, the old draft URL and Delete
+    from the menu. As an editor: Discard from History. As a viewer: no tab offers a write,
+    and no page scrolls sideways at 375 px. On a phone the tabs scroll without a bar.
 - [ ] **4. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `roadmap.md`, `.specs/README.md`, `features/admin-ui/README.md`,
     `features/admin-ui/redesign.md`, `.cycles/README.md`, and `product.md` if it names the

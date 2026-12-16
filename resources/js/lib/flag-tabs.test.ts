@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 import type { FlagHeader, OpenDraft } from '@/types';
-import { flagTabs, type FlagTab } from './flag-tabs';
+import { flagTabs, type FlagTab, revisionPage } from './flag-tabs';
 
 const header = (change: Partial<FlagHeader> = {}): FlagHeader => ({
     project: null,
@@ -17,6 +17,7 @@ describe('flagTabs', () => {
         expect(hrefs(header())).toEqual([
             '/flags/checkout-redesign',
             '/flags/checkout-redesign/draft',
+            '/flags/checkout-redesign/evaluations/create',
             '/flags/checkout-redesign/revisions',
         ]);
     });
@@ -27,6 +28,7 @@ describe('flagTabs', () => {
         expect(hrefs(viewingLive)).toEqual([
             '/flags/checkout-redesign?view=live',
             '/flags/checkout-redesign/draft',
+            '/flags/checkout-redesign/evaluations/create?view=live',
             '/flags/checkout-redesign/revisions',
         ]);
     });
@@ -44,10 +46,22 @@ describe('flagTabs', () => {
     it.each<[FlagTab, string]>([
         ['overview', 'Overview'],
         ['review', 'Review and publish'],
+        ['test', 'Test'],
         ['history', 'History'],
     ])('marks %s as the current one', (current, name) => {
         const marked = flagTabs('checkout-redesign', header(), current).filter((tab) => tab.current);
 
         expect(marked.map((tab) => tab.name)).toEqual([name]);
+    });
+});
+
+describe('revisionPage', () => {
+    it.each<[FlagTab, string]>([
+        ['overview', '/flags/checkout-redesign'],
+        ['review', '/flags/checkout-redesign'],
+        ['test', '/flags/checkout-redesign/evaluations/create'],
+        ['history', '/flags/checkout-redesign'],
+    ])('from %s opens %s', (tab, href) => {
+        expect(revisionPage('checkout-redesign', tab)).toBe(href);
     });
 });
