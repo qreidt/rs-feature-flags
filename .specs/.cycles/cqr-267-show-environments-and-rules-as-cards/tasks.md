@@ -51,7 +51,10 @@ checkbox update in the same commit.
   - Commit: `docs(CQR-267): record the as-built cards`.
   - Result, 2026-12-16: updated the six files, and `product.md`, which described the rules as
     sentences under their switches.
-- [ ] **5. Open the PR and update Linear**
+- [x] **5. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/flag-page-tabs`, stacked on #65.
   - Move CQR-267 to In Review and link the PR.
   - Commit: `docs(CQR-267): hand off the cycle`.
+  - Result, 2026-12-16: [PR #66](https://github.com/qreidt/rs-feature-flags/pull/66) against
+    `feat/flag-page-tabs`. CQR-267 is In Review with the PR linked. Merging is the user's
+    call.
