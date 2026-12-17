@@ -5,8 +5,10 @@ use laravel::task;
 use laravel::time::Timestamp;
 use serde::Serialize;
 
+use crate::actions::revisions;
 use crate::models::{
-    Environment, Flag, FlagEnvironment, FlagRevision, Project, RevisionStatus, TargetingRule, ValueType,
+    ApiKey, Environment, Flag, FlagEnvironment, FlagRevision, Project, RevisionStatus, SdkConnection, TargetingRule,
+    ValueType,
 };
 
 /// What a flag serves in one environment, by its live revision.
@@ -233,4 +235,132 @@ fn elsewhere(environments: &[Environment], states: &[State], shown: usize) -> Ve
     }
 
     groups
+}
+
+/// How many publishes Last publish looks back through.
+const RECENT_PUBLISHES: u64 = 20;
+
+/// The tiles above the flags, for one environment. Flags on comes from its card's counts.
+#[derive(Serialize)]
+pub struct Tiles {
+    pub drafts: OpenDrafts,
+    /// `None` when none of the last 20 publishes reached the environment.
+    pub last_publish: Option<Publish>,
+    pub readers: ReaderCounts,
+}
+
+impl Tiles {
+    pub async fn load(environment: &Environment) -> laravel::Result<Self> {
+        let (drafts, last_publish, readers) = task::try_join!(
+            open_drafts(environment),
+            last_publish(environment),
+            reader_counts(environment),
+        )?;
+
+        Ok(Self {
+            drafts,
+            last_publish,
+            readers,
+        })
+    }
+}
+
+/// The open drafts that would change the environment if published, newest first.
+#[derive(Serialize)]
+pub struct OpenDrafts {
+    pub count: usize,
+    /// The newest two, for the tile's caption.
+    pub first: Vec<OpenDraft>,
+}
+
+#[derive(Serialize)]
+pub struct OpenDraft {
+    pub flag: String,
+    /// `None` once the user who opened it is removed.
+    pub by: Option<String>,
+    pub opened_at: Timestamp,
+}
+
+#[derive(Serialize)]
+pub struct Publish {
+    pub flag: String,
+    /// `None` once the user who published it is removed.
+    pub by: Option<String>,
+    pub at: Option<Timestamp>,
+}
+
+#[derive(Serialize)]
+pub struct ReaderCounts {
+    pub connections: u64,
+    pub keys: u64,
+}
+
+async fn open_drafts(environment: &Environment) -> laravel::Result<OpenDrafts> {
+    let drafts = FlagRevision::query()
+        .filter(FlagRevision::status.eq(RevisionStatus::Draft))
+        .with((FlagRevision::flag, FlagRevision::creator))
+        .order_by(FlagRevision::created_at.desc())
+        .order_by(FlagRevision::id.desc())
+        .get()
+        .await?;
+
+    let mut reaching = Vec::new();
+    for draft in drafts {
+        if reaches(&draft, environment).await? {
+            reaching.push(OpenDraft {
+                flag: draft.flag.key.clone(),
+                by: draft.creator.as_ref().map(|user| user.name.clone()),
+                opened_at: draft.created_at,
+            });
+        }
+    }
+
+    Ok(OpenDrafts {
+        count: reaching.len(),
+        first: reaching.into_iter().take(2).collect(),
+    })
+}
+
+/// The newest publish that changed the environment. Each publish is compared with the one before
+/// it, so a publish that changed only other environments is passed over.
+async fn last_publish(environment: &Environment) -> laravel::Result<Option<Publish>> {
+    let published = FlagRevision::query()
+        .filter(FlagRevision::status.eq(RevisionStatus::Published) & FlagRevision::published_at.is_not_null())
+        .with((FlagRevision::flag, FlagRevision::publisher))
+        .order_by(FlagRevision::published_at.desc())
+        .order_by(FlagRevision::id.desc())
+        .limit(RECENT_PUBLISHES)
+        .get()
+        .await?;
+
+    for revision in published {
+        if reaches(&revision, environment).await? {
+            return Ok(Some(Publish {
+                flag: revision.flag.key.clone(),
+                by: revision.publisher.as_ref().map(|user| user.name.clone()),
+                at: revision.published_at,
+            }));
+        }
+    }
+
+    Ok(None)
+}
+
+async fn reaches(revision: &FlagRevision, environment: &Environment) -> laravel::Result<bool> {
+    let review = revisions::review(&revision.flag, revision).await?;
+
+    Ok(review.reaching.contains_key(&environment.id))
+}
+
+async fn reader_counts(environment: &Environment) -> laravel::Result<ReaderCounts> {
+    let (connections, keys) = task::try_join!(
+        SdkConnection::query()
+            .filter(SdkConnection::environment_id.eq(environment.id))
+            .count(),
+        ApiKey::query()
+            .filter(ApiKey::environment_id.eq(environment.id))
+            .count(),
+    )?;
+
+    Ok(ReaderCounts { connections, keys })
 }

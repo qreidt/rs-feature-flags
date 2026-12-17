@@ -25,11 +25,20 @@ same commit. Until the tickets exist, commits use `dashboard` as their scope.
     keeping it, 375 px dark with the table scrolling inside its card, and 1280 px light, as the
     admin and the viewer, who gets no Create flag. All seven gates pass, with 515 cargo tests and
     434 Vitest in the repo.
-- [ ] **2. Add the summary tiles (D2)**
+- [x] **2. Add the summary tiles (D2)**
   - Write the D2 rows of `tests/dashboard.rs`, and see them fail.
   - Build approach 2: Flags on, Last publish, Readers and Open drafts.
   - Done when: all seven gates pass.
   - Commit: `feat(dashboard): add the summary tiles`.
+  - Result, 2026-12-17: 3 tests in `tests/dashboard.rs` failed on the missing `tiles`, then
+    passed. `lib/dashboard.test.ts` gained 17 rows for `ago`, `draftsText` and `readersText`.
+    Built per approach 2 as `Tiles` in `src/actions/dashboard.rs`, one `tiles` prop, null with no
+    environments, drawn by `components/dashboard-tiles.tsx`.
+  - As-built: Last publish skips revisions with no `published_at`, since PostgreSQL sorts nulls
+    first. Its value says how long ago, as in "6 days ago". Open drafts links to
+    `/flags?status=draft` and, in a protected environment, says only an admin publishes there.
+  - Checked in the built-in browser as the admin at 1280 px light, on the seeded data. All seven
+    gates pass, with 518 cargo tests and 451 Vitest in the repo.
 - [ ] **3. List who reads the environment (D3)**
   - Write the D3 rows of `tests/dashboard.rs`, and see them fail.
   - Build approach 3.

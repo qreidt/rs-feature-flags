@@ -407,6 +407,28 @@ export type EnvironmentSummary = {
     partial: number;
 };
 
+/** An open draft as the dashboard's tile names it. */
+export type DraftSummary = {
+    flag: string;
+    /** Null once the user who opened it is removed. */
+    by: string | null;
+    opened_at: string;
+};
+
+/** The numbers above the dashboard's flags, for the environment shown. */
+export type DashboardTiles = {
+    /** The open drafts that would change the environment, the newest two named. */
+    drafts: { count: number; first: DraftSummary[] };
+    /** The newest publish that changed it, null when none of the last 20 did. */
+    last_publish: { flag: string; by: string | null; at: string | null } | null;
+    readers: ReaderCounts;
+};
+
+export type ReaderCounts = {
+    connections: number;
+    keys: number;
+};
+
 export type PaginatorLink = {
     url: string | null;
     label: string;

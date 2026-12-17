@@ -9,6 +9,7 @@ import { Subheading } from '@/components/catalyst/heading';
 import { Switch, SwitchField } from '@/components/catalyst/switch';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/catalyst/table';
 import { Text } from '@/components/catalyst/text';
+import { DashboardTiles } from '@/components/dashboard-tiles';
 import { EmptyState } from '@/components/empty-state';
 import { EnvironmentCards } from '@/components/environment-cards';
 import { FlagTypeBadge } from '@/components/flag-type-badge';
@@ -16,7 +17,7 @@ import { PageHeader } from '@/components/page-header';
 import { Paginator } from '@/components/paginator';
 import AppLayout from '@/layouts/app-layout';
 import { type DashboardFilter, dashboardHref, elsewhereText, stateText } from '@/lib/dashboard';
-import type { DashboardFlag, EnvironmentSummary, Paginator as PaginatorData } from '@/types';
+import type { DashboardFlag, DashboardTiles as Tiles, EnvironmentSummary, Paginator as PaginatorData } from '@/types';
 
 const date = new Intl.DateTimeFormat('en', { dateStyle: 'medium' });
 
@@ -182,12 +183,14 @@ type DashboardProps = {
     /** The key of the environment shown, null when there are none. */
     environment: string | null;
     total_flags: number;
+    /** The numbers about the environment shown, null when there are no environments. */
+    tiles: Tiles | null;
     /** The shown environment's flags, null when there are no environments. */
     flags: PaginatorData<DashboardFlag> | null;
     filter: DashboardFilter;
 };
 
-export default function Dashboard({ environments, environment, total_flags, flags, filter }: DashboardProps) {
+export default function Dashboard({ environments, environment, total_flags, tiles, flags, filter }: DashboardProps) {
     const { can } = usePage().props.auth;
     const shown = environments.find((summary) => summary.key === environment);
     const create = can.manage_flags && (
@@ -209,7 +212,7 @@ export default function Dashboard({ environments, environment, total_flags, flag
                 }
                 action={create}
             />
-            {!shown || !flags ? (
+            {!shown || !tiles || !flags ? (
                 <NoEnvironments />
             ) : (
                 <>
@@ -221,6 +224,7 @@ export default function Dashboard({ environments, environment, total_flags, flag
                             href={(summary) => dashboardHref({ environment: summary.key, differs: filter.differs })}
                         />
                     </div>
+                    <DashboardTiles environment={shown} totalFlags={total_flags} tiles={tiles} />
                     {total_flags === 0 ? (
                         <EmptyState
                             className="mt-8"

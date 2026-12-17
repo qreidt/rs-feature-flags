@@ -1,5 +1,5 @@
 use app::actions::revisions;
-use app::models::{Environment, Flag, FlagEnvironment, TargetingRule, User};
+use app::models::{ApiKey, Environment, Flag, FlagEnvironment, FlagRevision, SdkConnection, TargetingRule, User};
 use laravel::model::{create, update};
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
@@ -378,6 +378,103 @@ async fn every_role_sees_the_flags(app: Application) -> laravel::Result<()> {
         .assert_inertia()
         .equals("flags.data.0.key", "checkout")
         .equals("environments.1.flags_on", 1);
+
+    Ok(())
+}
+
+/// Opens `flag`'s draft as `user` and returns its row in `environment`.
+async fn draft_row(
+    flag: &Flag,
+    user: &User,
+    environment: &Environment,
+) -> laravel::Result<(FlagRevision, FlagEnvironment)> {
+    let draft = revisions::draft(&Flag::find_or_fail(flag.id).await?, user).await?;
+    let row = draft
+        .flag_environments()
+        .filter(FlagEnvironment::environment_id.eq(environment.id))
+        .first_or_fail()
+        .await?;
+
+    Ok((draft, row))
+}
+
+#[laravel::test]
+async fn open_drafts_count_only_where_a_draft_reaches(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let [development, production, staging] = environments().await?;
+    let banner = create!(Flag::factory() { key: "banner" }).await?;
+    turn_on(&banner, &production).await?;
+    turn_on(&banner, &staging).await?;
+    let (_, row) = draft_row(&banner, &user, &staging).await?;
+    add_rule(&row, 1, None).await?;
+    // A new default value reaches every environment where the flag is on...
+    let limit = create!(Flag::factory().number() { key: "limit" }).await?;
+    turn_on(&limit, &development).await?;
+    turn_on(&limit, &production).await?;
+    let mut draft = revisions::draft(&Flag::find_or_fail(limit.id).await?, &user).await?;
+    update!(draft {
+        default_value: json!(500)
+    })
+    .await?;
+
+    let production = dashboard(&app, &user, "").await;
+    let staging = dashboard(&app, &user, "?environment=staging").await;
+    let development = dashboard(&app, &user, "?environment=development").await;
+
+    assert_eq!(production["tiles"]["drafts"]["count"], 1);
+    assert_eq!(production["tiles"]["drafts"]["first"][0]["flag"], "limit");
+    assert_eq!(production["tiles"]["drafts"]["first"][0]["by"], user.name.as_str());
+    assert_eq!(staging["tiles"]["drafts"]["count"], 1);
+    assert_eq!(staging["tiles"]["drafts"]["first"][0]["flag"], "banner");
+    assert_eq!(development["tiles"]["drafts"]["count"], 1);
+    assert_eq!(development["tiles"]["drafts"]["first"][0]["flag"], "limit");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn last_publish_names_the_latest_to_reach_the_environment(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let [_, production, staging] = environments().await?;
+    let older = create!(Flag::factory() { key: "older" }).await?;
+    turn_on(&older, &production).await?;
+    let (draft, mut row) = draft_row(&older, &user, &production).await?;
+    update!(row { enabled: false }).await?;
+    revisions::publish(&Flag::find_or_fail(older.id).await?, &draft, &user, None).await?;
+    let newer = create!(Flag::factory() { key: "newer" }).await?;
+    turn_on(&newer, &staging).await?;
+    let (draft, row) = draft_row(&newer, &user, &staging).await?;
+    add_rule(&row, 1, None).await?;
+    revisions::publish(&Flag::find_or_fail(newer.id).await?, &draft, &user, None).await?;
+
+    let production = dashboard(&app, &user, "").await;
+    let staging = dashboard(&app, &user, "?environment=staging").await;
+    let development = dashboard(&app, &user, "?environment=development").await;
+
+    assert_eq!(production["tiles"]["last_publish"]["flag"], "older");
+    assert_eq!(production["tiles"]["last_publish"]["by"], user.name.as_str());
+    assert!(production["tiles"]["last_publish"]["at"].is_string());
+    assert_eq!(staging["tiles"]["last_publish"]["flag"], "newer");
+    assert_eq!(development["tiles"]["last_publish"], Value::Null);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn readers_count_the_environment_connections_and_keys(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let [_, production, staging] = environments().await?;
+    for _ in 0..2 {
+        create!(SdkConnection::factory() { environment: &production }).await?;
+    }
+    create!(SdkConnection::factory() { environment: &staging }).await?;
+    create!(ApiKey::factory() { environment: &production }).await?;
+
+    app.get("/dashboard")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("tiles.readers", json!({ "connections": 2, "keys": 1 }));
 
     Ok(())
 }

@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vite-plus/test';
-import type { Elsewhere, FlagState } from '@/types';
-import { type DashboardFilter, dashboardHref, elsewhereText, stateText } from './dashboard';
+import type { DraftSummary, Elsewhere, FlagState, ReaderCounts } from '@/types';
+import {
+    ago,
+    type DashboardFilter,
+    dashboardHref,
+    draftsText,
+    elsewhereText,
+    readersText,
+    stateText,
+} from './dashboard';
 
 describe('dashboardHref', () => {
     it.each<[string, DashboardFilter, string]>([
@@ -50,5 +58,52 @@ describe('elsewhereText', () => {
         ],
     ])('%s', (_case, groups, text) => {
         expect(elsewhereText(groups)).toBe(text);
+    });
+});
+
+describe('ago', () => {
+    const now = new Date('2026-12-17T15:00:00Z');
+
+    it.each<[string, string]>([
+        ['2026-12-17T14:59:30Z', 'just now'],
+        ['2026-12-17T14:59:00Z', '1 minute ago'],
+        ['2026-12-17T14:12:00Z', '48 minutes ago'],
+        ['2026-12-17T12:00:00Z', '3 hours ago'],
+        ['2026-12-16T12:00:00Z', 'yesterday'],
+        ['2026-12-05T15:00:00Z', '12 days ago'],
+        ['2026-10-03T12:00:00Z', 'Oct 3, 2026'],
+        // A clock a little ahead of the server's still reads as now...
+        ['2026-12-17T15:00:20Z', 'just now'],
+    ])('%s reads %s', (iso, text) => {
+        expect(ago(iso, now)).toBe(text);
+    });
+});
+
+describe('draftsText', () => {
+    const draft = (flag: string, by: string | null = 'Ana Souza'): DraftSummary => ({
+        flag,
+        by,
+        opened_at: '2026-12-17T12:00:00Z',
+    });
+
+    it.each<[string, number, DraftSummary[], string]>([
+        ['none', 0, [], 'No open draft changes it'],
+        ['one', 1, [draft('banner')], 'banner, by Ana Souza'],
+        ['one by a removed user', 1, [draft('banner', null)], 'banner'],
+        ['two', 2, [draft('banner'), draft('limit')], 'banner and limit'],
+        ['four', 4, [draft('banner'), draft('limit')], 'banner, limit and 2 more'],
+    ])('%s', (_case, count, first, text) => {
+        expect(draftsText(count, first)).toBe(text);
+    });
+});
+
+describe('readersText', () => {
+    it.each<[ReaderCounts, string]>([
+        [{ connections: 0, keys: 0 }, 'No SDK connection or API key'],
+        [{ connections: 1, keys: 0 }, '1 SDK connection'],
+        [{ connections: 0, keys: 3 }, '3 API keys'],
+        [{ connections: 2, keys: 1 }, '2 SDK connections and 1 API key'],
+    ])('%j reads %s', (counts, text) => {
+        expect(readersText(counts)).toBe(text);
     });
 });
