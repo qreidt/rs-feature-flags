@@ -1,0 +1,61 @@
+# Tasks: Build the dashboard
+
+No Linear issue yet. See [`plan.md`](./plan.md). Markers: `[ ]` to do, `[-]` in progress,
+`[x]` done.
+
+Branch: `feat/dashboard`, cut from `main`. One commit per task, with its checkbox update in the
+same commit. Until the tickets exist, commits use `dashboard` as their scope.
+
+- [ ] **1. Pick an environment and list its flags (D1)**
+  - Write the D1 rows of `tests/dashboard.rs` and `lib/dashboard.test.ts`, and see them fail.
+  - Build approach 1: the query, the states and Elsewhere, the cards, the table, its Switch and
+    the empty states. The placeholder goes.
+  - Done when: all seven gates pass.
+  - Commit: `feat(dashboard): pick an environment and list its flags`.
+- [ ] **2. Add the summary tiles (D2)**
+  - Write the D2 rows of `tests/dashboard.rs`, and see them fail.
+  - Build approach 2: Flags on, Last publish, Readers and Open drafts.
+  - Done when: all seven gates pass.
+  - Commit: `feat(dashboard): add the summary tiles`.
+- [ ] **3. List who reads the environment (D3)**
+  - Write the D3 rows of `tests/dashboard.rs`, and see them fail.
+  - Build approach 3.
+  - Done when: all seven gates pass.
+  - Commit: `feat(dashboard): list who reads the environment`.
+- [ ] **4. Show the environment's webhooks (D4)**
+  - Write the D4 rows of `tests/dashboard.rs`, and see them fail.
+  - Build approach 4, with `retry_after` made `pub`.
+  - Check stage 1 in the built-in browser at 375 px and 1280 px, light and dark, as the seeded
+    viewer, editor and admin.
+  - Done when: all seven gates pass.
+  - Commit: `feat(dashboard): show the environment's webhooks`.
+- [ ] **5. Count requests per reader (D5)**
+  - Write the D5 rows of `tests/sdk_payloads.rs` and `tests/api_evaluations.rs`, and see them
+    fail.
+  - Build approach 5: the two migrations, the model, the counts, the middleware, the tick and
+    the daily prune.
+  - Done when: all seven gates pass.
+  - Commit: `feat(dashboard): count requests per reader`.
+- [ ] **6. Count open streams (D6)**
+  - Write the D6 rows of `tests/sdk_streams.rs`, and see them fail.
+  - Build approach 6.
+  - Done when: all seven gates pass.
+  - Commit: `feat(dashboard): count open streams`.
+- [ ] **7. Show traffic on the dashboard (D7)**
+  - Write the D7 rows of `tests/dashboard.rs` and `lib/hourly-chart.test.ts`, and see them fail.
+  - Build approach 7: the props, the two tiles, the health chips, the chart and the readers'
+    requests.
+  - Check board E in the built-in browser at 375 px and 1280 px, light and dark, as the seeded
+    viewer, editor and admin, with traffic from requests made to the local payload URL.
+  - Done when: all seven gates pass.
+  - Commit: `feat(dashboard): show traffic on the dashboard`.
+- [ ] **8. Update `.specs/` to as-built (mandatory)**
+  - `architecture.md`, `product.md` if the domain gains terms, `roadmap.md`,
+    `.specs/README.md`, `features/admin-ui/README.md`, `features/admin-ui/dashboard.md` and
+    `.cycles/README.md`.
+  - Record the Redesign milestone as merged in PRs #62 to #70.
+  - Commit: `docs(dashboard): record the as-built dashboard`.
+- [ ] **9. Open the PR**
+  - Push the branch and open a PR against `main`.
+  - If the Linear tickets exist by then, link them and rename this folder after the first.
+  - Commit: `docs(dashboard): hand off the cycle`.

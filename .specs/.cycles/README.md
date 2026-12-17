@@ -1029,3 +1029,7 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   question round. Built per [plan.md](./cqr-271-lay-out-test-and-history/plan.md) in two slices, one per tab. No backend
   change. 505 Rust tests, 419 Vitest. All seven gates pass. Tasks in
   [tasks.md](./cqr-271-lay-out-test-and-history/tasks.md).
+- No Linear issue yet, folder [dashboard/](./dashboard/). Build the dashboard, board E of the
+  [dashboard plan](../features/admin-ui/dashboard.md), in seven steps over two stages.
+  **Status: planned** on 2026-12-17, branch `feat/dashboard`, cut from `main` at `39a7d79`. No
+  question round. Nine tasks in [tasks.md](./dashboard/tasks.md), none started.

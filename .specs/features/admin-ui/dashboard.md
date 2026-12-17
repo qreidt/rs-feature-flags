@@ -108,8 +108,9 @@ for boards D, A and G. None of them is planned.
 ### Who reads it
 
 - **Readers are the environment's SDK connections and API keys**, connections first. Each
-  shows its name, its kind, an API key's prefix, a project badge when it's limited to one, and
-  links to its page. Every role can list both today, so every role sees this card.
+  shows its name, its kind, an API key's prefix and a project badge when it's limited to one.
+  A connection links to its page. A key links to the API keys list, since keys have no page of
+  their own. Every role can list both today, so every role sees this card.
 - **Stage 2 adds requests in the last 24 hours and the last request.** A reader with no request
   in 7 days, or none ever, gets the amber mark the canvas draws.
 
@@ -239,7 +240,7 @@ Every step also has to meet these, so they aren't repeated below:
 
 **Goal.** The apps and backends that read this environment, in one card.
 
-- SDK connections, then API keys, each linked to its page, as decided above.
+- SDK connections, then API keys, each with its link, as decided above.
 - An environment with neither says so, with a link to create an SDK connection for editors
   and admins.
 
@@ -347,10 +348,10 @@ Every step also has to meet these, so they aren't repeated below:
 
 ## Workflow
 
-- Create the Dashboard milestone and its tickets in Linear when stage 1 starts, one ticket per
-  step.
-- Stack the steps as the Redesign did: D1 against `main`, each next step against the one
-  before. D5 and D6 can branch from `main` beside stage 1.
-- One cycle folder, branch and PR per ticket, and one commit per task, as before.
-- D1's as-built also records the Redesign milestone as merged in PRs #62 to #70, which the
+- The work runs as one cycle, [`.cycles/dashboard/`](../../.cycles/dashboard/), on
+  `feat/dashboard`. Its `tasks.md` has one task per step, then the as-built specs and the PR,
+  with one commit per task.
+- When the Dashboard milestone and its tickets exist in Linear, the folder takes the first
+  ticket's name, as the cycles README says.
+- The as-built task also records the Redesign milestone as merged in PRs #62 to #70, which the
   specs still call in review.
