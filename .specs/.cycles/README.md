@@ -957,3 +957,13 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   shows the page and its parent only; `components/card.tsx` waits for CQR-264. 8 Vitest
   tests, 345 in all; 498 Rust tests. All seven gates pass. Tasks in
   [tasks.md](./cqr-263-group-the-sidebar-and-add-a-top-bar/tasks.md).
+- [CQR-264](https://linear.app/cqr/issue/CQR-264/put-every-list-in-a-card),
+  folder [cqr-264-put-every-list-in-a-card/](./cqr-264-put-every-list-in-a-card/).
+  Put every list in a card, step 2 of 9 for the redesign.
+  **Status: in review** as PR #63 on 2026-12-16, branch `feat/lists-in-cards`, cut from
+  `feat/group-sidebar-and-top-bar`. No question round. Built per
+  [plan.md](./cqr-264-put-every-list-in-a-card/plan.md): `Card` and `TableCard` on the kit's
+  `bleed` table, `PageHeader` with a line per page, and the nine lists on both. No new
+  tests, since nothing but markup changed; the browser check measured every table at 375.
+  498 Rust tests, 345 Vitest. All seven gates pass. Tasks in
+  [tasks.md](./cqr-264-put-every-list-in-a-card/tasks.md).

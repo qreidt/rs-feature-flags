@@ -138,8 +138,12 @@ page names only what follows. On a phone the trail is the page and its parent.
 
 **Accept when**
 
-- [ ] All nine lists share the header and the card
-- [ ] A wide table scrolls inside its card, and the page doesn't scroll sideways
+- [x] All nine lists share the header and the card
+- [x] A wide table scrolls inside its card, and the page doesn't scroll sideways
+
+**As-built, 2026-12-16.** `components/card.tsx` comes with this ticket, with a `TableCard`
+beside `Card`. The audit log is a list, so it sits in a plain `Card`. The create buttons
+have the canvas's plus icon.
 
 ### CQR-265. Search flags and list the ones with drafts
 

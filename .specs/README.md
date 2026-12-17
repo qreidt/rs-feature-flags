@@ -172,9 +172,9 @@ describes what the service is meant to be, what is implemented, and what is plan
 - In progress: the Redesign milestone, CQR-263 to CQR-271, as stacked PRs, the first
   against `main`. It adds no feature. The sidebar groups its links under Features,
   Delivery and Admin, and a top bar holds breadcrumbs and the account menu on every page
-  (CQR-263)
+  (CQR-263). The other lists sit in cards under a shared header (CQR-264)
 - Not implemented yet: the other 5 roadmap features
-- Build status, 2026-12-16, on `feat/group-sidebar-and-top-bar`: `npm run types:check`,
+- Build status, 2026-12-16, on `feat/lists-in-cards`: `npm run types:check`,
   `npm run check`, `npm test` (345 tests), `npm run build`, `cargo fmt --check`,
   `cargo clippy --all-targets` and `cargo test` (498 tests) all pass
 

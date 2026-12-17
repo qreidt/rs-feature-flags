@@ -96,11 +96,12 @@ an Enabled switch and an encrypted signing secret to copy or rotate (CQR-261).
 Publishes and saved group changes reach them as signed, retried deliveries, listed on
 the webhook's page beside Send test (CQR-262). That completes v2 · Team features.
 
-The Redesign milestone comes before Later · Experimentation and adds no feature. Its nine
-stacked tickets, CQR-263 to CQR-271, give the admin a grouped sidebar with a top bar,
-lists in cards, and a flag page split into Overview, Review, Test and History. The
+The Redesign milestone comes before Later · Experimentation and adds no feature. Its
+nine stacked tickets, CQR-263 to CQR-271, give the admin a grouped sidebar with a top
+bar, lists in cards, and a flag page split into Overview, Review, Test and History. The
 [redesign plan](./features/admin-ui/redesign.md) holds the decisions. The sidebar is in
-groups, and a top bar holds breadcrumbs and the account menu (CQR-263).
+groups, and a top bar holds breadcrumbs and the account menu (CQR-263). The nine lists
+apart from Flags sit in cards under a shared header (CQR-264).
 
 ## Milestones
 
@@ -311,7 +312,7 @@ pages, and the [redesign plan](./features/admin-ui/redesign.md) holds the decisi
 | Ticket  | Step                                                     | Status                    |
 |---------|----------------------------------------------------------|---------------------------|
 | CQR-263 | Group the sidebar and add a top bar                      | in review, PR #62, cycle `cqr-263-group-the-sidebar-and-add-a-top-bar` |
-| CQR-264 | Put every list in a card                                 | ticketed |
+| CQR-264 | Put every list in a card                                 | in review, PR #63, cycle `cqr-264-put-every-list-in-a-card` |
 | CQR-265 | Search flags and list the ones with drafts               | ticketed |
 | CQR-266 | Give the flag page four tabs                             | ticketed |
 | CQR-267 | Show environments and rules as cards                     | ticketed |

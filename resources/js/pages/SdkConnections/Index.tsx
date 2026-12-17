@@ -1,12 +1,14 @@
+import { PlusIcon } from '@heroicons/react/16/solid';
 import { CodeBracketSquareIcon } from '@heroicons/react/24/outline';
 import { Head, usePage } from '@inertiajs/react';
 import { Badge } from '@/components/catalyst/badge';
 import { Button } from '@/components/catalyst/button';
-import { Heading } from '@/components/catalyst/heading';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/catalyst/table';
+import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/catalyst/table';
+import { TableCard } from '@/components/card';
 import { CopyButton } from '@/components/copy-button';
 import { EmptyState } from '@/components/empty-state';
 import { ProjectBadge } from '@/components/project-badge';
+import { PageHeader } from '@/components/page-header';
 import AppLayout from '@/layouts/app-layout';
 import type { SdkConnection } from '@/types';
 
@@ -14,26 +16,31 @@ const date = new Intl.DateTimeFormat('en', { dateStyle: 'medium' });
 
 export default function Index({ connections }: { connections: SdkConnection[] }) {
     const { can } = usePage().props.auth;
+    const create = can.manage_sdk_connections && (
+        <Button href="/sdk-connections/create">
+            <PlusIcon />
+            Create connection
+        </Button>
+    );
 
     return (
         <>
             <Head title="SDK connections" />
-            <div className="flex flex-wrap items-end justify-between gap-4">
-                <Heading>SDK connections</Heading>
-                {can.manage_sdk_connections && <Button href="/sdk-connections/create">Create connection</Button>}
-            </div>
+            <PageHeader
+                title="SDK connections"
+                description="Public keys that let an app read one environment's flags."
+                action={create}
+            />
             {connections.length === 0 ? (
                 <EmptyState
                     className="mt-8"
                     icon={CodeBracketSquareIcon}
                     title="No SDK connections yet"
                     description="A connection gives one app a public key to read one environment's flags. Create one for each app that reads them."
-                    action={
-                        can.manage_sdk_connections && <Button href="/sdk-connections/create">Create connection</Button>
-                    }
+                    action={create}
                 />
             ) : (
-                <Table className="mt-8">
+                <TableCard className="mt-8">
                     <TableHead>
                         <TableRow>
                             <TableHeader>Name</TableHeader>
@@ -69,7 +76,7 @@ export default function Index({ connections }: { connections: SdkConnection[] })
                             </TableRow>
                         ))}
                     </TableBody>
-                </Table>
+                </TableCard>
             )}
         </>
     );

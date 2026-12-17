@@ -81,6 +81,10 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   outside the shell. That page is light only. Every item works now: Flags since
   CQR-204, Environments since CQR-209, SDK connections since CQR-225 and API keys
   since CQR-228.
+- **Lists sit in cards** (CQR-264). Each list page opens with `PageHeader`: the title, one
+  line on what the page is for, and the create button with a plus icon for those who can
+  use it. The table fills a `TableCard`, white with a zinc ring in light mode and white at
+  2.5% in dark, and scrolls sideways inside it on a phone.
 - **The user menu holds Sign out only** (CQR-200). It shows the user's initials, name
   and email, since users have no picture. Since CQR-263 it sits at the right of the top
   bar at every width, under the initials and, from `sm` up, the name.
@@ -300,7 +304,7 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   "Pending invitations" lists email, role, invited by ("Someone removed" when the
   inviter is gone) and expiry, with Revoke behind a dialog: "Revoke the invitation for
   {email}?", "The link stops working. This can't be undone." Nothing pending, no
-  section. Both tables' "Actions" header is `relative`, so its `sr-only` label stays in
+  section. Until CQR-264 both tables' "Actions" header was `relative`, so its `sr-only` label stayed in
   the scroll box at 375 px.
 - **Accepting an invitation looks like signing in** (CQR-239). `Invitations/Accept`
   uses the auth layout: "Create your account", "You were invited as an editor." (a
@@ -486,3 +490,4 @@ Installed versions, from `package-lock.json`:
 | CQR-261 | The webhook pages, their admin-only sidebar link, and Rotate, implemented |
 | CQR-262 | Send test and the Deliveries table on the webhook page, implemented |
 | CQR-263 | The grouped sidebar, the top bar and breadcrumbs, implemented |
+| CQR-264 | The page header and the card around each list, implemented |

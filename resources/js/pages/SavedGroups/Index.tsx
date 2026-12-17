@@ -1,25 +1,33 @@
+import { PlusIcon } from '@heroicons/react/16/solid';
 import { UserGroupIcon } from '@heroicons/react/24/outline';
 import { Head, usePage } from '@inertiajs/react';
 import { Button } from '@/components/catalyst/button';
-import { Heading } from '@/components/catalyst/heading';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/catalyst/table';
+import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/catalyst/table';
 import { Code } from '@/components/catalyst/text';
+import { TableCard } from '@/components/card';
 import { EmptyState } from '@/components/empty-state';
+import { PageHeader } from '@/components/page-header';
 import AppLayout from '@/layouts/app-layout';
 import { groupSize } from '@/lib/saved-groups';
 import type { GroupSummary } from '@/types';
 
 export default function Index({ groups }: { groups: GroupSummary[] }) {
     const { can } = usePage().props.auth;
-    const create = can.manage_saved_groups && <Button href="/saved-groups/create">Create group</Button>;
+    const create = can.manage_saved_groups && (
+        <Button href="/saved-groups/create">
+            <PlusIcon />
+            Create group
+        </Button>
+    );
 
     return (
         <>
             <Head title="Saved groups" />
-            <div className="flex flex-wrap items-end justify-between gap-4">
-                <Heading>Saved groups</Heading>
-                {create}
-            </div>
+            <PageHeader
+                title="Saved groups"
+                description="Lists of users that any flag's rules can target by name."
+                action={create}
+            />
             {groups.length === 0 ? (
                 <EmptyState
                     className="mt-8"
@@ -29,7 +37,7 @@ export default function Index({ groups }: { groups: GroupSummary[] }) {
                     action={create}
                 />
             ) : (
-                <Table className="mt-8">
+                <TableCard className="mt-8">
                     <TableHead>
                         <TableRow>
                             <TableHeader>Name</TableHeader>
@@ -56,7 +64,7 @@ export default function Index({ groups }: { groups: GroupSummary[] }) {
                             </TableRow>
                         ))}
                     </TableBody>
-                </Table>
+                </TableCard>
             )}
         </>
     );
