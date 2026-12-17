@@ -90,7 +90,8 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   bar at every width, under the initials and, from `sm` up, the name.
 - **The dashboard is the home page** (CQR-202, folded into CQR-200). For now it says
   there are no flags yet, with a button to Flags, even when flags exist (CQR-204,
-  as-built note 3).
+  as-built note 3). The [dashboard plan](./dashboard.md) replaces it with one environment
+  at a time. Nothing of that plan is built yet.
 - **Flags are listed at `/flags`** (CQR-204, laid out again in CQR-265). A table, newest
   update first, 50 per page, with Key, Project, Active rules, a colored Type badge,
   Default as JSON and Last updated. Active rules counts the published rules in the

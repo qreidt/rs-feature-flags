@@ -109,6 +109,15 @@ a dialog (CQR-269). The review shows what differs in color, with Publish in a se
 column (CQR-270). Test shows its results beside the attributes, and History lists
 revisions beside the recent changes (CQR-271).
 
+A Dashboard milestone would come next, also before Later · Experimentation. It adds no
+roadmap feature. It replaces the dashboard placeholder with board E of the
+[Dashboard alternatives](https://claude.ai/artifact/WJhbemALDMaNY988MxXG1X) canvas: one
+environment at a time, picked from cards, with its flags and how they differ elsewhere, its
+drafts, its readers and its webhooks. A second stage counts requests per SDK connection and
+API key, and open streams, to show the environment's traffic. The
+[dashboard plan](./features/admin-ui/dashboard.md) holds the decisions and seven steps. The
+milestone and its tickets don't exist in Linear yet.
+
 ## Milestones
 
 | Milestone               | Features                                                                                                   | Status  |
@@ -116,6 +125,7 @@ revisions beside the recent changes (CQR-271).
 | v1 · Core               | 1 Feature flags, 2 Environments, 3 Targeting rules, 4 Percentage rollouts, 5 SDK connections, 6 Server-side evaluation API | done |
 | v2 · Team features      | 7 Projects and roles, 8 Revisions and audit log, 9 Saved groups, 10 Attribute schema, 11 Live updates      | done |
 | Redesign                | No new feature: the admin's frame, lists and flag page                                                     | ticketed, CQR-263 to CQR-271 |
+| Dashboard               | No new feature: the dashboard, then usage tracking for its traffic                                         | planned, not in Linear yet |
 | Later · Experimentation | 12 A/B experiments, 13 Event ingestion, 14 Stats engine, 15 Scheduled and prerequisite rules, 16 Management API and stale flags | planned |
 
 [product.md](./product.md) describes each feature.

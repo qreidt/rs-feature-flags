@@ -181,6 +181,11 @@ describes what the service is meant to be, what is implemented, and what is plan
   in a dialog, without leaving the flag page (CQR-269). The review shows what differs in
   color, with Publish in a second column (CQR-270). Test shows its results beside the
   attributes, and History lists revisions beside the recent changes (CQR-271)
+- Planned: a Dashboard milestone, not in Linear yet, that replaces the dashboard
+  placeholder with one environment at a time: its flags and how they differ elsewhere, its
+  drafts, its readers and, for admins, its webhooks. A second stage counts requests per SDK
+  connection and API key, and open streams, to show its traffic. The
+  [dashboard plan](./features/admin-ui/dashboard.md) holds the steps
 - Not implemented yet: the other 5 roadmap features
 - Build status, 2026-12-16, on `feat/test-and-history-layout`: `npm run types:check`,
   `npm run check`, `npm test` (419 tests), `npm run build`, `cargo fmt --check`,
@@ -192,13 +197,15 @@ describes what the service is meant to be, what is implemented, and what is plan
   domain glossary and the scope boundaries
 - [architecture.md](./architecture.md): the stack, the repository layout, the request
   flow, auth, data and the quality gates
-- [roadmap.md](./roadmap.md): the three milestones, the foundation tickets and the risks
+- [roadmap.md](./roadmap.md): the milestones, the foundation tickets and the risks
 - [.cycles/README.md](./.cycles/README.md): the index of work cycles, one folder per
   Linear issue
 - [features/admin-ui/README.md](./features/admin-ui/README.md): the web admin built on
   the Catalyst kit
 - [features/admin-ui/redesign.md](./features/admin-ui/redesign.md): the plan behind
   CQR-263 to CQR-271
+- [features/admin-ui/dashboard.md](./features/admin-ui/dashboard.md): the plan for the
+  dashboard, in two stages, with no tickets yet
 
 ## Sources
 
@@ -234,6 +241,9 @@ describes what the service is meant to be, what is implemented, and what is plan
 - The [Live Updates spec](https://claude.ai/artifact/Waj1swNp7u96QSXPgCmMmX) holds the
   webhook tables, how a publish reaches streams and receivers, the stream and delivery
   formats, the retry schedule and the webhook pages behind CQR-259 to CQR-262.
+- The [Dashboard alternatives](https://claude.ai/artifact/WJhbemALDMaNY988MxXG1X) canvas
+  holds seven dashboard designs, A to G. Board E is the one the dashboard plan builds. It is
+  private to the project owner.
 
 ## Source of truth rules
 
