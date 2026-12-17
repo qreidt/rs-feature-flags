@@ -366,6 +366,47 @@ export type AuditEvent = {
     created_at: string;
 };
 
+/** What a flag serves in one environment, by its live revision. */
+export type FlagState =
+    | { kind: 'off' }
+    /** `percent` is from the first rule by position that serves part of the users it matches. */
+    | { kind: 'rollout'; percent: number; count: number }
+    | { kind: 'rules'; count: number }
+    /** On with no rules, so everyone gets the default value. */
+    | { kind: 'default' };
+
+/** What the dashboard compares across environments: the switch and the rollout, not the rules. */
+export type Reach = { kind: 'off' } | { kind: 'on' } | { kind: 'percent'; percent: number };
+
+/** Other environments that read one way, where the shown one reads another. */
+export type Elsewhere = {
+    reach: Reach;
+    environments: string[];
+};
+
+/** One flag in the dashboard's table, in the environment shown. */
+export type DashboardFlag = {
+    key: string;
+    value_type: ValueType;
+    project: Project | null;
+    draft_open: boolean;
+    state: FlagState;
+    /** Empty when the flag reads the same everywhere. */
+    elsewhere: Elsewhere[];
+    updated_at: string;
+};
+
+/** One environment's card on the dashboard. */
+export type EnvironmentSummary = {
+    key: string;
+    description: string | null;
+    protected: boolean;
+    /** The flags not off here. */
+    flags_on: number;
+    /** The flags in a partial rollout here. */
+    partial: number;
+};
+
 export type PaginatorLink = {
     url: string | null;
     label: string;

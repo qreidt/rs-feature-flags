@@ -1,6 +1,8 @@
-use app::models::User;
-use laravel::model::create;
+use app::actions::revisions;
+use app::models::{Environment, Flag, FlagEnvironment, TargetingRule, User};
+use laravel::model::{create, update};
 use laravel::testing::prelude::*;
+use serde_json::{Value, json};
 
 async fn admin() -> laravel::Result<User> {
     create!(User::factory() {
@@ -83,6 +85,299 @@ async fn signing_in_returns_to_the_page_asked_for(app: Application) -> laravel::
         .await
         .assert_redirect_to("/")
         .assert_authenticated_as(&user);
+
+    Ok(())
+}
+
+/// `development`, then `production`, the protected one, then `staging`, in id order.
+async fn environments() -> laravel::Result<[Environment; 3]> {
+    Ok([
+        create!(Environment::factory() { key: "development" }).await?,
+        create!(Environment::factory().protected() { key: "production" }).await?,
+        create!(Environment::factory() { key: "staging" }).await?,
+    ])
+}
+
+async fn turn_on(flag: &Flag, environment: &Environment) -> laravel::Result<FlagEnvironment> {
+    create!(FlagEnvironment::factory() { flag: flag, environment: environment }).await
+}
+
+async fn add_rule(row: &FlagEnvironment, position: i32, rollout: Option<i32>) -> laravel::Result<TargetingRule> {
+    match rollout {
+        Some(percentage) => {
+            create!(TargetingRule::factory().rollout(percentage) { flag_environment: row, position: position }).await
+        }
+        None => create!(TargetingRule::factory() { flag_environment: row, position: position }).await,
+    }
+}
+
+async fn dashboard(app: &Application, user: &User, query: &str) -> Value {
+    let props = app
+        .get(format!("/dashboard{query}"))
+        .acting_as(user)
+        .await
+        .assert_inertia()
+        .page()
+        .props
+        .clone();
+
+    Value::Object(props)
+}
+
+fn flag_row<'a>(props: &'a Value, key: &str) -> &'a Value {
+    props["flags"]["data"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|row| row["key"] == key)
+        .unwrap_or_else(|| panic!("no row for {key}"))
+}
+
+#[laravel::test]
+async fn the_dashboard_opens_the_first_protected_environment(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    environments().await?;
+
+    app.get("/dashboard")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .component("Dashboard")
+        .equals("environment", "production")
+        .has_count("environments", 3)
+        .equals("environments.0.key", "development")
+        .equals("environments.1.protected", true);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn with_none_protected_the_dashboard_opens_the_first(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    create!(Environment::factory() { key: "staging" }).await?;
+    create!(Environment::factory() { key: "development" }).await?;
+
+    app.get("/dashboard")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("environment", "staging");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn each_card_opens_its_own_environment(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    environments().await?;
+
+    app.get("/dashboard?environment=staging")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("environment", "staging")
+        .equals("filter.environment", "staging");
+    app.get("/dashboard?environment=deleted")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("environment", "production");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn without_environments_there_is_nothing_to_show(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    Flag::factory().create().await?;
+
+    app.get("/dashboard")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .has_count("environments", 0)
+        .equals("environment", Value::Null)
+        .equals("flags", Value::Null)
+        .equals("total_flags", 1);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn each_environment_counts_its_flags_on(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let [development, production, _] = environments().await?;
+    let checkout = Flag::factory().create().await?;
+    turn_on(&checkout, &development).await?;
+    let row = turn_on(&checkout, &production).await?;
+    add_rule(&row, 1, Some(10)).await?;
+    let search = Flag::factory().create().await?;
+    turn_on(&search, &development).await?;
+    Flag::factory().create().await?;
+
+    app.get("/dashboard")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("total_flags", 3)
+        .equals("environments.0.flags_on", 2)
+        .equals("environments.0.partial", 0)
+        .equals("environments.1.flags_on", 1)
+        .equals("environments.1.partial", 1)
+        .equals("environments.2.flags_on", 0);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_state_says_what_the_environment_serves(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let [_, production, _] = environments().await?;
+    create!(Flag::factory() { key: "no-row" }).await?;
+    let switched_off = create!(Flag::factory() { key: "switched-off" }).await?;
+    create!(FlagEnvironment::factory() { flag: &switched_off, environment: &production, enabled: false }).await?;
+    let for_everyone = create!(Flag::factory() { key: "for-everyone" }).await?;
+    turn_on(&for_everyone, &production).await?;
+    let two_rules = create!(Flag::factory() { key: "two-rules" }).await?;
+    let row = turn_on(&two_rules, &production).await?;
+    add_rule(&row, 1, None).await?;
+    add_rule(&row, 2, Some(100)).await?;
+    let one_rollout = create!(Flag::factory() { key: "one-rollout" }).await?;
+    let row = turn_on(&one_rollout, &production).await?;
+    add_rule(&row, 1, None).await?;
+    add_rule(&row, 2, Some(25)).await?;
+    let two_rollouts = create!(Flag::factory() { key: "two-rollouts" }).await?;
+    let row = turn_on(&two_rollouts, &production).await?;
+    add_rule(&row, 2, Some(50)).await?;
+    add_rule(&row, 1, Some(10)).await?;
+
+    let props = dashboard(&app, &user, "").await;
+
+    assert_eq!(flag_row(&props, "no-row")["state"], json!({ "kind": "off" }));
+    assert_eq!(flag_row(&props, "switched-off")["state"], json!({ "kind": "off" }));
+    assert_eq!(flag_row(&props, "for-everyone")["state"], json!({ "kind": "default" }));
+    assert_eq!(
+        flag_row(&props, "two-rules")["state"],
+        json!({ "kind": "rules", "count": 2 })
+    );
+    assert_eq!(
+        flag_row(&props, "one-rollout")["state"],
+        json!({ "kind": "rollout", "percent": 25, "count": 1 })
+    );
+    assert_eq!(
+        flag_row(&props, "two-rollouts")["state"],
+        json!({ "kind": "rollout", "percent": 10, "count": 2 })
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn elsewhere_groups_the_environments_that_read_differently(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let [development, production, staging] = environments().await?;
+    let same = create!(Flag::factory() { key: "same" }).await?;
+    turn_on(&same, &development).await?;
+    turn_on(&same, &production).await?;
+    // Environments have different rules on purpose, so rules aren't drift...
+    let row = turn_on(&same, &staging).await?;
+    add_rule(&row, 1, None).await?;
+    let production_only = create!(Flag::factory() { key: "production-only" }).await?;
+    turn_on(&production_only, &production).await?;
+    let mixed = create!(Flag::factory() { key: "mixed" }).await?;
+    turn_on(&mixed, &production).await?;
+    let row = turn_on(&mixed, &staging).await?;
+    add_rule(&row, 1, Some(10)).await?;
+
+    let props = dashboard(&app, &user, "").await;
+
+    assert_eq!(flag_row(&props, "same")["elsewhere"], json!([]));
+    assert_eq!(
+        flag_row(&props, "production-only")["elsewhere"],
+        json!([{ "reach": { "kind": "off" }, "environments": ["development", "staging"] }])
+    );
+    assert_eq!(
+        flag_row(&props, "mixed")["elsewhere"],
+        json!([
+            { "reach": { "kind": "off" }, "environments": ["development"] },
+            { "reach": { "kind": "percent", "percent": 10 }, "environments": ["staging"] },
+        ])
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn only_flags_that_differ_pages_on_the_server(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let [development, production, staging] = environments().await?;
+    for flag in Flag::factory().count(55).create().await? {
+        turn_on(&flag, &production).await?;
+    }
+    for flag in Flag::factory().count(5).create().await? {
+        for environment in [&development, &production, &staging] {
+            turn_on(&flag, environment).await?;
+        }
+    }
+
+    app.get("/dashboard")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .has_count("flags.data", 50)
+        .equals("flags.total", 60);
+    app.get("/dashboard?environment=production&differs=1")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("filter.differs", "1")
+        .equals("flags.total", 55)
+        .equals("flags.last_page", 2);
+    let page = dashboard(&app, &user, "?environment=production&differs=1&page=2").await;
+
+    assert_eq!(page["flags"]["data"].as_array().map(Vec::len), Some(5));
+    let previous = page["flags"]["prev_page_url"].as_str().unwrap_or_default();
+    assert!(
+        previous.contains("differs=1") && previous.contains("environment=production"),
+        "{previous}"
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_draft_shows_as_a_mark_and_changes_no_state(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let [_, production, _] = environments().await?;
+    let checkout = create!(Flag::factory() { key: "checkout" }).await?;
+    turn_on(&checkout, &production).await?;
+    create!(Flag::factory() { key: "untouched" }).await?;
+    let draft = revisions::draft(&Flag::find_or_fail(checkout.id).await?, &user).await?;
+    let mut row = draft.flag_environments().first_or_fail().await?;
+    update!(row { enabled: false }).await?;
+
+    let props = dashboard(&app, &user, "").await;
+
+    assert_eq!(flag_row(&props, "checkout")["draft_open"], true);
+    assert_eq!(flag_row(&props, "checkout")["state"], json!({ "kind": "default" }));
+    assert_eq!(flag_row(&props, "untouched")["draft_open"], false);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn every_role_sees_the_flags(app: Application) -> laravel::Result<()> {
+    let viewer = User::factory().viewer().create().await?;
+    let [_, production, _] = environments().await?;
+    let checkout = create!(Flag::factory() { key: "checkout" }).await?;
+    turn_on(&checkout, &production).await?;
+
+    app.get("/dashboard")
+        .acting_as(&viewer)
+        .await
+        .assert_inertia()
+        .equals("flags.data.0.key", "checkout")
+        .equals("environments.1.flags_on", 1);
 
     Ok(())
 }

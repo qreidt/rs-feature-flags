@@ -6,12 +6,25 @@ No Linear issue yet. See [`plan.md`](./plan.md). Markers: `[ ]` to do, `[-]` in 
 Branch: `feat/dashboard`, cut from `main`. One commit per task, with its checkbox update in the
 same commit. Until the tickets exist, commits use `dashboard` as their scope.
 
-- [ ] **1. Pick an environment and list its flags (D1)**
+- [x] **1. Pick an environment and list its flags (D1)**
   - Write the D1 rows of `tests/dashboard.rs` and `lib/dashboard.test.ts`, and see them fail.
   - Build approach 1: the query, the states and Elsewhere, the cards, the table, its Switch and
     the empty states. The placeholder goes.
   - Done when: all seven gates pass.
   - Commit: `feat(dashboard): pick an environment and list its flags`.
+  - Result, 2026-12-17: 10 tests in `tests/dashboard.rs` failed on the missing props, then
+    passed, and `lib/dashboard.test.ts` has 15 rows. Built per approach 1. The states, Elsewhere
+    and the environment pick live in `FlagStates` in `src/actions/dashboard.rs`, and the handler
+    pages what the filter keeps. The props are `environments`, `environment`, `total_flags`,
+    `flags`, null with no environments, and `filter`.
+  - As-built: Last change shows the flag's `updated_at` as a date, as `/flags` does. The rollout
+    bar shows for a single rollout only, since one bar can't stand for several. `elsewhereText`
+    joins three or more environments with `Intl.ListFormat`, as in "canary, development, and
+    staging".
+  - Checked in the built-in browser on the seeded data: the switch adding `differs=1`, a card
+    keeping it, 375 px dark with the table scrolling inside its card, and 1280 px light, as the
+    admin and the viewer, who gets no Create flag. All seven gates pass, with 515 cargo tests and
+    434 Vitest in the repo.
 - [ ] **2. Add the summary tiles (D2)**
   - Write the D2 rows of `tests/dashboard.rs`, and see them fail.
   - Build approach 2: Flags on, Last publish, Readers and Open drafts.
