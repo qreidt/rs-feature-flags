@@ -106,7 +106,8 @@ search, a Drafts tab and a count of active rules (CQR-265). A flag's page is fou
 under one header (CQR-266). Its Overview shows environments and rules as cards
 (CQR-267). The default value changes there too (CQR-268). Rules are added and edited in
 a dialog (CQR-269). The review shows what differs in color, with Publish in a second
-column (CQR-270).
+column (CQR-270). Test shows its results beside the attributes, and History lists
+revisions beside the recent changes (CQR-271).
 
 ## Milestones
 
@@ -324,7 +325,7 @@ pages, and the [redesign plan](./features/admin-ui/redesign.md) holds the decisi
 | CQR-268 | Change the default value from the flag page              | in review, PR #67, cycle `cqr-268-change-the-default-value-from-the-flag-page` |
 | CQR-269 | Add and edit rules in a dialog                           | in review, PR #68, cycle `cqr-269-add-and-edit-rules-in-a-dialog` |
 | CQR-270 | Review a draft in two columns                            | in review, PR #69, cycle `cqr-270-review-a-draft-in-two-columns` |
-| CQR-271 | Lay out Test and History                                 | ticketed |
+| CQR-271 | Lay out Test and History                                 | in review, PR #70, cycle `cqr-271-lay-out-test-and-history` |
 
 ## Roadmap risks
 

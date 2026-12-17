@@ -1022,3 +1022,10 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   [plan.md](./cqr-270-review-a-draft-in-two-columns/plan.md) in two slices: how the changes
   read, then the Publish panel and the activity. 505 Rust tests, 419 Vitest. All seven gates
   pass. Tasks in [tasks.md](./cqr-270-review-a-draft-in-two-columns/tasks.md).
+- [CQR-271](https://linear.app/cqr/issue/CQR-271/lay-out-test-and-history), folder
+  [cqr-271-lay-out-test-and-history/](./cqr-271-lay-out-test-and-history/).
+  Lay out Test and History, step 9 of 9 for the redesign. **Status: in review** as PR #70 on
+  2026-12-17, branch `feat/test-and-history-layout`, cut from `feat/two-column-review`. No
+  question round. Built per [plan.md](./cqr-271-lay-out-test-and-history/plan.md) in two slices, one per tab. No backend
+  change. 505 Rust tests, 419 Vitest. All seven gates pass. Tasks in
+  [tasks.md](./cqr-271-lay-out-test-and-history/tasks.md).

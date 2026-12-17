@@ -348,9 +348,14 @@ reaches no environment yet.
 
 **Accept when**
 
-- [ ] Fields and JSON both work, with and without a schema
-- [ ] Restore opens the new draft's review
-- [ ] Discarded revisions can be opened but not restored
+- [x] Fields and JSON both work, with and without a schema
+- [x] Restore opens the new draft's review
+- [x] Discarded revisions can be opened but not restored
+
+**As-built, 2026-12-17.** As planned, with no backend change. A result names the rule's
+description beside its number when it has one. Beside the results, the fields take one column
+from `xl` up, and two again from `2xl`. The Restore request moved into
+`components/restore-button.tsx`, which a revision's own page uses too.
 
 ## Risks
 
