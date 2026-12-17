@@ -7,6 +7,7 @@ use laravel::testing::prelude::*;
 use serde_json::{Value, json};
 
 const EVALUATIONS: &str = "/flags/checkout-redesign/evaluations";
+const TEST_TAB: &str = "/flags/checkout-redesign/evaluations/create";
 const NOT_AN_OBJECT: &str = r#"Enter a JSON object, such as {"country": "BR"}."#;
 
 async fn admin() -> laravel::Result<User> {
@@ -59,7 +60,7 @@ async fn each_environment_gets_a_result(app: Application) -> laravel::Result<()>
         .await
         .assert_ok()
         .assert_inertia()
-        .component("Flags/Show")
+        .component("Flags/Evaluations/Create")
         .flash(
             "evaluations",
             json!([
@@ -217,7 +218,7 @@ async fn evaluating_writes_nothing(app: Application) -> laravel::Result<()> {
         .acting_as(&user)
         .json(attributes(json!({ "country": "BR", "plan": "pro" })))
         .await
-        .assert_redirect_to("/flags/checkout-redesign");
+        .assert_redirect_to(TEST_TAB);
 
     assert_eq!(rows().await?, rows_before, "no row is added or changed");
     app.assert_database_count("targeting_rules", 2).await;
@@ -261,12 +262,12 @@ async fn rejected_attributes_are_not_kept_as_old_input(app: Application) -> lara
     // As Inertia's router sends it, so a failure redirects back with the input flashed.
     app.post(EVALUATIONS)
         .acting_as(&user)
-        .from("/flags/checkout-redesign")
+        .from(TEST_TAB)
         .json(json!({ "attributes": r#"{"email": "ana@example.com""# }))
         .header("x-inertia", "true")
         .header("accept", "text/html, application/xhtml+xml")
         .await
-        .assert_redirect_to("/flags/checkout-redesign")
+        .assert_redirect_to(TEST_TAB)
         .assert_session_missing_input("attributes");
 
     Ok(())
@@ -336,6 +337,42 @@ async fn typed_attributes_evaluate_like_text(app: Application) -> laravel::Resul
             .assert_inertia()
             .flash("evaluations.0.value", value)
             .flash("evaluations.0.reason", reason);
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_test_tab_shows_the_revision_it_evaluates(app: Application) -> laravel::Result<()> {
+    let viewer = User::factory().viewer().create().await?;
+    let user = admin().await?;
+    checkout_in_three_environments().await?;
+    let live_view = format!("{TEST_TAB}?view=live");
+    let shown = async |url: &str| {
+        let page = app.get(url).acting_as(&viewer).await.assert_ok().assert_inertia();
+
+        page.component("Flags/Evaluations/Create")
+            .has_count("environments", 3)
+            .prop("revision.number")
+            .cloned()
+    };
+    assert_eq!(shown(TEST_TAB).await, Some(json!(1)));
+
+    let flag = Flag::query()
+        .filter(Flag::key.eq("checkout-redesign"))
+        .first_or_fail()
+        .await?;
+    revisions::draft(&flag, &user).await?;
+    assert_eq!(shown(TEST_TAB).await, Some(json!(2)));
+    assert_eq!(shown(&live_view).await, Some(json!(1)));
+
+    // Back to the revision evaluated, or its results would sit under the other one.
+    for (revision, tab) in [(2, TEST_TAB), (1, live_view.as_str())] {
+        app.post(EVALUATIONS)
+            .acting_as(&viewer)
+            .json(json!({ "attributes": "{}", "revision": revision }))
+            .await
+            .assert_redirect_to(tab);
     }
 
     Ok(())

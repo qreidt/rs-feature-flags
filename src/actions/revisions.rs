@@ -47,6 +47,22 @@ pub async fn current(flag: &Flag) -> laravel::Result<FlagRevision> {
     }
 }
 
+/// The flag's live revision and its open draft, each with its rows.
+pub struct Heads {
+    pub live: FlagRevision,
+    pub draft: Option<FlagRevision>,
+}
+
+pub async fn heads(flag: &Flag) -> laravel::Result<Heads> {
+    let live = FlagRevision::find_with_rows(flag.live_revision_id()?).await?;
+    let draft = match open_draft(flag).await? {
+        Some(draft) => Some(FlagRevision::find_with_rows(draft.id).await?),
+        None => None,
+    };
+
+    Ok(Heads { live, draft })
+}
+
 /// The flag's draft, opened by `user` as a copy of the live revision when there's none. Call it
 /// inside the write's transaction: it locks the flag's row, so two first changes at once open one
 /// draft between them.

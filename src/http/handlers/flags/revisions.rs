@@ -10,8 +10,9 @@ use serde_json::json;
 
 use crate::actions::audit;
 use crate::actions::revisions::{self, Snapshot};
+use crate::http::handlers::flags;
 use crate::models::{
-    Environment, Flag, FlagEnvironment, FlagPolicy, FlagRevision, RevisionStatus, TargetingRule, User,
+    AuditEvent, Environment, Flag, FlagEnvironment, FlagPolicy, FlagRevision, RevisionStatus, TargetingRule, User,
 };
 
 pub mod publications;
@@ -32,8 +33,10 @@ struct HistoryRow {
     summary: String,
 }
 
-/// Every revision, newest first, each summarized against the revision published before it.
+/// The History tab: every revision, newest first, each summarized against the revision published
+/// before it, and the flag's last events.
 pub async fn index(flag: Flag) -> laravel::Result<Page> {
+    let header = flags::header(&flag, &revisions::heads(&flag).await?).await?;
     let revisions = flag
         .revisions()
         .with((
@@ -82,40 +85,40 @@ pub async fn index(flag: Flag) -> laravel::Result<Page> {
         }
     }
     rows.reverse();
+    let recent_events = AuditEvent::query()
+        .filter(AuditEvent::subject_type.eq("flag") & AuditEvent::subject_id.eq(flag.id))
+        .order_by(AuditEvent::id.desc())
+        .limit(5)
+        .get()
+        .await?;
 
     Ok(inertia::render(
         "Flags/Revisions/Index",
-        props! { flag, revisions => rows },
+        props! { flag, header, revisions => rows, recent_events },
     ))
 }
 
-/// A revision against the one published before it: for the open draft, what publishing it would
-/// change for apps. `blocked_by` names the protected environments that keep this user from
-/// publishing it.
-pub async fn show(user: Authenticated<User>, flag: Flag, mut revision: FlagRevision) -> laravel::Result<Page> {
+/// A past revision against the one published before it. The open draft is on the Review tab.
+pub async fn show(flag: Flag, mut revision: FlagRevision) -> laravel::Result<Response> {
+    if revision.status == RevisionStatus::Draft {
+        return Ok(redirect!(flags::draft::show, &flag).into_response());
+    }
+
+    let header = flags::header(&flag, &revisions::heads(&flag).await?).await?;
     let review = revisions::review(&flag, &revision).await?;
     revision.load(FlagRevision::creator).await?;
     let environments = Environment::query().order_by(Environment::id.asc()).get().await?;
-
-    let blocked_by: Vec<String> = if user.can(FlagPolicy::publish, (&flag, &review.protected[..])).await? {
-        Vec::new()
-    } else {
-        review
-            .protected
-            .iter()
-            .map(|environment| environment.key.clone())
-            .collect()
-    };
     let base = review.base;
     let changes = review.changes;
     // A past published revision may be restored, once no draft is open.
     let restorable = revision.status == RevisionStatus::Published && flag.published_revision_id != Some(revision.id);
-    let open_draft = revisions::open_draft(&flag).await?.map(|draft| draft.number);
 
-    Ok(inertia::render(
+    let page = inertia::render(
         "Flags/Revisions/Show",
-        props! { flag, revision, base, changes, environments, blocked_by, restorable, open_draft },
-    ))
+        props! { flag, header, revision, base, changes, environments, restorable },
+    );
+
+    Ok(page.into_response())
 }
 
 /// Discards the flag's draft. It stays in the history, apps keep the live revision, and the next
@@ -142,5 +145,5 @@ pub async fn destroy(
     })
     .await?;
 
-    Ok(redirect!(super::show, &flag))
+    Ok(redirect!(flags::show, &flag))
 }

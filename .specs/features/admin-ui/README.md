@@ -153,13 +153,13 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   arrows before "Edit". The first rule has no up arrow and the last no down arrow,
   hidden rather than removed so the columns line up. A move saves at once and keeps
   the scroll position. No drag and drop in v1.
-- **The flag page tests a user's attributes** (CQR-219). A "Test attributes" section
-  after Environments: a monospace textarea for a JSON object, with
+- **The flag page tests a user's attributes** (CQR-219). "Test attributes", on the Test
+  tab since CQR-266: a monospace textarea for a JSON object, with
   `{"country": "BR", "plan": "pro"}` as its placeholder, and an "Evaluate" button.
   Results show in a table: each environment, what it serves, or "No value" when off,
   and why: "Off", "Rule N" as the list above numbers it, or "Default value". The
   textarea keeps its text, and anything that isn't a JSON object is an error under
-  it. Nothing is saved, and other actions on the page clear the results.
+  it. Nothing is saved, and leaving the page or changing the revision clears the results.
 - **A rule can roll out to a share of the users it matches** (CQR-222). Below the
   conditions, a "Roll out to a percentage of users" switch shows two fields: a
   Percentage with a `%` suffix, a whole number from 0 to 100, and "Bucket users by", a
@@ -240,35 +240,43 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   the lock and the prop are gone; a protected environment carries a zinc "Protected"
   badge on the flag page instead.
 - **Changes wait in a draft** (CQR-245). The first change to a switch, rule, order,
-  rollout or default value opens the flag's draft. The page then shows an amber banner,
-  "Draft revision 2 · 1 change · not live yet", with a plain Discard button behind a
-  dialog ("Discard revision 2?", "Its one change is dropped. Apps keep revision 1. The
-  draft stays in the history as Discarded."), and Draft and Live tabs below it. The
-  Draft tab edits; the Live tab shows On and Off badges and no controls. Test
-  attributes says which tab it evaluates and hides results from the other one. The
-  flag edit form and the rule pages say a save changes the draft.
-- **A draft is reviewed, then published** (CQR-246). "Review and publish" on the banner
-  opens `/flags/{flag}/revisions/{number}`: "Revision 3" with a Draft badge, who opened
-  it, the default value, and each environment as "Unchanged" or its changes, one per
-  line with a green, red or amber left border and the old value struck through. Below,
-  a Comment field, Discard, and Publish, disabled for an editor with "An admin has to
-  publish changes to production". With no changes the page says there's nothing to
-  publish and offers Discard. After Publish the flag page shows a green "Published
-  revision 3. Apps get it on their next request."
-- **Every revision stays in the history** (CQR-247). The flag page reads "Checkout ·
-  Live: revision 4", the number linking to `/flags/{flag}/revisions`: a table of
-  number, status badge (Live, Draft, Published, Discarded), who made and published it,
-  the date, the comment and a one-line summary, newest first. A past revision's page is
-  read-only, says which revision it's compared with, and offers "Restore this revision"
-  as an outline button, or "Discard the open draft first" linking to the draft.
+  rollout or default value opens the flag's draft. The flag's
+  tabs then show an amber bar, "Draft revision 2 · 1 change · not live yet", with a plain
+  "Discard draft" behind a dialog ("Discard revision 2?", "Its one change is dropped. Apps
+  keep revision 1. The draft stays in the history as Discarded."). Overview and Test show
+  the draft. Until CQR-266 a Live tab showed what apps have; the revision picker does now.
+  The flag edit form and the rule pages say a save changes the draft.
+- **A draft is reviewed, then published** (CQR-246). The "Review and publish" tab, at
+  `/flags/{flag}/draft` since CQR-266, says "Review revision 3", who opened it, the
+  default value, and each environment as "Unchanged" or its changes, one per line with a
+  green, red or amber left border and the old value struck through. Below, a Comment
+  field, Discard, and Publish, disabled for an editor with "An admin has to publish
+  changes to production". With no changes the page says there's nothing to publish and
+  offers Discard. After Publish the flag page shows a green "Published revision 3. Apps
+  get it on their next request."
+- **Every revision stays in the history** (CQR-247). The History tab, at
+  `/flags/{flag}/revisions`, is a table of number, status badge (Live, Draft, Published,
+  Discarded), who made and published it, the date, the comment and a one-line summary,
+  newest first. A past revision's page is read-only, says which revision it's compared
+  with, and offers "Restore this revision" as an outline button, or "Discard the open
+  draft first" linking to the draft.
 - **The audit log reads as sentences** (CQR-249). Audit log, last in the sidebar for
   every role, opens `/audit-log`: two selects, Everyone or one person and All subjects
   or one kind, then one line per event, "Test User published revision 4 of
   `checkout-redesign`: Widen to 10%" with its time on the right, or under it on a
   narrow screen. A subject that still exists is a link; a deleted one is plain text.
   `?flag={key}` adds "Showing `key` only. Show every flag". 50 a page with the
-  shared paginator. The flag page ends with Recent changes, its last five events
+  shared paginator. A flag's History tab ends with Recent changes, its last five events
   without the flag's name, and "See all in the audit log".
+- **A flag's page has four tabs** (CQR-266): Overview, Review and publish, Test and
+  History. Each has its own URL, and they share a header: the key with its type badge, the
+  description, the project, and the dates it was created and updated. On the right, a
+  picker names the revision shown, "Revision 2" with a Draft or Live badge, and offers the
+  other one and "See all revisions". Those who change flags also get a menu with "Edit
+  details" and "Delete flag". The Review tab counts the draft's changes in amber, and says
+  "Nothing to review" when no draft is open. `?view=live` on Overview and Test shows what
+  apps have while a draft is open, with states in place of switches and no other controls.
+  On a phone the tabs scroll sideways.
 - **Users is admin-only** (CQR-237), and so is Webhooks since CQR-261. The sidebar
   shows Users, after API keys and Webhooks, only when `auth.can.manage_users`. `/users` lists name, email, role and date
   added. Your own row reads "You" with your role as a badge; every other row has a
@@ -496,3 +504,4 @@ Installed versions, from `package-lock.json`:
 | CQR-263 | The grouped sidebar, the top bar and breadcrumbs, implemented |
 | CQR-264 | The page header and the card around each list, implemented |
 | CQR-265 | The flag list's search, its Drafts tab and its Active rules column, implemented |
+| CQR-266 | The flag page's shared header and its four tabs, implemented |

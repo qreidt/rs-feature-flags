@@ -183,7 +183,7 @@ async fn a_viewer_can_still_test_attributes(app: Application) -> laravel::Result
         .follow_redirects()
         .await
         .assert_inertia()
-        .component("Flags/Show")
+        .component("Flags/Evaluations/Create")
         .flash("evaluations.0.reason", "off");
 
     Ok(())

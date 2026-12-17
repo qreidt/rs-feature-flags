@@ -11,6 +11,8 @@ use laravel::testing::TestRequest;
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
 
+const DRAFT: &str = "/flags/checkout-redesign/draft";
+
 async fn revisions_of(flag: &Flag) -> laravel::Result<Vec<FlagRevision>> {
     flag.revisions().order_by(FlagRevision::number.asc()).get().await
 }
@@ -379,9 +381,9 @@ async fn rules_go_out_under_their_origin_ids(app: Application) -> laravel::Resul
         .follow_redirects()
         .await
         .assert_inertia()
-        .equals("live.number", 2)
-        .equals("live.flag_environments.0.targeting_rules.0.id", copy.id)
-        .equals("live.flag_environments.0.targeting_rules.0.origin_id", brazil.id)
+        .equals("revision.number", 2)
+        .equals("revision.flag_environments.0.targeting_rules.0.id", copy.id)
+        .equals("revision.flag_environments.0.targeting_rules.0.origin_id", brazil.id)
         .flash(
             "evaluations",
             json!([{ "environment_id": production.id, "value": true, "reason": "rule", "rule_id": brazil.id }]),
@@ -710,6 +712,72 @@ async fn only_an_open_draft_can_be_discarded(app: Application) -> laravel::Resul
     Ok(())
 }
 
+/// What every tab of a flag in no project says above its own content.
+fn header(live: i32, draft: Option<(i32, usize)>, viewing_live: bool) -> Value {
+    json!({
+        "project": null,
+        "live": live,
+        "draft": draft.map(|(number, changes)| json!({ "number": number, "changes": changes })),
+        "viewing_live": viewing_live,
+    })
+}
+
+#[laravel::test]
+async fn every_tab_has_the_same_header(app: Application) -> laravel::Result<()> {
+    let viewer = User::factory().viewer().create().await?;
+    let editor = User::factory().editor().create().await?;
+    checkout_live().await?;
+    let tabs = [
+        "/flags/checkout-redesign",
+        DRAFT,
+        "/flags/checkout-redesign/evaluations/create",
+        "/flags/checkout-redesign/revisions",
+    ];
+
+    for tab in tabs {
+        app.get(tab)
+            .acting_as(&viewer)
+            .await
+            .assert_inertia()
+            .equals("flag.key", "checkout-redesign")
+            .equals("header", header(1, None, false));
+    }
+
+    toggle_staging(&app).acting_as(&editor).await;
+    for tab in tabs {
+        app.get(tab)
+            .acting_as(&viewer)
+            .await
+            .assert_inertia()
+            .equals("header", header(1, Some((2, 1)), false));
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_live_view_counts_only_while_a_draft_is_open(app: Application) -> laravel::Result<()> {
+    let editor = User::factory().editor().create().await?;
+    checkout_live().await?;
+    let viewing_live = async |query: &str| {
+        let page = app
+            .get(format!("/flags/checkout-redesign{query}"))
+            .acting_as(&editor)
+            .await
+            .assert_inertia();
+
+        page.prop("header.viewing_live").cloned()
+    };
+    assert_eq!(viewing_live("?view=live").await, Some(json!(false)));
+
+    toggle_staging(&app).acting_as(&editor).await;
+    assert_eq!(viewing_live("?view=live").await, Some(json!(true)));
+    assert_eq!(viewing_live("?view=nope").await, Some(json!(false)));
+    assert_eq!(viewing_live("").await, Some(json!(false)));
+
+    Ok(())
+}
+
 #[laravel::test]
 async fn the_flag_page_shows_the_draft_and_how_many_changes_it_holds(app: Application) -> laravel::Result<()> {
     let user = User::factory().editor().create().await?;
@@ -720,7 +788,7 @@ async fn the_flag_page_shows_the_draft_and_how_many_changes_it_holds(app: Applic
         .await
         .assert_inertia()
         .equals("draft", Value::Null)
-        .equals("changes", 0);
+        .equals("header", header(1, None, false));
 
     toggle_staging(&app).acting_as(&user).await;
     app.put(format!("{PRODUCTION_RULES}/{}", rules[0].id))
@@ -736,7 +804,7 @@ async fn the_flag_page_shows_the_draft_and_how_many_changes_it_holds(app: Applic
         .equals("draft.status", "draft")
         .has_count("draft.flag_environments", 2)
         .equals("draft.flag_environments.0.targeting_rules.0.value", false)
-        .equals("changes", 2)
+        .equals("header", header(1, Some((2, 2)), false))
         .equals("live.number", 1)
         .has_count("live.flag_environments", 1);
 
@@ -951,32 +1019,51 @@ async fn the_review_page_lists_the_drafts_changes_by_environment(app: Applicatio
         .json(json!({ "conditions": [], "value": "false" }))
         .await;
 
-    app.get("/flags/checkout-redesign/revisions/2")
+    app.get(DRAFT)
         .acting_as(&editor)
         .await
         .assert_ok()
         .assert_inertia()
-        .component("Flags/Revisions/Show")
-        .equals("revision.number", 2)
-        .equals("revision.status", "draft")
-        .equals("revision.creator.name", editor.name.as_str())
-        .equals("base.number", 1)
-        .has_count("changes", 2)
-        .equals("changes.0.kind", "rule_edited")
-        .equals("changes.0.number", 1)
-        .equals("changes.0.to.value", false)
-        .equals("changes.1.kind", "switch")
-        .equals("changes.1.to", true)
-        .has_count("environments", 2)
-        .equals("blocked_by", json!([]));
+        .component("Flags/Draft")
+        .equals("review.draft.number", 2)
+        .equals("review.draft.creator.name", editor.name.as_str())
+        .equals("header.live", 1)
+        .has_count("review.changes", 2)
+        .equals("review.changes.0.kind", "rule_edited")
+        .equals("review.changes.0.number", 1)
+        .equals("review.changes.0.to.value", false)
+        .equals("review.changes.1.kind", "switch")
+        .equals("review.changes.1.to", true)
+        .equals("review.blocked_by", json!([]))
+        .has_count("environments", 2);
+    app.get(DRAFT).acting_as(&viewer).await.assert_ok();
     app.get("/flags/checkout-redesign/revisions/2")
         .acting_as(&viewer)
         .await
-        .assert_ok();
+        .assert_redirect_to(DRAFT);
     app.get("/flags/checkout-redesign/revisions/9")
         .acting_as(&editor)
         .await
         .assert_not_found();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn without_a_draft_theres_nothing_to_review(app: Application) -> laravel::Result<()> {
+    let viewer = User::factory().viewer().create().await?;
+    let editor = User::factory().editor().create().await?;
+    checkout_live().await?;
+    let review = async || {
+        let page = app.get(DRAFT).acting_as(&viewer).await.assert_inertia();
+
+        page.component("Flags/Draft").prop("review").cloned()
+    };
+    assert_eq!(review().await, Some(Value::Null));
+
+    toggle_staging(&app).acting_as(&editor).await;
+    publish(&app, 2).acting_as(&editor).await;
+    assert_eq!(review().await, Some(Value::Null));
 
     Ok(())
 }
@@ -995,11 +1082,11 @@ async fn the_review_page_names_the_protected_environments_an_editor_cant_publish
         .await;
 
     for (user, blocked_by) in [(&editor, json!(["production"])), (&admin, json!([]))] {
-        app.get("/flags/checkout-redesign/revisions/2")
+        app.get(DRAFT)
             .acting_as(user)
             .await
             .assert_inertia()
-            .equals("blocked_by", blocked_by);
+            .equals("review.blocked_by", blocked_by);
     }
 
     Ok(())
@@ -1103,10 +1190,7 @@ async fn restoring_opens_a_draft_equal_to_the_old_revision(app: Application) -> 
     toggle_staging(&app).acting_as(&editor).await;
     publish(&app, 2).acting_as(&admin).await;
 
-    restore(&app, 1)
-        .acting_as(&editor)
-        .await
-        .assert_redirect_to("/flags/checkout-redesign/revisions/3");
+    restore(&app, 1).acting_as(&editor).await.assert_redirect_to(DRAFT);
 
     let draft = draft_of(&flag).await?;
     assert_eq!(draft.number, 3);
@@ -1121,14 +1205,14 @@ async fn restoring_opens_a_draft_equal_to_the_old_revision(app: Application) -> 
     for rule in &rules {
         assert!(copy_of(&draft, rule).is_some(), "the restored rule keeps its origin");
     }
-    app.get("/flags/checkout-redesign/revisions/3")
+    app.get(DRAFT)
         .acting_as(&editor)
         .await
         .assert_inertia()
-        .equals("base.number", 2)
-        .has_count("changes", 1)
-        .equals("changes.0.kind", "switch")
-        .equals("changes.0.to", false);
+        .equals("header.live", 2)
+        .has_count("review.changes", 1)
+        .equals("review.changes.0.kind", "switch")
+        .equals("review.changes.0.to", false);
 
     publish(&app, 3)
         .acting_as(&editor)
@@ -1187,7 +1271,7 @@ async fn the_review_page_offers_restore_on_a_past_published_revision(app: Applic
         .await
         .assert_inertia()
         .equals("restorable", true)
-        .equals("open_draft", Value::Null);
+        .equals("header.draft", Value::Null);
     page(2).await.assert_inertia().equals("restorable", false);
 
     toggle_staging(&app).acting_as(&editor).await;
@@ -1195,7 +1279,7 @@ async fn the_review_page_offers_restore_on_a_past_published_revision(app: Applic
         .acting_as(&editor)
         .json(json!({ "enabled": false }))
         .await;
-    page(1).await.assert_inertia().equals("open_draft", 3);
+    page(1).await.assert_inertia().equals("header.draft.number", 3);
 
     Ok(())
 }

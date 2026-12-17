@@ -733,13 +733,13 @@ async fn the_flag_page_carries_its_project(app: Application) -> laravel::Result<
         .acting_as(&user)
         .await
         .assert_inertia()
-        .equals("flag.project.key", "checkout")
-        .equals("flag.project.name", "Checkout");
+        .equals("header.project.key", "checkout")
+        .equals("header.project.name", "Checkout");
     app.get("/flags/max-upload-mb")
         .acting_as(&user)
         .await
         .assert_inertia()
-        .equals("flag.project", serde_json::Value::Null);
+        .equals("header.project", serde_json::Value::Null);
 
     Ok(())
 }

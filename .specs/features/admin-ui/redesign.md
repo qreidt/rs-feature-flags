@@ -201,11 +201,17 @@ move with little restyling.
 
 **Accept when**
 
-- [ ] Each tab opens from its URL, with the same header
-- [ ] With no draft, Review says there's nothing to review and links to Overview
-- [ ] `?view=live` is read-only while a draft is open, and Test evaluates the revision shown
-- [ ] The open draft's old URL redirects to `/draft`, and a past revision's still opens
-- [ ] Publish, discard, restore and delete work from their new places
+- [x] Each tab opens from its URL, with the same header
+- [x] With no draft, Review says there's nothing to review and links to Overview
+- [x] `?view=live` is read-only while a draft is open, and Test evaluates the revision shown
+- [x] The open draft's old URL redirects to `/draft`, and a past revision's still opens
+- [x] Publish, discard, restore and delete work from their new places
+
+**As-built, 2026-12-16.** `flags::header` also takes the loaded revisions, so Overview and
+Test don't load them twice, and the project is in it. The change list moved to
+`components/revision-changes.tsx`, shared by the review and past revisions. The default
+value moved under the environments, as in the canvas. Evaluating the live revision while a
+draft is open returns to `?view=live`.
 
 ### CQR-267. Show environments and rules as cards
 

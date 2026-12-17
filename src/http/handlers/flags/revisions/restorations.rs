@@ -1,6 +1,7 @@
 use laravel::prelude::*;
 
 use crate::actions::revisions;
+use crate::http::handlers::flags;
 use crate::models::{Flag, FlagPolicy, FlagRevision, RevisionStatus, User};
 
 /// Opens a draft copied from a past published revision and shows its review. Nothing reaches apps
@@ -14,7 +15,7 @@ pub async fn store(
     let past = revision.status == RevisionStatus::Published && flag.published_revision_id != Some(revision.id);
     laravel::abort_unless(past, 404)?;
 
-    let draft = revisions::restore(&flag, &revision, &user).await?;
+    revisions::restore(&flag, &revision, &user).await?;
 
-    Ok(redirect!(super::show, &flag, &draft))
+    Ok(redirect!(flags::draft::show, &flag))
 }
