@@ -36,7 +36,10 @@ export function EnvironmentCards({ environments, current, totalFlags, href }: En
                                     <span className="truncate font-mono text-base/6 font-semibold text-zinc-950 sm:text-sm/6 dark:text-white">
                                         {environment.key}
                                     </span>
-                                    {environment.protected && <Badge>Protected</Badge>}
+                                    <span className="flex shrink-0 gap-1.5">
+                                        {environment.failing && <Badge color="red">Failing</Badge>}
+                                        {environment.protected && <Badge>Protected</Badge>}
+                                    </span>
                                 </span>
                                 <span className="text-sm/5 text-zinc-500 dark:text-zinc-400">
                                     <span className="text-lg/6 font-semibold text-zinc-950 tabular-nums dark:text-white">

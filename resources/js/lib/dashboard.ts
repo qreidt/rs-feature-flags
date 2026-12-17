@@ -1,4 +1,4 @@
-import type { DraftSummary, Elsewhere, FlagState, Reach, ReaderCounts } from '@/types';
+import type { DraftSummary, Elsewhere, FlagState, Reach, ReaderCounts, WebhookStatus } from '@/types';
 
 /** The dashboard's filters, as the server read them from the URL. */
 export type DashboardFilter = {
@@ -98,4 +98,39 @@ export function readersText({ connections, keys }: ReaderCounts): string {
     ].filter((part) => part !== false);
 
     return parts.length > 0 ? parts.join(' and ') : 'No SDK connection or API key';
+}
+
+const webhookLabels: Record<WebhookStatus['kind'], string> = {
+    healthy: 'Healthy',
+    failing: 'Failing',
+    gave_up: 'Gave up',
+    disabled: 'Disabled',
+    no_deliveries: 'No deliveries yet',
+};
+
+export function webhookLabel(status: WebhookStatus): string {
+    return webhookLabels[status.kind];
+}
+
+/** When a failing webhook tries again, or that it stopped trying. Null for any other status. */
+export function webhookRetryText(status: WebhookStatus, now: Date = new Date()): string | null {
+    if (status.kind === 'gave_up') {
+        return `Gave up after ${status.attempts} attempts`;
+    }
+    if (status.kind !== 'failing') {
+        return null;
+    }
+
+    const minutes = Math.round((new Date(status.next_retry_at).getTime() - now.getTime()) / 60_000);
+    if (minutes < 1) return 'Retrying now';
+    if (minutes < 60) return `Next retry ${relative.format(minutes, 'minute')}`;
+
+    return `Next retry ${relative.format(Math.round(minutes / 60), 'hour')}`;
+}
+
+/** The last 24 hours, as in "3 of 4 events delivered in 24 hours". */
+export function webhookSentText(sent: number, delivered: number): string {
+    return sent === 0
+        ? 'Nothing sent in 24 hours'
+        : `${delivered} of ${counted(sent, 'event', 'events')} delivered in 24 hours`;
 }

@@ -59,6 +59,13 @@ same commit. Until the tickets exist, commits use `dashboard` as their scope.
     viewer, editor and admin.
   - Done when: all seven gates pass.
   - Commit: `feat(dashboard): show the environment's webhooks`.
+  - Progress, 2026-12-17: 5 tests in `tests/dashboard.rs` failed on the missing `webhooks`, then
+    passed. `lib/dashboard.test.ts` gained 13 rows for the webhook texts. Built per approach 4
+    as `WebhookRow` in `src/actions/dashboard.rs`, `components/webhooks-card.tsx` and a Failing
+    chip on the environment cards. All seven gates pass, with 525 cargo tests and 464 Vitest in
+    the repo.
+  - Left to do: the stage 1 browser check. The seed has no webhooks, so it needs one made in the
+    app first. Tick this task once that check passes.
 - [ ] **5. Count requests per reader (D5)**
   - Write the D5 rows of `tests/sdk_payloads.rs` and `tests/api_evaluations.rs`, and see them
     fail.

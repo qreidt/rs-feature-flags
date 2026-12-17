@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import type { DraftSummary, Elsewhere, FlagState, ReaderCounts } from '@/types';
+import type { DraftSummary, Elsewhere, FlagState, ReaderCounts, WebhookStatus } from '@/types';
 import {
     ago,
     type DashboardFilter,
@@ -8,6 +8,9 @@ import {
     elsewhereText,
     readersText,
     stateText,
+    webhookLabel,
+    webhookRetryText,
+    webhookSentText,
 } from './dashboard';
 
 describe('dashboardHref', () => {
@@ -105,5 +108,42 @@ describe('readersText', () => {
         [{ connections: 2, keys: 1 }, '2 SDK connections and 1 API key'],
     ])('%j reads %s', (counts, text) => {
         expect(readersText(counts)).toBe(text);
+    });
+});
+
+describe('webhookLabel', () => {
+    it.each<[WebhookStatus, string]>([
+        [{ kind: 'healthy' }, 'Healthy'],
+        [{ kind: 'failing', next_retry_at: '2026-12-17T15:04:00Z' }, 'Failing'],
+        [{ kind: 'gave_up', attempts: 5 }, 'Gave up'],
+        [{ kind: 'disabled' }, 'Disabled'],
+        [{ kind: 'no_deliveries' }, 'No deliveries yet'],
+    ])('%j reads %s', (status, text) => {
+        expect(webhookLabel(status)).toBe(text);
+    });
+});
+
+describe('webhookRetryText', () => {
+    const now = new Date('2026-12-17T15:00:00Z');
+
+    it.each<[WebhookStatus, string | null]>([
+        [{ kind: 'failing', next_retry_at: '2026-12-17T15:04:10Z' }, 'Next retry in 4 minutes'],
+        [{ kind: 'failing', next_retry_at: '2026-12-17T17:00:00Z' }, 'Next retry in 2 hours'],
+        // A worker that's behind leaves the retry overdue...
+        [{ kind: 'failing', next_retry_at: '2026-12-17T14:58:00Z' }, 'Retrying now'],
+        [{ kind: 'gave_up', attempts: 5 }, 'Gave up after 5 attempts'],
+        [{ kind: 'healthy' }, null],
+    ])('%j reads %s', (status, text) => {
+        expect(webhookRetryText(status, now)).toBe(text);
+    });
+});
+
+describe('webhookSentText', () => {
+    it.each<[number, number, string]>([
+        [0, 0, 'Nothing sent in 24 hours'],
+        [1, 1, '1 of 1 event delivered in 24 hours'],
+        [4, 3, '3 of 4 events delivered in 24 hours'],
+    ])('%i sent, %i delivered', (sent, delivered, text) => {
+        expect(webhookSentText(sent, delivered)).toBe(text);
     });
 });

@@ -16,10 +16,12 @@ import { FlagTypeBadge } from '@/components/flag-type-badge';
 import { PageHeader } from '@/components/page-header';
 import { Paginator } from '@/components/paginator';
 import { ReadersCard } from '@/components/readers-card';
+import { WebhooksCard } from '@/components/webhooks-card';
 import AppLayout from '@/layouts/app-layout';
 import { type DashboardFilter, dashboardHref, elsewhereText, stateText } from '@/lib/dashboard';
 import type {
     DashboardFlag,
+    DashboardWebhook,
     DashboardTiles as Tiles,
     EnvironmentSummary,
     Paginator as PaginatorData,
@@ -194,6 +196,8 @@ type DashboardProps = {
     tiles: Tiles | null;
     /** What reads the environment shown, null when there are no environments. */
     readers: Reader[] | null;
+    /** The webhooks that hear the environment shown. Admins only: the key is missing for others. */
+    webhooks?: DashboardWebhook[];
     /** The shown environment's flags, null when there are no environments. */
     flags: PaginatorData<DashboardFlag> | null;
     filter: DashboardFilter;
@@ -205,6 +209,7 @@ export default function Dashboard({
     total_flags,
     tiles,
     readers,
+    webhooks,
     flags,
     filter,
 }: DashboardProps) {
@@ -263,6 +268,7 @@ export default function Dashboard({
                         </div>
                         <div className="grid content-start gap-6 lg:grid-cols-2 2xl:grid-cols-1">
                             <ReadersCard environment={shown.key} readers={readers} />
+                            {webhooks && <WebhooksCard environment={shown.key} webhooks={webhooks} />}
                         </div>
                     </div>
                 </>

@@ -1,4 +1,4 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use laravel::prelude::*;
 use laravel::task;
@@ -6,9 +6,10 @@ use laravel::time::Timestamp;
 use serde::Serialize;
 
 use crate::actions::revisions;
+use crate::jobs::retry_after;
 use crate::models::{
     ApiKey, Environment, Flag, FlagEnvironment, FlagRevision, Project, RevisionStatus, SdkConnection, TargetingRule,
-    ValueType,
+    ValueType, Webhook, WebhookDelivery,
 };
 
 /// What a flag serves in one environment, by its live revision.
@@ -107,6 +108,8 @@ pub struct EnvironmentSummary {
     pub flags_on: usize,
     /// The flags in a partial rollout here.
     pub partial: usize,
+    /// A webhook that hears it is failing. Always false for those who can't see webhooks.
+    pub failing: bool,
 }
 
 /// Every flag's live state in every environment, newest update first, as `/flags` lists them.
@@ -169,7 +172,8 @@ impl FlagStates {
             .or_else(|| (!environments.is_empty()).then_some(0))
     }
 
-    pub fn summaries(&self) -> Vec<EnvironmentSummary> {
+    /// Each environment's card. `webhooks` are the ones the user can see.
+    pub fn summaries(&self, webhooks: &[WebhookRow]) -> Vec<EnvironmentSummary> {
         self.environments
             .iter()
             .enumerate()
@@ -182,6 +186,9 @@ impl FlagStates {
                     protected: environment.protected,
                     flags_on: states().filter(|&state| state != State::Off).count(),
                     partial: states().filter(|state| matches!(state, State::Rollout { .. })).count(),
+                    failing: webhooks
+                        .iter()
+                        .any(|webhook| webhook.hears(environment) && webhook.status.is_failing()),
                 }
             })
             .collect()
@@ -424,4 +431,109 @@ async fn readers(environment: &Environment) -> laravel::Result<Vec<Reader>> {
     });
 
     Ok(connections.chain(keys).collect())
+}
+
+/// A webhook as the dashboard shows it to admins.
+#[derive(Serialize)]
+pub struct WebhookRow {
+    pub id: u64,
+    pub name: String,
+    /// `None` hears every environment.
+    pub environment_id: Option<u64>,
+    pub status: WebhookStatus,
+    /// The events sent in the last 24 hours.
+    pub sent: usize,
+    /// Of those, the events whose latest attempt succeeded.
+    pub delivered: usize,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum WebhookStatus {
+    Healthy,
+    Failing { next_retry_at: Timestamp },
+    GaveUp { attempts: i32 },
+    Disabled,
+    NoDeliveries,
+}
+
+impl WebhookStatus {
+    fn of(webhook: &Webhook, latest: Option<&WebhookDelivery>) -> Self {
+        if !webhook.enabled {
+            return Self::Disabled;
+        }
+        let Some(latest) = latest else {
+            return Self::NoDeliveries;
+        };
+        if latest.succeeded() {
+            return Self::Healthy;
+        }
+
+        match retry_after(u32::try_from(latest.attempt).unwrap_or(u32::MAX)) {
+            Some(wait) => Self::Failing {
+                next_retry_at: latest.created_at + wait,
+            },
+            None => Self::GaveUp {
+                attempts: latest.attempt,
+            },
+        }
+    }
+
+    pub fn is_failing(self) -> bool {
+        matches!(self, Self::Failing { .. } | Self::GaveUp { .. })
+    }
+}
+
+impl WebhookRow {
+    /// Every webhook by name, with the status of its latest delivery and its last 24 hours.
+    pub async fn load() -> laravel::Result<Vec<Self>> {
+        let since = laravel::now().minus(24.hours()).timestamp();
+        let (webhooks, recent) = task::try_join!(
+            Webhook::query()
+                .order_by(Webhook::name.asc())
+                .order_by(Webhook::id.asc())
+                .get(),
+            WebhookDelivery::query()
+                .filter(WebhookDelivery::created_at.ge(since))
+                .order_by(WebhookDelivery::created_at.asc())
+                .order_by(WebhookDelivery::id.asc())
+                .get(),
+        )?;
+        // Oldest first, so each event ends up with its latest attempt.
+        let mut events = BTreeMap::new();
+        for delivery in &recent {
+            events.insert((delivery.webhook_id, delivery.event_id.as_str()), delivery.succeeded());
+        }
+
+        let mut rows = Vec::with_capacity(webhooks.len());
+        for webhook in webhooks {
+            let latest = webhook
+                .deliveries()
+                .order_by(WebhookDelivery::created_at.desc())
+                .order_by(WebhookDelivery::id.desc())
+                .first()
+                .await?;
+            let (sent, delivered) = events
+                .range((webhook.id, "")..)
+                .take_while(|((id, _), _)| *id == webhook.id)
+                .fold((0, 0), |(sent, delivered), (_, &succeeded)| {
+                    (sent + 1, delivered + usize::from(succeeded))
+                });
+
+            rows.push(Self {
+                status: WebhookStatus::of(&webhook, latest.as_ref()),
+                sent,
+                delivered,
+                id: webhook.id,
+                name: webhook.name,
+                environment_id: webhook.environment_id,
+            });
+        }
+
+        Ok(rows)
+    }
+
+    pub fn hears(&self, environment: &Environment) -> bool {
+        self.environment_id.is_none_or(|id| id == environment.id)
+    }
 }

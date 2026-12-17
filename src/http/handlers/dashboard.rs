@@ -3,7 +3,8 @@ use laravel::pagination::{self, Paginator};
 use laravel::prelude::*;
 use serde::Serialize;
 
-use crate::actions::dashboard::{EnvironmentDetails, FlagRow, FlagStates};
+use crate::actions::dashboard::{EnvironmentDetails, FlagRow, FlagStates, WebhookRow};
+use crate::models::{User, WebhookPolicy};
 
 const PER_PAGE: u64 = 50;
 
@@ -19,10 +20,16 @@ pub struct DashboardFilter {
 }
 
 #[laravel::auth::page(home)]
-pub async fn show(Query(filter): Query<DashboardFilter>) -> laravel::Result<Page> {
+pub async fn show(user: Authenticated<User>, Query(filter): Query<DashboardFilter>) -> laravel::Result<Page> {
+    // Only admins see webhooks, so for anyone else the key stays out of the props.
+    let webhooks = if user.can(WebhookPolicy::view_any, ()).await? {
+        Some(WebhookRow::load().await?)
+    } else {
+        None
+    };
     let states = FlagStates::load().await?;
     let total_flags = states.total();
-    let environments = states.summaries();
+    let environments = states.summaries(webhooks.as_deref().unwrap_or_default());
     let shown = states.pick(filter.environment.as_deref());
     let environment = shown.map(|index| states.environments[index].clone());
     let details = match &environment {
@@ -30,12 +37,27 @@ pub async fn show(Query(filter): Query<DashboardFilter>) -> laravel::Result<Page
         None => None,
     };
     let (tiles, readers) = details.map(|details| (details.tiles, details.readers)).unzip();
+    let webhooks = webhooks.map(|webhooks| {
+        let hearing = |webhook: &WebhookRow| environment.as_ref().is_some_and(|shown| webhook.hears(shown));
+        webhooks.into_iter().filter(hearing).collect::<Vec<_>>()
+    });
     let environment = environment.map(|environment| environment.key);
     let flags = shown.map(|index| page(states.rows(index), &filter));
 
     Ok(inertia::render(
         "Dashboard",
-        props! { environments, environment, total_flags, tiles, readers, flags, filter },
+        props! {
+            environments,
+            environment,
+            total_flags,
+            tiles,
+            readers,
+            flags,
+            filter,
+            if let Some(webhooks) = webhooks {
+                webhooks,
+            }
+        },
     ))
 }
 

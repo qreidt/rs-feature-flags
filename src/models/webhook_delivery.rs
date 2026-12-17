@@ -27,6 +27,13 @@ pub struct WebhookDelivery {
     pub webhook: BelongsTo<Webhook>,
 }
 
+impl WebhookDelivery {
+    /// A 2xx answer, as `DeliverWebhook` counts one.
+    pub fn succeeded(&self) -> bool {
+        self.error.is_none() && self.status_code.is_some_and(|code| (200..300).contains(&code))
+    }
+}
+
 #[factory(WebhookDelivery)]
 pub struct WebhookDeliveryFactory;
 

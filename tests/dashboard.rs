@@ -1,6 +1,7 @@
 use app::actions::revisions;
 use app::models::{
-    ApiKey, Environment, Flag, FlagEnvironment, FlagRevision, Project, SdkConnection, TargetingRule, User,
+    ApiKey, Environment, Flag, FlagEnvironment, FlagRevision, Project, SdkConnection, TargetingRule, User, Webhook,
+    WebhookDelivery,
 };
 use laravel::model::{create, update};
 use laravel::testing::prelude::*;
@@ -518,6 +519,148 @@ async fn an_environment_with_no_readers_lists_none(app: Application) -> laravel:
         .assert_inertia()
         .has_count("readers", 0)
         .equals("tiles.readers", json!({ "connections": 0, "keys": 0 }));
+
+    Ok(())
+}
+
+/// A delivery to `webhook` of the event `event_id`, `minutes_ago`.
+async fn delivery(
+    webhook: &Webhook,
+    event_id: &str,
+    attempt: i32,
+    status_code: Option<i32>,
+    minutes_ago: i64,
+) -> laravel::Result<WebhookDelivery> {
+    create!(WebhookDelivery::factory() {
+        webhook: webhook,
+        event_id: event_id,
+        attempt: attempt,
+        status_code: status_code,
+        created_at: laravel::now().minus(minutes_ago.minutes()).timestamp(),
+    })
+    .await
+}
+
+fn webhook_row<'a>(props: &'a Value, name: &str) -> &'a Value {
+    props["webhooks"]
+        .as_array()
+        .and_then(|webhooks| webhooks.iter().find(|webhook| webhook["name"] == name))
+        .unwrap_or_else(|| panic!("no webhook named {name}"))
+}
+
+#[laravel::test]
+async fn viewers_and_editors_get_no_webhooks(app: Application) -> laravel::Result<()> {
+    let viewer = User::factory().viewer().create().await?;
+    let editor = User::factory().editor().create().await?;
+    environments().await?;
+    let webhook = Webhook::factory().create().await?;
+    delivery(&webhook, "msg_1", 5, Some(500), 1).await?;
+
+    for user in [&viewer, &editor] {
+        app.get("/dashboard")
+            .acting_as(user)
+            .await
+            .assert_inertia()
+            .missing("webhooks")
+            .equals("environments.1.failing", false);
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn each_webhook_shows_the_status_of_its_latest_delivery(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    environments().await?;
+    let healthy = create!(Webhook::factory() { name: "Healthy" }).await?;
+    delivery(&healthy, "msg_1", 1, Some(500), 10).await?;
+    delivery(&healthy, "msg_1", 2, Some(204), 9).await?;
+    let failing = create!(Webhook::factory() { name: "Failing" }).await?;
+    let retried = delivery(&failing, "msg_2", 2, Some(503), 1).await?;
+    let gave_up = create!(Webhook::factory() { name: "Gave up" }).await?;
+    delivery(&gave_up, "msg_3", 5, None, 1).await?;
+    let disabled = create!(Webhook::factory() { name: "Disabled", enabled: false }).await?;
+    delivery(&disabled, "msg_4", 1, Some(500), 1).await?;
+    create!(Webhook::factory() { name: "Quiet" }).await?;
+
+    let props = dashboard(&app, &user, "").await;
+
+    assert_eq!(webhook_row(&props, "Healthy")["status"], json!({ "kind": "healthy" }));
+    let next_retry_at = retried.created_at + 5.minutes();
+    assert_eq!(
+        webhook_row(&props, "Failing")["status"],
+        json!({ "kind": "failing", "next_retry_at": next_retry_at })
+    );
+    assert_eq!(
+        webhook_row(&props, "Gave up")["status"],
+        json!({ "kind": "gave_up", "attempts": 5 })
+    );
+    assert_eq!(webhook_row(&props, "Disabled")["status"], json!({ "kind": "disabled" }));
+    assert_eq!(
+        webhook_row(&props, "Quiet")["status"],
+        json!({ "kind": "no_deliveries" })
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_webhook_counts_the_events_it_delivered_in_the_last_day(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    environments().await?;
+    let webhook = Webhook::factory().create().await?;
+    delivery(&webhook, "msg_retried", 1, Some(500), 60).await?;
+    delivery(&webhook, "msg_retried", 2, Some(200), 59).await?;
+    delivery(&webhook, "msg_failed", 1, None, 30).await?;
+    delivery(&webhook, "msg_delivered", 1, Some(200), 20).await?;
+    delivery(&webhook, "msg_old", 1, Some(200), 25 * 60).await?;
+
+    app.get("/dashboard")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("webhooks.0.sent", 3)
+        .equals("webhooks.0.delivered", 2);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_webhooks_are_the_ones_that_hear_the_environment(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let [_, production, staging] = environments().await?;
+    create!(Webhook::factory() { name: "Every environment" }).await?;
+    create!(Webhook::factory() { name: "Production only", environment: &production }).await?;
+    create!(Webhook::factory() { name: "Staging only", environment: &staging }).await?;
+
+    let props = dashboard(&app, &user, "").await;
+
+    let names: Vec<&str> = props["webhooks"]
+        .as_array()
+        .map(|webhooks| webhooks.iter().filter_map(|webhook| webhook["name"].as_str()).collect())
+        .unwrap_or_default();
+    assert_eq!(names, ["Every environment", "Production only"]);
+    assert_eq!(webhook_row(&props, "Every environment")["environment_id"], Value::Null);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_failing_webhook_marks_the_environments_it_hears(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let [_, production, staging] = environments().await?;
+    let failing = create!(Webhook::factory() { environment: &staging }).await?;
+    delivery(&failing, "msg_1", 1, Some(500), 1).await?;
+    let switched_off = create!(Webhook::factory() { environment: &production, enabled: false }).await?;
+    delivery(&switched_off, "msg_2", 5, Some(500), 1).await?;
+
+    app.get("/dashboard")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("environments.0.failing", false)
+        .equals("environments.1.failing", false)
+        .equals("environments.2.failing", true);
 
     Ok(())
 }

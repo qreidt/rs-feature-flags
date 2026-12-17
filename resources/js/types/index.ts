@@ -405,6 +405,29 @@ export type EnvironmentSummary = {
     flags_on: number;
     /** The flags in a partial rollout here. */
     partial: number;
+    /** A webhook that hears it is failing. Always false for those who can't see webhooks. */
+    failing: boolean;
+};
+
+/** What a webhook's latest delivery says about it. */
+export type WebhookStatus =
+    | { kind: 'healthy' }
+    | { kind: 'failing'; next_retry_at: string }
+    | { kind: 'gave_up'; attempts: number }
+    | { kind: 'disabled' }
+    | { kind: 'no_deliveries' };
+
+/** A webhook that hears the dashboard's environment, for admins. */
+export type DashboardWebhook = {
+    id: number;
+    name: string;
+    /** Null hears every environment. */
+    environment_id: number | null;
+    status: WebhookStatus;
+    /** The events sent in the last 24 hours. */
+    sent: number;
+    /** Of those, the events whose latest attempt succeeded. */
+    delivered: number;
 };
 
 /** An open draft as the dashboard's tile names it. */
