@@ -101,7 +101,14 @@ export type Change =
     | { kind: 'rule_added'; environment_id: number; number: number; rule: RuleState }
     | { kind: 'rule_removed'; environment_id: number; number: number; rule: RuleState }
     | { kind: 'rule_edited'; environment_id: number; number: number; from: RuleState; to: RuleState }
-    | { kind: 'rollout'; environment_id: number; number: number; from: Rollout | null; to: Rollout | null }
+    | {
+          kind: 'rollout';
+          environment_id: number;
+          number: number;
+          rule: RuleState;
+          from: Rollout | null;
+          to: Rollout | null;
+      }
     | { kind: 'rule_moved'; environment_id: number; from: number; to: number; rule: RuleState };
 
 export type Environment = {

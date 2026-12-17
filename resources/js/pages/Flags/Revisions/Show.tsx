@@ -8,7 +8,7 @@ import { RevisionStatusBadge } from '@/components/revision-status-badge';
 import AppLayout from '@/layouts/app-layout';
 import FlagLayout from '@/layouts/flag-layout';
 import { crumbs, flagCrumb } from '@/lib/crumbs';
-import type { Change, Environment, Flag, FlagHeader, FlagRevision, OpenDraft } from '@/types';
+import type { Change, Environment, Flag, FlagHeader, FlagRevision, GroupSummary, OpenDraft } from '@/types';
 
 const date = new Intl.DateTimeFormat('en', { dateStyle: 'medium' });
 
@@ -22,6 +22,8 @@ type ShowProps = {
     /** What it changed against `base`. */
     changes: Change[];
     environments: Environment[];
+    /** Every saved group, by name. */
+    saved_groups: GroupSummary[];
     /** A past published revision, which can come back as a new draft. */
     restorable: boolean;
 };
@@ -69,7 +71,16 @@ function comparedWith(flag: Flag, base: FlagRevision | null): string {
     return `Compared with revision ${base.number}, ${base.id === flag.published_revision_id ? 'live' : 'published before it'}.`;
 }
 
-export default function Show({ flag, header, revision, base, changes, environments, restorable }: ShowProps) {
+export default function Show({
+    flag,
+    header,
+    revision,
+    base,
+    changes,
+    environments,
+    saved_groups,
+    restorable,
+}: ShowProps) {
     const canEdit = usePage().props.auth.can.manage_flags;
 
     return (
@@ -82,10 +93,16 @@ export default function Show({ flag, header, revision, base, changes, environmen
             <Text className="mt-1">
                 {/* No name for a removed user, or for revision 1 of a flag from before revisions. */}
                 Created
-                {revision.creator && ` by ${revision.creator.name}`} on {date.format(new Date(revision.created_at))}.{' '}
-                {comparedWith(flag, base)}
+                {revision.creator && ` by ${revision.creator.name}`} on {date.format(new Date(revision.created_at))}.
             </Text>
-            <RevisionChanges changes={changes} environments={environments} defaultValue={revision.default_value} />
+            <RevisionChanges
+                className="mt-6 max-w-3xl"
+                title="What it changed"
+                comparedWith={comparedWith(flag, base)}
+                changes={changes}
+                environments={environments}
+                groups={saved_groups}
+            />
             {restorable && canEdit && <Restore flag={flag} revision={revision} draft={header.draft} />}
         </>
     );

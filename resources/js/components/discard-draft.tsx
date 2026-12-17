@@ -9,6 +9,8 @@ type DiscardDraftProps = {
     draft: OpenDraft;
     /** The live revision's number, which apps keep. */
     live: number;
+    /** The button's. */
+    className?: string;
 };
 
 function droppedSentence(changes: number): string {
@@ -20,7 +22,7 @@ function droppedSentence(changes: number): string {
 }
 
 /** Discard, behind a dialog: the draft stays in the history, and apps keep the live revision. */
-export function DiscardDraft({ flag, draft, live }: DiscardDraftProps) {
+export function DiscardDraft({ flag, draft, live, className }: DiscardDraftProps) {
     const [open, setOpen] = useState(false);
     const [discarding, setDiscarding] = useState(false);
 
@@ -32,7 +34,7 @@ export function DiscardDraft({ flag, draft, live }: DiscardDraftProps) {
 
     return (
         <>
-            <Button plain onClick={() => setOpen(true)}>
+            <Button plain className={className} onClick={() => setOpen(true)}>
                 Discard draft
             </Button>
             <Dialog open={open} onClose={setOpen}>

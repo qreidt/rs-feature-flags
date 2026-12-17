@@ -3,9 +3,10 @@ import type { Condition, Evaluation, GroupKind, GroupSummary, Operator, Targetin
 
 /**
  * A piece of a sentence. Code parts are the admin's own words: attribute names and values. A part
- * with `href` links there, such as a group's name to its page.
+ * with `href` links there, such as a group's name to its page. A `changed` part is one that the
+ * rule's other version doesn't have, when two are compared.
  */
-export type SentencePart = { text: string; code: boolean; href?: string };
+export type SentencePart = { text: string; code: boolean; href?: string; changed?: boolean };
 
 export const operatorWords: Record<Operator, string> = {
     equals: 'is',

@@ -1,5 +1,5 @@
 use app::jobs::DeliverWebhook;
-use app::models::{Environment, Flag, User, Webhook, WebhookDelivery, WebhookEvent};
+use app::models::{Environment, Flag, FlagEnvironment, TargetingRule, User, Webhook, WebhookDelivery, WebhookEvent};
 use laravel::db::Json;
 use laravel::http::Method;
 use laravel::http::client;
@@ -294,6 +294,45 @@ async fn publishing_sends_each_changed_environment_to_the_webhooks_hearing_it(ap
     assert_eq!(
         sent[0].1["revision"]["summary"],
         "default value changed · production: switched on"
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_published_rollout_sends_both_percentages_and_not_the_rule(app: Application) -> laravel::Result<()> {
+    let queue = queue::fake();
+    let admin = User::factory().create().await?;
+    let flag = create!(Flag::factory() { key: "checkout-redesign" }).await?;
+    let production = create!(Environment::factory() { key: "production" }).await?;
+    let row = create!(FlagEnvironment::factory() { flag: &flag, environment: &production }).await?;
+    let rule = create!(TargetingRule::factory().rollout(25) { flag_environment: &row }).await?;
+    create!(Webhook::factory() { name: "Everywhere" }).await?;
+
+    app.put(format!(
+        "/flags/checkout-redesign/environments/production/rules/{}/rollout",
+        rule.id
+    ))
+    .acting_as(&admin)
+    .json(json!({ "rollout_percentage": "50" }))
+    .await
+    .assert_redirect();
+    app.post("/flags/checkout-redesign/revisions/2/publications")
+        .acting_as(&admin)
+        .json(json!({}))
+        .await
+        .assert_redirect();
+
+    let sent = queued(&queue);
+    assert_eq!(sent.len(), 1);
+    assert_eq!(
+        sent[0].1["changes"],
+        json!([{
+            "kind": "rollout",
+            "number": 1,
+            "from": { "percentage": 25, "hash_attribute": "id" },
+            "to": { "percentage": 50, "hash_attribute": "id" },
+        }])
     );
 
     Ok(())

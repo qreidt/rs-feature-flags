@@ -320,10 +320,16 @@ its test, `tests/flag_revisions.rs`.
 
 **Accept when**
 
-- [ ] All seven kinds of change read correctly
-- [ ] A changed value in a long list is always visible
-- [ ] An editor sees why they can't publish to production
-- [ ] On a phone, the Publish panel comes after the changes
+- [x] All seven kinds of change read correctly
+- [x] A changed value in a long list is always visible
+- [x] An editor sees why they can't publish to production
+- [x] On a phone, the Publish panel comes after the changes
+
+**As-built, 2026-12-16.** As planned. An edited description is a before and after of its own,
+because a rule's sentence doesn't include it. An added or removed rule shows every value of a
+long list, since all of them are new or gone. A past revision's page uses the same card. A
+draft with only a new default value, on a flag that's off everywhere, says that publishing
+reaches no environment yet.
 
 ### CQR-271. Lay out Test and History
 

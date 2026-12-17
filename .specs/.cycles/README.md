@@ -1014,3 +1014,11 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   group on the flag page, then the dialog in place of the two pages. 502 Rust tests, 394
   Vitest. All seven gates pass. Tasks in
   [tasks.md](./cqr-269-add-and-edit-rules-in-a-dialog/tasks.md).
+- [CQR-270](https://linear.app/cqr/issue/CQR-270/review-a-draft-in-two-columns), folder
+  [cqr-270-review-a-draft-in-two-columns/](./cqr-270-review-a-draft-in-two-columns/).
+  Review a draft in two columns, step 8 of 9 for the redesign. **Status: in review** as
+  PR #69 on 2026-12-16, branch `feat/two-column-review`, cut from `feat/rule-dialog`. No
+  question round. Built per
+  [plan.md](./cqr-270-review-a-draft-in-two-columns/plan.md) in two slices: how the changes
+  read, then the Publish panel and the activity. 505 Rust tests, 419 Vitest. All seven gates
+  pass. Tasks in [tasks.md](./cqr-270-review-a-draft-in-two-columns/tasks.md).

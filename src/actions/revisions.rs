@@ -278,6 +278,7 @@ pub enum Change {
     Rollout {
         environment_id: u64,
         number: usize,
+        rule: RuleState,
         from: Option<Rollout>,
         to: Option<Rollout>,
     },
@@ -522,6 +523,7 @@ fn diff_rules(environment_id: u64, from: &[RuleState], to: &[RuleState], changes
             changes.push(Change::Rollout {
                 environment_id,
                 number,
+                rule: rule.clone(),
                 from: before.rollout.clone(),
                 to: rule.rollout.clone(),
             });
