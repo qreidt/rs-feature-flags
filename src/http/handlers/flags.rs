@@ -1,4 +1,4 @@
-use laravel::db;
+use laravel::db::{self, Builder};
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
@@ -9,7 +9,8 @@ use serde_json::json;
 use crate::actions;
 use crate::actions::revisions::Snapshot;
 use crate::models::{
-    Attribute, AuditEvent, Environment, Flag, FlagPolicy, FlagRevision, GroupSummary, Project, User, ValueType,
+    Attribute, AuditEvent, Environment, Flag, FlagEnvironment, FlagPolicy, FlagRevision, GroupSummary, Project,
+    RevisionStatus, User, ValueType,
 };
 
 pub mod environments;
@@ -91,34 +92,72 @@ impl ValidationRule for FitsValueType {
     }
 }
 
-/// `?project=checkout` lists one project's flags and `?project=none` the flags in none.
+/// `?project=checkout` lists one project's flags and `?project=none` the flags in none. `?search=`
+/// matches any part of the key, and `?status=draft` keeps the flags with an open draft.
 #[laravel::query]
 #[derive(Serialize)]
 pub struct FlagFilter {
     #[validate(max_length(64))]
     pub project: Option<String>,
+    #[validate(max_length(64))]
+    pub search: Option<String>,
+    #[validate(one_of("draft"))]
+    pub status: Option<String>,
+}
+
+impl FlagFilter {
+    /// The flags the search and the project leave, which both tabs count.
+    fn matching(&self) -> Builder<Flag> {
+        let flags = Flag::query().when_some(self.search.as_deref(), |flags, search| {
+            flags.filter(Flag::key.contains(search))
+        });
+
+        match self.project.as_deref() {
+            None => flags,
+            Some("none") => flags.filter(Flag::project_id.is_null()),
+            // An unknown key matches no flag, and the page says so.
+            Some(key) => flags.has_where(Flag::project, Project::key.eq(key)),
+        }
+    }
+
+    fn drafts(&self) -> Builder<Flag> {
+        self.matching()
+            .has_where(Flag::revisions, FlagRevision::status.eq(RevisionStatus::Draft))
+    }
+}
+
+/// How many flags each tab lists under the current search and project.
+#[derive(Serialize)]
+pub struct FlagCounts {
+    all: u64,
+    drafts: u64,
 }
 
 pub async fn index(Query(filter): Query<FlagFilter>) -> laravel::Result<Page> {
-    let mut flags = Flag::query().with(Flag::published_revision.with(FlagRevision::flag_environments));
-    flags = match filter.project.as_deref() {
-        None => flags,
-        Some("none") => flags.filter(Flag::project_id.is_null()),
-        // An unknown key matches no flag, and the page says so.
-        Some(key) => flags.has_where(Flag::project, Project::key.eq(key)),
+    let flags = if filter.status.is_some() {
+        filter.drafts()
+    } else {
+        filter.matching()
     };
     let flags = flags
+        .with(
+            Flag::published_revision
+                .with(FlagRevision::flag_environments.query(|rows| rows.with_count(FlagEnvironment::targeting_rules))),
+        )
         .order_by(Flag::updated_at.desc())
         .order_by(Flag::id.desc())
         .paginate(50)
         .await?
         .appends(&filter);
-    let environments = Environment::query().order_by(Environment::id.asc()).get().await?;
+    let counts = FlagCounts {
+        all: filter.matching().count().await?,
+        drafts: filter.drafts().count().await?,
+    };
     let projects = projects().await?;
 
     Ok(inertia::render(
         "Flags/Index",
-        props! { flags, environments, projects, filter },
+        props! { flags, counts, projects, filter },
     ))
 }
 

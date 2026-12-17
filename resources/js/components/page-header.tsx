@@ -9,14 +9,14 @@ export function PageHeader({
 }: {
     title: string;
     /** One line on what the page is for. */
-    description: string;
+    description?: string;
     action?: ReactNode;
 }) {
     return (
         <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
                 <Heading>{title}</Heading>
-                <Text>{description}</Text>
+                {description && <Text>{description}</Text>}
             </div>
             {action}
         </div>
