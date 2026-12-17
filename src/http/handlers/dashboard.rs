@@ -3,7 +3,7 @@ use laravel::pagination::{self, Paginator};
 use laravel::prelude::*;
 use serde::Serialize;
 
-use crate::actions::dashboard::{FlagRow, FlagStates, Tiles};
+use crate::actions::dashboard::{EnvironmentDetails, FlagRow, FlagStates};
 
 const PER_PAGE: u64 = 50;
 
@@ -25,16 +25,17 @@ pub async fn show(Query(filter): Query<DashboardFilter>) -> laravel::Result<Page
     let environments = states.summaries();
     let shown = states.pick(filter.environment.as_deref());
     let environment = shown.map(|index| states.environments[index].clone());
-    let tiles = match &environment {
-        Some(environment) => Some(Tiles::load(environment).await?),
+    let details = match &environment {
+        Some(environment) => Some(EnvironmentDetails::load(environment).await?),
         None => None,
     };
+    let (tiles, readers) = details.map(|details| (details.tiles, details.readers)).unzip();
     let environment = environment.map(|environment| environment.key);
     let flags = shown.map(|index| page(states.rows(index), &filter));
 
     Ok(inertia::render(
         "Dashboard",
-        props! { environments, environment, total_flags, tiles, flags, filter },
+        props! { environments, environment, total_flags, tiles, readers, flags, filter },
     ))
 }
 

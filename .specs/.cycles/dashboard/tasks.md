@@ -39,11 +39,19 @@ same commit. Until the tickets exist, commits use `dashboard` as their scope.
     `/flags?status=draft` and, in a protected environment, says only an admin publishes there.
   - Checked in the built-in browser as the admin at 1280 px light, on the seeded data. All seven
     gates pass, with 518 cargo tests and 451 Vitest in the repo.
-- [ ] **3. List who reads the environment (D3)**
+- [x] **3. List who reads the environment (D3)**
   - Write the D3 rows of `tests/dashboard.rs`, and see them fail.
   - Build approach 3.
   - Done when: all seven gates pass.
   - Commit: `feat(dashboard): list who reads the environment`.
+  - Result, 2026-12-17: 2 tests in `tests/dashboard.rs` failed on the missing `readers`, then
+    passed. Built per approach 3 as a `readers` prop, drawn by `components/readers-card.tsx`.
+  - As-built: `EnvironmentDetails` in `src/actions/dashboard.rs` loads the tiles and the readers
+    together, and the Readers tile counts the same list, so the two can't disagree. A
+    connection links to its page and a key to `/api-keys`. The side cards sit under the flags,
+    two to a row from `lg`, and move beside the flags at `2xl`.
+  - Checked in the built-in browser as the admin at 1280 px dark and 375 px, with no page
+    overflow. All seven gates pass, with 520 cargo tests and 451 Vitest in the repo.
 - [ ] **4. Show the environment's webhooks (D4)**
   - Write the D4 rows of `tests/dashboard.rs`, and see them fail.
   - Build approach 4, with `retry_after` made `pub`.

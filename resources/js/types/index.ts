@@ -429,6 +429,18 @@ export type ReaderCounts = {
     keys: number;
 };
 
+/** An app or backend that reads an environment's flags, on the dashboard. */
+export type Reader = {
+    kind: 'sdk_connection' | 'api_key';
+    id: number;
+    name: string;
+    /** An API key's prefix, null for a connection. */
+    prefix: string | null;
+    /** The project it's limited to, if any. */
+    project: Project | null;
+    created_at: string;
+};
+
 export type PaginatorLink = {
     url: string | null;
     label: string;

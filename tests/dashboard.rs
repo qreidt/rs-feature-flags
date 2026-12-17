@@ -1,5 +1,7 @@
 use app::actions::revisions;
-use app::models::{ApiKey, Environment, Flag, FlagEnvironment, FlagRevision, SdkConnection, TargetingRule, User};
+use app::models::{
+    ApiKey, Environment, Flag, FlagEnvironment, FlagRevision, Project, SdkConnection, TargetingRule, User,
+};
 use laravel::model::{create, update};
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
@@ -475,6 +477,47 @@ async fn readers_count_the_environment_connections_and_keys(app: Application) ->
         .await
         .assert_inertia()
         .equals("tiles.readers", json!({ "connections": 2, "keys": 1 }));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn who_reads_it_lists_the_environment_connections_then_keys(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let [_, production, staging] = environments().await?;
+    let checkout = create!(Project::factory() { name: "Checkout" }).await?;
+    create!(SdkConnection::factory() { name: "Web app", environment: &production }).await?;
+    create!(SdkConnection::factory() { name: "Android app", environment: &production, project: &checkout }).await?;
+    create!(SdkConnection::factory() { name: "Staging app", environment: &staging }).await?;
+    create!(ApiKey::factory() { name: "Billing service", environment: &production }).await?;
+
+    let props = dashboard(&app, &user, "").await;
+    let readers = props["readers"].as_array().cloned().unwrap_or_default();
+
+    let names: Vec<&str> = readers.iter().filter_map(|reader| reader["name"].as_str()).collect();
+    assert_eq!(names, ["Android app", "Web app", "Billing service"]);
+    assert_eq!(readers[0]["kind"], "sdk_connection");
+    assert_eq!(readers[0]["project"]["name"], "Checkout");
+    assert_eq!(readers[1]["project"], Value::Null);
+    assert_eq!(readers[2]["kind"], "api_key");
+    assert!(readers[2]["prefix"].as_str().is_some_and(|prefix| !prefix.is_empty()));
+    assert!(readers[2].get("secret_hash").is_none());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_environment_with_no_readers_lists_none(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let [development, ..] = environments().await?;
+    create!(SdkConnection::factory() { environment: &development }).await?;
+
+    app.get("/dashboard")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .has_count("readers", 0)
+        .equals("tiles.readers", json!({ "connections": 0, "keys": 0 }));
 
     Ok(())
 }

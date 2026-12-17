@@ -240,7 +240,30 @@ fn elsewhere(environments: &[Environment], states: &[State], shown: usize) -> Ve
 /// How many publishes Last publish looks back through.
 const RECENT_PUBLISHES: u64 = 20;
 
-/// The tiles above the flags, for one environment. Flags on comes from its card's counts.
+/// What the dashboard shows about the environment picked, beyond its flags.
+pub struct EnvironmentDetails {
+    pub tiles: Tiles,
+    pub readers: Vec<Reader>,
+}
+
+impl EnvironmentDetails {
+    pub async fn load(environment: &Environment) -> laravel::Result<Self> {
+        let (drafts, last_publish, readers) = task::try_join!(
+            open_drafts(environment),
+            last_publish(environment),
+            readers(environment),
+        )?;
+        let tiles = Tiles {
+            drafts,
+            last_publish,
+            readers: ReaderCounts::of(&readers),
+        };
+
+        Ok(Self { tiles, readers })
+    }
+}
+
+/// The numbers above the flags. Flags on comes from the environment's card.
 #[derive(Serialize)]
 pub struct Tiles {
     pub drafts: OpenDrafts,
@@ -249,20 +272,24 @@ pub struct Tiles {
     pub readers: ReaderCounts,
 }
 
-impl Tiles {
-    pub async fn load(environment: &Environment) -> laravel::Result<Self> {
-        let (drafts, last_publish, readers) = task::try_join!(
-            open_drafts(environment),
-            last_publish(environment),
-            reader_counts(environment),
-        )?;
+/// An app or backend that reads the environment's flags.
+#[derive(Serialize)]
+pub struct Reader {
+    pub kind: ReaderKind,
+    pub id: u64,
+    pub name: String,
+    /// An API key's prefix, which tells keys apart without showing the secret.
+    pub prefix: Option<String>,
+    /// The project it's limited to, if any.
+    pub project: Option<Project>,
+    pub created_at: Timestamp,
+}
 
-        Ok(Self {
-            drafts,
-            last_publish,
-            readers,
-        })
-    }
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ReaderKind {
+    SdkConnection,
+    ApiKey,
 }
 
 /// The open drafts that would change the environment if published, newest first.
@@ -291,8 +318,19 @@ pub struct Publish {
 
 #[derive(Serialize)]
 pub struct ReaderCounts {
-    pub connections: u64,
-    pub keys: u64,
+    pub connections: usize,
+    pub keys: usize,
+}
+
+impl ReaderCounts {
+    fn of(readers: &[Reader]) -> Self {
+        let count = |kind| readers.iter().filter(|reader| reader.kind == kind).count();
+
+        Self {
+            connections: count(ReaderKind::SdkConnection),
+            keys: count(ReaderKind::ApiKey),
+        }
+    }
 }
 
 async fn open_drafts(environment: &Environment) -> laravel::Result<OpenDrafts> {
@@ -352,15 +390,38 @@ async fn reaches(revision: &FlagRevision, environment: &Environment) -> laravel:
     Ok(review.reaching.contains_key(&environment.id))
 }
 
-async fn reader_counts(environment: &Environment) -> laravel::Result<ReaderCounts> {
+/// The environment's SDK connections, then its API keys, each by name.
+async fn readers(environment: &Environment) -> laravel::Result<Vec<Reader>> {
     let (connections, keys) = task::try_join!(
         SdkConnection::query()
             .filter(SdkConnection::environment_id.eq(environment.id))
-            .count(),
+            .with(SdkConnection::project)
+            .order_by(SdkConnection::name.asc())
+            .order_by(SdkConnection::id.asc())
+            .get(),
         ApiKey::query()
             .filter(ApiKey::environment_id.eq(environment.id))
-            .count(),
+            .with(ApiKey::project)
+            .order_by(ApiKey::name.asc())
+            .order_by(ApiKey::id.asc())
+            .get(),
     )?;
+    let connections = connections.into_iter().map(|connection| Reader {
+        kind: ReaderKind::SdkConnection,
+        id: connection.id,
+        prefix: None,
+        project: connection.project.as_ref().cloned(),
+        name: connection.name,
+        created_at: connection.created_at,
+    });
+    let keys = keys.into_iter().map(|key| Reader {
+        kind: ReaderKind::ApiKey,
+        id: key.id,
+        prefix: Some(key.prefix),
+        project: key.project.as_ref().cloned(),
+        name: key.name,
+        created_at: key.created_at,
+    });
 
-    Ok(ReaderCounts { connections, keys })
+    Ok(connections.chain(keys).collect())
 }

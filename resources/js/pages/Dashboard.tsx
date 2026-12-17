@@ -15,9 +15,16 @@ import { EnvironmentCards } from '@/components/environment-cards';
 import { FlagTypeBadge } from '@/components/flag-type-badge';
 import { PageHeader } from '@/components/page-header';
 import { Paginator } from '@/components/paginator';
+import { ReadersCard } from '@/components/readers-card';
 import AppLayout from '@/layouts/app-layout';
 import { type DashboardFilter, dashboardHref, elsewhereText, stateText } from '@/lib/dashboard';
-import type { DashboardFlag, DashboardTiles as Tiles, EnvironmentSummary, Paginator as PaginatorData } from '@/types';
+import type {
+    DashboardFlag,
+    DashboardTiles as Tiles,
+    EnvironmentSummary,
+    Paginator as PaginatorData,
+    Reader,
+} from '@/types';
 
 const date = new Intl.DateTimeFormat('en', { dateStyle: 'medium' });
 
@@ -80,7 +87,7 @@ function FlagsCard({ environment, flags, totalFlags, filter }: FlagsCardProps) {
 
     return (
         <>
-            <Card className="relative mt-8 overflow-hidden">
+            <Card className="relative overflow-hidden">
                 <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4">
                     <div>
                         <Subheading>
@@ -185,12 +192,22 @@ type DashboardProps = {
     total_flags: number;
     /** The numbers about the environment shown, null when there are no environments. */
     tiles: Tiles | null;
+    /** What reads the environment shown, null when there are no environments. */
+    readers: Reader[] | null;
     /** The shown environment's flags, null when there are no environments. */
     flags: PaginatorData<DashboardFlag> | null;
     filter: DashboardFilter;
 };
 
-export default function Dashboard({ environments, environment, total_flags, tiles, flags, filter }: DashboardProps) {
+export default function Dashboard({
+    environments,
+    environment,
+    total_flags,
+    tiles,
+    readers,
+    flags,
+    filter,
+}: DashboardProps) {
     const { can } = usePage().props.auth;
     const shown = environments.find((summary) => summary.key === environment);
     const create = can.manage_flags && (
@@ -212,7 +229,7 @@ export default function Dashboard({ environments, environment, total_flags, tile
                 }
                 action={create}
             />
-            {!shown || !tiles || !flags ? (
+            {!shown || !tiles || !readers || !flags ? (
                 <NoEnvironments />
             ) : (
                 <>
@@ -225,17 +242,29 @@ export default function Dashboard({ environments, environment, total_flags, tile
                         />
                     </div>
                     <DashboardTiles environment={shown} totalFlags={total_flags} tiles={tiles} />
-                    {total_flags === 0 ? (
-                        <EmptyState
-                            className="mt-8"
-                            icon={FlagIcon}
-                            title="No flags yet"
-                            description="Create a flag to turn a feature on or off without a deploy."
-                            action={create}
-                        />
-                    ) : (
-                        <FlagsCard environment={shown.key} flags={flags} totalFlags={total_flags} filter={filter} />
-                    )}
+                    {/* The table needs the width, so the side cards move beside it only on the widest screens... */}
+                    <div className="mt-8 grid gap-6 2xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+                        <div className="min-w-0">
+                            {total_flags === 0 ? (
+                                <EmptyState
+                                    icon={FlagIcon}
+                                    title="No flags yet"
+                                    description="Create a flag to turn a feature on or off without a deploy."
+                                    action={create}
+                                />
+                            ) : (
+                                <FlagsCard
+                                    environment={shown.key}
+                                    flags={flags}
+                                    totalFlags={total_flags}
+                                    filter={filter}
+                                />
+                            )}
+                        </div>
+                        <div className="grid content-start gap-6 lg:grid-cols-2 2xl:grid-cols-1">
+                            <ReadersCard environment={shown.key} readers={readers} />
+                        </div>
+                    </div>
                 </>
             )}
         </>
