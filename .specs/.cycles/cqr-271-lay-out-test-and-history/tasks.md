@@ -37,7 +37,10 @@ task, with its checkbox update in the same commit.
     `features/admin-ui/redesign.md` and `.cycles/README.md`.
   - Commit: `docs(CQR-271): record the as-built Test and History tabs`.
   - Result, 2026-12-17: updated the six files.
-- [ ] **4. Open the PR and update Linear**
+- [x] **4. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/two-column-review`, stacked on #69.
   - Move CQR-271 to In Review and link the PR.
   - Commit: `docs(CQR-271): hand off the cycle`.
+  - Result, 2026-12-17: [PR #70](https://github.com/qreidt/rs-feature-flags/pull/70) against
+    `feat/two-column-review`. CQR-271 is In Review with the PR linked. Merging is the user's
+    call.
