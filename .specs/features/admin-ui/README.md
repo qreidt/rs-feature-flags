@@ -165,12 +165,14 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   before "Edit". The first rule's up arrow and the last one's down arrow are disabled. A
   move saves at once and keeps the scroll position. No drag and drop in v1.
 - **The flag page tests a user's attributes** (CQR-219). "Test attributes", on the Test
-  tab since CQR-266: a monospace textarea for a JSON object, with
-  `{"country": "BR", "plan": "pro"}` as its placeholder, and an "Evaluate" button.
-  Results show in a table: each environment, what it serves, or "No value" when off,
-  and why: "Off", "Rule N" as the list above numbers it, or "Default value". The
-  textarea keeps its text, and anything that isn't a JSON object is an error under
-  it. Nothing is saved, and leaving the page or changing the revision clears the results.
+  tab since CQR-266: a monospace textarea for a JSON object, with `{"country": "BR",
+  "plan": "pro"}` as its placeholder, and an "Evaluate" button. Results show beside it
+  since CQR-271, under "What this user gets" and the revision it ran on: each
+  environment, what it serves, or "No value" when off, and why: "Off", "Rule N" as the
+  list above numbers it with its description, or "Default value". Before a run the card
+  says to choose Evaluate. On a phone the results come after the form. The textarea
+  keeps its text, and anything that isn't a JSON object is an error under it. Nothing is
+  saved, and leaving the page or changing the revision clears the results.
 - **A rule can roll out to a share of the users it matches** (CQR-222). Last in the form, a
   "Roll out to a percentage of users" switch shows two fields: a Percentage, a slider and a
   number with a `%` suffix that stay in step (CQR-269), starting at 10%, and "Bucket users
@@ -273,21 +275,25 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   comment field. An empty draft says there's nothing to publish and offers Discard. Viewers
   have no panel. After Publish the flag page shows a green "Published revision 3. Apps get it
   on their next request."
-- **Every revision stays in the history** (CQR-247). The History tab, at
-  `/flags/{flag}/revisions`, is a table of number, status badge (Live, Draft, Published,
-  Discarded), who made and published it, the date, the comment and a one-line summary,
-  newest first. A past revision's page is read-only, says which revision it's compared
-  with, shows its changes as the review does, and offers "Restore this revision" as an
-  outline button, or "Discard the open
-  draft first" linking to the draft.
+- **Every revision stays in the history** (CQR-247, laid out in CQR-271). The History
+  tab, at `/flags/{flag}/revisions`, is a card listing each revision, newest first:
+  "Revision 3" as a link to its page, the status badge (Live, Draft, Published,
+  Discarded), the comment, a one-line summary, and who made and published it with the
+  date. The draft has Review. For those who change flags, past published revisions have
+  Restore, disabled while a draft is open; a note under the list says what Restore does,
+  or names the draft to discard or publish first. Discarded revisions open but have no
+  Restore. A past revision's page is read-only, says which revision it's compared with,
+  shows its changes as the review does, and offers "Restore this revision" as an outline
+  button, or "Discard the open draft first" linking to the draft.
 - **The audit log reads as sentences** (CQR-249). Audit log, last in the sidebar for
   every role, opens `/audit-log`: two selects, Everyone or one person and All subjects
   or one kind, then one line per event, "Test User published revision 4 of
   `checkout-redesign`: Widen to 10%" with its time on the right, or under it on a
   narrow screen. A subject that still exists is a link; a deleted one is plain text.
   `?flag={key}` adds "Showing `key` only. Show every flag". 50 a page with the
-  shared paginator. A flag's History tab ends with Recent changes, its last five events
-  without the flag's name, and "See all in the audit log".
+  shared paginator. A flag's History tab has Recent changes beside the list since CQR-271,
+  or under it on a phone: its last five events without the flag's name, each with its time
+  under it, and "See all in the audit log".
 - **A flag's page has four tabs** (CQR-266): Overview, Review and publish, Test and
   History. Each has its own URL, and they share a header: the key with its type badge, the
   description, the project, and the dates it was created and updated. On the right, a
@@ -423,14 +429,14 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   declared, or all archived, the forms are free text as before.
 - **Test attributes are typed fields** (CQR-258). Once an attribute is declared, Test
   attributes says "Fill in a user's attributes" and shows two tabs, Fields and Edit as
-  JSON. Fields is a grid, two columns from `sm`, of one field per attribute: its key in
-  monospace and its type in grey, its description, and a text input, a decimal number
-  input, or a select of "Not set" with `true` and `false` or the enum's values. Only
-  filled fields are sent, numbers and booleans as JSON. Edit as JSON fills the
-  textarea from the fields, for keys the schema lacks. Switching back fills the fields
-  and says "Left in the JSON: `plan_tier`. Edit as JSON to send it."; JSON that isn't
-  an object keeps the fields and says so. With none declared, or all archived, it's
-  the textarea as before.
+  JSON. Fields is a grid, two columns from `sm`, one beside the results from `xl` and
+  two again from `2xl` (CQR-271), of one field per attribute: its key in monospace and
+  its type in grey, its description, and a text input, a decimal number input, or a
+  select of "Not set" with `true` and `false` or the enum's values. Only filled fields
+  are sent, numbers and booleans as JSON. Edit as JSON fills the textarea from the
+  fields, for keys the schema lacks. Switching back fills the fields and says "Left in
+  the JSON: `plan_tier`. Edit as JSON to send it."; JSON that isn't an object keeps the
+  fields and says so. With none declared, or all archived, it's the textarea as before.
 - **Dark mode follows the OS.** Catalyst's `dark:` variants handle it, with no toggle.
 - **`/` redirects.** Signed-in users go to `/dashboard`, guests to `/login` (CQR-202).
 - **The back button can't show admin pages after signing out** (CQR-200). Inertia
@@ -529,3 +535,4 @@ Installed versions, from `package-lock.json`:
 | CQR-268 | The default value's select and dialog on the flag page, implemented |
 | CQR-269 | The rule dialog on the flag page, in place of the two rule pages, implemented |
 | CQR-270 | The review in two columns, with what differs in color and the Publish panel, implemented |
+| CQR-271 | The Test tab's results card and the History list beside Recent changes, implemented |

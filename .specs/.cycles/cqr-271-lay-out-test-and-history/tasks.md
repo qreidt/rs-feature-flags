@@ -32,10 +32,11 @@ task, with its checkbox update in the same commit.
     revision's page has no Restore. At 375 px dark: the list, then Recent changes, with nothing
     wider than the screen. As a viewer at 1280 px dark: Review but no Restore or note, and Test
     still evaluates. As an admin at 375 px light: Restore enabled with no draft open.
-- [ ] **3. Update `.specs/` to as-built (mandatory)**
+- [x] **3. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `roadmap.md`, `.specs/README.md`, `features/admin-ui/README.md`,
     `features/admin-ui/redesign.md` and `.cycles/README.md`.
   - Commit: `docs(CQR-271): record the as-built Test and History tabs`.
+  - Result, 2026-12-17: updated the six files.
 - [ ] **4. Open the PR and update Linear**
   - Push the branch and open a PR against `feat/two-column-review`, stacked on #69.
   - Move CQR-271 to In Review and link the PR.

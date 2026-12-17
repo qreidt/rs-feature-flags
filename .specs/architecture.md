@@ -574,6 +574,21 @@ merged as PR #9:
   panel is second in the document and sticky on the right, so a phone shows it between the
   changes and the activity. Viewers get one column and no panel.
 
+**Implemented (CQR-271),** built 2026-12-17 in the cycle
+[`cqr-271-lay-out-test-and-history`](./.cycles/cqr-271-lay-out-test-and-history/plan.md):
+
+- `Flags/Evaluations/Create` is two cards, side by side from `xl`: Test attributes, and "What
+  this user gets", which names the revision it ran on and lists each environment's value and
+  reason, with the rule's description when it has one. The list is an `aria-live` region.
+  `TestAttributesInput`'s fields are one column from `xl` and two from `2xl`.
+- `Flags/Revisions/Index` is a card with an `<ol>` of revisions in place of the table, and
+  Recent changes as a second card, beside it from `xl`. Each item links its number, then has
+  the badge, the comment, the summary, the people and the date. The draft has Review for every
+  role. Past published revisions have Restore for those who change flags, disabled while a
+  draft is open, and described by the note under the list.
+- `components/restore-button.tsx`, `RestoreButton`, posts the restoration. The list and
+  `Flags/Revisions/Show` both use it.
+
 ## Auth
 
 **Implemented:** `src/app.rs` configures a session guard for the `User` model.
@@ -1128,7 +1143,7 @@ merged as PR #9:
   `FlagPolicy::update`, 404s anything but a published revision that isn't live, and
   redirects to the new draft's review. `flags::revisions::show` adds `base`,
   `restorable` and `open_draft`.
-- `Flags/Revisions/Index`: a table of number (linking to the review), status badge,
+- `Flags/Revisions/Index`, a list since CQR-271: a table of number (linking to the review), status badge,
   who made and published it ("Unknown" when nobody is named), the date, the comment and
   the summary; names, comments and summaries wrap. `Flags/Revisions/Show` says what it
   compares with ("live", "published before it", or "The flag's first revision."), shows
