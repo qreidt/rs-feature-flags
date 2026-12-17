@@ -995,3 +995,13 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   cards, the rule cards, and the New and Edited marks. No backend change. 505 Rust tests,
   394 Vitest. All seven gates pass. Tasks in
   [tasks.md](./cqr-267-show-environments-and-rules-as-cards/tasks.md).
+- [CQR-268](https://linear.app/cqr/issue/CQR-268/change-the-default-value-from-the-flag-page),
+  folder
+  [cqr-268-change-the-default-value-from-the-flag-page/](./cqr-268-change-the-default-value-from-the-flag-page/).
+  Change the default value from the flag page, step 6 of 9 for the redesign.
+  **Status: in review** as PR #67 on 2026-12-16, branch
+  `feat/default-value-on-the-flag-page`, cut from `feat/rules-as-cards`. No question round.
+  Built per [plan.md](./cqr-268-change-the-default-value-from-the-flag-page/plan.md) in two
+  slices: the new route and control, then the details form without it. 507 Rust tests, 394
+  Vitest. All seven gates pass. Tasks in
+  [tasks.md](./cqr-268-change-the-default-value-from-the-flag-page/tasks.md).

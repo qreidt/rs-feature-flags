@@ -33,7 +33,9 @@ Features 1 to 11 are **implemented** and merged (CQR-203 to CQR-262). The other 
 
 1. **Feature flags.** Each flag has a type (boolean, string, number or JSON), a key, a
    description and a default value. Admins list, create, read, edit and delete flags
-   at `/flags`. Key and type are fixed once a flag exists, and delete is permanent.
+   at `/flags`. Key and type are fixed once a flag exists, and delete is permanent. The
+   description and project save at once, and a new default value goes to a draft, from the
+   flag page (CQR-268).
    The list counts each flag's active rules, searches by key and has a tab for the flags
    with an open draft (CQR-265).
 2. **Environments.** Each flag has its own on/off state and rules in every environment.

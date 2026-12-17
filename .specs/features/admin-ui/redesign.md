@@ -261,9 +261,12 @@ scroll to the current tab on a phone, the flag's own four included.
 
 **Accept when**
 
-- [ ] Each of the four types can be changed, and a value of the wrong type shows an error
-- [ ] Viewers get a 403 and see only the value
-- [ ] Editing the details never opens a draft
+- [x] Each of the four types can be changed, and a value of the wrong type shows an error
+- [x] Viewers get a 403 and see only the value
+- [x] Editing the details never opens a draft
+
+**As-built, 2026-12-16.** The control is `components/default-value-control.tsx`. The select
+saves on change, as the role select on Users does. `DefaultValueInput` needed no change.
 
 ### CQR-269. Add and edit rules in a dialog
 

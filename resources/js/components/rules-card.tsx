@@ -4,6 +4,7 @@ import { Card } from '@/components/card';
 import { Button } from '@/components/catalyst/button';
 import { Subheading } from '@/components/catalyst/heading';
 import { Text } from '@/components/catalyst/text';
+import { DefaultValueControl } from '@/components/default-value-control';
 import { FlagValue } from '@/components/flag-value';
 import { RuleCard } from '@/components/rule-card';
 import { TabPanel, TabPanels, Tabs } from '@/components/tabs';
@@ -11,7 +12,17 @@ import { ruleMark } from '@/lib/rule-marks';
 import type { Attribute, Environment, Flag, FlagEnvironment, GroupSummary } from '@/types';
 
 /** What users no rule matches get, and the only value of a flag with no rules. */
-function DefaultValue({ flag, value, hasRules }: { flag: Flag; value: unknown; hasRules: boolean }) {
+function DefaultValue({
+    flag,
+    value,
+    hasRules,
+    canChange,
+}: {
+    flag: Flag;
+    value: unknown;
+    hasRules: boolean;
+    canChange: boolean;
+}) {
     return (
         <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border border-dashed border-zinc-950/20 px-4 py-3 dark:border-white/20">
             <div>
@@ -21,7 +32,11 @@ function DefaultValue({ flag, value, hasRules }: { flag: Flag; value: unknown; h
                 <Text>It's the same in every environment.</Text>
             </div>
             <div className="min-w-0">
-                <FlagValue type={flag.value_type} value={value} />
+                {canChange ? (
+                    <DefaultValueControl flag={flag} value={value} />
+                ) : (
+                    <FlagValue type={flag.value_type} value={value} />
+                )}
             </div>
         </div>
     );
@@ -72,7 +87,7 @@ export function RulesCard({
                 )}
             </div>
             {environments.length === 0 ? (
-                <DefaultValue flag={flag} value={defaultValue} hasRules={false} />
+                <DefaultValue flag={flag} value={defaultValue} hasRules={false} canChange={canChange} />
             ) : (
                 <Tabs
                     label="Environment"
@@ -117,7 +132,12 @@ export function RulesCard({
                                             ))}
                                         </ol>
                                     )}
-                                    <DefaultValue flag={flag} value={defaultValue} hasRules={rules.length > 0} />
+                                    <DefaultValue
+                                        flag={flag}
+                                        value={defaultValue}
+                                        hasRules={rules.length > 0}
+                                        canChange={canChange}
+                                    />
                                 </TabPanel>
                             );
                         })}

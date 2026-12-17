@@ -2,7 +2,7 @@ use laravel::db::{self, Builder};
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
-use laravel::validation::{Field, Rule, RuleError, Rules, ValidatesRequest, ValidationRule, invalid};
+use laravel::validation::{Field, RuleError, ValidationRule, invalid};
 use serde::Serialize;
 use serde_json::json;
 
@@ -13,6 +13,7 @@ use crate::models::{
     User, ValueType,
 };
 
+pub mod default_value;
 pub mod draft;
 pub mod environments;
 pub mod evaluations;
@@ -46,27 +47,12 @@ pub struct NewFlag {
 /// Key and type are fixed once a flag exists, so this input has no field that could write them.
 /// The project isn't: a flag can move to another one or leave it.
 #[laravel::input(fills = Flag)]
+#[validate(authorize(FlagPolicy::update, route("flag")))]
 pub struct EditFlag {
     #[validate(max_length(1000))]
     pub description: Option<String>,
-    #[fill(skip)]
-    pub default_value: Option<String>,
     #[validate(exists(Project::id).message("Choose a project from the list."))]
     pub project_id: Option<u64>,
-}
-
-impl ValidatesRequest for EditFlag {
-    async fn authorize(request: &Request) -> laravel::Result<bool> {
-        let flag: Flag = request.model("flag").await?;
-
-        request.can(FlagPolicy::update, &flag).await
-    }
-
-    async fn rules(&self, request: &Request, rules: Rules) -> laravel::Result<Rules> {
-        let flag: Flag = request.model("flag").await?;
-
-        Ok(rules.field("default_value", [Rule::custom(FitsValueType(Some(flag.value_type)))]))
-    }
 }
 
 /// Checks a default value against a flag type: the one given, or else the request's `value_type`.
@@ -274,29 +260,19 @@ pub async fn show(flag: Flag, Query(view): Query<RevisionView>) -> laravel::Resu
     ))
 }
 
-/// The form shows the default value the flag page does: the draft's when a draft is open.
 pub async fn edit(user: Authenticated<User>, flag: Flag) -> laravel::Result<Page> {
     user.authorize(FlagPolicy::update, &flag).await?;
     let projects = projects().await?;
-    let default_value = actions::revisions::current(&flag).await?.default_value;
 
-    Ok(inertia::render("Flags/Edit", props! { flag, default_value, projects }))
+    Ok(inertia::render("Flags/Edit", props! { flag, projects }))
 }
 
-/// Description and project are labels, so they save at once. The default value is behavior: a new
-/// one goes to the flag's draft, and an unchanged one opens nothing.
+/// Description and project are labels, so they save at once, without a draft.
 pub async fn update(
     Authenticated(user): Authenticated<User>,
     mut flag: Flag,
     Valid(input): Valid<EditFlag>,
 ) -> laravel::Result<Redirect> {
-    let text = input.default_value.as_deref().unwrap_or_default();
-
-    let Some(default_value) = flag.value_type.parse(text) else {
-        invalid!(default_value => format!("The default value must be {}.", flag.value_type.expected()));
-    };
-
-    // Labels only: a new default value records the draft it opens, not a flag update.
     let labels = actions::audit::changes()
         .field("description", &flag.description, &input.description)
         .field("project_id", &flag.project_id, &input.project_id);
@@ -305,11 +281,6 @@ pub async fn update(
         update!(flag { ..&input }).await?;
         if !labels.is_empty() {
             actions::audit::record(&user, "flag.updated", &flag, labels.into_value()).await?;
-        }
-
-        if actions::revisions::current(&flag).await?.default_value != default_value {
-            let mut draft = actions::revisions::draft(&flag, &user).await?;
-            update!(draft { default_value }).await?;
         }
 
         Ok(())
