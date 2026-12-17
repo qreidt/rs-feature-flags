@@ -130,7 +130,7 @@ function TypedAttributes({ attributes, error, onModeChange }: TestAttributesInpu
             {mode === 'fields' ? (
                 <div className="mt-6">
                     <input type="hidden" name="attributes" value={JSON.stringify(sent)} />
-                    <div className="grid gap-6 sm:grid-cols-2">
+                    <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
                         {attributes.map((attribute) => (
                             <Field key={attribute.key}>
                                 <Label>

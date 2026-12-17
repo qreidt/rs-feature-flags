@@ -5,12 +5,20 @@ CQR-271. See [`plan.md`](./plan.md). Markers: `[ ]` to do, `[-]` in progress, `[
 Branch: `feat/test-and-history-layout`, cut from `feat/two-column-review`. One commit per
 task, with its checkbox update in the same commit.
 
-- [ ] **1. Show the test's results beside the attributes**
+- [x] **1. Show the test's results beside the attributes**
   - Build approach 1.
   - Check fields and JSON, with a schema and without one, an error, and the draft and the live
     revision.
   - Done when: all seven gates pass.
   - Commit: `feat(CQR-271): show the test's results beside the attributes`.
+  - Result, 2026-12-17: all seven gates pass, with 505 cargo tests and 419 Vitest.
+  - Added on the way: beside the results, the fields take one column from `xl` up and two
+    again from `2xl`. Two columns in half the page left inputs out of line.
+  - Checked in the built-in browser as an editor, at 1280 px light and 375 px dark: the fields,
+    kept after Evaluate; Edit as JSON with a refused array, kept, then an object; the draft and
+    the live revision; and a rule's description beside its number. The page without a schema
+    was rendered in the browser by replacing its `attributes` prop with an empty list, since
+    the seeded schema can't go without deleting it: the textarea evaluates too.
 - [ ] **2. List the history beside the recent changes**
   - Build approach 2.
   - Check Review, Restore with and without an open draft, and a discarded revision, at 375 px
