@@ -1,10 +1,10 @@
-import clsx from 'clsx';
 import { Fragment, useState } from 'react';
 import { Description, ErrorMessage, Field, Label } from '@/components/catalyst/fieldset';
 import { Input } from '@/components/catalyst/input';
 import { Select } from '@/components/catalyst/select';
 import { Code, Text } from '@/components/catalyst/text';
 import { Textarea } from '@/components/catalyst/textarea';
+import { Tabs } from '@/components/tabs';
 import { attributesFromFields, fieldsFromAttributes, type TestFields } from '@/lib/test-attributes';
 import type { Attribute } from '@/types';
 
@@ -27,39 +27,6 @@ function parseObject(text: string): Record<string, unknown> | null {
     } catch {
         return null;
     }
-}
-
-function ModeTabs({ mode, onChange }: { mode: Mode; onChange: (mode: Mode) => void }) {
-    const tabs: [Mode, string][] = [
-        ['fields', 'Fields'],
-        ['json', 'Edit as JSON'],
-    ];
-
-    return (
-        <div
-            role="tablist"
-            aria-label="Enter attributes as"
-            className="flex gap-6 border-b border-zinc-950/10 dark:border-white/10"
-        >
-            {tabs.map(([value, label]) => (
-                <button
-                    key={value}
-                    type="button"
-                    role="tab"
-                    aria-selected={mode === value}
-                    onClick={() => onChange(value)}
-                    className={clsx(
-                        '-mb-px border-b-2 py-2 text-base/6 font-medium sm:text-sm/6',
-                        mode === value
-                            ? 'border-zinc-950 text-zinc-950 dark:border-white dark:text-white'
-                            : 'border-transparent text-zinc-500 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200',
-                    )}
-                >
-                    {label}
-                </button>
-            ))}
-        </div>
-    );
 }
 
 function AttributeInput({
@@ -151,7 +118,15 @@ function TypedAttributes({ attributes, error, onModeChange }: TestAttributesInpu
 
     return (
         <div>
-            <ModeTabs mode={mode} onChange={change} />
+            <Tabs
+                label="Enter attributes as"
+                tabs={[
+                    { value: 'fields', name: 'Fields' },
+                    { value: 'json', name: 'Edit as JSON' },
+                ]}
+                selected={mode}
+                onChange={change}
+            />
             {mode === 'fields' ? (
                 <div className="mt-6">
                     <input type="hidden" name="attributes" value={JSON.stringify(sent)} />

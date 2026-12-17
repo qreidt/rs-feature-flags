@@ -47,8 +47,8 @@ Features 1 to 11 are **implemented** and merged (CQR-203 to CQR-262). The other 
    Rules run in position order and the first match wins. A flag that is off in an
    environment serves nothing there, whatever its rules say. One function, `evaluate`,
    makes that decision for the admin, the SDK and the API (CQR-214). The flag page
-   lists each environment's rules as sentences under its switch (CQR-215), and "Add
-   rule" opens a form that adds one at the end of that environment's list (CQR-216).
+   lists each environment's rules as cards, in a tab per environment (CQR-215, CQR-267), and
+   "Add rule" opens a form that adds one at the end of that environment's list (CQR-216).
    Adding a rule never turns a flag on. Each rule's "Edit" opens the same form filled
    in, where it can be changed in place or deleted (CQR-217). Move up and Move down
    swap a rule with its neighbor, so a narrow rule can run before a broad one
@@ -66,9 +66,9 @@ Features 1 to 11 are **implemented** and merged (CQR-203 to CQR-262). The other 
    `account_id` (CQR-220). Evaluation serves a rollout rule to a user whose bucket is
    below the percentage times 100, so 25% serves buckets 0 to 2,499, and a user without
    the hash attribute is never in (CQR-221). The rule form sets a rollout with a
-   switch, a percentage and the attribute to bucket by, and the flag page reads "If
-   `country` is one of `BR`, `PT`, serve `true` to 25% of users by `id`" (CQR-222).
-   Each rollout rule on the flag page has its own percentage field and Save, so the
+   switch, a percentage and the attribute to bucket by, and the rule's card on the
+   flag page reads "25% of users by `id`" beside a bar (CQR-222).
+   Each rollout rule on the flag page has its own percentage field and Save to draft, so the
    release loop of 5%, 25% and 100% never opens the rule form (CQR-223).
 5. **SDK connections.** A client key per environment returns a cached JSON payload of all
    flags, evaluated locally by a TypeScript SDK. An SDK connection names one app and

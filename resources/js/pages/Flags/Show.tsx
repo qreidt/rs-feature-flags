@@ -1,36 +1,10 @@
-import { ArrowDownIcon, ArrowUpIcon, ExclamationTriangleIcon } from '@heroicons/react/16/solid';
-import { Form, Head, router, usePage } from '@inertiajs/react';
-import clsx from 'clsx';
-import { Badge } from '@/components/catalyst/badge';
-import { Button } from '@/components/catalyst/button';
-import { Description, ErrorMessage, Field, Label } from '@/components/catalyst/fieldset';
-import { Subheading } from '@/components/catalyst/heading';
-import { Input, InputGroup } from '@/components/catalyst/input';
-import { Switch, SwitchField } from '@/components/catalyst/switch';
-import { Code, Text, TextLink } from '@/components/catalyst/text';
-import { RuleSentence, ServedValue, sentenceOf } from '@/components/rule-sentence';
+import { Head, usePage } from '@inertiajs/react';
+import { EnvironmentsCard } from '@/components/environments-card';
+import { RulesCard } from '@/components/rules-card';
 import AppLayout from '@/layouts/app-layout';
 import FlagLayout from '@/layouts/flag-layout';
 import { crumbs, flagCrumb } from '@/lib/crumbs';
-import { strayAttributes } from '@/lib/attributes';
-import type {
-    Attribute,
-    Environment,
-    Flag,
-    FlagEnvironment,
-    FlagHeader,
-    FlagRevision,
-    GroupSummary,
-    TargetingRule,
-} from '@/types';
-
-function DefaultValue({ flag, value }: { flag: Flag; value: unknown }) {
-    if (flag.value_type === 'json') {
-        return <pre className="mt-2 overflow-x-auto font-mono text-sm/6">{JSON.stringify(value, null, 2)}</pre>;
-    }
-
-    return <p className="mt-2 font-mono text-base/6 sm:text-sm/6">{JSON.stringify(value)}</p>;
-}
+import type { Attribute, Environment, Flag, FlagEnvironment, FlagHeader, FlagRevision, GroupSummary } from '@/types';
 
 /** Shown once, right after a publish. */
 function PublishedNotice({ number }: { number: number }) {
@@ -41,239 +15,6 @@ function PublishedNotice({ number }: { number: number }) {
         >
             <span className="font-semibold">Published revision {number}.</span> Apps get it on their next request.
         </div>
-    );
-}
-
-/** A rollout rule's percentage, saved on its own so widening a rollout never opens the rule form. */
-function RolloutControl({ url, percentage, number }: { url: string; percentage: number; number: number }) {
-    return (
-        <Form action={url} method="put" options={{ preserveScroll: true, preserveState: true }} className="mt-2">
-            {({ errors, processing }) => (
-                <Field>
-                    <div data-slot="control" className="flex items-center gap-2">
-                        <div className="w-24">
-                            <InputGroup>
-                                <Input
-                                    name="rollout_percentage"
-                                    defaultValue={percentage}
-                                    inputMode="numeric"
-                                    autoComplete="off"
-                                    aria-label={`Percentage for rule ${number}`}
-                                    invalid={Boolean(errors.rollout_percentage)}
-                                />
-                                <span data-slot="icon" className="text-center text-base/5 sm:text-sm/4">
-                                    %
-                                </span>
-                            </InputGroup>
-                        </div>
-                        <Button
-                            type="submit"
-                            outline
-                            disabled={processing}
-                            aria-label={`Save rule ${number}'s percentage`}
-                        >
-                            Save
-                        </Button>
-                    </div>
-                    {errors.rollout_percentage && <ErrorMessage>{errors.rollout_percentage}</ErrorMessage>}
-                </Field>
-            )}
-        </Form>
-    );
-}
-
-/** Admins publish changes to a protected environment. */
-function ProtectedBadge({ environment }: { environment: Environment }) {
-    return environment.protected ? <Badge className="ml-2 font-sans">Protected</Badge> : null;
-}
-
-/** What someone who can't change an environment sees in place of the switch: the state, with nothing to press. */
-function EnvironmentState({ environment, enabled }: { environment: Environment; enabled: boolean }) {
-    return (
-        <div>
-            <div className="flex items-center justify-between gap-4">
-                <span className="font-mono text-base/6 font-medium text-zinc-950 sm:text-sm/6 dark:text-white">
-                    {environment.key}
-                    <ProtectedBadge environment={environment} />
-                </span>
-                <Badge color={enabled ? 'green' : 'zinc'}>{enabled ? 'On' : 'Off'}</Badge>
-            </div>
-            {environment.description && <Text>{environment.description}</Text>}
-        </div>
-    );
-}
-
-type EnvironmentRulesProps = {
-    flag: Flag;
-    environment: Environment;
-    row?: FlagEnvironment;
-    /** The shown revision's, served when no rule matches. */
-    defaultValue: unknown;
-    canChange: boolean;
-    groups: GroupSummary[];
-    attributes: Attribute[];
-};
-
-/** A rule keeps working on an attribute outside the schema; this says which ones it names. */
-function StrayAttributes({ keys }: { keys: string[] }) {
-    return keys.map((key) => (
-        <p
-            key={key}
-            className="mt-1 flex items-start gap-1.5 text-base/6 text-amber-700 sm:text-sm/6 dark:text-amber-400"
-        >
-            <ExclamationTriangleIcon aria-hidden="true" className="mt-1 size-4 shrink-0 sm:mt-0.5" />
-            <span>
-                <Code>{key}</Code> isn't in the attribute schema.
-            </span>
-        </p>
-    ));
-}
-
-function EnvironmentRules({
-    flag,
-    environment,
-    row,
-    defaultValue,
-    canChange,
-    groups,
-    attributes,
-}: EnvironmentRulesProps) {
-    const enabled = row?.enabled ?? false;
-    const rules = row?.targeting_rules ?? [];
-    const rulesUrl = `/flags/${flag.key}/environments/${environment.key}/rules`;
-
-    const toggle = (enabled: boolean) =>
-        router.put(`/flags/${flag.key}/environments/${environment.key}`, { enabled }, { preserveScroll: true });
-    const move = (rule: TargetingRule, direction: 'up' | 'down') =>
-        router.put(`${rulesUrl}/${rule.id}/position`, { direction }, { preserveScroll: true });
-
-    return (
-        <li className="py-6">
-            {canChange ? (
-                <SwitchField>
-                    <Label className="font-mono">
-                        {environment.key}
-                        <ProtectedBadge environment={environment} />
-                    </Label>
-                    {environment.description && <Description>{environment.description}</Description>}
-                    <Switch color="green" checked={enabled} onChange={toggle} />
-                </SwitchField>
-            ) : (
-                <EnvironmentState environment={environment} enabled={enabled} />
-            )}
-            {!enabled && <Text className="mt-4">Off. Apps get no value here, whatever the rules say.</Text>}
-            <div className={clsx('mt-4', !enabled && 'opacity-50')}>
-                {rules.length === 0 ? (
-                    <Text>No rules. Everyone gets the default value.</Text>
-                ) : (
-                    <>
-                        <ol className="space-y-3">
-                            {rules.map((rule, index) => (
-                                <li key={rule.id} className="flex gap-3">
-                                    <span className="text-base/6 text-zinc-500 tabular-nums sm:text-sm/6 dark:text-zinc-400">
-                                        {index + 1}.
-                                    </span>
-                                    <div className="min-w-0 flex-1">
-                                        <p className="text-base/6 text-zinc-950 sm:text-sm/6 dark:text-white">
-                                            <RuleSentence {...sentenceOf(rule)} groups={groups} />
-                                        </p>
-                                        <StrayAttributes keys={strayAttributes(rule, attributes)} />
-                                        {rule.description && <Text>{rule.description}</Text>}
-                                        {canChange && rule.rollout_percentage !== null && (
-                                            <RolloutControl
-                                                url={`${rulesUrl}/${rule.id}/rollout`}
-                                                percentage={rule.rollout_percentage}
-                                                number={index + 1}
-                                            />
-                                        )}
-                                    </div>
-                                    {/* `invisible` rather than left out, so the buttons line up from rule to rule. */}
-                                    {canChange && (
-                                        <div className="-my-1.5 flex shrink-0">
-                                            <Button
-                                                plain
-                                                className={clsx(index === 0 && 'invisible')}
-                                                aria-label={`Move rule ${index + 1} up`}
-                                                onClick={() => move(rule, 'up')}
-                                            >
-                                                <ArrowUpIcon />
-                                            </Button>
-                                            <Button
-                                                plain
-                                                className={clsx(index === rules.length - 1 && 'invisible')}
-                                                aria-label={`Move rule ${index + 1} down`}
-                                                onClick={() => move(rule, 'down')}
-                                            >
-                                                <ArrowDownIcon />
-                                            </Button>
-                                            <Button
-                                                plain
-                                                href={`${rulesUrl}/${rule.id}/edit`}
-                                                aria-label={`Edit rule ${index + 1}`}
-                                            >
-                                                Edit
-                                            </Button>
-                                        </div>
-                                    )}
-                                </li>
-                            ))}
-                        </ol>
-                        <Text className="mt-4">
-                            Everyone else gets <ServedValue value={defaultValue} />
-                        </Text>
-                    </>
-                )}
-            </div>
-            {canChange && (
-                <Button outline className="mt-4" href={`${rulesUrl}/create`}>
-                    Add rule
-                </Button>
-            )}
-        </li>
-    );
-}
-
-type EnvironmentsProps = {
-    flag: Flag;
-    revision: FlagRevision;
-    environments: Environment[];
-    canEdit: boolean;
-    groups: GroupSummary[];
-    attributes: Attribute[];
-};
-
-function Environments({ flag, revision, environments, canEdit, groups, attributes }: EnvironmentsProps) {
-    const rows = new Map(revision.flag_environments?.map((row) => [row.environment_id, row]));
-
-    return (
-        <section className="mt-8">
-            <Subheading>Environments</Subheading>
-            <Text>
-                Where this flag is off, apps get no value for it and fall back to their own default. Where it's on,
-                rules run in order and the first that matches serves its value.
-            </Text>
-            {environments.length === 0 ? (
-                <Text className="mt-6">
-                    No environments yet. <TextLink href="/environments">Create one</TextLink> to turn this flag on
-                    somewhere.
-                </Text>
-            ) : (
-                <ul className="mt-6 max-w-2xl divide-y divide-zinc-950/5 border-t border-zinc-950/5 dark:divide-white/5 dark:border-white/5">
-                    {environments.map((environment) => (
-                        <EnvironmentRules
-                            key={environment.id}
-                            flag={flag}
-                            environment={environment}
-                            row={rows.get(environment.id)}
-                            defaultValue={revision.default_value}
-                            canChange={canEdit}
-                            groups={groups}
-                            attributes={attributes}
-                        />
-                    ))}
-                </ul>
-            )}
-        </section>
     );
 }
 
@@ -291,28 +32,32 @@ type ShowProps = {
     attributes: Attribute[];
 };
 
+function rowsOf(revision: FlagRevision): Map<number, FlagEnvironment> {
+    return new Map(revision.flag_environments?.map((row) => [row.environment_id, row]));
+}
+
 export default function Show({ flag, header, live, draft, environments, saved_groups, attributes }: ShowProps) {
-    const canEdit = usePage().props.auth.can.manage_flags;
     const { published } = usePage().flash;
     const shown = draft && !header.viewing_live ? draft : live;
+    const rows = rowsOf(shown);
+    // With a draft open, the live revision is read-only: every change goes to the draft.
+    const canChange = usePage().props.auth.can.manage_flags && !header.viewing_live;
 
     return (
         <>
             <Head title={flag.key} />
             {published !== undefined && !draft && <PublishedNotice number={published} />}
-            <Environments
+            <EnvironmentsCard flag={flag} environments={environments} rows={rows} canChange={canChange} />
+            <RulesCard
                 flag={flag}
-                revision={shown}
                 environments={environments}
-                // With a draft open, the live revision is read-only: every change goes to the draft.
-                canEdit={canEdit && !header.viewing_live}
+                rows={rows}
+                liveRows={shown === draft ? rowsOf(live) : null}
+                defaultValue={shown.default_value}
+                canChange={canChange}
                 groups={saved_groups}
                 attributes={attributes}
             />
-            <section className="mt-12">
-                <Subheading>Default value</Subheading>
-                <DefaultValue flag={flag} value={shown.default_value} />
-            </section>
         </>
     );
 }

@@ -985,3 +985,13 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   header, Review at `/draft`, and Test at `/evaluations/create`. 505 Rust tests, 367
   Vitest. All seven gates pass. Tasks in
   [tasks.md](./cqr-266-give-the-flag-page-four-tabs/tasks.md).
+- [CQR-267](https://linear.app/cqr/issue/CQR-267/show-environments-and-rules-as-cards),
+  folder
+  [cqr-267-show-environments-and-rules-as-cards/](./cqr-267-show-environments-and-rules-as-cards/).
+  Show environments and rules as cards, step 5 of 9 for the redesign.
+  **Status: in review** as PR #66 on 2026-12-16, branch `feat/rules-as-cards`, cut from
+  `feat/flag-page-tabs`. No question round. Built per
+  [plan.md](./cqr-267-show-environments-and-rules-as-cards/plan.md) in three slices: the two
+  cards, the rule cards, and the New and Edited marks. No backend change. 505 Rust tests,
+  394 Vitest. All seven gates pass. Tasks in
+  [tasks.md](./cqr-267-show-environments-and-rules-as-cards/tasks.md).

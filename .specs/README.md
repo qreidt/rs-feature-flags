@@ -174,10 +174,12 @@ describes what the service is meant to be, what is implemented, and what is plan
   Delivery and Admin, and a top bar holds breadcrumbs and the account menu on every page
   (CQR-263). The other lists sit in cards under a shared header (CQR-264). The flag list
   has a search, a Drafts tab and a count of active rules (CQR-265). A flag's page is
-  four tabs under one header: Overview, Review and publish, Test and History (CQR-266)
+  four tabs under one header: Overview, Review and publish, Test and History (CQR-266).
+  Its Overview has a card of environments and a card of rules, marked New or Edited
+  against the live revision (CQR-267)
 - Not implemented yet: the other 5 roadmap features
-- Build status, 2026-12-16, on `feat/flag-page-tabs`: `npm run types:check`,
-  `npm run check`, `npm test` (367 tests), `npm run build`, `cargo fmt --check`,
+- Build status, 2026-12-16, on `feat/rules-as-cards`: `npm run types:check`,
+  `npm run check`, `npm test` (394 tests), `npm run build`, `cargo fmt --check`,
   `cargo clippy --all-targets` and `cargo test` (505 tests) all pass
 
 ## Document map
