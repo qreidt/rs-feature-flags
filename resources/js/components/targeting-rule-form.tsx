@@ -1,53 +1,85 @@
-import { Form } from '@inertiajs/react';
-import { useState } from 'react';
+import { Form, router } from '@inertiajs/react';
+import { useRef, useState } from 'react';
 import { Button } from '@/components/catalyst/button';
+import { DialogActions, DialogBody } from '@/components/catalyst/dialog';
 import { Description, ErrorMessage, Field, FieldGroup, Fieldset, Label, Legend } from '@/components/catalyst/fieldset';
-import { Input, InputGroup } from '@/components/catalyst/input';
+import { Input } from '@/components/catalyst/input';
 import { Switch, SwitchField } from '@/components/catalyst/switch';
 import { Code, Text } from '@/components/catalyst/text';
 import { ConditionEditor, useConditionRows } from '@/components/condition-editor';
 import { DefaultValueInput } from '@/components/default-value-input';
 import { IdentifierField } from '@/components/identifier-field';
+import { PercentageField } from '@/components/percentage-input';
 import { defaultValueText } from '@/lib/default-value';
 import type { Attribute, Flag, GroupSummary, TargetingRule } from '@/types';
 
-/** The add and edit forms for a rule. Only the description and the served value are named inputs: the
- * condition rows live in state, and `transform` sends them as a list. */
+/** What a rollout starts at when it's switched on: few enough users to watch before widening it. */
+const FIRST_PERCENTAGE = 10;
+
+/** It's only in the draft, so it asks nothing: discarding the draft brings the rule back. */
+function DeleteRule({ url, onDeleted }: { url: string; onDeleted: () => void }) {
+    const [deleting, setDeleting] = useState(false);
+
+    const destroy = () =>
+        router.delete(url, {
+            preserveScroll: true,
+            onStart: () => setDeleting(true),
+            onFinish: () => setDeleting(false),
+            onSuccess: onDeleted,
+        });
+
+    return (
+        <Button outline className="sm:mr-auto" disabled={deleting} onClick={destroy}>
+            Delete rule
+        </Button>
+    );
+}
+
+/** The body and footer of the rule dialog. Only some fields are named inputs: the condition rows live in
+ * state, and `transform` sends them as a list. */
 export function TargetingRuleForm({
     flag,
-    action,
-    method,
-    submitLabel,
-    cancelHref,
+    rulesUrl,
     groups,
     attributes,
     rule,
+    onClose,
 }: {
     flag: Flag;
-    action: string;
-    method: 'post' | 'put';
-    submitLabel: string;
-    cancelHref: string;
+    /** The rules of its environment, such as `/flags/checkout/environments/production/rules`. */
+    rulesUrl: string;
     groups: GroupSummary[];
-    /** The schema. With some, attributes and the hash attribute are picked from it. */
     attributes: Attribute[];
     rule?: TargetingRule;
+    onClose: () => void;
 }) {
     const conditionRows = useConditionRows(rule?.conditions);
     const [rollout, setRollout] = useState(rule?.rollout_percentage != null);
+    const url = rule ? `${rulesUrl}/${rule.id}` : rulesUrl;
+    const fields = useRef<HTMLDivElement>(null);
+
+    // The save button is below the fields, so an error can be out of sight. Waits for the errors to render.
+    const showFirstError = () =>
+        setTimeout(() => {
+            const first = fields.current?.querySelector<HTMLElement>('[aria-invalid="true"], [role="alert"]');
+            first?.focus({ preventScroll: true });
+            first?.scrollIntoView({ block: 'center' });
+        });
 
     return (
         <Form
-            action={action}
-            method={method}
+            action={url}
+            method={rule ? 'put' : 'post'}
+            options={{ preserveScroll: true, preserveState: true }}
             transform={(data) => ({ ...data, conditions: conditionRows.toConditions() })}
-            className="mt-10 max-w-3xl"
+            onSuccess={onClose}
+            onError={showFirstError}
         >
             {({ errors, processing }) => (
                 <>
-                    <Fieldset>
-                        <FieldGroup>
-                            <Field className="max-w-xl">
+                    <DialogBody>
+                        <div ref={fields} className="space-y-10">
+                            <Field>
                                 <Label>Description</Label>
                                 <Description>Optional. A note for admins, such as "Brazilian pro users".</Description>
                                 <Input
@@ -58,92 +90,18 @@ export function TargetingRuleForm({
                                 />
                                 {errors.description && <ErrorMessage>{errors.description}</ErrorMessage>}
                             </Field>
-                        </FieldGroup>
-                    </Fieldset>
-                    <Fieldset className="mt-10">
-                        <Legend>Conditions</Legend>
-                        <Text>Every condition must match for the rule to serve its value.</Text>
-                        <ConditionEditor
-                            rows={conditionRows}
-                            errors={errors}
-                            groups={groups}
-                            attributes={attributes}
-                            empty="No conditions. This rule matches everyone."
-                        />
-                    </Fieldset>
-                    {/* Off, the two inputs aren't rendered, so the rule saves no percentage and goes back to `id`. */}
-                    <Fieldset className="mt-10 max-w-xl">
-                        <FieldGroup>
-                            <SwitchField>
-                                <Label>Roll out to a percentage of users</Label>
-                                <Description>
-                                    Of the users who match, only this share gets the value. The rest move on to the next
-                                    rule.
-                                </Description>
-                                <Switch checked={rollout} onChange={setRollout} />
-                            </SwitchField>
-                            {rollout && (
-                                <>
-                                    <Field>
-                                        <Label>Percentage</Label>
-                                        {/* Narrows the input but not its error, which `Field` spaces as a control. */}
-                                        <div data-slot="control" className="max-w-40">
-                                            <InputGroup>
-                                                <Input
-                                                    name="rollout_percentage"
-                                                    defaultValue={rule?.rollout_percentage ?? ''}
-                                                    inputMode="numeric"
-                                                    autoComplete="off"
-                                                    required
-                                                    invalid={Boolean(errors.rollout_percentage)}
-                                                />
-                                                <span data-slot="icon" className="text-center text-base/5 sm:text-sm/4">
-                                                    %
-                                                </span>
-                                            </InputGroup>
-                                        </div>
-                                        {errors.rollout_percentage && (
-                                            <ErrorMessage>{errors.rollout_percentage}</ErrorMessage>
-                                        )}
-                                    </Field>
-                                    {attributes.length > 0 ? (
-                                        <IdentifierField
-                                            name="hash_attribute"
-                                            label="Bucket users by"
-                                            description="Users with the same value always get the same result. Only identifier attributes can split users."
-                                            attributes={attributes}
-                                            start={rule?.rollout_percentage != null ? rule.hash_attribute : undefined}
-                                            error={errors.hash_attribute}
-                                        />
-                                    ) : (
-                                        <Field>
-                                            <Label>Bucket users by</Label>
-                                            <Description>
-                                                Users with the same value always get the same result. Use{' '}
-                                                <Code>account_id</Code> to keep accounts together.
-                                            </Description>
-                                            <Input
-                                                name="hash_attribute"
-                                                defaultValue={rule?.hash_attribute ?? 'id'}
-                                                className="font-mono"
-                                                autoComplete="off"
-                                                maxLength={64}
-                                                required
-                                                invalid={Boolean(errors.hash_attribute)}
-                                            />
-                                            {errors.hash_attribute && (
-                                                <ErrorMessage>{errors.hash_attribute}</ErrorMessage>
-                                            )}
-                                        </Field>
-                                    )}
-                                </>
-                            )}
-                        </FieldGroup>
-                    </Fieldset>
-                    <Fieldset className="mt-10 max-w-xl">
-                        <FieldGroup>
+                            <Fieldset>
+                                <Legend>Conditions</Legend>
+                                <Text>Every condition must match for the rule to serve its value.</Text>
+                                <ConditionEditor
+                                    rows={conditionRows}
+                                    errors={errors}
+                                    groups={groups}
+                                    attributes={attributes}
+                                    empty="No conditions. This rule matches everyone."
+                                />
+                            </Fieldset>
                             <DefaultValueInput
-                                key={flag.value_type}
                                 type={flag.value_type}
                                 start={rule ? defaultValueText(flag.value_type, rule.value) : undefined}
                                 error={errors.value}
@@ -151,16 +109,68 @@ export function TargetingRuleForm({
                                 label="Serve"
                                 when="when every condition matches"
                             />
-                        </FieldGroup>
-                    </Fieldset>
-                    <div className="mt-10 flex max-w-xl justify-end gap-4">
-                        <Button plain href={cancelHref}>
+                            {/* Off, the two inputs aren't rendered, so the rule saves no percentage and goes back to `id`. */}
+                            <FieldGroup>
+                                <SwitchField>
+                                    <Label>Roll out to a percentage of users</Label>
+                                    <Description>
+                                        Of the users who match, only this share gets the value. The rest move on to the
+                                        next rule.
+                                    </Description>
+                                    <Switch checked={rollout} onChange={setRollout} />
+                                </SwitchField>
+                                {rollout && (
+                                    <>
+                                        <PercentageField
+                                            start={rule?.rollout_percentage ?? FIRST_PERCENTAGE}
+                                            error={errors.rollout_percentage}
+                                        />
+                                        {attributes.length > 0 ? (
+                                            <IdentifierField
+                                                name="hash_attribute"
+                                                label="Bucket users by"
+                                                description="Users with the same value always get the same result. Only identifier attributes can split users."
+                                                attributes={attributes}
+                                                start={
+                                                    rule?.rollout_percentage != null ? rule.hash_attribute : undefined
+                                                }
+                                                error={errors.hash_attribute}
+                                            />
+                                        ) : (
+                                            <Field>
+                                                <Label>Bucket users by</Label>
+                                                <Description>
+                                                    Users with the same value always get the same result. Use{' '}
+                                                    <Code>account_id</Code> to keep accounts together.
+                                                </Description>
+                                                <Input
+                                                    name="hash_attribute"
+                                                    defaultValue={rule?.hash_attribute ?? 'id'}
+                                                    className="font-mono"
+                                                    autoComplete="off"
+                                                    maxLength={64}
+                                                    required
+                                                    invalid={Boolean(errors.hash_attribute)}
+                                                />
+                                                {errors.hash_attribute && (
+                                                    <ErrorMessage>{errors.hash_attribute}</ErrorMessage>
+                                                )}
+                                            </Field>
+                                        )}
+                                    </>
+                                )}
+                            </FieldGroup>
+                        </div>
+                    </DialogBody>
+                    <DialogActions>
+                        {rule && <DeleteRule url={url} onDeleted={onClose} />}
+                        <Button plain onClick={onClose}>
                             Cancel
                         </Button>
                         <Button type="submit" disabled={processing}>
-                            {submitLabel}
+                            Save to draft
                         </Button>
-                    </div>
+                    </DialogActions>
                 </>
             )}
         </Form>

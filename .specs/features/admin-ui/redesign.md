@@ -288,10 +288,14 @@ saves on change, as the role select on Users does. `DefaultValueInput` needed no
 
 **Accept when**
 
-- [ ] Adding, editing and deleting a rule works with and without a draft open
-- [ ] A server error shows beside its field, with nothing typed lost
-- [ ] Every operator and attribute type from CQR-257 still works
-- [ ] Escape and Cancel close the dialog, and focus returns to the button that opened it
+- [x] Adding, editing and deleting a rule works with and without a draft open
+- [x] A server error shows beside its field, with nothing typed lost
+- [x] Every operator and attribute type from CQR-257 still works
+- [x] Escape and Cancel close the dialog, and focus returns to the button that opened it
+
+**As-built, 2026-12-16.** As planned, with two things to note. A refused save also moves the
+focus to the first field with an error. The old add link is a 405, not a 404, because
+`/rules/{rule}` still takes PUT and DELETE. The edit link is a 404.
 
 ### CQR-270. Review a draft in two columns
 

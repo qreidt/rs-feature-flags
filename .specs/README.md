@@ -177,11 +177,12 @@ describes what the service is meant to be, what is implemented, and what is plan
   four tabs under one header: Overview, Review and publish, Test and History (CQR-266).
   Its Overview has a card of environments and a card of rules, marked New or Edited
   against the live revision (CQR-267). The default value changes there too, and the
-  details form keeps the description and project (CQR-268)
+  details form keeps the description and project (CQR-268). Rules are added and edited
+  in a dialog, without leaving the flag page (CQR-269)
 - Not implemented yet: the other 5 roadmap features
-- Build status, 2026-12-16, on `feat/default-value-on-the-flag-page`: `npm run types:check`,
+- Build status, 2026-12-16, on `feat/rule-dialog`: `npm run types:check`,
   `npm run check`, `npm test` (394 tests), `npm run build`, `cargo fmt --check`,
-  `cargo clippy --all-targets` and `cargo test` (507 tests) all pass
+  `cargo clippy --all-targets` and `cargo test` (502 tests) all pass
 
 ## Document map
 

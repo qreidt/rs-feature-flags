@@ -1,5 +1,4 @@
 use laravel::db::{self, Json};
-use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::validation::{Field, Rule, RuleError, Rules, ValidatesRequest, ValidationRule, invalid};
@@ -9,8 +8,8 @@ use crate::actions::revisions;
 use crate::evaluation;
 use crate::http::handlers::flags::{self, FitsValueType};
 use crate::models::{
-    Attribute, Condition, Environment, Flag, FlagEnvironment, FlagPolicy, GroupKind, GroupSummary, Operator,
-    SavedGroup, TargetingRule, User,
+    Attribute, Condition, Environment, Flag, FlagEnvironment, FlagPolicy, GroupKind, Operator, SavedGroup,
+    TargetingRule, User,
 };
 
 pub mod position;
@@ -333,17 +332,6 @@ impl ValidationRule for IsIdentifier {
     }
 }
 
-pub async fn create(user: Authenticated<User>, flag: Flag, environment: Environment) -> laravel::Result<Page> {
-    user.authorize(FlagPolicy::update, &flag).await?;
-    let saved_groups = GroupSummary::all().await?;
-    let attributes = Attribute::schema().await?;
-
-    Ok(inertia::render(
-        "Flags/Rules/Create",
-        props! { flag, environment, saved_groups, attributes },
-    ))
-}
-
 /// Adds the rule last in the environment, in the flag's draft.
 pub async fn store(
     Authenticated(user): Authenticated<User>,
@@ -384,24 +372,6 @@ pub async fn store(
     .await?;
 
     Ok(redirect!(flags::show, &flag))
-}
-
-/// Edits the rule as the flag page shows it: the draft's copy when a draft is open. Opens nothing.
-pub async fn edit(
-    user: Authenticated<User>,
-    flag: Flag,
-    environment: Environment,
-    rule: TargetingRule,
-) -> laravel::Result<Page> {
-    user.authorize(FlagPolicy::update, &flag).await?;
-    let rule = revisions::copy_in(&revisions::current(&flag).await?, &environment, &rule).await?;
-    let saved_groups = GroupSummary::all().await?;
-    let attributes = Attribute::schema().await?;
-
-    Ok(inertia::render(
-        "Flags/Rules/Edit",
-        props! { flag, environment, rule, saved_groups, attributes },
-    ))
 }
 
 pub async fn update(

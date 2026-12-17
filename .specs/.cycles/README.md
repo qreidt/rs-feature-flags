@@ -1005,3 +1005,12 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   slices: the new route and control, then the details form without it. 507 Rust tests, 394
   Vitest. All seven gates pass. Tasks in
   [tasks.md](./cqr-268-change-the-default-value-from-the-flag-page/tasks.md).
+- [CQR-269](https://linear.app/cqr/issue/CQR-269/add-and-edit-rules-in-a-dialog), folder
+  [cqr-269-add-and-edit-rules-in-a-dialog/](./cqr-269-add-and-edit-rules-in-a-dialog/).
+  Add and edit rules in a dialog, step 7 of 9 for the redesign. **Status: in review** as
+  PR #68 on 2026-12-16, branch `feat/rule-dialog`, cut from
+  `feat/default-value-on-the-flag-page`. No question round. Built per
+  [plan.md](./cqr-269-add-and-edit-rules-in-a-dialog/plan.md) in two slices: every saved
+  group on the flag page, then the dialog in place of the two pages. 502 Rust tests, 394
+  Vitest. All seven gates pass. Tasks in
+  [tasks.md](./cqr-269-add-and-edit-rules-in-a-dialog/tasks.md).

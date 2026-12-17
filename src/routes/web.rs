@@ -47,17 +47,9 @@ pub fn routes(route: &mut Router) {
             flags::revisions::restorations::store,
         );
         route.put("/flags/{flag}/environments/{environment}", flags::environments::update);
-        route.get(
-            "/flags/{flag}/environments/{environment}/rules/create",
-            flags::environments::rules::create,
-        );
         route.post(
             "/flags/{flag}/environments/{environment}/rules",
             flags::environments::rules::store,
-        );
-        route.get(
-            "/flags/{flag}/environments/{environment}/rules/{targeting_rule}/edit",
-            flags::environments::rules::edit,
         );
         route.put(
             "/flags/{flag}/environments/{environment}/rules/{targeting_rule}",
