@@ -1,8 +1,7 @@
-import { Head, router, usePage } from '@inertiajs/react';
-import { useState } from 'react';
-import { Button } from '@/components/catalyst/button';
+import { Head, usePage } from '@inertiajs/react';
 import { Subheading } from '@/components/catalyst/heading';
 import { Text, TextLink } from '@/components/catalyst/text';
+import { RestoreButton } from '@/components/restore-button';
 import { RevisionChanges } from '@/components/revision-changes';
 import { RevisionStatusBadge } from '@/components/revision-status-badge';
 import AppLayout from '@/layouts/app-layout';
@@ -30,8 +29,6 @@ type ShowProps = {
 
 /** Restore, or why not yet: a restored revision opens as a draft, so an open draft goes first. */
 function Restore({ flag, revision, draft }: { flag: Flag; revision: FlagRevision; draft: OpenDraft | null }) {
-    const [restoring, setRestoring] = useState(false);
-
     if (draft) {
         return (
             <Text className="mt-10">
@@ -41,24 +38,14 @@ function Restore({ flag, revision, draft }: { flag: Flag; revision: FlagRevision
         );
     }
 
-    const restore = () =>
-        router.post(
-            `/flags/${flag.key}/revisions/${revision.number}/restorations`,
-            {},
-            {
-                onStart: () => setRestoring(true),
-                onFinish: () => setRestoring(false),
-            },
-        );
-
     return (
         <section className="mt-10 max-w-2xl">
             <Text>
                 Restoring opens a draft with this revision's state. Apps keep the live revision until it's published.
             </Text>
-            <Button outline className="mt-4" disabled={restoring} onClick={restore}>
+            <RestoreButton flag={flag} number={revision.number} className="mt-4">
                 Restore this revision
-            </Button>
+            </RestoreButton>
         </section>
     );
 }

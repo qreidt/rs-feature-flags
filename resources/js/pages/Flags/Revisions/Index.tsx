@@ -1,15 +1,17 @@
-import { Head } from '@inertiajs/react';
-import { TableCard } from '@/components/card';
+import { Head, usePage } from '@inertiajs/react';
+import clsx from 'clsx';
+import { Card } from '@/components/card';
+import { Button } from '@/components/catalyst/button';
 import { Subheading } from '@/components/catalyst/heading';
-import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/catalyst/table';
 import { Text, TextLink } from '@/components/catalyst/text';
 import { EventSentence } from '@/components/event-sentence';
+import { RestoreButton } from '@/components/restore-button';
 import { RevisionStatusBadge } from '@/components/revision-status-badge';
 import AppLayout from '@/layouts/app-layout';
 import FlagLayout from '@/layouts/flag-layout';
 import { describeEvent } from '@/lib/audit-events';
 import { crumbs, flagCrumb } from '@/lib/crumbs';
-import type { AuditEvent, Flag, FlagHeader, RevisionStatus } from '@/types';
+import type { AuditEvent, Flag, FlagHeader, OpenDraft, RevisionStatus } from '@/types';
 
 const date = new Intl.DateTimeFormat('en', { dateStyle: 'medium' });
 const dateTime = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' });
@@ -37,33 +39,30 @@ function people({ creator, publisher }: HistoryRow): string {
 }
 
 /** The flag's last five events, and the way to the rest. */
-function RecentChanges({ flag, events }: { flag: Flag; events: AuditEvent[] }) {
+function RecentChanges({ flag, events, className }: { flag: Flag; events: AuditEvent[]; className?: string }) {
     return (
-        <section className="mt-12 max-w-2xl">
+        <Card className={clsx(className, 'py-4')}>
             <Subheading>Recent changes</Subheading>
             {events.length === 0 ? (
-                <Text>Nothing recorded yet.</Text>
+                <Text className="mt-1">Nothing recorded yet.</Text>
             ) : (
-                <ul className="mt-4 divide-y divide-zinc-950/5 border-t border-zinc-950/5 dark:divide-white/5 dark:border-white/5">
+                <ul className="mt-1 divide-y divide-zinc-950/5 dark:divide-white/5">
                     {events.map((event) => (
-                        <li
-                            key={event.id}
-                            className="flex flex-col gap-1 py-3 text-base/6 text-zinc-950 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6 sm:text-sm/6 dark:text-white"
-                        >
-                            <span className="min-w-0 break-words">
+                        <li key={event.id} className="py-3 text-base/6 text-zinc-950 sm:text-sm/6 dark:text-white">
+                            <p className="break-words">
                                 <EventSentence parts={describeEvent(event, { subject: false })} />
-                            </span>
-                            <time dateTime={event.created_at} className="shrink-0 text-zinc-500 dark:text-zinc-400">
+                            </p>
+                            <time dateTime={event.created_at} className="text-zinc-500 dark:text-zinc-400">
                                 {dateTime.format(new Date(event.created_at))}
                             </time>
                         </li>
                     ))}
                 </ul>
             )}
-            <Text className="mt-4">
+            <Text className="mt-2">
                 <TextLink href={`/audit-log?flag=${flag.key}`}>See all in the audit log</TextLink>
             </Text>
-        </section>
+        </Card>
     );
 }
 
@@ -75,58 +74,102 @@ type IndexProps = {
     recent_events: AuditEvent[];
 };
 
-export default function Index({ flag, revisions, recent_events }: IndexProps) {
+/** Only a past published revision comes back, as the server decides too. */
+const isRestorable = (flag: Flag, revision: HistoryRow) =>
+    revision.status === 'published' && revision.id !== flag.published_revision_id;
+
+type ItemProps = { flag: Flag; revision: HistoryRow; draft: OpenDraft | null; canEdit: boolean };
+
+/** One revision: its number, status, comment, changes and people, then Review or Restore. */
+function Item({ flag, revision, draft, canEdit }: ItemProps) {
     const page = `/flags/${flag.key}`;
+    const isDraft = revision.status === 'draft';
+
+    return (
+        <li className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 py-4">
+            <div className="min-w-0 flex-1 basis-64">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <Subheading level={3}>
+                        <TextLink href={isDraft ? `${page}/draft` : `${page}/revisions/${revision.number}`}>
+                            Revision {revision.number}
+                        </TextLink>
+                    </Subheading>
+                    <RevisionStatusBadge flag={flag} revision={revision} />
+                </div>
+                {revision.comment && (
+                    <p className="mt-1 text-base/6 break-words text-zinc-950 sm:text-sm/6 dark:text-white">
+                        {revision.comment}
+                    </p>
+                )}
+                <Text className="mt-1 break-words">{revision.summary}</Text>
+                <Text className="mt-1">
+                    {people(revision)} · {date.format(new Date(revision.published_at ?? revision.created_at))}
+                </Text>
+            </div>
+            {isDraft && (
+                <Button outline href={`${page}/draft`}>
+                    Review
+                </Button>
+            )}
+            {canEdit && isRestorable(flag, revision) && (
+                <RestoreButton
+                    flag={flag}
+                    number={revision.number}
+                    disabled={draft !== null}
+                    aria-label={`Restore revision ${revision.number}`}
+                    aria-describedby="restore-note"
+                >
+                    Restore
+                </RestoreButton>
+            )}
+        </li>
+    );
+}
+
+export default function Index({ flag, header, revisions, recent_events }: IndexProps) {
+    const canEdit = usePage().props.auth.can.manage_flags;
+    const anyRestorable = canEdit && revisions.some((revision) => isRestorable(flag, revision));
 
     return (
         <>
             <Head title={`History · ${flag.key}`} />
-            <Subheading className="mt-8">Revisions</Subheading>
-            <Text className="mt-1">
-                Newest first. Each one lists what it changed against the revision published before it.
-            </Text>
-            <TableCard className="mt-6">
-                <TableHead>
-                    <TableRow>
-                        <TableHeader>#</TableHeader>
-                        <TableHeader>Status</TableHeader>
-                        <TableHeader>By</TableHeader>
-                        <TableHeader>When</TableHeader>
-                        <TableHeader>Comment</TableHeader>
-                        <TableHeader>Changes</TableHeader>
-                    </TableRow>
-                </TableHead>
-                <TableBody>
-                    {revisions.map((revision) => (
-                        <TableRow key={revision.id}>
-                            <TableCell className="font-mono">
-                                <TextLink
-                                    href={
-                                        revision.status === 'draft'
-                                            ? `${page}/draft`
-                                            : `${page}/revisions/${revision.number}`
-                                    }
-                                >
-                                    {revision.number}
-                                </TextLink>
-                            </TableCell>
-                            <TableCell>
-                                <RevisionStatusBadge flag={flag} revision={revision} />
-                            </TableCell>
-                            <TableCell className="min-w-40 whitespace-normal">{people(revision)}</TableCell>
-                            <TableCell className="text-zinc-500 dark:text-zinc-400">
-                                {date.format(new Date(revision.published_at ?? revision.created_at))}
-                            </TableCell>
-                            {/* These wrap, like the names, so long text doesn't push the table sideways. */}
-                            <TableCell className="min-w-48 whitespace-normal">{revision.comment}</TableCell>
-                            <TableCell className="min-w-56 whitespace-normal text-zinc-500 dark:text-zinc-400">
-                                {revision.summary}
-                            </TableCell>
-                        </TableRow>
-                    ))}
-                </TableBody>
-            </TableCard>
-            <RecentChanges flag={flag} events={recent_events} />
+            <div className="mt-8 grid gap-6 xl:grid-cols-[minmax(0,1fr)_--spacing(80)]">
+                <Card>
+                    <div className="border-b border-zinc-950/5 py-4 dark:border-white/5">
+                        <Subheading>Revisions</Subheading>
+                        <Text className="mt-1">
+                            Newest first. Each one lists what it changed against the revision published before it.
+                        </Text>
+                    </div>
+                    <ol className="divide-y divide-zinc-950/5 dark:divide-white/5">
+                        {revisions.map((revision) => (
+                            <Item
+                                key={revision.id}
+                                flag={flag}
+                                revision={revision}
+                                draft={header.draft}
+                                canEdit={canEdit}
+                            />
+                        ))}
+                    </ol>
+                    {anyRestorable && (
+                        <Text id="restore-note" className="border-t border-zinc-950/5 py-4 dark:border-white/5">
+                            {header.draft ? (
+                                <>
+                                    Discard or publish the open draft,{' '}
+                                    <TextLink href={`/flags/${flag.key}/draft`}>
+                                        revision {header.draft.number}
+                                    </TextLink>
+                                    , before you restore a revision.
+                                </>
+                            ) : (
+                                "Restoring opens a draft with that revision's state. Apps keep the live revision until it's published."
+                            )}
+                        </Text>
+                    )}
+                </Card>
+                <RecentChanges flag={flag} events={recent_events} className="self-start" />
+            </div>
         </>
     );
 }
