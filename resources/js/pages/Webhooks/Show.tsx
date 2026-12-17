@@ -1,6 +1,5 @@
 import { Head, router, usePage, usePoll } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
-import { BackLink } from '@/components/back-link';
 import { Badge } from '@/components/catalyst/badge';
 import { Button } from '@/components/catalyst/button';
 import { DescriptionDetails, DescriptionList, DescriptionTerm } from '@/components/catalyst/description-list';
@@ -11,6 +10,7 @@ import { Text } from '@/components/catalyst/text';
 import { CopyButton } from '@/components/copy-button';
 import { eventDescriptions } from '@/components/webhook-form';
 import AppLayout from '@/layouts/app-layout';
+import { crumbs } from '@/lib/crumbs';
 import type { Webhook, WebhookDelivery } from '@/types';
 
 const dateTime = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' });
@@ -201,8 +201,7 @@ export default function Show({
     return (
         <>
             <Head title={webhook.name} />
-            <BackLink href="/webhooks">Webhooks</BackLink>
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="flex flex-wrap items-center gap-3">
                     <Heading>{webhook.name}</Heading>
                     {webhook.enabled ? <Badge color="lime">Enabled</Badge> : <Badge color="zinc">Disabled</Badge>}
@@ -261,4 +260,4 @@ export default function Show({
     );
 }
 
-Show.layout = AppLayout;
+Show.layout = ({ webhook }: { webhook: Webhook }) => [AppLayout, crumbs({ name: webhook.name })];

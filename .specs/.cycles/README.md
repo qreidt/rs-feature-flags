@@ -944,3 +944,16 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   `by_environment`; the timeout wording has no test, since the HTTP fake can't time
   out. 12 Rust tests in `tests/webhook_deliveries.rs`, 498 in all; Vitest 337. All
   seven gates pass. Tasks in [tasks.md](./cqr-262-deliver-webhooks/tasks.md).
+- [CQR-263](https://linear.app/cqr/issue/CQR-263/group-the-sidebar-and-add-a-top-bar),
+  folder [cqr-263-group-the-sidebar-and-add-a-top-bar/](./cqr-263-group-the-sidebar-and-add-a-top-bar/).
+  Group the sidebar and add a top bar, step 1 of 9 for the redesign.
+  **Status: in review** as PR #62 on 2026-12-16, branch `feat/group-sidebar-and-top-bar`,
+  cut from `main`. No question round. Built per
+  [plan.md](./cqr-263-group-the-sidebar-and-add-a-top-bar/plan.md): the sidebar's groups as
+  data in `lib/navigation.ts`, the app's own frame in place of the kit's `SidebarLayout`,
+  the account menu in the top bar, and crumbs from each page's layout function in place of
+  `BackLink`. Neither planned risk happened: the production bundle keeps the arrow
+  functions, and an SSR build rendered a page with its crumbs. As-built deltas: a phone
+  shows the page and its parent only; `components/card.tsx` waits for CQR-264. 8 Vitest
+  tests, 345 in all; 498 Rust tests. All seven gates pass. Tasks in
+  [tasks.md](./cqr-263-group-the-sidebar-and-add-a-top-bar/tasks.md).

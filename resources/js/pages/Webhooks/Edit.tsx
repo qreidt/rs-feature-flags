@@ -1,11 +1,11 @@
 import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
-import { BackLink } from '@/components/back-link';
 import { Button } from '@/components/catalyst/button';
 import { Dialog, DialogActions, DialogDescription, DialogTitle } from '@/components/catalyst/dialog';
 import { Heading } from '@/components/catalyst/heading';
 import { WebhookForm } from '@/components/webhook-form';
 import AppLayout from '@/layouts/app-layout';
+import { crumbs } from '@/lib/crumbs';
 import type { Environment, Webhook, WebhookEvent } from '@/types';
 
 function DeleteWebhook({ webhook }: { webhook: Webhook }) {
@@ -55,8 +55,7 @@ export default function Edit({
     return (
         <>
             <Head title={`Edit ${webhook.name}`} />
-            <BackLink href={page}>{webhook.name}</BackLink>
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-4">
                 <Heading>Edit webhook</Heading>
                 <DeleteWebhook webhook={webhook} />
             </div>
@@ -73,4 +72,7 @@ export default function Edit({
     );
 }
 
-Edit.layout = AppLayout;
+Edit.layout = ({ webhook }: { webhook: Webhook }) => [
+    AppLayout,
+    crumbs({ name: webhook.name, href: `/webhooks/${webhook.id}` }, { name: 'Edit' }),
+];

@@ -2,7 +2,6 @@ import { ArrowDownIcon, ArrowUpIcon, ExclamationTriangleIcon } from '@heroicons/
 import { Form, Head, router, usePage } from '@inertiajs/react';
 import clsx from 'clsx';
 import { useState } from 'react';
-import { BackLink } from '@/components/back-link';
 import { Badge } from '@/components/catalyst/badge';
 import { Button } from '@/components/catalyst/button';
 import { DescriptionDetails, DescriptionList, DescriptionTerm } from '@/components/catalyst/description-list';
@@ -19,6 +18,7 @@ import { FlagTypeBadge } from '@/components/flag-type-badge';
 import { RuleSentence, ServedValue, sentenceOf } from '@/components/rule-sentence';
 import { TestAttributesInput } from '@/components/test-attributes-input';
 import AppLayout from '@/layouts/app-layout';
+import { crumbs, flagCrumb } from '@/lib/crumbs';
 import { strayAttributes } from '@/lib/attributes';
 import { describeEvent } from '@/lib/audit-events';
 import { describeReason } from '@/lib/targeting-rules';
@@ -556,8 +556,7 @@ export default function Show({
     return (
         <>
             <Head title={flag.key} />
-            <BackLink href="/flags">Flags</BackLink>
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                         <Heading className="font-mono">{flag.key}</Heading>
@@ -624,4 +623,4 @@ export default function Show({
     );
 }
 
-Show.layout = AppLayout;
+Show.layout = ({ flag }: ShowProps) => [AppLayout, crumbs(flagCrumb(flag))];

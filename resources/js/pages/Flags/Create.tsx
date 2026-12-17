@@ -1,6 +1,5 @@
 import { Form, Head } from '@inertiajs/react';
 import { useState } from 'react';
-import { BackLink } from '@/components/back-link';
 import { Button } from '@/components/catalyst/button';
 import { Description, ErrorMessage, Field, FieldGroup, Fieldset, Label } from '@/components/catalyst/fieldset';
 import { Heading } from '@/components/catalyst/heading';
@@ -10,6 +9,7 @@ import { Textarea } from '@/components/catalyst/textarea';
 import { DefaultValueInput } from '@/components/default-value-input';
 import { ProjectSelect } from '@/components/project-select';
 import AppLayout from '@/layouts/app-layout';
+import { crumbs } from '@/lib/crumbs';
 import type { Project, ValueType } from '@/types';
 
 const types: { value: ValueType; label: string }[] = [
@@ -25,8 +25,7 @@ export default function Create({ projects }: { projects: Project[] }) {
     return (
         <>
             <Head title="Create flag" />
-            <BackLink href="/flags">Flags</BackLink>
-            <Heading className="mt-4">Create flag</Heading>
+            <Heading>Create flag</Heading>
             <Form action="/flags" method="post" className="mt-10 max-w-xl">
                 {({ errors, processing }) => (
                     <>
@@ -90,4 +89,4 @@ export default function Create({ projects }: { projects: Project[] }) {
     );
 }
 
-Create.layout = AppLayout;
+Create.layout = () => [AppLayout, crumbs({ name: 'Create flag' })];

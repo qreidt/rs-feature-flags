@@ -1,5 +1,4 @@
 import { Form, Head } from '@inertiajs/react';
-import { BackLink } from '@/components/back-link';
 import { Button } from '@/components/catalyst/button';
 import { Description, ErrorMessage, Field, FieldGroup, Fieldset, Label } from '@/components/catalyst/fieldset';
 import { Heading } from '@/components/catalyst/heading';
@@ -8,14 +7,14 @@ import { Select } from '@/components/catalyst/select';
 import { Text } from '@/components/catalyst/text';
 import { ProjectSelect } from '@/components/project-select';
 import AppLayout from '@/layouts/app-layout';
+import { crumbs } from '@/lib/crumbs';
 import type { Environment, Project } from '@/types';
 
 export default function Create({ environments, projects }: { environments: Environment[]; projects: Project[] }) {
     return (
         <>
             <Head title="Create key" />
-            <BackLink href="/api-keys">API keys</BackLink>
-            <Heading className="mt-4">Create key</Heading>
+            <Heading>Create key</Heading>
             <Text className="mt-2">A backend uses it to evaluate flags in one environment.</Text>
             <Form action="/api-keys" method="post" className="mt-10 max-w-xl">
                 {({ errors, processing }) => (
@@ -82,4 +81,4 @@ export default function Create({ environments, projects }: { environments: Envir
     );
 }
 
-Create.layout = AppLayout;
+Create.layout = () => [AppLayout, crumbs({ name: 'Create key' })];

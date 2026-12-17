@@ -1,5 +1,4 @@
 import { Form, Head } from '@inertiajs/react';
-import { BackLink } from '@/components/back-link';
 import { Button } from '@/components/catalyst/button';
 import { Description, ErrorMessage, Field, FieldGroup, Fieldset, Label } from '@/components/catalyst/fieldset';
 import { Heading } from '@/components/catalyst/heading';
@@ -9,6 +8,7 @@ import { Textarea } from '@/components/catalyst/textarea';
 import { DefaultValueInput } from '@/components/default-value-input';
 import { ProjectSelect } from '@/components/project-select';
 import AppLayout from '@/layouts/app-layout';
+import { crumbs, flagCrumb } from '@/lib/crumbs';
 import { defaultValueText } from '@/lib/default-value';
 import type { Flag, Project } from '@/types';
 
@@ -25,8 +25,7 @@ export default function Edit({ flag, default_value, projects }: EditProps) {
     return (
         <>
             <Head title={`Edit ${flag.key}`} />
-            <BackLink href={href}>{flag.key}</BackLink>
-            <Heading className="mt-4">Edit flag</Heading>
+            <Heading>Edit flag</Heading>
             <Text className="mt-2 max-w-xl">
                 The description and project save at once. A new default value goes to the flag's draft, and apps keep
                 the live one until the draft is published.
@@ -79,4 +78,4 @@ export default function Edit({ flag, default_value, projects }: EditProps) {
     );
 }
 
-Edit.layout = AppLayout;
+Edit.layout = ({ flag }: EditProps) => [AppLayout, crumbs(flagCrumb(flag), { name: 'Edit' })];

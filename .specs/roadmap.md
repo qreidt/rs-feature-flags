@@ -1,6 +1,6 @@
 # Roadmap spec
 
-Snapshot date: 2026-12-07. The Linear project
+Snapshot date: 2026-12-16. The Linear project
 [rs-feature-flags](https://linear.app/cqr/project/rs-feature-flags-d369576b8d31) (P-CQR-5)
 has one milestone per phase. Technical tickets are created under a milestone when work on
 that phase starts.
@@ -85,8 +85,8 @@ saved groups are built from them, by type, and checked against them (CQR-257). T
 flag page's Test attributes fills a typed field per attribute, with Edit as JSON for the
 rest (CQR-258).
 
-Feature 11, Live updates, is being built as four stacked tickets, CQR-259 to CQR-262,
-the first against `main`. `GET /api/sdk/{client_key}/stream` sends the payload's ETag on
+Feature 11, Live updates, is done, built in four stacked tickets, CQR-259 to CQR-262,
+and squash-merged into `main` as PRs #58 to #61. `GET /api/sdk/{client_key}/stream` sends the payload's ETag on
 connect and a new one after each change in its environment, woken by one watcher per
 server process, and the connection page shows its URL (CQR-259). The TypeScript SDK's
 client, 0.3.0, takes `streaming: true`, refreshes when the stream's ETag differs from
@@ -94,14 +94,21 @@ the one it holds, and calls `subscribe` listeners when the flags changed (CQR-26
 Admins manage webhooks at `/webhooks`, each with an environment or all, its events,
 an Enabled switch and an encrypted signing secret to copy or rotate (CQR-261).
 Publishes and saved group changes reach them as signed, retried deliveries, listed on
-the webhook's page beside Send test (CQR-262).
+the webhook's page beside Send test (CQR-262). That completes v2 · Team features.
+
+The Redesign milestone comes before Later · Experimentation and adds no feature. Its nine
+stacked tickets, CQR-263 to CQR-271, give the admin a grouped sidebar with a top bar,
+lists in cards, and a flag page split into Overview, Review, Test and History. The
+[redesign plan](./features/admin-ui/redesign.md) holds the decisions. The sidebar is in
+groups, and a top bar holds breadcrumbs and the account menu (CQR-263).
 
 ## Milestones
 
 | Milestone               | Features                                                                                                   | Status  |
 |-------------------------|------------------------------------------------------------------------------------------------------------|---------|
 | v1 · Core               | 1 Feature flags, 2 Environments, 3 Targeting rules, 4 Percentage rollouts, 5 SDK connections, 6 Server-side evaluation API | done |
-| v2 · Team features      | 7 Projects and roles, 8 Revisions and audit log, 9 Saved groups, 10 Attribute schema, 11 Live updates      | ticketed, features 7 to 10 done, feature 11 in progress |
+| v2 · Team features      | 7 Projects and roles, 8 Revisions and audit log, 9 Saved groups, 10 Attribute schema, 11 Live updates      | done |
+| Redesign                | No new feature: the admin's frame, lists and flag page                                                     | ticketed, CQR-263 to CQR-271 |
 | Later · Experimentation | 12 A/B experiments, 13 Event ingestion, 14 Stats engine, 15 Scheduled and prerequisite rules, 16 Management API and stale flags | planned |
 
 [product.md](./product.md) describes each feature.
@@ -290,10 +297,28 @@ schedule and the webhook pages.
 
 | Ticket  | Step                                                     | Status                    |
 |---------|----------------------------------------------------------|---------------------------|
-| CQR-259 | Stream payload changes at `GET /api/sdk/{client_key}/stream` | in review, PR #58, cycle `cqr-259-stream-payload-changes` |
-| CQR-260 | Subscribe to changes in the SDK client                   | in review, PR #59, cycle `cqr-260-sdk-subscribe-to-changes` |
-| CQR-261 | Add webhooks at `/webhooks`                              | in review, PR #60, cycle `cqr-261-add-webhooks` |
-| CQR-262 | Deliver webhooks with signatures and retries             | in review, PR #61, cycle `cqr-262-deliver-webhooks` |
+| CQR-259 | Stream payload changes at `GET /api/sdk/{client_key}/stream` | done, merged as PR #58, cycle `cqr-259-stream-payload-changes` |
+| CQR-260 | Subscribe to changes in the SDK client                   | done, merged as PR #59, cycle `cqr-260-sdk-subscribe-to-changes` |
+| CQR-261 | Add webhooks at `/webhooks`                              | done, merged as PR #60, cycle `cqr-261-add-webhooks` |
+| CQR-262 | Deliver webhooks with signatures and retries             | done, merged as PR #61, cycle `cqr-262-deliver-webhooks` |
+
+## Redesign
+
+Nine stacked tickets, each PR against the previous ticket's branch, the first against
+`main`. The [canvas](https://claude.ai/artifact/HYtN72hrc6KBjAqiaWQtp2) sketches the
+pages, and the [redesign plan](./features/admin-ui/redesign.md) holds the decisions.
+
+| Ticket  | Step                                                     | Status                    |
+|---------|----------------------------------------------------------|---------------------------|
+| CQR-263 | Group the sidebar and add a top bar                      | in review, PR #62, cycle `cqr-263-group-the-sidebar-and-add-a-top-bar` |
+| CQR-264 | Put every list in a card                                 | ticketed |
+| CQR-265 | Search flags and list the ones with drafts               | ticketed |
+| CQR-266 | Give the flag page four tabs                             | ticketed |
+| CQR-267 | Show environments and rules as cards                     | ticketed |
+| CQR-268 | Change the default value from the flag page              | ticketed |
+| CQR-269 | Add and edit rules in a dialog                           | ticketed |
+| CQR-270 | Review a draft in two columns                            | ticketed |
+| CQR-271 | Lay out Test and History                                 | ticketed |
 
 ## Roadmap risks
 

@@ -1,5 +1,4 @@
 import { Form, Head } from '@inertiajs/react';
-import { BackLink } from '@/components/back-link';
 import { Button } from '@/components/catalyst/button';
 import { Description, ErrorMessage, Field, FieldGroup, Fieldset, Label } from '@/components/catalyst/fieldset';
 import { Heading } from '@/components/catalyst/heading';
@@ -7,13 +6,13 @@ import { Input } from '@/components/catalyst/input';
 import { Switch, SwitchField } from '@/components/catalyst/switch';
 import { Textarea } from '@/components/catalyst/textarea';
 import AppLayout from '@/layouts/app-layout';
+import { crumbs } from '@/lib/crumbs';
 
 export default function Create() {
     return (
         <>
             <Head title="Create environment" />
-            <BackLink href="/environments">Environments</BackLink>
-            <Heading className="mt-4">Create environment</Heading>
+            <Heading>Create environment</Heading>
             <Form action="/environments" method="post" className="mt-10 max-w-xl">
                 {({ errors, processing }) => (
                     <>
@@ -63,4 +62,4 @@ export default function Create() {
     );
 }
 
-Create.layout = AppLayout;
+Create.layout = () => [AppLayout, crumbs({ name: 'Create environment' })];

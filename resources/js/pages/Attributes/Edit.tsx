@@ -1,12 +1,12 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { AttributeForm } from '@/components/attribute-form';
-import { BackLink } from '@/components/back-link';
 import { Button } from '@/components/catalyst/button';
 import { Dialog, DialogActions, DialogDescription, DialogTitle } from '@/components/catalyst/dialog';
 import { Heading, Subheading } from '@/components/catalyst/heading';
 import { Text } from '@/components/catalyst/text';
 import AppLayout from '@/layouts/app-layout';
+import { crumbs } from '@/lib/crumbs';
 import { describeUse } from '@/lib/attributes';
 import type { Attribute, AttributeUse } from '@/types';
 
@@ -68,8 +68,7 @@ export default function Edit({ attribute, uses }: { attribute: Attribute; uses: 
     return (
         <>
             <Head title={canEdit ? `Edit ${attribute.key}` : attribute.key} />
-            <BackLink href="/attributes">Attributes</BackLink>
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-4">
                 <Heading>{canEdit ? 'Edit attribute' : attribute.key}</Heading>
                 {canEdit && (
                     <div className="flex gap-3">
@@ -112,4 +111,4 @@ export default function Edit({ attribute, uses }: { attribute: Attribute; uses: 
     );
 }
 
-Edit.layout = AppLayout;
+Edit.layout = ({ attribute }: { attribute: Attribute }) => [AppLayout, crumbs({ name: attribute.key, mono: true })];

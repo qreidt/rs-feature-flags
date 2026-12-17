@@ -64,19 +64,26 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   with the `cv11` feature for the single-storey `a`, as in the kit's demo. fonts.bunny.net
   was the first choice, but its build of Inter ignores `cv11`. The Inertia progress bar
   is zinc 500, `#71717a`.
-- **A sidebar layout is the shell** (CQR-200). `layouts/app-layout.tsx`, from
-  the kit demo's `ApplicationLayout`. The header is the app's name from `APP_NAME`, with
-  a flag icon, linking to the dashboard. The nav holds Dashboard, Flags, Environments,
-  SDK connections and API keys. An item is current when the path is its URL or sits
-  under it. The demo's team switcher returns with projects in v2.
+- **A sidebar and a top bar are the shell** (CQR-200, rebuilt in CQR-263).
+  `layouts/app-layout.tsx` in the frame of `layouts/app-frame.tsx`. The header is the
+  app's name from `APP_NAME`, with a flag icon, linking to the dashboard. The sidebar
+  groups its links: Dashboard alone, then Features (Flags, Projects, Saved groups,
+  Attributes), Delivery (Environments, SDK connections, API keys, Webhooks) and Admin
+  (Users, Audit log). An item is current when the path is its URL or sits under it. A
+  group with no item the user can see isn't shown. On a phone the same groups open from
+  the menu button.
+- **Breadcrumbs lead back** (CQR-263). They sit in the top bar, from the sidebar item to
+  the page, and replace the back link above 23 headings. Each crumb but the last is a
+  link, keys are in mono, and a phone shows the page and its parent only. A thing whose
+  only page is its edit form, such as an environment, goes by its name or key there.
 - **Nav items lead somewhere only once their feature ships** (CQR-200, decision 2).
   Until then, an item was a link that 404'd and showed the starter's `Error` page,
   outside the shell. That page is light only. Every item works now: Flags since
   CQR-204, Environments since CQR-209, SDK connections since CQR-225 and API keys
   since CQR-228.
-- **The user menu holds Sign out only** (CQR-200). It shows the admin's initials, name
-  and email, since users have no picture. It sits in the sidebar footer on desktop and
-  behind the initials in the top bar on mobile.
+- **The user menu holds Sign out only** (CQR-200). It shows the user's initials, name
+  and email, since users have no picture. Since CQR-263 it sits at the right of the top
+  bar at every width, under the initials and, from `sm` up, the name.
 - **The dashboard is the home page** (CQR-202, folded into CQR-200). For now it says
   there are no flags yet, with a button to Flags, even when flags exist (CQR-204,
   as-built note 3).
@@ -478,3 +485,4 @@ Installed versions, from `package-lock.json`:
 | CQR-260 | The snippet's `streaming` and `subscribe`, and the paragraph on Node, implemented |
 | CQR-261 | The webhook pages, their admin-only sidebar link, and Rotate, implemented |
 | CQR-262 | Send test and the Deliveries table on the webhook page, implemented |
+| CQR-263 | The grouped sidebar, the top bar and breadcrumbs, implemented |

@@ -1,6 +1,5 @@
 import { Form, Head, router } from '@inertiajs/react';
 import { useState } from 'react';
-import { BackLink } from '@/components/back-link';
 import { Button } from '@/components/catalyst/button';
 import { Dialog, DialogActions, DialogDescription, DialogTitle } from '@/components/catalyst/dialog';
 import { Description, ErrorMessage, Field, FieldGroup, Fieldset, Label } from '@/components/catalyst/fieldset';
@@ -9,6 +8,7 @@ import { Input } from '@/components/catalyst/input';
 import { Switch, SwitchField } from '@/components/catalyst/switch';
 import { Textarea } from '@/components/catalyst/textarea';
 import AppLayout from '@/layouts/app-layout';
+import { crumbs } from '@/lib/crumbs';
 import type { Environment } from '@/types';
 
 function DeleteEnvironment({ environment }: { environment: Environment }) {
@@ -50,8 +50,7 @@ export default function Edit({ environment }: { environment: Environment }) {
     return (
         <>
             <Head title={`Edit ${environment.key}`} />
-            <BackLink href="/environments">Environments</BackLink>
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-4">
                 <Heading>Edit environment</Heading>
                 <DeleteEnvironment environment={environment} />
             </div>
@@ -97,4 +96,7 @@ export default function Edit({ environment }: { environment: Environment }) {
     );
 }
 
-Edit.layout = AppLayout;
+Edit.layout = ({ environment }: { environment: Environment }) => [
+    AppLayout,
+    crumbs({ name: environment.key, mono: true }),
+];

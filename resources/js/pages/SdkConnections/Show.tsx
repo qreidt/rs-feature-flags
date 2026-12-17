@@ -1,5 +1,4 @@
 import { Head, usePage } from '@inertiajs/react';
-import { BackLink } from '@/components/back-link';
 import { Badge } from '@/components/catalyst/badge';
 import { Button } from '@/components/catalyst/button';
 import { DescriptionDetails, DescriptionList, DescriptionTerm } from '@/components/catalyst/description-list';
@@ -8,6 +7,7 @@ import { Code, Text } from '@/components/catalyst/text';
 import { CopyButton } from '@/components/copy-button';
 import { ProjectBadge } from '@/components/project-badge';
 import AppLayout from '@/layouts/app-layout';
+import { crumbs } from '@/lib/crumbs';
 import { sdkSnippet } from '@/lib/sdk-snippet';
 import type { SdkConnection } from '@/types';
 
@@ -22,8 +22,7 @@ export default function Show({ connection, endpoint, stream_endpoint, app_url }:
     return (
         <>
             <Head title={connection.name} />
-            <BackLink href="/sdk-connections">SDK connections</BackLink>
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-4">
                 <Heading>{connection.name}</Heading>
                 {can.manage_sdk_connections && (
                     <Button outline href={`/sdk-connections/${connection.id}/edit`}>
@@ -92,4 +91,4 @@ export default function Show({ connection, endpoint, stream_endpoint, app_url }:
     );
 }
 
-Show.layout = AppLayout;
+Show.layout = ({ connection }: Props) => [AppLayout, crumbs({ name: connection.name })];

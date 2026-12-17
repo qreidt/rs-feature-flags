@@ -1,6 +1,5 @@
 import { Form, Head, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
-import { BackLink } from '@/components/back-link';
 import { Button } from '@/components/catalyst/button';
 import { Dialog, DialogActions, DialogBody, DialogDescription, DialogTitle } from '@/components/catalyst/dialog';
 import { Description, ErrorMessage, Field, FieldGroup, Fieldset, Label } from '@/components/catalyst/fieldset';
@@ -9,6 +8,7 @@ import { Input } from '@/components/catalyst/input';
 import { Text, TextLink } from '@/components/catalyst/text';
 import { Textarea } from '@/components/catalyst/textarea';
 import AppLayout from '@/layouts/app-layout';
+import { crumbs } from '@/lib/crumbs';
 import type { Project } from '@/types';
 
 /** Everything that keeps the project from being deleted, with where to deal with it. */
@@ -91,8 +91,7 @@ export default function Edit({ project }: { project: Project }) {
     return (
         <>
             <Head title={`Edit ${project.name}`} />
-            <BackLink href="/projects">Projects</BackLink>
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-4">
                 <Heading>Edit project</Heading>
                 <DeleteProject project={project} />
             </div>
@@ -153,4 +152,4 @@ export default function Edit({ project }: { project: Project }) {
     );
 }
 
-Edit.layout = AppLayout;
+Edit.layout = ({ project }: { project: Project }) => [AppLayout, crumbs({ name: project.name })];

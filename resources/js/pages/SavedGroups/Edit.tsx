@@ -1,6 +1,5 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
-import { BackLink } from '@/components/back-link';
 import { Badge } from '@/components/catalyst/badge';
 import { Button } from '@/components/catalyst/button';
 import { Dialog, DialogActions, DialogBody, DialogDescription, DialogTitle } from '@/components/catalyst/dialog';
@@ -9,6 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Text, TextLink } from '@/components/catalyst/text';
 import { SavedGroupForm } from '@/components/saved-group-form';
 import AppLayout from '@/layouts/app-layout';
+import { crumbs } from '@/lib/crumbs';
 import type { Attribute, GroupUse, SavedGroup } from '@/types';
 
 function Revisions({ use }: { use: GroupUse }) {
@@ -97,8 +97,7 @@ export default function Edit({
     return (
         <>
             <Head title={canEdit ? `Edit ${group.name}` : group.name} />
-            <BackLink href="/saved-groups">Saved groups</BackLink>
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-4">
                 <Heading>{canEdit ? 'Edit saved group' : group.name}</Heading>
                 {canEdit && <DeleteGroup group={group} uses={uses} />}
             </div>
@@ -154,4 +153,4 @@ export default function Edit({
     );
 }
 
-Edit.layout = AppLayout;
+Edit.layout = ({ group }: { group: SavedGroup }) => [AppLayout, crumbs({ name: group.name })];

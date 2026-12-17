@@ -26,9 +26,8 @@ server-side API. A later phase adds A/B experiments with results computed in-hou
 
 ## Feature set
 
-Features 1 to 6 are **implemented** and merged (CQR-203 to CQR-233). Feature 7 is
-**intended**, in progress since CQR-234. The other 9 are **planned**. They are grouped into the milestones of the Linear
-project, and [roadmap.md](./roadmap.md) tracks their status.
+Features 1 to 11 are **implemented** and merged (CQR-203 to CQR-262). The other 5 are
+**planned**. They are grouped into the milestones of the Linear project, and [roadmap.md](./roadmap.md) tracks their status.
 
 ### v1 · Core
 

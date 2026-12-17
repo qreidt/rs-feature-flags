@@ -1,10 +1,10 @@
 import { Head } from '@inertiajs/react';
-import { BackLink } from '@/components/back-link';
 import { Heading } from '@/components/catalyst/heading';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/catalyst/table';
 import { Text, TextLink } from '@/components/catalyst/text';
 import { RevisionStatusBadge } from '@/components/revision-status-badge';
 import AppLayout from '@/layouts/app-layout';
+import { crumbs, flagCrumb } from '@/lib/crumbs';
 import type { Flag, RevisionStatus } from '@/types';
 
 const date = new Intl.DateTimeFormat('en', { dateStyle: 'medium' });
@@ -37,8 +37,7 @@ export default function Index({ flag, revisions }: { flag: Flag; revisions: Hist
     return (
         <>
             <Head title={`Revisions · ${flag.key}`} />
-            <BackLink href={page}>{flag.key}</BackLink>
-            <Heading className="mt-4">Revisions</Heading>
+            <Heading>Revisions</Heading>
             <Text className="mt-1">
                 Newest first. Each one lists what it changed against the revision published before it.
             </Text>
@@ -79,4 +78,4 @@ export default function Index({ flag, revisions }: { flag: Flag; revisions: Hist
     );
 }
 
-Index.layout = AppLayout;
+Index.layout = ({ flag }: { flag: Flag }) => [AppLayout, crumbs(flagCrumb(flag), { name: 'Revisions' })];
