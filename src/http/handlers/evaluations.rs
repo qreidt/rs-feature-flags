@@ -5,6 +5,7 @@ use serde::Serialize;
 use serde_json::{Map, Value};
 
 use crate::actions::flag_definitions;
+use crate::actions::reader_usage::ReaderId;
 use crate::evaluation::{Evaluation, evaluate};
 use crate::models::ApiKey;
 
@@ -28,6 +29,7 @@ pub async fn store(
     Authenticated(mut key): Authenticated<ApiKey>,
     Valid(input): Valid<EvaluateFlags>,
 ) -> laravel::Result<Json<Evaluations>> {
+    ReaderId::ApiKey(key.id).name();
     key.load(ApiKey::environment).await?;
     let attributes = input.attributes.unwrap_or_default();
 

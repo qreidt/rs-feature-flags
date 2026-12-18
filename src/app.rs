@@ -4,6 +4,7 @@ use laravel::prelude::*;
 use laravel::{Application, inertia, model};
 use serde_json::json;
 
+use crate::actions::reader_usage;
 use crate::http::handlers::invitation_acceptances::NoLongerValid;
 use crate::http::middleware::{HandleInertiaRequests, example_middleware};
 use crate::listeners::sdk_payloads;
@@ -31,6 +32,11 @@ pub fn configure() -> ApplicationBuilder {
                 .every(1.seconds(), sdk_payloads::watch)
                 .name("watch-sdk-payloads")
                 .when(|host| host.is_server());
+            ticks
+                .every(10.seconds(), reader_usage::flush)
+                .name("flush-reader-usage")
+                .when(|host| host.is_server())
+                .run_on_shutdown();
         })
         .with_middleware(|middleware, _| {
             middleware.web(|web| {

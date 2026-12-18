@@ -1,12 +1,13 @@
 use app::evaluation::{Payload, bucket, evaluate};
 use app::models::{
-    ApiKey, Condition, Environment, Flag, FlagEnvironment, Operator, Project, SavedGroup, SdkConnection, TargetingRule,
-    User,
+    ApiKey, Condition, Environment, Flag, FlagEnvironment, Operator, Project, ReaderUsage, SavedGroup, SdkConnection,
+    TargetingRule, User,
 };
 use app::seeders;
 use laravel::db::Json;
 use laravel::model::{create, update};
 use laravel::testing::prelude::*;
+use laravel::time::Timestamp;
 use serde_json::{Map, Value, json};
 
 const EVALUATIONS: &str = "/api/evaluations";
@@ -433,6 +434,40 @@ async fn a_group_rule_answers_as_the_payload_does(app: Application) -> laravel::
 
     assert_eq!(answer("u_9").await, in_group);
     assert_eq!(from_payload("u_9").await, in_group);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn each_evaluation_counts_against_its_key(app: Application) -> laravel::Result<()> {
+    let now: Timestamp = "2026-12-17T14:25:00Z".parse().expect("a valid time");
+    app.travel_to(now);
+    let production = create!(Environment::factory() { key: "production" }).await?;
+    let (key, secret) = ApiKey::issue(&production, None, "Checkout service").await?;
+
+    app.post(EVALUATIONS).token(&secret).json(json!({})).await.assert_ok();
+    app.tick("flush-reader-usage").await?;
+
+    let usage = ReaderUsage::query().get().await?;
+    assert_eq!(usage.len(), 1);
+    assert_eq!(usage[0].api_key_id, Some(key.id));
+    assert_eq!(usage[0].sdk_connection_id, None);
+    assert_eq!((usage[0].requests, usage[0].unchanged), (1, 0));
+    assert_eq!(ApiKey::find_or_fail(key.id).await?.last_used_at, Some(now));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_rejected_key_counts_nothing(app: Application) -> laravel::Result<()> {
+    app.post(EVALUATIONS)
+        .token("sk_0000000000000000000000000000000000000000")
+        .json(json!({}))
+        .await
+        .assert_unauthorized();
+    app.tick("flush-reader-usage").await?;
+
+    assert_eq!(ReaderUsage::query().count().await?, 0);
 
     Ok(())
 }

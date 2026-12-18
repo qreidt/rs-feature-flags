@@ -15,6 +15,8 @@ pub struct SdkConnection {
     /// `None` reads every flag.
     pub project_id: Option<u64>,
     pub client_key: String,
+    /// The newest request counted, `None` before the first.
+    pub last_used_at: Option<Timestamp>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 

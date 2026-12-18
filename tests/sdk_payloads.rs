@@ -1,15 +1,16 @@
-use app::actions::revisions;
+use app::actions::{reader_usage, revisions};
 use app::evaluation::{Payload, Reason, evaluate};
 use app::listeners::sdk_payloads;
 use app::models::{
-    Condition, Environment, Flag, FlagEnvironment, Operator, Project, SavedGroup, SdkConnection, TargetingRule, User,
-    ValueType,
+    Condition, Environment, Flag, FlagEnvironment, Operator, Project, ReaderUsage, SavedGroup, SdkConnection,
+    TargetingRule, User, ValueType,
 };
 use app::seeders;
 use laravel::cache;
-use laravel::db::Json;
+use laravel::db::{self, Json};
 use laravel::model::{create, update};
 use laravel::testing::prelude::*;
+use laravel::time::Timestamp;
 use serde_json::{Map, Value, json};
 
 #[test]
@@ -770,6 +771,85 @@ async fn creating_and_deleting_a_group_bump_the_version(_app: Application) -> la
 
     testers.delete().await?;
     assert_eq!(sdk_payloads::version().await?, before + 2);
+
+    Ok(())
+}
+
+fn at(time: &str) -> Timestamp {
+    time.parse().expect("a valid time")
+}
+
+#[laravel::test]
+async fn each_request_counts_against_its_connection_by_the_hour(app: Application) -> laravel::Result<()> {
+    app.travel_to(at("2026-12-17T14:25:00Z"));
+    let (_, connection) = connection_to("production").await?;
+    create!(Flag::factory() { key: "checkout" }).await?;
+
+    let first = app.get(endpoint(&connection)).await;
+    let etag = first.header("etag").expect("an etag").to_owned();
+    app.get(endpoint(&connection))
+        .header("if-none-match", &etag)
+        .await
+        .assert_status(304);
+    app.tick("flush-reader-usage").await?;
+    // A later flush adds to the hour's row rather than replacing it...
+    app.get(endpoint(&connection)).await.assert_ok();
+    app.tick("flush-reader-usage").await?;
+
+    let usage = ReaderUsage::query().get().await?;
+    assert_eq!(usage.len(), 1);
+    assert_eq!(usage[0].sdk_connection_id, Some(connection.id));
+    assert_eq!(usage[0].api_key_id, None);
+    assert_eq!(usage[0].hour, at("2026-12-17T14:00:00Z"));
+    assert_eq!((usage[0].requests, usage[0].unchanged), (3, 1));
+    let connection = SdkConnection::find_or_fail(connection.id).await?;
+    assert_eq!(connection.last_used_at, Some(at("2026-12-17T14:25:00Z")));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn last_used_never_moves_back(app: Application) -> laravel::Result<()> {
+    app.travel_to(at("2026-12-17T14:25:00Z"));
+    let (_, connection) = connection_to("production").await?;
+    let later = at("2026-12-17T15:00:00Z");
+    // As another process's flush would leave it...
+    db::table("sdk_connections")
+        .filter(db::col("id").eq(connection.id))
+        .update(db::values! { last_used_at: later })
+        .await?;
+
+    app.get(endpoint(&connection)).await.assert_ok();
+    app.tick("flush-reader-usage").await?;
+
+    let connection = SdkConnection::find_or_fail(connection.id).await?;
+    assert_eq!(connection.last_used_at, Some(later));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_unknown_key_counts_nothing(app: Application) -> laravel::Result<()> {
+    app.get("/api/sdk/sdk-0000000000000000").await.assert_not_found();
+    app.tick("flush-reader-usage").await?;
+
+    assert_eq!(ReaderUsage::query().count().await?, 0);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn usage_older_than_30_days_is_pruned(app: Application) -> laravel::Result<()> {
+    app.travel_to(at("2026-12-17T14:25:00Z"));
+    let (_, connection) = connection_to("production").await?;
+    for hour in ["2026-11-17T13:00:00Z", "2026-11-17T15:00:00Z"] {
+        create!(ReaderUsage::factory() { sdk_connection: &connection, hour: at(hour) }).await?;
+    }
+
+    reader_usage::prune().await?;
+
+    let hours = ReaderUsage::query().pluck(ReaderUsage::hour).await?;
+    assert_eq!(hours, [at("2026-11-17T15:00:00Z")]);
 
     Ok(())
 }

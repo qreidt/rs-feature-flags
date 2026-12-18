@@ -20,6 +20,8 @@ pub struct ApiKey {
     pub prefix: String,
     #[serde(skip)]
     pub secret_hash: String,
+    /// The newest request counted, `None` before the first.
+    pub last_used_at: Option<Timestamp>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 

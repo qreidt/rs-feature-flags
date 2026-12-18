@@ -72,13 +72,23 @@ same commit. Until the tickets exist, commits use `dashboard` as their scope.
     chip shows. Create flag shows for the editor only.
   - Found in passing: `components/webhook-form.tsx` crashes when it shows "Choose at least one
     event", because its `ErrorMessage` sits outside a `Field`. It's outside this cycle.
-- [ ] **5. Count requests per reader (D5)**
+- [x] **5. Count requests per reader (D5)**
   - Write the D5 rows of `tests/sdk_payloads.rs` and `tests/api_evaluations.rs`, and see them
     fail.
   - Build approach 5: the two migrations, the model, the counts, the middleware, the tick and
     the daily prune.
   - Done when: all seven gates pass.
   - Commit: `feat(dashboard): count requests per reader`.
+  - Result, 2026-12-17: 4 tests in `tests/sdk_payloads.rs` and 2 in `tests/api_evaluations.rs`
+    failed to compile on the missing model, action and columns, then passed. Built per
+    approach 5. All seven gates pass, with 531 cargo tests and 464 Vitest in the repo.
+  - As-built: the reader is `ReaderId` rather than `Reader`, which the dashboard already uses
+    for its readers list. `ReaderId::name` and `ReaderId::named` wrap the hidden context
+    value. The middleware is `src/http/middleware/reader_usage.rs`: a module named
+    `count_reader_usage` clashes with the function. `flush` skips readers deleted since their
+    request, so a foreign key can't fail the whole batch, and `last_used_at` is written through
+    `db::table`, so no model event or `updated_at` fires.
+  - Migrated the dev database, whose running server would otherwise fail on the new columns.
 - [ ] **6. Count open streams (D6)**
   - Write the D6 rows of `tests/sdk_streams.rs`, and see them fail.
   - Build approach 6.
