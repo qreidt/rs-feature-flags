@@ -1,6 +1,8 @@
 # Dashboard
 
-**Planned**, 2026-12-17. Nothing here is built, and no tickets exist yet.
+**Implemented**, 2026-12-17, in the cycle [`dashboard`](../../.cycles/dashboard/) on
+`feat/dashboard`. No tickets exist yet. The [as-built notes](#as-built-notes) at the end say
+where the build differs from this plan.
 
 The design is board E, "One environment in depth", on the
 [Dashboard alternatives](https://claude.ai/artifact/WJhbemALDMaNY988MxXG1X) canvas, read at
@@ -213,10 +215,10 @@ Every step also has to meet these, so they aren't repeated below:
 
 **Accept when**
 
-- [ ] `/dashboard` opens the first protected environment, and each card opens its own
-- [ ] The table shows each flag's State in the environment, its Elsewhere and Draft open
-- [ ] "Only flags that differ" keeps the flags that don't read "Same everywhere", across pages
-- [ ] An unknown `?environment` opens the default environment
+- [x] `/dashboard` opens the first protected environment, and each card opens its own
+- [x] The table shows each flag's State in the environment, its Elsewhere and Draft open
+- [x] "Only flags that differ" keeps the flags that don't read "Same everywhere", across pages
+- [x] An unknown `?environment` opens the default environment
 
 ### D2. Add the summary tiles
 
@@ -230,11 +232,11 @@ Every step also has to meet these, so they aren't repeated below:
 
 **Accept when**
 
-- [ ] Open drafts counts a draft only in the environments it reaches, and a new default value
+- [x] Open drafts counts a draft only in the environments it reaches, and a new default value
   wherever the flag is on
-- [ ] Last publish names the latest publish that reached the environment, not the latest
+- [x] Last publish names the latest publish that reached the environment, not the latest
   publish overall
-- [ ] A draft that reaches a protected environment says it needs an admin
+- [x] A draft that reaches a protected environment says it needs an admin
 
 ### D3. List who reads the environment
 
@@ -249,9 +251,9 @@ Every step also has to meet these, so they aren't repeated below:
 
 **Accept when**
 
-- [ ] The card lists the environment's connections and keys and no others
-- [ ] A connection or key limited to a project shows its project badge
-- [ ] An environment with no readers says so
+- [x] The card lists the environment's connections and keys and no others
+- [x] A connection or key limited to a project shows its project badge
+- [x] An environment with no readers says so
 
 ### D4. Show the environment's webhooks
 
@@ -267,10 +269,10 @@ Every step also has to meet these, so they aren't repeated below:
 
 **Accept when**
 
-- [ ] Viewers and editors get no webhooks in the props
-- [ ] Healthy, Failing with the next retry, Gave up, Disabled and No deliveries yet each show,
+- [x] Viewers and editors get no webhooks in the props
+- [x] Healthy, Failing with the next retry, Gave up, Disabled and No deliveries yet each show,
   from factory deliveries in the tests
-- [ ] A webhook set to another environment doesn't show
+- [x] A webhook set to another environment doesn't show
 
 ### D5. Count requests per reader
 
@@ -289,11 +291,11 @@ Every step also has to meet these, so they aren't repeated below:
 
 **Accept when**
 
-- [ ] A payload request adds 1 to its connection's hour, and a 304 also adds 1 to `unchanged`
-- [ ] An evaluation adds 1 to its key's hour, and a 401 adds nothing
-- [ ] A flush moves `last_used_at` forward
-- [ ] Counting adds no database query to a request
-- [ ] Rows older than 30 days are deleted
+- [x] A payload request adds 1 to its connection's hour, and a 304 also adds 1 to `unchanged`
+- [x] An evaluation adds 1 to its key's hour, and a 401 adds nothing
+- [x] A flush moves `last_used_at` forward
+- [x] Counting adds no database query to a request
+- [x] Rows older than 30 days are deleted
 
 ### D6. Count open streams
 
@@ -307,9 +309,9 @@ Every step also has to meet these, so they aren't repeated below:
 
 **Accept when**
 
-- [ ] Rows from two processes add up for one connection
-- [ ] A row older than 30 seconds doesn't count
-- [ ] A process's row goes once its last stream for the connection closes
+- [x] Rows from two processes add up for one connection
+- [x] A row older than 30 seconds doesn't count
+- [x] A process's row goes once its last stream for the connection closes
 
 ### D7. Show traffic on the dashboard
 
@@ -326,19 +328,20 @@ Every step also has to meet these, so they aren't repeated below:
 
 **Accept when**
 
-- [ ] The chart's 24 points match `reader_usage` for the environment's readers
-- [ ] The health chip reads Quiet for an environment whose readers made no request in 24 hours
-- [ ] A reader silent for 7 days or more gets the amber mark
-- [ ] Hours show in the browser's time zone
+- [x] The chart's 24 points match `reader_usage` for the environment's readers
+- [x] The health chip reads Quiet for an environment whose readers made no request in 24 hours
+- [x] A reader silent for 7 days or more gets the amber mark
+- [x] Hours show in the browser's time zone
 
 ## Risks
 
 - **Elsewhere and `?differs` load every flag's readings.** That's fine at hundreds of flags.
   At thousands, the readings want a query of their own, grouped by flag and environment,
   instead of loading rules.
-- **Open drafts runs a review per open draft**, and Last publish runs up to 20 diffs. Both are
-  cheap while drafts and publishes are few. If they get slow, the reached environments can be
-  stored on the revision at publish time, where `webhooks::published` already has them.
+- **Open drafts runs a review per open draft.** That's cheap while drafts are few. If it gets
+  slow, the reached environments can be stored on the revision at publish time, where
+  `webhooks::published` already has them. Last publish ran up to 20 diffs until stage 2
+  replaced it.
 - **No deploy in the specs runs `schedule:run`.** Without it the daily task never runs, and old
   `reader_usage` and `open_streams` rows stay. The dashboard's numbers stay right, since it
   reads by time, but the tables grow.
@@ -353,5 +356,31 @@ Every step also has to meet these, so they aren't repeated below:
   with one commit per task.
 - When the Dashboard milestone and its tickets exist in Linear, the folder takes the first
   ticket's name, as the cycles README says.
-- The as-built task also records the Redesign milestone as merged in PRs #62 to #70, which the
-  specs still call in review.
+- The as-built task also recorded the Redesign milestone as merged in PRs #62 to #70.
+
+## As-built notes
+
+1. **The second tile reads "Requests, 24 hours", not "Payload requests".** It counts every
+   reader's requests, API key evaluations included, as the cards and the chart do. The share
+   answered 304 is of all of them, since an evaluation never answers 304.
+2. **A reader's created date left Who reads it in stage 2**, as on the canvas. Each reader
+   shows its requests and its last request instead, or "Never used".
+3. **Streams count for 30 seconds.** D6 first summed the rows of the last minute, and D7 moved
+   it to the 30 seconds planned here.
+4. **`open_streams` has no model.** Only `src/actions/open_streams.rs` touches it, through
+   `db::table`. `ReaderUsage` is a model, with a factory for the tests.
+5. **The reader is `ReaderId`** in `src/actions/reader_usage.rs`, since `Reader` was already the
+   dashboard's list row. The middleware lives in `src/http/middleware/reader_usage.rs`: a
+   module named `count_reader_usage` clashes with the function.
+6. **A flush skips readers deleted since their request**, so one foreign key can't fail the
+   batch, and writes `last_used_at` through `db::table`, so no model event or `updated_at`
+   fires.
+7. **The chart reads the time zone through `useSyncExternalStore`.** A server render and
+   hydration both label the hours in UTC, then the browser's own zone takes over, so the two
+   never disagree. A tap picks an hour on a phone, and vertical scrolling still works over
+   the chart. The hidden table sits in an `sr-only` div, since a table won't shrink to 1px.
+8. **Smaller choices.** Last change shows the flag's `updated_at` as a date, as `/flags`
+   does. The rollout bar shows for a single rollout only. Open drafts links to
+   `/flags?status=draft`. The side cards sit under the flags, two to a row from `lg`, and
+   move beside them at `2xl`. The y axis tops out at 2, 4, 6, 8 or 10 times a power of ten,
+   so its middle label stays whole.

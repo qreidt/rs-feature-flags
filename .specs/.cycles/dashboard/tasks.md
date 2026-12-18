@@ -128,12 +128,18 @@ same commit. Until the tickets exist, commits use `dashboard` as their scope.
     `useSyncExternalStore`, so a server render and hydration both use UTC first. A tap picks an
     hour on a phone, and the hidden table sits in an `sr-only` div, since a table won't shrink
     to 1px and widened the page at 375 px.
-- [ ] **8. Update `.specs/` to as-built (mandatory)**
+- [x] **8. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md` if the domain gains terms, `roadmap.md`,
     `.specs/README.md`, `features/admin-ui/README.md`, `features/admin-ui/dashboard.md` and
     `.cycles/README.md`.
   - Record the Redesign milestone as merged in PRs #62 to #70.
   - Commit: `docs(dashboard): record the as-built dashboard`.
+  - Result, 2026-12-17: all seven files updated. `dashboard.md` is implemented, with its 25
+    checks ticked and eight as-built notes. `product.md` gains the term Reader. The roadmap,
+    `.specs/README.md` and the cycles index record Redesign as merged in PRs #62 to #70 on
+    2026-12-17. The index also records feature 11's PRs #58 to #61 as merged on 2026-12-11,
+    which it still called in review. Architecture records the webhook form's crash from task
+    4 as a known gap.
 - [ ] **9. Open the PR**
   - Push the branch and open a PR against `main`.
   - If the Linear tickets exist by then, link them and rename this folder after the first.
