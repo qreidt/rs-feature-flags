@@ -103,7 +103,7 @@ same commit. Until the tickets exist, commits use `dashboard` as their scope.
     model: only these three functions touch it, through `db::table`. `PayloadWatch::streams`
     still counts listeners, which the watch tick and the stream tests rely on;
     `open_counts` is the new per-connection count.
-- [ ] **7. Show traffic on the dashboard (D7)**
+- [x] **7. Show traffic on the dashboard (D7)**
   - Write the D7 rows of `tests/dashboard.rs` and `lib/hourly-chart.test.ts`, and see them fail.
   - Build approach 7: the props, the two tiles, the health chips, the chart and the readers'
     requests.
@@ -111,6 +111,23 @@ same commit. Until the tickets exist, commits use `dashboard` as their scope.
     viewer, editor and admin, with traffic from requests made to the local payload URL.
   - Done when: all seven gates pass.
   - Commit: `feat(dashboard): show traffic on the dashboard`.
+  - Result, 2026-12-17: 4 new tests in `tests/dashboard.rs`, and 2 stage 1 tests moved from
+    `failing` to `health`, failed without the new code, then passed. The 2 Last publish and
+    Readers tile tests went with those tiles. `lib/hourly-chart.test.ts` failed on the missing
+    module, then passed, as did the new `lib/dashboard.test.ts` rows. All seven gates pass,
+    with 536 cargo tests and 495 Vitest in the repo. In the browser, 40 requests to the
+    development payload URL, 30 of them 304s, showed as 40 on its card, "75% answered unchanged
+    (304)", and one point in the current hour. Staging read Quiet and production No readers.
+    Checked at 1280 px and 375 px, light and dark, as admin, editor and viewer. Development read
+    Failing to the admin, from the test webhook kept from task 4, and Healthy to the others.
+  - As-built: the tile is "Requests, 24 hours", not "Payload requests", because the count
+    includes API key evaluations, as the spec's readers do. `count_in` now uses the spec's 30
+    seconds. `src/actions/reader_usage.rs` gained `Traffic`, read once per page: the 24 hours,
+    each environment's total and each reader's. A reader's created date left the card, as on
+    the canvas, so `Reader` no longer sends it. The chart reads the time zone through
+    `useSyncExternalStore`, so a server render and hydration both use UTC first. A tap picks an
+    hour on a phone, and the hidden table sits in an `sr-only` div, since a table won't shrink
+    to 1px and widened the page at 375 px.
 - [ ] **8. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `product.md` if the domain gains terms, `roadmap.md`,
     `.specs/README.md`, `features/admin-ui/README.md`, `features/admin-ui/dashboard.md` and

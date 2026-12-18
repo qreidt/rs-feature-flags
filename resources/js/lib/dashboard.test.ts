@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vite-plus/test';
-import type { DraftSummary, Elsewhere, FlagState, ReaderCounts, WebhookStatus } from '@/types';
+import type { DraftSummary, Elsewhere, FlagState, HourlyPoint, WebhookStatus } from '@/types';
 import {
+    compact,
+    healthLabel,
+    silent,
+    trafficText,
     ago,
     type DashboardFilter,
     dashboardHref,
     draftsText,
     elsewhereText,
-    readersText,
     stateText,
     webhookLabel,
     webhookRetryText,
@@ -100,17 +103,6 @@ describe('draftsText', () => {
     });
 });
 
-describe('readersText', () => {
-    it.each<[ReaderCounts, string]>([
-        [{ connections: 0, keys: 0 }, 'No SDK connection or API key'],
-        [{ connections: 1, keys: 0 }, '1 SDK connection'],
-        [{ connections: 0, keys: 3 }, '3 API keys'],
-        [{ connections: 2, keys: 1 }, '2 SDK connections and 1 API key'],
-    ])('%j reads %s', (counts, text) => {
-        expect(readersText(counts)).toBe(text);
-    });
-});
-
 describe('webhookLabel', () => {
     it.each<[WebhookStatus, string]>([
         [{ kind: 'healthy' }, 'Healthy'],
@@ -145,5 +137,63 @@ describe('webhookSentText', () => {
         [4, 3, '3 of 4 events delivered in 24 hours'],
     ])('%i sent, %i delivered', (sent, delivered, text) => {
         expect(webhookSentText(sent, delivered)).toBe(text);
+    });
+});
+
+describe('compact', () => {
+    it.each<[number, string]>([
+        [0, '0'],
+        [940, '940'],
+        [14_310, '14.3K'],
+        [193_352, '193K'],
+        [2_400_000, '2.4M'],
+    ])('%i reads %s', (count, text) => {
+        expect(compact(count)).toBe(text);
+    });
+});
+
+describe('healthLabel', () => {
+    it.each([
+        ['failing', 'Failing'],
+        ['no_readers', 'No readers'],
+        ['quiet', 'Quiet'],
+        ['healthy', 'Healthy'],
+    ] as const)('%s reads %s', (health, label) => {
+        expect(healthLabel(health)).toBe(label);
+    });
+});
+
+describe('silent', () => {
+    const now = new Date('2026-12-17T14:25:00Z');
+
+    it.each<[string | null, boolean]>([
+        [null, true],
+        ['2026-12-17T14:20:00Z', false],
+        ['2026-12-10T14:26:00Z', false],
+        ['2026-12-10T14:25:00Z', true],
+        ['2026-11-02T09:00:00Z', true],
+    ])('a reader last used at %s is silent: %s', (lastUsedAt, expected) => {
+        expect(silent(lastUsedAt, now)).toBe(expected);
+    });
+});
+
+describe('trafficText', () => {
+    const now = new Date('2026-12-17T14:25:00Z');
+    const hour = (requests: number, unchanged: number): HourlyPoint => ({
+        hour: '2026-12-17T14:00:00Z',
+        requests,
+        unchanged,
+    });
+
+    it('gives the share answered 304', () => {
+        expect(trafficText([hour(30, 24), hour(10, 10)], null, now)).toBe('85% answered unchanged (304)');
+    });
+
+    it('says when the last request came, without one in 24 hours', () => {
+        expect(trafficText([hour(0, 0)], '2026-12-08T10:00:00Z', now)).toBe('Last request 9 days ago');
+    });
+
+    it('says when there never was one', () => {
+        expect(trafficText([hour(0, 0)], null, now)).toBe('No request yet');
     });
 });

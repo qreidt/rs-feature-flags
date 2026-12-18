@@ -1,12 +1,12 @@
 import { usePage } from '@inertiajs/react';
+import clsx from 'clsx';
 import { Card } from '@/components/card';
 import { Link } from '@/components/catalyst/link';
 import { Subheading } from '@/components/catalyst/heading';
 import { Text, TextLink } from '@/components/catalyst/text';
 import { ProjectBadge } from '@/components/project-badge';
+import { ago, counted, silent } from '@/lib/dashboard';
 import type { Reader } from '@/types';
-
-const date = new Intl.DateTimeFormat('en', { dateStyle: 'medium' });
 
 /** Keys have no page of their own, so a key opens the list it's in. */
 function readerHref(reader: Reader): string {
@@ -21,7 +21,8 @@ export function ReadersCard({ environment, readers }: { environment: string; rea
         <Card className="py-5">
             <Subheading>Who reads it</Subheading>
             <Text>
-                The apps and backends that read <span className="font-mono">{environment}</span>.
+                The apps and backends that read <span className="font-mono">{environment}</span>, with their requests in
+                the last 24 hours.
             </Text>
             {readers.length === 0 ? (
                 <Text className="mt-4">
@@ -55,9 +56,31 @@ export function ReadersCard({ environment, readers }: { environment: string; rea
                                     {reader.project && <ProjectBadge project={reader.project} />}
                                 </div>
                             </div>
-                            <span className="shrink-0 text-sm/6 text-zinc-500 dark:text-zinc-400">
-                                Added {date.format(new Date(reader.created_at))}
-                            </span>
+                            <div className="flex shrink-0 flex-col items-end">
+                                <span className="text-sm/6 text-zinc-950 tabular-nums dark:text-white">
+                                    {counted(reader.requests_24h, 'request', 'requests')}
+                                </span>
+                                <span
+                                    className={clsx(
+                                        'inline-flex items-center gap-1.5 text-sm/5',
+                                        silent(reader.last_used_at)
+                                            ? 'font-medium text-amber-700 dark:text-amber-400'
+                                            : 'text-zinc-500 dark:text-zinc-400',
+                                    )}
+                                >
+                                    {silent(reader.last_used_at) && (
+                                        <span aria-hidden="true" className="size-1.5 rounded-full bg-amber-500" />
+                                    )}
+                                    {reader.last_used_at ? (
+                                        <span>
+                                            <span className="sr-only">Last request </span>
+                                            {ago(reader.last_used_at)}
+                                        </span>
+                                    ) : (
+                                        'Never used'
+                                    )}
+                                </span>
+                            </div>
                         </li>
                     ))}
                 </ul>

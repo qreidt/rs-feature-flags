@@ -37,9 +37,10 @@ pub async fn record(payloads: Inject<PayloadWatch>) -> laravel::Result<()> {
 }
 
 /// The streams open on the environment's connections, across every process. A process that
-/// stopped without its last tick leaves a row behind, so rows older than a minute don't count.
+/// stopped without its last tick leaves a row behind, so rows older than 30 seconds, three
+/// missed ticks, don't count.
 pub async fn count_in(environment: &Environment) -> laravel::Result<i64> {
-    let fresh = laravel::now().minus(1.minutes()).timestamp();
+    let fresh = laravel::now().minus(30.seconds()).timestamp();
     let connections = db::table("sdk_connections")
         .select(["id"])
         .filter(col("environment_id").eq(environment.id));

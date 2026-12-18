@@ -1,4 +1,4 @@
-import type { DraftSummary, Elsewhere, FlagState, Reach, ReaderCounts, WebhookStatus } from '@/types';
+import type { DraftSummary, Elsewhere, EnvironmentHealth, FlagState, HourlyPoint, Reach, WebhookStatus } from '@/types';
 
 /** The dashboard's filters, as the server read them from the URL. */
 export type DashboardFilter = {
@@ -86,18 +86,47 @@ export function draftsText(count: number, first: DraftSummary[]): string {
     return count === 2 ? `${newest} and ${next}` : `${newest}, ${next} and ${count - 2} more`;
 }
 
-function counted(count: number, one: string, many: string): string {
-    return `${count} ${count === 1 ? one : many}`;
+const number = new Intl.NumberFormat('en');
+const compactNumber = new Intl.NumberFormat('en', { notation: 'compact', maximumSignificantDigits: 3 });
+
+/** A count with its noun, as in "1 request" or "14,310 requests". */
+export function counted(count: number, one: string, many: string): string {
+    return `${number.format(count)} ${count === 1 ? one : many}`;
 }
 
-/** What reads the environment, as in "2 SDK connections and 1 API key". */
-export function readersText({ connections, keys }: ReaderCounts): string {
-    const parts = [
-        connections > 0 && counted(connections, 'SDK connection', 'SDK connections'),
-        keys > 0 && counted(keys, 'API key', 'API keys'),
-    ].filter((part) => part !== false);
+/** A count in a few characters, as in "14.3K". */
+export function compact(count: number): string {
+    return compactNumber.format(count);
+}
 
-    return parts.length > 0 ? parts.join(' and ') : 'No SDK connection or API key';
+const healthLabels: Record<EnvironmentHealth, string> = {
+    failing: 'Failing',
+    no_readers: 'No readers',
+    quiet: 'Quiet',
+    healthy: 'Healthy',
+};
+
+export function healthLabel(health: EnvironmentHealth): string {
+    return healthLabels[health];
+}
+
+const WEEK = 7 * 24 * 60 * 60 * 1000;
+
+/** A reader with no request in 7 days, or none ever, gets the amber mark. */
+export function silent(lastUsedAt: string | null, now: Date = new Date()): boolean {
+    return lastUsedAt === null || now.getTime() - new Date(lastUsedAt).getTime() >= WEEK;
+}
+
+/** Under the requests tile: the share answered 304, or when the last request came. */
+export function trafficText(hourly: HourlyPoint[], lastRequest: string | null, now: Date = new Date()): string {
+    const requests = hourly.reduce((sum, point) => sum + point.requests, 0);
+    const unchanged = hourly.reduce((sum, point) => sum + point.unchanged, 0);
+
+    if (requests > 0) {
+        return `${Math.round((unchanged / requests) * 100)}% answered unchanged (304)`;
+    }
+
+    return lastRequest ? `Last request ${ago(lastRequest, now)}` : 'No request yet';
 }
 
 const webhookLabels: Record<WebhookStatus['kind'], string> = {

@@ -13,6 +13,7 @@ import { DashboardTiles } from '@/components/dashboard-tiles';
 import { EmptyState } from '@/components/empty-state';
 import { EnvironmentCards } from '@/components/environment-cards';
 import { FlagTypeBadge } from '@/components/flag-type-badge';
+import { HourlyChart } from '@/components/hourly-chart';
 import { PageHeader } from '@/components/page-header';
 import { Paginator } from '@/components/paginator';
 import { ReadersCard } from '@/components/readers-card';
@@ -24,6 +25,7 @@ import type {
     DashboardWebhook,
     DashboardTiles as Tiles,
     EnvironmentSummary,
+    HourlyPoint,
     Paginator as PaginatorData,
     Reader,
 } from '@/types';
@@ -32,6 +34,16 @@ const date = new Intl.DateTimeFormat('en', { dateStyle: 'medium' });
 
 function flagCount(count: number): string {
     return count === 1 ? '1 flag' : `${count} flags`;
+}
+
+/** The newest request any of them made, null before the first. */
+function lastRequest(readers: Reader[]): string | null {
+    const times = readers.flatMap((reader) => (reader.last_used_at ? [reader.last_used_at] : []));
+
+    return times.reduce<string | null>(
+        (newest, time) => (newest === null || Date.parse(time) > Date.parse(newest) ? time : newest),
+        null,
+    );
 }
 
 /** What the flag serves in the environment shown, and whether a draft would change it. */
@@ -194,6 +206,8 @@ type DashboardProps = {
     total_flags: number;
     /** The numbers about the environment shown, null when there are no environments. */
     tiles: Tiles | null;
+    /** The shown environment's requests in each of the last 24 hours, oldest first. */
+    hourly: HourlyPoint[] | null;
     /** What reads the environment shown, null when there are no environments. */
     readers: Reader[] | null;
     /** The webhooks that hear the environment shown. Admins only: the key is missing for others. */
@@ -208,6 +222,7 @@ export default function Dashboard({
     environment,
     total_flags,
     tiles,
+    hourly,
     readers,
     webhooks,
     flags,
@@ -234,7 +249,7 @@ export default function Dashboard({
                 }
                 action={create}
             />
-            {!shown || !tiles || !readers || !flags ? (
+            {!shown || !tiles || !hourly || !readers || !flags ? (
                 <NoEnvironments />
             ) : (
                 <>
@@ -246,7 +261,13 @@ export default function Dashboard({
                             href={(summary) => dashboardHref({ environment: summary.key, differs: filter.differs })}
                         />
                     </div>
-                    <DashboardTiles environment={shown} totalFlags={total_flags} tiles={tiles} />
+                    <DashboardTiles
+                        environment={shown}
+                        totalFlags={total_flags}
+                        tiles={tiles}
+                        hourly={hourly}
+                        lastRequest={lastRequest(readers)}
+                    />
                     {/* The table needs the width, so the side cards move beside it only on the widest screens... */}
                     <div className="mt-8 grid gap-6 2xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
                         <div className="min-w-0">
@@ -267,6 +288,7 @@ export default function Dashboard({
                             )}
                         </div>
                         <div className="grid content-start gap-6 lg:grid-cols-2 2xl:grid-cols-1">
+                            <HourlyChart environment={shown.key} points={hourly} />
                             <ReadersCard environment={shown.key} readers={readers} />
                             {webhooks && <WebhooksCard environment={shown.key} webhooks={webhooks} />}
                         </div>

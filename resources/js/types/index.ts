@@ -405,8 +405,24 @@ export type EnvironmentSummary = {
     flags_on: number;
     /** The flags in a partial rollout here. */
     partial: number;
-    /** A webhook that hears it is failing. Always false for those who can't see webhooks. */
-    failing: boolean;
+    /** The requests its SDK connections and API keys made in the last 24 hours. */
+    requests_24h: number;
+    health: EnvironmentHealth;
+};
+
+/**
+ * The chip on an environment's card, the first that holds: a webhook that hears it is failing
+ * (admins only), nothing reads it, its readers made no request in 24 hours, or all is well.
+ */
+export type EnvironmentHealth = 'failing' | 'no_readers' | 'quiet' | 'healthy';
+
+/** One hour of an environment's requests. */
+export type HourlyPoint = {
+    /** The hour's start, in UTC. */
+    hour: string;
+    requests: number;
+    /** Of those, the ones answered 304. */
+    unchanged: number;
 };
 
 /** What a webhook's latest delivery says about it. */
@@ -442,14 +458,8 @@ export type DraftSummary = {
 export type DashboardTiles = {
     /** The open drafts that would change the environment, the newest two named. */
     drafts: { count: number; first: DraftSummary[] };
-    /** The newest publish that changed it, null when none of the last 20 did. */
-    last_publish: { flag: string; by: string | null; at: string | null } | null;
-    readers: ReaderCounts;
-};
-
-export type ReaderCounts = {
-    connections: number;
-    keys: number;
+    /** Across every server process. */
+    streams_open: number;
 };
 
 /** An app or backend that reads an environment's flags, on the dashboard. */
@@ -461,7 +471,9 @@ export type Reader = {
     prefix: string | null;
     /** The project it's limited to, if any. */
     project: Project | null;
-    created_at: string;
+    requests_24h: number;
+    /** Its newest request, null before the first. */
+    last_used_at: string | null;
 };
 
 export type PaginatorLink = {

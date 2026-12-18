@@ -10,7 +10,7 @@ use laravel::task;
 use laravel::time::{RoundMode, Timestamp, TimestampRound, Unit};
 use serde::{Deserialize, Serialize};
 
-use crate::models::{ApiKey, SdkConnection};
+use crate::models::{ApiKey, Environment, ReaderUsage, SdkConnection};
 
 /// The hidden context value a handler names its reader under.
 const READER: &str = "reader";
@@ -59,7 +59,7 @@ impl UsageCounts {
     /// Counts one request, `unchanged` when it was a 304.
     pub fn record(&self, reader: ReaderId, unchanged: bool) -> laravel::Result<()> {
         let now = laravel::now().timestamp();
-        let hour = now.round(TimestampRound::new().smallest(Unit::Hour).mode(RoundMode::Trunc))?;
+        let hour = hour_of(now)?;
 
         let mut pending = self.0.lock().unwrap_or_else(PoisonError::into_inner);
         let counts = pending.hours.entry((reader, hour)).or_default();
@@ -173,4 +173,97 @@ pub async fn prune() -> laravel::Result<()> {
         .await?;
 
     Ok(())
+}
+
+/// The start of the hour `at` falls in.
+fn hour_of(at: Timestamp) -> laravel::Result<Timestamp> {
+    Ok(at.round(TimestampRound::new().smallest(Unit::Hour).mode(RoundMode::Trunc))?)
+}
+
+fn reader_of(usage: &ReaderUsage) -> Option<ReaderId> {
+    match (usage.sdk_connection_id, usage.api_key_id) {
+        (Some(id), _) => Some(ReaderId::SdkConnection(id)),
+        (None, Some(id)) => Some(ReaderId::ApiKey(id)),
+        (None, None) => None,
+    }
+}
+
+/// One hour of an environment's requests.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+pub struct Hour {
+    /// The hour's start, in UTC.
+    pub hour: Timestamp,
+    pub requests: i64,
+    pub unchanged: i64,
+}
+
+/// Every reader's requests in the last 24 hours: the current hour and the 23 before it.
+pub struct Traffic {
+    /// Oldest first.
+    hours: Vec<Timestamp>,
+    usage: Vec<ReaderUsage>,
+    /// The environment each reader reads.
+    environments: BTreeMap<ReaderId, u64>,
+}
+
+impl Traffic {
+    pub async fn load() -> laravel::Result<Self> {
+        let current = hour_of(laravel::now().timestamp())?;
+        let hours: Vec<Timestamp> = (0..24).rev().map(|ago: i64| current - ago.hours()).collect();
+        let (usage, connections, keys) = task::try_join!(
+            ReaderUsage::query().filter(ReaderUsage::hour.ge(hours[0])).get(),
+            SdkConnection::query().get(),
+            ApiKey::query().get(),
+        )?;
+        let environments = connections
+            .iter()
+            .map(|connection| (ReaderId::SdkConnection(connection.id), connection.environment_id))
+            .chain(keys.iter().map(|key| (ReaderId::ApiKey(key.id), key.environment_id)))
+            .collect();
+
+        Ok(Self {
+            hours,
+            usage,
+            environments,
+        })
+    }
+
+    fn usage_in(&self, environment: &Environment) -> impl Iterator<Item = &ReaderUsage> {
+        self.usage.iter().filter(move |usage| {
+            reader_of(usage).and_then(|reader| self.environments.get(&reader)) == Some(&environment.id)
+        })
+    }
+
+    pub fn requests_in(&self, environment: &Environment) -> i64 {
+        self.usage_in(environment).map(|usage| usage.requests).sum()
+    }
+
+    /// The environment's SDK connections and API keys.
+    pub fn readers_in(&self, environment: &Environment) -> usize {
+        self.environments.values().filter(|&&id| id == environment.id).count()
+    }
+
+    /// The 24 hours, oldest first, with 0 for an hour without requests.
+    pub fn hourly_in(&self, environment: &Environment) -> Vec<Hour> {
+        self.hours
+            .iter()
+            .map(|&hour| {
+                let usage = || self.usage_in(environment).filter(move |usage| usage.hour == hour);
+
+                Hour {
+                    hour,
+                    requests: usage().map(|usage| usage.requests).sum(),
+                    unchanged: usage().map(|usage| usage.unchanged).sum(),
+                }
+            })
+            .collect()
+    }
+
+    pub fn requests_of(&self, reader: ReaderId) -> i64 {
+        self.usage
+            .iter()
+            .filter(|usage| reader_of(usage) == Some(reader))
+            .map(|usage| usage.requests)
+            .sum()
+    }
 }

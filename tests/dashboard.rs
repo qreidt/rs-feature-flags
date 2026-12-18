@@ -1,10 +1,12 @@
 use app::actions::revisions;
 use app::models::{
-    ApiKey, Environment, Flag, FlagEnvironment, FlagRevision, Project, SdkConnection, TargetingRule, User, Webhook,
-    WebhookDelivery,
+    ApiKey, Environment, Flag, FlagEnvironment, FlagRevision, Project, ReaderUsage, SdkConnection, TargetingRule, User,
+    Webhook, WebhookDelivery,
 };
+use laravel::db;
 use laravel::model::{create, update};
 use laravel::testing::prelude::*;
+use laravel::time::Timestamp;
 use serde_json::{Value, json};
 
 async fn admin() -> laravel::Result<User> {
@@ -436,53 +438,6 @@ async fn open_drafts_count_only_where_a_draft_reaches(app: Application) -> larav
 }
 
 #[laravel::test]
-async fn last_publish_names_the_latest_to_reach_the_environment(app: Application) -> laravel::Result<()> {
-    let user = admin().await?;
-    let [_, production, staging] = environments().await?;
-    let older = create!(Flag::factory() { key: "older" }).await?;
-    turn_on(&older, &production).await?;
-    let (draft, mut row) = draft_row(&older, &user, &production).await?;
-    update!(row { enabled: false }).await?;
-    revisions::publish(&Flag::find_or_fail(older.id).await?, &draft, &user, None).await?;
-    let newer = create!(Flag::factory() { key: "newer" }).await?;
-    turn_on(&newer, &staging).await?;
-    let (draft, row) = draft_row(&newer, &user, &staging).await?;
-    add_rule(&row, 1, None).await?;
-    revisions::publish(&Flag::find_or_fail(newer.id).await?, &draft, &user, None).await?;
-
-    let production = dashboard(&app, &user, "").await;
-    let staging = dashboard(&app, &user, "?environment=staging").await;
-    let development = dashboard(&app, &user, "?environment=development").await;
-
-    assert_eq!(production["tiles"]["last_publish"]["flag"], "older");
-    assert_eq!(production["tiles"]["last_publish"]["by"], user.name.as_str());
-    assert!(production["tiles"]["last_publish"]["at"].is_string());
-    assert_eq!(staging["tiles"]["last_publish"]["flag"], "newer");
-    assert_eq!(development["tiles"]["last_publish"], Value::Null);
-
-    Ok(())
-}
-
-#[laravel::test]
-async fn readers_count_the_environment_connections_and_keys(app: Application) -> laravel::Result<()> {
-    let user = admin().await?;
-    let [_, production, staging] = environments().await?;
-    for _ in 0..2 {
-        create!(SdkConnection::factory() { environment: &production }).await?;
-    }
-    create!(SdkConnection::factory() { environment: &staging }).await?;
-    create!(ApiKey::factory() { environment: &production }).await?;
-
-    app.get("/dashboard")
-        .acting_as(&user)
-        .await
-        .assert_inertia()
-        .equals("tiles.readers", json!({ "connections": 2, "keys": 1 }));
-
-    Ok(())
-}
-
-#[laravel::test]
 async fn who_reads_it_lists_the_environment_connections_then_keys(app: Application) -> laravel::Result<()> {
     let user = admin().await?;
     let [_, production, staging] = environments().await?;
@@ -517,8 +472,7 @@ async fn an_environment_with_no_readers_lists_none(app: Application) -> laravel:
         .acting_as(&user)
         .await
         .assert_inertia()
-        .has_count("readers", 0)
-        .equals("tiles.readers", json!({ "connections": 0, "keys": 0 }));
+        .has_count("readers", 0);
 
     Ok(())
 }
@@ -562,7 +516,7 @@ async fn viewers_and_editors_get_no_webhooks(app: Application) -> laravel::Resul
             .await
             .assert_inertia()
             .missing("webhooks")
-            .equals("environments.1.failing", false);
+            .equals("environments.1.health", "no_readers");
     }
 
     Ok(())
@@ -658,9 +612,181 @@ async fn a_failing_webhook_marks_the_environments_it_hears(app: Application) -> 
         .acting_as(&user)
         .await
         .assert_inertia()
-        .equals("environments.0.failing", false)
-        .equals("environments.1.failing", false)
-        .equals("environments.2.failing", true);
+        .equals("environments.0.health", "no_readers")
+        .equals("environments.1.health", "no_readers")
+        .equals("environments.2.health", "failing");
+
+    Ok(())
+}
+
+fn at(time: &str) -> Timestamp {
+    time.parse().expect("a valid time")
+}
+
+/// `requests` in the hour starting at `hour`, `unchanged` of them 304s.
+async fn usage(reader: Reader<'_>, hour: &str, requests: i64, unchanged: i64) -> laravel::Result<ReaderUsage> {
+    match reader {
+        Reader::Connection(connection) => {
+            create!(ReaderUsage::factory() {
+                sdk_connection: connection,
+                hour: at(hour),
+                requests: requests,
+                unchanged: unchanged,
+            })
+            .await
+        }
+        Reader::Key(key) => {
+            create!(ReaderUsage::factory() {
+                sdk_connection_id: None::<u64>,
+                api_key: key,
+                hour: at(hour),
+                requests: requests,
+                unchanged: unchanged,
+            })
+            .await
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+enum Reader<'a> {
+    Connection(&'a SdkConnection),
+    Key(&'a ApiKey),
+}
+
+#[laravel::test]
+async fn the_hourly_line_holds_the_environments_last_24_hours(app: Application) -> laravel::Result<()> {
+    app.travel_to(at("2026-12-17T14:25:00Z"));
+    let user = admin().await?;
+    let [_, production, staging] = environments().await?;
+    let web = create!(SdkConnection::factory() { environment: &production }).await?;
+    let (service, _) = ApiKey::issue(&production, None, "Checkout service").await?;
+    let staging_app = create!(SdkConnection::factory() { environment: &staging }).await?;
+    usage(Reader::Connection(&web), "2026-12-17T14:00:00Z", 5, 2).await?;
+    usage(Reader::Key(&service), "2026-12-17T14:00:00Z", 1, 0).await?;
+    usage(Reader::Connection(&web), "2026-12-17T10:00:00Z", 3, 0).await?;
+    usage(Reader::Connection(&web), "2026-12-16T15:00:00Z", 2, 0).await?;
+    // The hour before the window opens...
+    usage(Reader::Connection(&web), "2026-12-16T14:00:00Z", 100, 0).await?;
+    usage(Reader::Connection(&staging_app), "2026-12-17T14:00:00Z", 7, 0).await?;
+
+    let props = dashboard(&app, &user, "").await;
+
+    let hourly = props["hourly"].as_array().cloned().unwrap_or_default();
+    assert_eq!(hourly.len(), 24);
+    assert_eq!(
+        hourly[0],
+        json!({ "hour": at("2026-12-16T15:00:00Z"), "requests": 2, "unchanged": 0 })
+    );
+    assert_eq!(
+        hourly[19],
+        json!({ "hour": at("2026-12-17T10:00:00Z"), "requests": 3, "unchanged": 0 })
+    );
+    assert_eq!(hourly[22]["requests"], 0);
+    assert_eq!(
+        hourly[23],
+        json!({ "hour": at("2026-12-17T14:00:00Z"), "requests": 6, "unchanged": 2 })
+    );
+    assert_eq!(props["environments"][1]["requests_24h"], 11);
+    assert_eq!(props["environments"][2]["requests_24h"], 7);
+    assert_eq!(props["environments"][0]["requests_24h"], 0);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn streams_open_counts_the_environments_connections(app: Application) -> laravel::Result<()> {
+    app.freeze_second();
+    let user = admin().await?;
+    let [_, production, staging] = environments().await?;
+    let web = create!(SdkConnection::factory() { environment: &production }).await?;
+    let staging_app = create!(SdkConnection::factory() { environment: &staging }).await?;
+    for (process, connection, streams) in [
+        ("server-a", &web, 2),
+        ("server-b", &web, 1),
+        ("server-a", &staging_app, 4),
+    ] {
+        db::table("open_streams")
+            .insert(db::values! {
+                process: process,
+                sdk_connection_id: connection.id,
+                streams: streams,
+                updated_at: laravel::now().timestamp(),
+            })
+            .await?;
+    }
+
+    app.get("/dashboard")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("tiles.streams_open", 3);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn each_card_says_how_the_environment_is_read(app: Application) -> laravel::Result<()> {
+    app.travel_to(at("2026-12-17T14:25:00Z"));
+    let user = admin().await?;
+    let viewer = User::factory().viewer().create().await?;
+    let [_, production, staging] = environments().await?;
+    let web = create!(SdkConnection::factory() { environment: &production }).await?;
+    create!(SdkConnection::factory() { environment: &staging }).await?;
+    usage(Reader::Connection(&web), "2026-12-17T14:00:00Z", 5, 0).await?;
+    let failing = create!(Webhook::factory() { environment: &production }).await?;
+    delivery(&failing, "msg_1", 1, Some(500), 1).await?;
+
+    let as_admin = dashboard(&app, &user, "").await;
+    let as_viewer = dashboard(&app, &viewer, "").await;
+
+    let health = |props: &Value| -> Vec<Value> {
+        props["environments"]
+            .as_array()
+            .map(|environments| {
+                environments
+                    .iter()
+                    .map(|environment| environment["health"].clone())
+                    .collect()
+            })
+            .unwrap_or_default()
+    };
+    assert_eq!(
+        health(&as_admin),
+        [json!("no_readers"), json!("failing"), json!("quiet")]
+    );
+    assert_eq!(
+        health(&as_viewer),
+        [json!("no_readers"), json!("healthy"), json!("quiet")]
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn each_reader_shows_its_requests_and_last_use(app: Application) -> laravel::Result<()> {
+    app.travel_to(at("2026-12-17T14:25:00Z"));
+    let user = admin().await?;
+    let [_, production, _] = environments().await?;
+    let web = create!(SdkConnection::factory() { name: "Web app", environment: &production }).await?;
+    let (service, _) = ApiKey::issue(&production, None, "Checkout service").await?;
+    usage(Reader::Connection(&web), "2026-12-17T14:00:00Z", 5, 1).await?;
+    usage(Reader::Connection(&web), "2026-12-17T09:00:00Z", 4, 0).await?;
+    usage(Reader::Key(&service), "2026-12-17T13:00:00Z", 2, 0).await?;
+    db::table("sdk_connections")
+        .filter(db::col("id").eq(web.id))
+        .update(db::values! { last_used_at: at("2026-12-17T14:20:00Z") })
+        .await?;
+
+    let props = dashboard(&app, &user, "").await;
+
+    let web = &props["readers"][0];
+    assert_eq!(web["name"], "Web app");
+    assert_eq!(web["requests_24h"], 9);
+    assert_eq!(web["last_used_at"], json!(at("2026-12-17T14:20:00Z")));
+    let service = &props["readers"][1];
+    assert_eq!(service["requests_24h"], 2);
+    assert_eq!(service["last_used_at"], Value::Null);
 
     Ok(())
 }

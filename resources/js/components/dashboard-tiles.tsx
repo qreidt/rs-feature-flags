@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
 import { Card } from '@/components/card';
 import { TextLink } from '@/components/catalyst/text';
-import { ago, draftsText, readersText } from '@/lib/dashboard';
-import type { DashboardTiles as Tiles, EnvironmentSummary } from '@/types';
+import { compact, draftsText, trafficText } from '@/lib/dashboard';
+import { linePath, scaleTop } from '@/lib/hourly-chart';
+import type { EnvironmentSummary, HourlyPoint, DashboardTiles as Tiles } from '@/types';
 
 function Tile({ label, value, children }: { label: string; value: ReactNode; children: ReactNode }) {
     return (
@@ -14,15 +15,42 @@ function Tile({ label, value, children }: { label: string; value: ReactNode; chi
     );
 }
 
+/** The hourly line in small, beside the count it adds up to. The chart below has the detail. */
+function Sparkline({ points }: { points: HourlyPoint[] }) {
+    const values = points.map((point) => point.requests);
+
+    return (
+        <svg
+            aria-hidden="true"
+            viewBox="0 0 240 100"
+            preserveAspectRatio="none"
+            className="mb-1.5 h-8 w-24 shrink-0 overflow-visible"
+        >
+            <path
+                d={linePath(values, scaleTop(Math.max(0, ...values)))}
+                fill="none"
+                strokeWidth={2}
+                strokeLinejoin="round"
+                strokeLinecap="round"
+                vectorEffect="non-scaling-stroke"
+                className="stroke-blue-600 dark:stroke-blue-500"
+            />
+        </svg>
+    );
+}
+
 type DashboardTilesProps = {
     environment: EnvironmentSummary;
     totalFlags: number;
     tiles: Tiles;
+    hourly: HourlyPoint[];
+    /** The newest request any reader made, null before the first. */
+    lastRequest: string | null;
 };
 
 /** Four numbers about the environment shown, above its flags. */
-export function DashboardTiles({ environment, totalFlags, tiles }: DashboardTilesProps) {
-    const { drafts, last_publish: published, readers } = tiles;
+export function DashboardTiles({ environment, totalFlags, tiles, hourly, lastRequest }: DashboardTilesProps) {
+    const { drafts, streams_open: streams } = tiles;
     const share = totalFlags === 0 ? 0 : Math.round((environment.flags_on / totalFlags) * 100);
 
     return (
@@ -50,20 +78,19 @@ export function DashboardTiles({ environment, totalFlags, tiles }: DashboardTile
                     ? 'None in a partial rollout'
                     : `${environment.partial} in a partial rollout`}
             </Tile>
-            <Tile label="Last publish" value={published?.at ? ago(published.at) : 'None'}>
-                {published ? (
-                    <>
-                        <TextLink href={`/flags/${published.flag}`} className="font-mono">
-                            {published.flag}
-                        </TextLink>
-                        {published.by && `, by ${published.by}`}
-                    </>
-                ) : (
-                    'Not in the last 20 publishes'
-                )}
+            <Tile
+                label="Requests, 24 hours"
+                value={
+                    <span className="flex items-end justify-between gap-3">
+                        {compact(environment.requests_24h)}
+                        <Sparkline points={hourly} />
+                    </span>
+                }
+            >
+                {trafficText(hourly, lastRequest)}
             </Tile>
-            <Tile label="Readers" value={readers.connections + readers.keys}>
-                {readersText(readers)}
+            <Tile label="Streams open now" value={streams}>
+                {streams === 0 ? 'No SDK is listening for changes' : 'SDKs listening for changes'}
             </Tile>
             <Tile label="Open drafts" value={drafts.count}>
                 {draftsText(drafts.count, drafts.first)}

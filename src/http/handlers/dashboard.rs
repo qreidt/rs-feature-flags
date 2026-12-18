@@ -1,9 +1,11 @@
 use laravel::inertia::{self, Page, props};
 use laravel::pagination::{self, Paginator};
 use laravel::prelude::*;
+use laravel::task;
 use serde::Serialize;
 
 use crate::actions::dashboard::{EnvironmentDetails, FlagRow, FlagStates, WebhookRow};
+use crate::actions::reader_usage::Traffic;
 use crate::models::{User, WebhookPolicy};
 
 const PER_PAGE: u64 = 50;
@@ -27,15 +29,16 @@ pub async fn show(user: Authenticated<User>, Query(filter): Query<DashboardFilte
     } else {
         None
     };
-    let states = FlagStates::load().await?;
+    let (states, traffic) = task::try_join!(FlagStates::load(), Traffic::load())?;
     let total_flags = states.total();
-    let environments = states.summaries(webhooks.as_deref().unwrap_or_default());
+    let environments = states.summaries(webhooks.as_deref().unwrap_or_default(), &traffic);
     let shown = states.pick(filter.environment.as_deref());
     let environment = shown.map(|index| states.environments[index].clone());
     let details = match &environment {
-        Some(environment) => Some(EnvironmentDetails::load(environment).await?),
+        Some(environment) => Some(EnvironmentDetails::load(environment, &traffic).await?),
         None => None,
     };
+    let hourly = environment.as_ref().map(|environment| traffic.hourly_in(environment));
     let (tiles, readers) = details.map(|details| (details.tiles, details.readers)).unzip();
     let webhooks = webhooks.map(|webhooks| {
         let hearing = |webhook: &WebhookRow| environment.as_ref().is_some_and(|shown| webhook.hears(shown));
@@ -51,6 +54,7 @@ pub async fn show(user: Authenticated<User>, Query(filter): Query<DashboardFilte
             environment,
             total_flags,
             tiles,
+            hourly,
             readers,
             flags,
             filter,

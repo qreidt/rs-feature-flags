@@ -1,7 +1,15 @@
 import clsx from 'clsx';
 import { Badge } from '@/components/catalyst/badge';
 import { Link } from '@/components/catalyst/link';
-import type { EnvironmentSummary } from '@/types';
+import { compact, healthLabel } from '@/lib/dashboard';
+import type { EnvironmentHealth, EnvironmentSummary } from '@/types';
+
+const healthColors: Record<EnvironmentHealth, 'red' | 'amber' | 'zinc' | 'green'> = {
+    failing: 'red',
+    quiet: 'amber',
+    no_readers: 'zinc',
+    healthy: 'green',
+};
 
 type EnvironmentCardsProps = {
     environments: EnvironmentSummary[];
@@ -37,15 +45,25 @@ export function EnvironmentCards({ environments, current, totalFlags, href }: En
                                         {environment.key}
                                     </span>
                                     <span className="flex shrink-0 gap-1.5">
-                                        {environment.failing && <Badge color="red">Failing</Badge>}
+                                        <Badge color={healthColors[environment.health]}>
+                                            {healthLabel(environment.health)}
+                                        </Badge>
                                         {environment.protected && <Badge>Protected</Badge>}
                                     </span>
                                 </span>
-                                <span className="text-sm/5 text-zinc-500 dark:text-zinc-400">
-                                    <span className="text-lg/6 font-semibold text-zinc-950 tabular-nums dark:text-white">
-                                        {environment.flags_on}
-                                    </span>{' '}
-                                    of {totalFlags} on
+                                <span className="flex flex-wrap gap-x-5 gap-y-1 text-sm/5 text-zinc-500 dark:text-zinc-400">
+                                    <span>
+                                        <span className="text-lg/6 font-semibold text-zinc-950 tabular-nums dark:text-white">
+                                            {environment.flags_on}
+                                        </span>{' '}
+                                        of {totalFlags} on
+                                    </span>
+                                    <span>
+                                        <span className="text-lg/6 font-semibold text-zinc-950 tabular-nums dark:text-white">
+                                            {compact(environment.requests_24h)}
+                                        </span>{' '}
+                                        requests in 24h
+                                    </span>
                                 </span>
                             </Link>
                         </li>

@@ -5,6 +5,8 @@ use laravel::task;
 use laravel::time::Timestamp;
 use serde::Serialize;
 
+use crate::actions::open_streams;
+use crate::actions::reader_usage::{ReaderId, Traffic};
 use crate::actions::revisions;
 use crate::jobs::retry_after;
 use crate::models::{
@@ -108,8 +110,22 @@ pub struct EnvironmentSummary {
     pub flags_on: usize,
     /// The flags in a partial rollout here.
     pub partial: usize,
-    /// A webhook that hears it is failing. Always false for those who can't see webhooks.
-    pub failing: bool,
+    /// The requests its SDK connections and API keys made in the last 24 hours.
+    pub requests_24h: i64,
+    pub health: Health,
+}
+
+/// The chip on an environment's card, the first that holds.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Health {
+    /// A webhook that hears it is failing. Only for those who can see webhooks.
+    Failing,
+    /// No SDK connection or API key reads it.
+    NoReaders,
+    /// Its readers made no request in the last 24 hours.
+    Quiet,
+    Healthy,
 }
 
 /// Every flag's live state in every environment, newest update first, as `/flags` lists them.
@@ -173,12 +189,25 @@ impl FlagStates {
     }
 
     /// Each environment's card. `webhooks` are the ones the user can see.
-    pub fn summaries(&self, webhooks: &[WebhookRow]) -> Vec<EnvironmentSummary> {
+    pub fn summaries(&self, webhooks: &[WebhookRow], traffic: &Traffic) -> Vec<EnvironmentSummary> {
         self.environments
             .iter()
             .enumerate()
             .map(|(index, environment)| {
                 let states = || self.flags.iter().map(|(_, states)| states[index]);
+                let failing = webhooks
+                    .iter()
+                    .any(|webhook| webhook.hears(environment) && webhook.status.is_failing());
+                let requests_24h = traffic.requests_in(environment);
+                let health = if failing {
+                    Health::Failing
+                } else if traffic.readers_in(environment) == 0 {
+                    Health::NoReaders
+                } else if requests_24h == 0 {
+                    Health::Quiet
+                } else {
+                    Health::Healthy
+                };
 
                 EnvironmentSummary {
                     key: environment.key.clone(),
@@ -186,9 +215,8 @@ impl FlagStates {
                     protected: environment.protected,
                     flags_on: states().filter(|&state| state != State::Off).count(),
                     partial: states().filter(|state| matches!(state, State::Rollout { .. })).count(),
-                    failing: webhooks
-                        .iter()
-                        .any(|webhook| webhook.hears(environment) && webhook.status.is_failing()),
+                    requests_24h,
+                    health,
                 }
             })
             .collect()
@@ -244,9 +272,6 @@ fn elsewhere(environments: &[Environment], states: &[State], shown: usize) -> Ve
     groups
 }
 
-/// How many publishes Last publish looks back through.
-const RECENT_PUBLISHES: u64 = 20;
-
 /// What the dashboard shows about the environment picked, beyond its flags.
 pub struct EnvironmentDetails {
     pub tiles: Tiles,
@@ -254,29 +279,24 @@ pub struct EnvironmentDetails {
 }
 
 impl EnvironmentDetails {
-    pub async fn load(environment: &Environment) -> laravel::Result<Self> {
-        let (drafts, last_publish, readers) = task::try_join!(
+    pub async fn load(environment: &Environment, traffic: &Traffic) -> laravel::Result<Self> {
+        let (drafts, streams_open, readers) = task::try_join!(
             open_drafts(environment),
-            last_publish(environment),
-            readers(environment),
+            open_streams::count_in(environment),
+            readers(environment, traffic),
         )?;
-        let tiles = Tiles {
-            drafts,
-            last_publish,
-            readers: ReaderCounts::of(&readers),
-        };
+        let tiles = Tiles { drafts, streams_open };
 
         Ok(Self { tiles, readers })
     }
 }
 
-/// The numbers above the flags. Flags on comes from the environment's card.
+/// The numbers above the flags that the environment's card and the hourly line don't give.
 #[derive(Serialize)]
 pub struct Tiles {
     pub drafts: OpenDrafts,
-    /// `None` when none of the last 20 publishes reached the environment.
-    pub last_publish: Option<Publish>,
-    pub readers: ReaderCounts,
+    /// Across every server process.
+    pub streams_open: i64,
 }
 
 /// An app or backend that reads the environment's flags.
@@ -289,7 +309,9 @@ pub struct Reader {
     pub prefix: Option<String>,
     /// The project it's limited to, if any.
     pub project: Option<Project>,
-    pub created_at: Timestamp,
+    pub requests_24h: i64,
+    /// Its newest request, `None` before the first.
+    pub last_used_at: Option<Timestamp>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -313,31 +335,6 @@ pub struct OpenDraft {
     /// `None` once the user who opened it is removed.
     pub by: Option<String>,
     pub opened_at: Timestamp,
-}
-
-#[derive(Serialize)]
-pub struct Publish {
-    pub flag: String,
-    /// `None` once the user who published it is removed.
-    pub by: Option<String>,
-    pub at: Option<Timestamp>,
-}
-
-#[derive(Serialize)]
-pub struct ReaderCounts {
-    pub connections: usize,
-    pub keys: usize,
-}
-
-impl ReaderCounts {
-    fn of(readers: &[Reader]) -> Self {
-        let count = |kind| readers.iter().filter(|reader| reader.kind == kind).count();
-
-        Self {
-            connections: count(ReaderKind::SdkConnection),
-            keys: count(ReaderKind::ApiKey),
-        }
-    }
 }
 
 async fn open_drafts(environment: &Environment) -> laravel::Result<OpenDrafts> {
@@ -366,31 +363,6 @@ async fn open_drafts(environment: &Environment) -> laravel::Result<OpenDrafts> {
     })
 }
 
-/// The newest publish that changed the environment. Each publish is compared with the one before
-/// it, so a publish that changed only other environments is passed over.
-async fn last_publish(environment: &Environment) -> laravel::Result<Option<Publish>> {
-    let published = FlagRevision::query()
-        .filter(FlagRevision::status.eq(RevisionStatus::Published) & FlagRevision::published_at.is_not_null())
-        .with((FlagRevision::flag, FlagRevision::publisher))
-        .order_by(FlagRevision::published_at.desc())
-        .order_by(FlagRevision::id.desc())
-        .limit(RECENT_PUBLISHES)
-        .get()
-        .await?;
-
-    for revision in published {
-        if reaches(&revision, environment).await? {
-            return Ok(Some(Publish {
-                flag: revision.flag.key.clone(),
-                by: revision.publisher.as_ref().map(|user| user.name.clone()),
-                at: revision.published_at,
-            }));
-        }
-    }
-
-    Ok(None)
-}
-
 async fn reaches(revision: &FlagRevision, environment: &Environment) -> laravel::Result<bool> {
     let review = revisions::review(&revision.flag, revision).await?;
 
@@ -398,7 +370,7 @@ async fn reaches(revision: &FlagRevision, environment: &Environment) -> laravel:
 }
 
 /// The environment's SDK connections, then its API keys, each by name.
-async fn readers(environment: &Environment) -> laravel::Result<Vec<Reader>> {
+async fn readers(environment: &Environment, traffic: &Traffic) -> laravel::Result<Vec<Reader>> {
     let (connections, keys) = task::try_join!(
         SdkConnection::query()
             .filter(SdkConnection::environment_id.eq(environment.id))
@@ -418,16 +390,18 @@ async fn readers(environment: &Environment) -> laravel::Result<Vec<Reader>> {
         id: connection.id,
         prefix: None,
         project: connection.project.as_ref().cloned(),
+        requests_24h: traffic.requests_of(ReaderId::SdkConnection(connection.id)),
+        last_used_at: connection.last_used_at,
         name: connection.name,
-        created_at: connection.created_at,
     });
     let keys = keys.into_iter().map(|key| Reader {
         kind: ReaderKind::ApiKey,
         id: key.id,
         prefix: Some(key.prefix),
         project: key.project.as_ref().cloned(),
+        requests_24h: traffic.requests_of(ReaderId::ApiKey(key.id)),
+        last_used_at: key.last_used_at,
         name: key.name,
-        created_at: key.created_at,
     });
 
     Ok(connections.chain(keys).collect())
