@@ -21,8 +21,9 @@ pub struct DeliverWebhook {
     pub body: String,
 }
 
-/// The wait after a failed attempt, or `None` once the fifth has failed.
-fn retry_after(attempt: u32) -> Option<Span> {
+/// The wait after a failed attempt, or `None` once the fifth has failed. The dashboard reads it
+/// to say when a failing webhook tries again.
+pub fn retry_after(attempt: u32) -> Option<Span> {
     match attempt {
         1 => Some(1.minutes()),
         2 => Some(5.minutes()),

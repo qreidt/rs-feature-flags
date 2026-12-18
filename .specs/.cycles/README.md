@@ -890,7 +890,7 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   folder [cqr-259-stream-payload-changes/](./cqr-259-stream-payload-changes/).
   Stream payload changes at `GET /api/sdk/{client_key}/stream`, step 1 of 4 for
   feature 11.
-  **Status: in review** as PR #58 on 2026-12-11, branch `feat/stream-payload-changes`, cut from
+  **Status: implemented** on 2026-12-11, merged into `main` as PR #58 on 2026-12-11, branch `feat/stream-payload-changes`, cut from
   `main` after feature 10 merged. No question round. Built per
   [plan.md](./cqr-259-stream-payload-changes/plan.md): `payload` and `etag` split out
   of the payload handler, the `PayloadWatch` singleton and its once-a-second
@@ -903,7 +903,7 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
 - [CQR-260](https://linear.app/cqr/issue/CQR-260/subscribe-to-changes-in-the-sdk-client),
   folder [cqr-260-sdk-subscribe-to-changes/](./cqr-260-sdk-subscribe-to-changes/).
   Subscribe to changes in the SDK client, step 2 of 4 for feature 11.
-  **Status: in review** as PR #59 on 2026-12-11, branch `feat/sdk-subscribe-to-changes`, cut
+  **Status: implemented** on 2026-12-11, merged into `main` as PR #59 on 2026-12-11, branch `feat/sdk-subscribe-to-changes`, cut
   from `feat/stream-payload-changes`. No question round. Built per
   [plan.md](./cqr-260-sdk-subscribe-to-changes/plan.md): `streaming` and an injectable
   `EventSource`, `update` holding the body's text and the ETag, `refresh` past the
@@ -917,7 +917,7 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
 - [CQR-261](https://linear.app/cqr/issue/CQR-261/add-webhooks-at-webhooks),
   folder [cqr-261-add-webhooks/](./cqr-261-add-webhooks/).
   Add webhooks at `/webhooks`, step 3 of 4 for feature 11.
-  **Status: in review** as PR #60 on 2026-12-11, branch `feat/add-webhooks`, cut from
+  **Status: implemented** on 2026-12-11, merged into `main` as PR #60 on 2026-12-11, branch `feat/add-webhooks`, cut from
   `feat/sdk-subscribe-to-changes`. No question round. Built per
   [plan.md](./cqr-261-add-webhooks/plan.md): the `webhooks` table and `Webhook` with an
   encrypted `whsec_` secret, admin-only list, create, page, edit, delete and Rotate,
@@ -932,7 +932,7 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
 - [CQR-262](https://linear.app/cqr/issue/CQR-262/deliver-webhooks-with-signatures-and-retries),
   folder [cqr-262-deliver-webhooks/](./cqr-262-deliver-webhooks/).
   Deliver webhooks with signatures and retries, step 4 of 4 for feature 11.
-  **Status: in review** as PR #61 on 2026-12-11, branch `feat/deliver-webhooks`, cut from
+  **Status: implemented** on 2026-12-11, merged into `main` as PR #61 on 2026-12-11, branch `feat/deliver-webhooks`, cut from
   `feat/add-webhooks`. No question round. Built per
   [plan.md](./cqr-262-deliver-webhooks/plan.md): the `webhook_deliveries` table, the
   Standard Webhooks signature, the `DeliverWebhook` job with its 1-minute, 5-minute,
@@ -947,7 +947,7 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
 - [CQR-263](https://linear.app/cqr/issue/CQR-263/group-the-sidebar-and-add-a-top-bar),
   folder [cqr-263-group-the-sidebar-and-add-a-top-bar/](./cqr-263-group-the-sidebar-and-add-a-top-bar/).
   Group the sidebar and add a top bar, step 1 of 9 for the redesign.
-  **Status: in review** as PR #62 on 2026-12-16, branch `feat/group-sidebar-and-top-bar`,
+  **Status: implemented** on 2026-12-16, merged into `main` as PR #62 on 2026-12-17, branch `feat/group-sidebar-and-top-bar`,
   cut from `main`. No question round. Built per
   [plan.md](./cqr-263-group-the-sidebar-and-add-a-top-bar/plan.md): the sidebar's groups as
   data in `lib/navigation.ts`, the app's own frame in place of the kit's `SidebarLayout`,
@@ -960,7 +960,7 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
 - [CQR-264](https://linear.app/cqr/issue/CQR-264/put-every-list-in-a-card),
   folder [cqr-264-put-every-list-in-a-card/](./cqr-264-put-every-list-in-a-card/).
   Put every list in a card, step 2 of 9 for the redesign.
-  **Status: in review** as PR #63 on 2026-12-16, branch `feat/lists-in-cards`, cut from
+  **Status: implemented** on 2026-12-16, merged into `main` as PR #63 on 2026-12-17, branch `feat/lists-in-cards`, cut from
   `feat/group-sidebar-and-top-bar`. No question round. Built per
   [plan.md](./cqr-264-put-every-list-in-a-card/plan.md): `Card` and `TableCard` on the kit's
   `bleed` table, `PageHeader` with a line per page, and the nine lists on both. No new
@@ -970,7 +970,7 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
 - [CQR-265](https://linear.app/cqr/issue/CQR-265/search-flags-and-list-the-ones-with-drafts),
   folder [cqr-265-search-flags-and-list-drafts/](./cqr-265-search-flags-and-list-drafts/).
   Search flags and list the ones with drafts, step 3 of 9 for the redesign.
-  **Status: in review** as PR #64 on 2026-12-16, branch `feat/search-flags`, cut from
+  **Status: implemented** on 2026-12-16, merged into `main` as PR #64 on 2026-12-17, branch `feat/search-flags`, cut from
   `feat/lists-in-cards`. No question round. Built per
   [plan.md](./cqr-265-search-flags-and-list-drafts/plan.md): two filters and two counts in
   `flags::index`, the new columns, `LinkTabs`, and a paginator that keeps a list's filters.
@@ -979,7 +979,7 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
 - [CQR-266](https://linear.app/cqr/issue/CQR-266/give-the-flag-page-four-tabs),
   folder [cqr-266-give-the-flag-page-four-tabs/](./cqr-266-give-the-flag-page-four-tabs/).
   Give the flag page four tabs, step 4 of 9 for the redesign.
-  **Status: in review** as PR #65 on 2026-12-16, branch `feat/flag-page-tabs`, cut from
+  **Status: implemented** on 2026-12-16, merged into `main` as PR #65 on 2026-12-17, branch `feat/flag-page-tabs`, cut from
   `feat/search-flags`. No question round. Built per
   [plan.md](./cqr-266-give-the-flag-page-four-tabs/plan.md) in three slices: the shared
   header, Review at `/draft`, and Test at `/evaluations/create`. 505 Rust tests, 367
@@ -989,7 +989,7 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   folder
   [cqr-267-show-environments-and-rules-as-cards/](./cqr-267-show-environments-and-rules-as-cards/).
   Show environments and rules as cards, step 5 of 9 for the redesign.
-  **Status: in review** as PR #66 on 2026-12-16, branch `feat/rules-as-cards`, cut from
+  **Status: implemented** on 2026-12-16, merged into `main` as PR #66 on 2026-12-17, branch `feat/rules-as-cards`, cut from
   `feat/flag-page-tabs`. No question round. Built per
   [plan.md](./cqr-267-show-environments-and-rules-as-cards/plan.md) in three slices: the two
   cards, the rule cards, and the New and Edited marks. No backend change. 505 Rust tests,
@@ -999,7 +999,7 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   folder
   [cqr-268-change-the-default-value-from-the-flag-page/](./cqr-268-change-the-default-value-from-the-flag-page/).
   Change the default value from the flag page, step 6 of 9 for the redesign.
-  **Status: in review** as PR #67 on 2026-12-16, branch
+  **Status: implemented** on 2026-12-16, merged into `main` as PR #67 on 2026-12-17, branch
   `feat/default-value-on-the-flag-page`, cut from `feat/rules-as-cards`. No question round.
   Built per [plan.md](./cqr-268-change-the-default-value-from-the-flag-page/plan.md) in two
   slices: the new route and control, then the details form without it. 507 Rust tests, 394
@@ -1007,8 +1007,7 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   [tasks.md](./cqr-268-change-the-default-value-from-the-flag-page/tasks.md).
 - [CQR-269](https://linear.app/cqr/issue/CQR-269/add-and-edit-rules-in-a-dialog), folder
   [cqr-269-add-and-edit-rules-in-a-dialog/](./cqr-269-add-and-edit-rules-in-a-dialog/).
-  Add and edit rules in a dialog, step 7 of 9 for the redesign. **Status: in review** as
-  PR #68 on 2026-12-16, branch `feat/rule-dialog`, cut from
+  Add and edit rules in a dialog, step 7 of 9 for the redesign. **Status: implemented** on 2026-12-16, merged into `main` as PR #68 on 2026-12-17, branch `feat/rule-dialog`, cut from
   `feat/default-value-on-the-flag-page`. No question round. Built per
   [plan.md](./cqr-269-add-and-edit-rules-in-a-dialog/plan.md) in two slices: every saved
   group on the flag page, then the dialog in place of the two pages. 502 Rust tests, 394
@@ -1016,16 +1015,27 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   [tasks.md](./cqr-269-add-and-edit-rules-in-a-dialog/tasks.md).
 - [CQR-270](https://linear.app/cqr/issue/CQR-270/review-a-draft-in-two-columns), folder
   [cqr-270-review-a-draft-in-two-columns/](./cqr-270-review-a-draft-in-two-columns/).
-  Review a draft in two columns, step 8 of 9 for the redesign. **Status: in review** as
-  PR #69 on 2026-12-16, branch `feat/two-column-review`, cut from `feat/rule-dialog`. No
+  Review a draft in two columns, step 8 of 9 for the redesign. **Status: implemented** on 2026-12-16, merged into `main` as PR #69 on 2026-12-17, branch `feat/two-column-review`, cut from `feat/rule-dialog`. No
   question round. Built per
   [plan.md](./cqr-270-review-a-draft-in-two-columns/plan.md) in two slices: how the changes
   read, then the Publish panel and the activity. 505 Rust tests, 419 Vitest. All seven gates
   pass. Tasks in [tasks.md](./cqr-270-review-a-draft-in-two-columns/tasks.md).
 - [CQR-271](https://linear.app/cqr/issue/CQR-271/lay-out-test-and-history), folder
   [cqr-271-lay-out-test-and-history/](./cqr-271-lay-out-test-and-history/).
-  Lay out Test and History, step 9 of 9 for the redesign. **Status: in review** as PR #70 on
-  2026-12-17, branch `feat/test-and-history-layout`, cut from `feat/two-column-review`. No
+  Lay out Test and History, step 9 of 9 for the redesign. **Status: implemented** on 2026-12-17, merged into `main` as PR #70 on 2026-12-17, branch `feat/test-and-history-layout`, cut from `feat/two-column-review`. No
   question round. Built per [plan.md](./cqr-271-lay-out-test-and-history/plan.md) in two slices, one per tab. No backend
   change. 505 Rust tests, 419 Vitest. All seven gates pass. Tasks in
   [tasks.md](./cqr-271-lay-out-test-and-history/tasks.md).
+- No Linear issue yet, folder [dashboard/](./dashboard/). Build the dashboard, board E of the
+  [dashboard plan](../features/admin-ui/dashboard.md), in seven steps over two stages.
+  **Status: in review** as PR #71 on 2026-12-17, branch `feat/dashboard`, cut from `main` at
+  `39a7d79`. No question round. Built per [plan.md](./dashboard/plan.md), a commit per step.
+  Stage 1 added the environment cards, the flags table, the tiles, Who reads it and the
+  admins' Webhooks card. Stage 2 added request counting in `reader_usage`, open streams in
+  `open_streams`, and the traffic on the page. As-built deltas: the second tile reads
+  "Requests, 24 hours", since it counts API key evaluations too; a reader's created date
+  left the card; `open_streams` has no model; streams count for 30 seconds, as planned,
+  after D6 first used a minute. 22 Rust tests in `tests/dashboard.rs`, 4 more in
+  `tests/sdk_payloads.rs`, 2 in `tests/api_evaluations.rs` and 3 in `tests/sdk_streams.rs`,
+  536 in all; 76 Vitest rows, 495 in all. All seven gates pass. Tasks in
+  [tasks.md](./dashboard/tasks.md).

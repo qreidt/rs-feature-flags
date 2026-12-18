@@ -1,11 +1,12 @@
-use std::collections::BTreeSet;
-use std::sync::Arc;
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use laravel::cache;
 use laravel::container::singleton;
 use laravel::event::{Event, listener};
 use laravel::model::{Created, Deleted, Updated};
 use laravel::prelude::*;
+use laravel::str;
 use tokio::sync::watch;
 
 use crate::models::{Environment, Flag, FlagEnvironment, SavedGroup, SdkConnection, TargetingRule};
@@ -36,22 +37,72 @@ pub struct Snapshot {
 
 /// Wakes this process's open payload streams. The cache store can be the database, which can't
 /// push, so one tick reads it for every stream instead of each stream polling on its own.
-pub struct PayloadWatch(watch::Sender<Snapshot>);
+pub struct PayloadWatch {
+    sender: watch::Sender<Snapshot>,
+    /// Names this process's rows in `open_streams`.
+    process: String,
+    open: Arc<Mutex<BTreeMap<u64, usize>>>,
+}
 
 impl PayloadWatch {
     pub fn subscribe(&self) -> watch::Receiver<Snapshot> {
-        self.0.subscribe()
+        self.sender.subscribe()
     }
 
-    /// How many streams are open in this process.
+    /// How many streams are listening in this process.
     pub fn streams(&self) -> usize {
-        self.0.receiver_count()
+        self.sender.receiver_count()
     }
+
+    /// Counts a stream open on the connection until the returned guard drops.
+    pub fn open(&self, connection_id: u64) -> OpenStream {
+        *lock(&self.open).entry(connection_id).or_default() += 1;
+
+        OpenStream {
+            open: Arc::clone(&self.open),
+            connection_id,
+        }
+    }
+
+    /// This process's open streams per connection, leaving out connections with none.
+    pub fn open_counts(&self) -> BTreeMap<u64, usize> {
+        lock(&self.open).clone()
+    }
+
+    pub fn process(&self) -> &str {
+        &self.process
+    }
+}
+
+/// One open stream, counted until it drops.
+pub struct OpenStream {
+    open: Arc<Mutex<BTreeMap<u64, usize>>>,
+    connection_id: u64,
+}
+
+impl Drop for OpenStream {
+    fn drop(&mut self) {
+        let mut open = lock(&self.open);
+        if let Some(streams) = open.get_mut(&self.connection_id) {
+            *streams -= 1;
+            if *streams == 0 {
+                open.remove(&self.connection_id);
+            }
+        }
+    }
+}
+
+fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 #[singleton]
 async fn payload_watch() -> laravel::Result<PayloadWatch> {
-    Ok(PayloadWatch(watch::Sender::new(Snapshot::default())))
+    Ok(PayloadWatch {
+        sender: watch::Sender::new(Snapshot::default()),
+        process: str::random(16),
+        open: Arc::default(),
+    })
 }
 
 /// The `watch-sdk-payloads` tick. It sends on every run, changed or not, so each stream also
@@ -63,7 +114,7 @@ pub async fn watch(payloads: Inject<PayloadWatch>) -> laravel::Result<()> {
 
     let version = version().await?;
     let connections = SdkConnection::query().pluck(SdkConnection::id).await?;
-    payloads.0.send_replace(Snapshot {
+    payloads.sender.send_replace(Snapshot {
         version,
         connections: Arc::new(connections.into_iter().collect()),
     });

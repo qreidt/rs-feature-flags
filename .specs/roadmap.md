@@ -1,6 +1,6 @@
 # Roadmap spec
 
-Snapshot date: 2026-12-16. The Linear project
+Snapshot date: 2026-12-17. The Linear project
 [rs-feature-flags](https://linear.app/cqr/project/rs-feature-flags-d369576b8d31) (P-CQR-5)
 has one milestone per phase. Technical tickets are created under a milestone when work on
 that phase starts.
@@ -96,8 +96,9 @@ an Enabled switch and an encrypted signing secret to copy or rotate (CQR-261).
 Publishes and saved group changes reach them as signed, retried deliveries, listed on
 the webhook's page beside Send test (CQR-262). That completes v2 · Team features.
 
-The Redesign milestone comes before Later · Experimentation and adds no feature. Its
-nine stacked tickets, CQR-263 to CQR-271, give the admin a grouped sidebar with a top
+The Redesign milestone came before Later · Experimentation and added no feature. Its
+nine stacked tickets, CQR-263 to CQR-271, squash-merged into `main` as PRs #62 to #70 on
+2026-12-17, give the admin a grouped sidebar with a top
 bar, lists in cards, and a flag page split into Overview, Review, Test and History. The
 [redesign plan](./features/admin-ui/redesign.md) holds the decisions. The sidebar is in
 groups, and a top bar holds breadcrumbs and the account menu (CQR-263). The nine lists
@@ -109,13 +110,27 @@ a dialog (CQR-269). The review shows what differs in color, with Publish in a se
 column (CQR-270). Test shows its results beside the attributes, and History lists
 revisions beside the recent changes (CQR-271).
 
+The Dashboard milestone comes next, also before Later · Experimentation. It adds no
+roadmap feature, and neither it nor its tickets exist in Linear yet. Its seven steps are
+in review as PR #71, on `feat/dashboard`, in the cycle [`dashboard`](./.cycles/dashboard/). The dashboard
+is now board E of the
+[Dashboard alternatives](https://claude.ai/artifact/WJhbemALDMaNY988MxXG1X) canvas. It shows one
+environment at a time, picked from cards that show its flags on, its requests in 24 hours
+and a health chip. Four tiles count its flags on, its requests, its open streams and its open
+drafts. Its flags show how each one differs elsewhere, and a chart draws its requests per
+hour. Side cards list its readers with their traffic and, for admins, its webhooks. Requests
+count per SDK connection and API key in a `reader_usage` table, and open streams in an
+`open_streams` table. The [dashboard plan](./features/admin-ui/dashboard.md) holds the
+decisions and the as-built notes.
+
 ## Milestones
 
 | Milestone               | Features                                                                                                   | Status  |
 |-------------------------|------------------------------------------------------------------------------------------------------------|---------|
 | v1 · Core               | 1 Feature flags, 2 Environments, 3 Targeting rules, 4 Percentage rollouts, 5 SDK connections, 6 Server-side evaluation API | done |
 | v2 · Team features      | 7 Projects and roles, 8 Revisions and audit log, 9 Saved groups, 10 Attribute schema, 11 Live updates      | done |
-| Redesign                | No new feature: the admin's frame, lists and flag page                                                     | ticketed, CQR-263 to CQR-271 |
+| Redesign                | No new feature: the admin's frame, lists and flag page                                                     | done, merged as PRs #62 to #70 |
+| Dashboard               | No new feature: the dashboard, then usage tracking for its traffic                                         | in review, PR #71, not in Linear yet |
 | Later · Experimentation | 12 A/B experiments, 13 Event ingestion, 14 Stats engine, 15 Scheduled and prerequisite rules, 16 Management API and stale flags | planned |
 
 [product.md](./product.md) describes each feature.
@@ -312,20 +327,36 @@ schedule and the webhook pages.
 ## Redesign
 
 Nine stacked tickets, each PR against the previous ticket's branch, the first against
-`main`. The [canvas](https://claude.ai/artifact/HYtN72hrc6KBjAqiaWQtp2) sketches the
+`main`, all squash-merged into `main` on 2026-12-17. The [canvas](https://claude.ai/artifact/HYtN72hrc6KBjAqiaWQtp2) sketches the
 pages, and the [redesign plan](./features/admin-ui/redesign.md) holds the decisions.
 
 | Ticket  | Step                                                     | Status                    |
 |---------|----------------------------------------------------------|---------------------------|
-| CQR-263 | Group the sidebar and add a top bar                      | in review, PR #62, cycle `cqr-263-group-the-sidebar-and-add-a-top-bar` |
-| CQR-264 | Put every list in a card                                 | in review, PR #63, cycle `cqr-264-put-every-list-in-a-card` |
-| CQR-265 | Search flags and list the ones with drafts               | in review, PR #64, cycle `cqr-265-search-flags-and-list-drafts` |
-| CQR-266 | Give the flag page four tabs                             | in review, PR #65, cycle `cqr-266-give-the-flag-page-four-tabs` |
-| CQR-267 | Show environments and rules as cards                     | in review, PR #66, cycle `cqr-267-show-environments-and-rules-as-cards` |
-| CQR-268 | Change the default value from the flag page              | in review, PR #67, cycle `cqr-268-change-the-default-value-from-the-flag-page` |
-| CQR-269 | Add and edit rules in a dialog                           | in review, PR #68, cycle `cqr-269-add-and-edit-rules-in-a-dialog` |
-| CQR-270 | Review a draft in two columns                            | in review, PR #69, cycle `cqr-270-review-a-draft-in-two-columns` |
-| CQR-271 | Lay out Test and History                                 | in review, PR #70, cycle `cqr-271-lay-out-test-and-history` |
+| CQR-263 | Group the sidebar and add a top bar                      | done, merged as PR #62, cycle `cqr-263-group-the-sidebar-and-add-a-top-bar` |
+| CQR-264 | Put every list in a card                                 | done, merged as PR #63, cycle `cqr-264-put-every-list-in-a-card` |
+| CQR-265 | Search flags and list the ones with drafts               | done, merged as PR #64, cycle `cqr-265-search-flags-and-list-drafts` |
+| CQR-266 | Give the flag page four tabs                             | done, merged as PR #65, cycle `cqr-266-give-the-flag-page-four-tabs` |
+| CQR-267 | Show environments and rules as cards                     | done, merged as PR #66, cycle `cqr-267-show-environments-and-rules-as-cards` |
+| CQR-268 | Change the default value from the flag page              | done, merged as PR #67, cycle `cqr-268-change-the-default-value-from-the-flag-page` |
+| CQR-269 | Add and edit rules in a dialog                           | done, merged as PR #68, cycle `cqr-269-add-and-edit-rules-in-a-dialog` |
+| CQR-270 | Review a draft in two columns                            | done, merged as PR #69, cycle `cqr-270-review-a-draft-in-two-columns` |
+| CQR-271 | Lay out Test and History                                 | done, merged as PR #70, cycle `cqr-271-lay-out-test-and-history` |
+
+## Dashboard
+
+One cycle, [`dashboard`](./.cycles/dashboard/), on `feat/dashboard`, cut from `main` at
+`39a7d79`, with a commit per step, in review as PR #71. The milestone and its tickets don't exist in Linear yet,
+so the steps keep the [dashboard plan](./features/admin-ui/dashboard.md)'s names.
+
+| Step | Goal                                   | Status |
+|------|----------------------------------------|--------|
+| D1   | Pick an environment and list its flags | built  |
+| D2   | Add the summary tiles                  | built  |
+| D3   | List who reads the environment         | built  |
+| D4   | Show the environment's webhooks        | built  |
+| D5   | Count requests per reader              | built  |
+| D6   | Count open streams                     | built  |
+| D7   | Show traffic on the dashboard          | built  |
 
 ## Roadmap risks
 

@@ -1,6 +1,6 @@
 # rs-feature-flags canonical spec
 
-Snapshot date: 2026-12-16. First snapshot 2026-12-04, seeded by the CQR-196 cycle.
+Snapshot date: 2026-12-17. First snapshot 2026-12-04, seeded by the CQR-196 cycle.
 
 This directory is the canonical product and architecture spec for `rs-feature-flags`. It
 describes what the service is meant to be, what is implemented, and what is planned.
@@ -169,8 +169,8 @@ describes what the service is meant to be, what is implemented, and what is plan
   minute, 5 minutes, 30 minutes and 2 hours, and recorded. The webhook's page lists
   the last 20 attempts and has Send test, which queues a `ping` and watches for it
   (CQR-262)
-- In progress: the Redesign milestone, CQR-263 to CQR-271, as stacked PRs, the first
-  against `main`. It adds no feature. The sidebar groups its links under Features,
+- Done: the Redesign milestone, CQR-263 to CQR-271, squash-merged into `main` as PRs #62
+  to #70 on 2026-12-17. It adds no feature. The sidebar groups its links under Features,
   Delivery and Admin, and a top bar holds breadcrumbs and the account menu on every page
   (CQR-263). The other lists sit in cards under a shared header (CQR-264). The flag list
   has a search, a Drafts tab and a count of active rules (CQR-265). A flag's page is
@@ -181,10 +181,24 @@ describes what the service is meant to be, what is implemented, and what is plan
   in a dialog, without leaving the flag page (CQR-269). The review shows what differs in
   color, with Publish in a second column (CQR-270). Test shows its results beside the
   attributes, and History lists revisions beside the recent changes (CQR-271)
+- In review as PR #71, on `feat/dashboard`: the Dashboard milestone, not in Linear yet. `/dashboard`
+  shows one environment at a time, picked from cards with its flags on, its requests in 24
+  hours and a health chip. The chip reads Failing to admins when a webhook that hears it
+  fails, No readers, Quiet after 24 hours without a request, or Healthy. Four tiles count
+  its flags on, its requests with the share answered 304, its open streams and its open
+  drafts. Its flags show their state there and how they differ elsewhere, with a switch
+  for only those that differ. A chart draws its requests per hour in the browser's time
+  zone. Who reads it lists its SDK connections and API keys with their requests and last
+  request, marked amber after 7 silent days. Admins also see its webhooks, each with the
+  status of its latest delivery. Payload requests and evaluations count per reader and hour
+  in `reader_usage`, written from memory every 10 seconds. Each server process records its
+  open streams per connection in `open_streams`. The
+  [dashboard plan](./features/admin-ui/dashboard.md) holds the decisions and the as-built
+  notes
 - Not implemented yet: the other 5 roadmap features
-- Build status, 2026-12-16, on `feat/test-and-history-layout`: `npm run types:check`,
-  `npm run check`, `npm test` (419 tests), `npm run build`, `cargo fmt --check`,
-  `cargo clippy --all-targets` and `cargo test` (505 tests) all pass
+- Build status, 2026-12-17, on `feat/dashboard`: `npm run types:check`,
+  `npm run check`, `npm test` (495 tests), `npm run build`, `cargo fmt --check`,
+  `cargo clippy --all-targets` and `cargo test` (536 tests) all pass
 
 ## Document map
 
@@ -192,13 +206,15 @@ describes what the service is meant to be, what is implemented, and what is plan
   domain glossary and the scope boundaries
 - [architecture.md](./architecture.md): the stack, the repository layout, the request
   flow, auth, data and the quality gates
-- [roadmap.md](./roadmap.md): the three milestones, the foundation tickets and the risks
+- [roadmap.md](./roadmap.md): the milestones, the foundation tickets and the risks
 - [.cycles/README.md](./.cycles/README.md): the index of work cycles, one folder per
   Linear issue
 - [features/admin-ui/README.md](./features/admin-ui/README.md): the web admin built on
   the Catalyst kit
 - [features/admin-ui/redesign.md](./features/admin-ui/redesign.md): the plan behind
   CQR-263 to CQR-271
+- [features/admin-ui/dashboard.md](./features/admin-ui/dashboard.md): the plan behind the
+  dashboard, in two stages, with its as-built notes
 
 ## Sources
 
@@ -234,6 +250,9 @@ describes what the service is meant to be, what is implemented, and what is plan
 - The [Live Updates spec](https://claude.ai/artifact/Waj1swNp7u96QSXPgCmMmX) holds the
   webhook tables, how a publish reaches streams and receivers, the stream and delivery
   formats, the retry schedule and the webhook pages behind CQR-259 to CQR-262.
+- The [Dashboard alternatives](https://claude.ai/artifact/WJhbemALDMaNY988MxXG1X) canvas
+  holds seven dashboard designs, A to G. Board E is the one the dashboard plan builds. It is
+  private to the project owner.
 
 ## Source of truth rules
 

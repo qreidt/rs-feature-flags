@@ -25,6 +25,10 @@ CQR-196 to CQR-202.
   2026-12-05 in the cycle
   [`cqr-200-build-the-app-shell-layout`](../../.cycles/cqr-200-build-the-app-shell-layout/),
   on `main` since 2026-12-05.
+- **Implemented, the dashboard cycle:** board E of the [dashboard plan](./dashboard.md) at
+  `/dashboard`, in place of the CQR-202 placeholder. Built 2026-12-17 in the cycle
+  [`dashboard`](../../.cycles/dashboard/) on `feat/dashboard`, in review as PR #71, with no
+  ticket yet.
 
 ## Goal
 
@@ -88,9 +92,12 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
 - **The user menu holds Sign out only** (CQR-200). It shows the user's initials, name
   and email, since users have no picture. Since CQR-263 it sits at the right of the top
   bar at every width, under the initials and, from `sm` up, the name.
-- **The dashboard is the home page** (CQR-202, folded into CQR-200). For now it says
-  there are no flags yet, with a button to Flags, even when flags exist (CQR-204,
-  as-built note 3).
+- **The dashboard is the home page** (CQR-202, folded into CQR-200). Since the dashboard
+  cycle it shows one environment at a time, as the [dashboard plan](./dashboard.md) says.
+  Cards pick it, four tiles count its flags on, requests, open streams and open drafts, and
+  its flags show how each differs elsewhere. A chart draws its requests per hour, Who reads
+  it lists its readers with their traffic, and admins see its webhooks. The CQR-202
+  placeholder said "No flags yet" even when flags existed. It is gone.
 - **Flags are listed at `/flags`** (CQR-204, laid out again in CQR-265). A table, newest
   update first, 50 per page, with Key, Project, Active rules, a colored Type badge,
   Default as JSON and Last updated. Active rules counts the published rules in the
@@ -536,3 +543,4 @@ Installed versions, from `package-lock.json`:
 | CQR-269 | The rule dialog on the flag page, in place of the two rule pages, implemented |
 | CQR-270 | The review in two columns, with what differs in color and the Publish panel, implemented |
 | CQR-271 | The Test tab's results card and the History list beside Recent changes, implemented |
+| D1 to D7 | The dashboard's cards, tiles, flags, chart, readers and webhooks, implemented in the `dashboard` cycle, no tickets yet |

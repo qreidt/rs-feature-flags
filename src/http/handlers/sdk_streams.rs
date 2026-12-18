@@ -13,12 +13,15 @@ pub async fn show(connection: SdkConnection) -> EventStream {
 
     EventStream::channel(async move |sender| {
         let mut connection = connection;
+        let payloads = laravel::resolve::<PayloadWatch>().await?;
+        // Held until this future ends, which it does too when the client goes away...
+        let _open = payloads.open(connection.id);
         let mut version = version().await?;
         let mut etag = current_etag(&mut connection, version).await?;
         sender.send(payload_event(&etag)).await?;
 
         // Subscribing after the first event means any change from here on moves the version.
-        let mut changes = laravel::resolve::<PayloadWatch>().await?.subscribe();
+        let mut changes = payloads.subscribe();
         while changes.changed().await.is_ok() {
             let snapshot = changes.borrow_and_update().clone();
             if !snapshot.connections.contains(&connection.id) {

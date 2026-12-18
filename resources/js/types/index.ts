@@ -366,6 +366,116 @@ export type AuditEvent = {
     created_at: string;
 };
 
+/** What a flag serves in one environment, by its live revision. */
+export type FlagState =
+    | { kind: 'off' }
+    /** `percent` is from the first rule by position that serves part of the users it matches. */
+    | { kind: 'rollout'; percent: number; count: number }
+    | { kind: 'rules'; count: number }
+    /** On with no rules, so everyone gets the default value. */
+    | { kind: 'default' };
+
+/** What the dashboard compares across environments: the switch and the rollout, not the rules. */
+export type Reach = { kind: 'off' } | { kind: 'on' } | { kind: 'percent'; percent: number };
+
+/** Other environments that read one way, where the shown one reads another. */
+export type Elsewhere = {
+    reach: Reach;
+    environments: string[];
+};
+
+/** One flag in the dashboard's table, in the environment shown. */
+export type DashboardFlag = {
+    key: string;
+    value_type: ValueType;
+    project: Project | null;
+    draft_open: boolean;
+    state: FlagState;
+    /** Empty when the flag reads the same everywhere. */
+    elsewhere: Elsewhere[];
+    updated_at: string;
+};
+
+/** One environment's card on the dashboard. */
+export type EnvironmentSummary = {
+    key: string;
+    description: string | null;
+    protected: boolean;
+    /** The flags not off here. */
+    flags_on: number;
+    /** The flags in a partial rollout here. */
+    partial: number;
+    /** The requests its SDK connections and API keys made in the last 24 hours. */
+    requests_24h: number;
+    health: EnvironmentHealth;
+};
+
+/**
+ * The chip on an environment's card, the first that holds: a webhook that hears it is failing
+ * (admins only), nothing reads it, its readers made no request in 24 hours, or all is well.
+ */
+export type EnvironmentHealth = 'failing' | 'no_readers' | 'quiet' | 'healthy';
+
+/** One hour of an environment's requests. */
+export type HourlyPoint = {
+    /** The hour's start, in UTC. */
+    hour: string;
+    requests: number;
+    /** Of those, the ones answered 304. */
+    unchanged: number;
+};
+
+/** What a webhook's latest delivery says about it. */
+export type WebhookStatus =
+    | { kind: 'healthy' }
+    | { kind: 'failing'; next_retry_at: string }
+    | { kind: 'gave_up'; attempts: number }
+    | { kind: 'disabled' }
+    | { kind: 'no_deliveries' };
+
+/** A webhook that hears the dashboard's environment, for admins. */
+export type DashboardWebhook = {
+    id: number;
+    name: string;
+    /** Null hears every environment. */
+    environment_id: number | null;
+    status: WebhookStatus;
+    /** The events sent in the last 24 hours. */
+    sent: number;
+    /** Of those, the events whose latest attempt succeeded. */
+    delivered: number;
+};
+
+/** An open draft as the dashboard's tile names it. */
+export type DraftSummary = {
+    flag: string;
+    /** Null once the user who opened it is removed. */
+    by: string | null;
+    opened_at: string;
+};
+
+/** The numbers above the dashboard's flags, for the environment shown. */
+export type DashboardTiles = {
+    /** The open drafts that would change the environment, the newest two named. */
+    drafts: { count: number; first: DraftSummary[] };
+    /** Across every server process. */
+    streams_open: number;
+};
+
+/** An app or backend that reads an environment's flags, on the dashboard. */
+export type Reader = {
+    kind: 'sdk_connection' | 'api_key';
+    id: number;
+    name: string;
+    /** An API key's prefix, null for a connection. */
+    prefix: string | null;
+    /** The project it's limited to, if any. */
+    project: Project | null;
+    requests_24h: number;
+    /** Its newest request, null before the first. */
+    last_used_at: string | null;
+};
+
 export type PaginatorLink = {
     url: string | null;
     label: string;

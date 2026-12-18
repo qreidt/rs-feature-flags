@@ -3,12 +3,14 @@ use laravel::prelude::*;
 use sha2::{Digest, Sha256};
 
 use crate::actions::flag_definitions;
+use crate::actions::reader_usage::ReaderId;
 use crate::evaluation::Payload;
 use crate::listeners::sdk_payloads;
 use crate::models::SdkConnection;
 
 /// The connection is looked up on every request, outside the cache, so a deleted key stops at once.
 pub async fn show(mut connection: SdkConnection) -> laravel::Result<Json<Payload>> {
+    ReaderId::SdkConnection(connection.id).name();
     let version = sdk_payloads::version().await?;
 
     Ok(Json(payload(&mut connection, version).await?))

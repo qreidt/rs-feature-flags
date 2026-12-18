@@ -242,6 +242,9 @@ Features 1 to 11 are **implemented** and merged (CQR-203 to CQR-262). The other 
   `flags.published`. Its **signing secret**, `whsec_` and 32 letters and digits, lets
   the receiver check that a delivery came from this server. A **delivery** is one
   attempt to post an event, kept with its status or error.
+- **Reader:** an SDK connection or an API key, the two ways an app or backend reads an
+  environment's flags. The dashboard counts each reader's requests per hour and shows its
+  last request.
 - **Revision:** a versioned set of changes to a flag, drafted then published.
 - **Experiment:** a rule that splits users across **variations** and records which one
   each user saw, an **exposure**.
