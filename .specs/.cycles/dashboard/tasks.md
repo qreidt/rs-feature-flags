@@ -52,20 +52,26 @@ same commit. Until the tickets exist, commits use `dashboard` as their scope.
     two to a row from `lg`, and move beside the flags at `2xl`.
   - Checked in the built-in browser as the admin at 1280 px dark and 375 px, with no page
     overflow. All seven gates pass, with 520 cargo tests and 451 Vitest in the repo.
-- [ ] **4. Show the environment's webhooks (D4)**
+- [x] **4. Show the environment's webhooks (D4)**
   - Write the D4 rows of `tests/dashboard.rs`, and see them fail.
   - Build approach 4, with `retry_after` made `pub`.
   - Check stage 1 in the built-in browser at 375 px and 1280 px, light and dark, as the seeded
     viewer, editor and admin.
   - Done when: all seven gates pass.
   - Commit: `feat(dashboard): show the environment's webhooks`.
-  - Progress, 2026-12-17: 5 tests in `tests/dashboard.rs` failed on the missing `webhooks`, then
+  - Result, 2026-12-17: 5 tests in `tests/dashboard.rs` failed on the missing `webhooks`, then
     passed. `lib/dashboard.test.ts` gained 13 rows for the webhook texts. Built per approach 4
     as `WebhookRow` in `src/actions/dashboard.rs`, `components/webhooks-card.tsx` and a Failing
     chip on the environment cards. All seven gates pass, with 525 cargo tests and 464 Vitest in
     the repo.
-  - Left to do: the stage 1 browser check. The seed has no webhooks, so it needs one made in the
-    app first. Tick this task once that check passes.
+  - Checked stage 1 in the built-in browser with a test webhook on development, made in the app
+    and pointed at a closed local port, then sent a test delivery. As the admin, at 375 px and
+    1280 px, light and dark: development's card shows Failing, and the Webhooks card shows
+    "0 of 1 event delivered in 24 hours" and "Next retry in 1 minute", with no page overflow. As
+    the editor and the viewer, the props have no `webhooks` key, and neither the card nor the
+    chip shows. Create flag shows for the editor only.
+  - Found in passing: `components/webhook-form.tsx` crashes when it shows "Choose at least one
+    event", because its `ErrorMessage` sits outside a `Field`. It's outside this cycle.
 - [ ] **5. Count requests per reader (D5)**
   - Write the D5 rows of `tests/sdk_payloads.rs` and `tests/api_evaluations.rs`, and see them
     fail.
