@@ -89,11 +89,20 @@ same commit. Until the tickets exist, commits use `dashboard` as their scope.
     request, so a foreign key can't fail the whole batch, and `last_used_at` is written through
     `db::table`, so no model event or `updated_at` fires.
   - Migrated the dev database, whose running server would otherwise fail on the new columns.
-- [ ] **6. Count open streams (D6)**
+- [x] **6. Count open streams (D6)**
   - Write the D6 rows of `tests/sdk_streams.rs`, and see them fail.
   - Build approach 6.
   - Done when: all seven gates pass.
   - Commit: `feat(dashboard): count open streams`.
+  - Result, 2026-12-17: 3 tests in `tests/sdk_streams.rs` failed to compile on the missing
+    action and method, then passed. Built per approach 6. All seven gates pass, with 534 cargo
+    tests and 464 Vitest in the repo. Migrated the dev database.
+  - As-built: `src/actions/open_streams.rs` holds the tick (`record`), the daily `prune` and
+    `count_in(environment)`, which D7 reads. It sums the rows written in the last minute, so a
+    process that stopped without its last tick stops counting after a minute. The table has no
+    model: only these three functions touch it, through `db::table`. `PayloadWatch::streams`
+    still counts listeners, which the watch tick and the stream tests rely on;
+    `open_counts` is the new per-connection count.
 - [ ] **7. Show traffic on the dashboard (D7)**
   - Write the D7 rows of `tests/dashboard.rs` and `lib/hourly-chart.test.ts`, and see them fail.
   - Build approach 7: the props, the two tiles, the health chips, the chart and the readers'

@@ -1,11 +1,14 @@
 use std::future::{Future, IntoFuture};
 
+use app::actions::open_streams;
 use app::listeners::sdk_payloads::{self, PayloadWatch};
 use app::models::{Environment, Flag, FlagEnvironment, Project, SdkConnection};
+use laravel::db;
 use laravel::model::{create, update};
 use laravel::task;
 use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
+use laravel::time::Timestamp;
 use serde_json::Value;
 
 const WATCH: &str = "watch-sdk-payloads";
@@ -309,6 +312,79 @@ async fn an_idle_stream_gets_a_comment_at_25_seconds(app: Application) -> larave
 
     assert_eq!(comments(&response), 1);
     assert_eq!(etags(&response).len(), 1);
+
+    Ok(())
+}
+
+const RECORD: &str = "record-open-streams";
+
+#[laravel::test]
+async fn the_open_count_rises_and_falls_with_a_stream(app: Application) -> laravel::Result<()> {
+    let (environment, connection) = connection_to("production").await?;
+
+    open(&app, &connection, async {
+        app.tick(RECORD).await?;
+        assert_eq!(open_streams::count_in(&environment).await?, 1);
+        app.travel(2.hours());
+        app.tick(WATCH).await
+    })
+    .await?;
+    app.tick(RECORD).await?;
+
+    let payloads = laravel::resolve::<PayloadWatch>().await?;
+    assert!(payloads.open_counts().is_empty());
+    assert_eq!(db::table("open_streams").count().await?, 0);
+
+    Ok(())
+}
+
+async fn open_row(
+    process: &str,
+    connection: &SdkConnection,
+    streams: i32,
+    updated_at: Timestamp,
+) -> laravel::Result<()> {
+    db::table("open_streams")
+        .insert(db::values! {
+            process: process,
+            sdk_connection_id: connection.id,
+            streams: streams,
+            updated_at: updated_at,
+        })
+        .await?;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn every_process_adds_its_streams_and_a_stale_row_is_left_out(app: Application) -> laravel::Result<()> {
+    app.freeze_second();
+    let (environment, connection) = connection_to("production").await?;
+    let (_, elsewhere) = connection_to("staging").await?;
+    let now = laravel::now().timestamp();
+    open_row("server-a", &connection, 2, now).await?;
+    open_row("server-b", &connection, 3, now).await?;
+    // A process that stopped without cleaning up...
+    open_row("server-c", &connection, 4, now - 2.minutes()).await?;
+    open_row("server-a", &elsewhere, 5, now).await?;
+
+    assert_eq!(open_streams::count_in(&environment).await?, 5);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn rows_not_updated_for_a_day_are_pruned(app: Application) -> laravel::Result<()> {
+    app.freeze_second();
+    let (_, connection) = connection_to("production").await?;
+    let now = laravel::now().timestamp();
+    open_row("gone", &connection, 1, now - 25.hours()).await?;
+    open_row("live", &connection, 1, now).await?;
+
+    open_streams::prune().await?;
+
+    let processes: Vec<String> = db::table("open_streams").pluck("process").await?;
+    assert_eq!(processes, ["live"]);
 
     Ok(())
 }
