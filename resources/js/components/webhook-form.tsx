@@ -104,7 +104,12 @@ export function WebhookForm({
                                 </CheckboxField>
                             ))}
                         </CheckboxGroup>
-                        {errors.events && <ErrorMessage>{errors.events}</ErrorMessage>}
+                        {/* Not an ErrorMessage: that needs a Field around it, and this is about all of them. */}
+                        {errors.events && (
+                            <p role="alert" className="mt-3 text-base/6 text-red-600 sm:text-sm/6 dark:text-red-500">
+                                {errors.events}
+                            </p>
+                        )}
                     </Fieldset>
                     <Fieldset className="mt-8">
                         <SwitchField>
