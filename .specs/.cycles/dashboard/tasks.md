@@ -140,7 +140,10 @@ same commit. Until the tickets exist, commits use `dashboard` as their scope.
     2026-12-17. The index also records feature 11's PRs #58 to #61 as merged on 2026-12-11,
     which it still called in review. Architecture records the webhook form's crash from task
     4 as a known gap.
-- [ ] **9. Open the PR**
+- [x] **9. Open the PR**
   - Push the branch and open a PR against `main`.
   - If the Linear tickets exist by then, link them and rename this folder after the first.
   - Commit: `docs(dashboard): hand off the cycle`.
+  - Result, 2026-12-17: pushed `feat/dashboard` and opened
+    [PR #71](https://github.com/qreidt/rs-feature-flags/pull/71) against `main`. Linear has no
+    Dashboard milestone yet, so no ticket is linked and the folder keeps its name.

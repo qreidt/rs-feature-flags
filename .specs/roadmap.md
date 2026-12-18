@@ -112,7 +112,7 @@ revisions beside the recent changes (CQR-271).
 
 The Dashboard milestone comes next, also before Later · Experimentation. It adds no
 roadmap feature, and neither it nor its tickets exist in Linear yet. Its seven steps are
-built on `feat/dashboard`, in the cycle [`dashboard`](./.cycles/dashboard/). The dashboard
+in review as PR #71, on `feat/dashboard`, in the cycle [`dashboard`](./.cycles/dashboard/). The dashboard
 is now board E of the
 [Dashboard alternatives](https://claude.ai/artifact/WJhbemALDMaNY988MxXG1X) canvas. It shows one
 environment at a time, picked from cards that show its flags on, its requests in 24 hours
@@ -130,7 +130,7 @@ decisions and the as-built notes.
 | v1 · Core               | 1 Feature flags, 2 Environments, 3 Targeting rules, 4 Percentage rollouts, 5 SDK connections, 6 Server-side evaluation API | done |
 | v2 · Team features      | 7 Projects and roles, 8 Revisions and audit log, 9 Saved groups, 10 Attribute schema, 11 Live updates      | done |
 | Redesign                | No new feature: the admin's frame, lists and flag page                                                     | done, merged as PRs #62 to #70 |
-| Dashboard               | No new feature: the dashboard, then usage tracking for its traffic                                         | built on `feat/dashboard`, not in Linear yet |
+| Dashboard               | No new feature: the dashboard, then usage tracking for its traffic                                         | in review, PR #71, not in Linear yet |
 | Later · Experimentation | 12 A/B experiments, 13 Event ingestion, 14 Stats engine, 15 Scheduled and prerequisite rules, 16 Management API and stale flags | planned |
 
 [product.md](./product.md) describes each feature.
@@ -345,7 +345,7 @@ pages, and the [redesign plan](./features/admin-ui/redesign.md) holds the decisi
 ## Dashboard
 
 One cycle, [`dashboard`](./.cycles/dashboard/), on `feat/dashboard`, cut from `main` at
-`39a7d79`, with a commit per step. The milestone and its tickets don't exist in Linear yet,
+`39a7d79`, with a commit per step, in review as PR #71. The milestone and its tickets don't exist in Linear yet,
 so the steps keep the [dashboard plan](./features/admin-ui/dashboard.md)'s names.
 
 | Step | Goal                                   | Status |

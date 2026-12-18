@@ -1,7 +1,7 @@
 # Dashboard
 
 **Implemented**, 2026-12-17, in the cycle [`dashboard`](../../.cycles/dashboard/) on
-`feat/dashboard`. No tickets exist yet. The [as-built notes](#as-built-notes) at the end say
+`feat/dashboard`, in review as PR #71. No tickets exist yet. The [as-built notes](#as-built-notes) at the end say
 where the build differs from this plan.
 
 The design is board E, "One environment in depth", on the

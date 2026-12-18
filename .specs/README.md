@@ -181,7 +181,7 @@ describes what the service is meant to be, what is implemented, and what is plan
   in a dialog, without leaving the flag page (CQR-269). The review shows what differs in
   color, with Publish in a second column (CQR-270). Test shows its results beside the
   attributes, and History lists revisions beside the recent changes (CQR-271)
-- Built, on `feat/dashboard`: the Dashboard milestone, not in Linear yet. `/dashboard`
+- In review as PR #71, on `feat/dashboard`: the Dashboard milestone, not in Linear yet. `/dashboard`
   shows one environment at a time, picked from cards with its flags on, its requests in 24
   hours and a health chip. The chip reads Failing to admins when a webhook that hears it
   fails, No readers, Quiet after 24 hours without a request, or Healthy. Four tiles count
