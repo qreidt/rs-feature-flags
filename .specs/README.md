@@ -9,7 +9,7 @@ describes what the service is meant to be, what is implemented, and what is plan
 
 - Product type: a self-hosted feature flag and experimentation service, in the spirit of
   GrowthBook
-- Backend: Laravel for Rust, crate `laravel-rust` 0.2.0, on PostgreSQL
+- Backend: Laravel for Rust, crate `laravel-rust` 0.5.0, on PostgreSQL
 - Frontend: Inertia v3, React 19, TypeScript and Tailwind CSS v4, built with Vite Plus
 - Implemented: the framework starter, with an Inertia error page, `GET /api/version`
   and a `users` table. On top of it, sign in at `/login` and sign out at

@@ -1,6 +1,6 @@
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     // Nullable, since a flag's row goes in before its first revision. No action rather than
     // restrict: it's checked at the end of the statement, so deleting a flag can cascade to the
     // revision it points at.

@@ -21,7 +21,7 @@ pub struct NewProject {
         regex(r"\A[a-z][a-z0-9_.-]*\z").message(
             "The key may only use lowercase letters, digits, dashes, underscores and dots, and must start with a letter."
         ),
-        not_one_of("create", "none").message("The keys create and none are reserved."),
+        not_one_of(["create", "none"]).message("The keys create and none are reserved."),
         unique(Project::key),
     )]
     pub key: String,
