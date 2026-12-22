@@ -4,7 +4,7 @@
 
 | Layer           | Technology                                                       | Version                                      | Status          |
 |-----------------|------------------------------------------------------------------|----------------------------------------------|-----------------|
-| Backend         | Laravel for Rust, Rust edition 2024                              | `laravel-rust` 0.2.0, features `database-postgres`, `redis`, `sqs` | implemented     |
+| Backend         | Laravel for Rust, Rust edition 2024                              | `laravel-rust` 0.5.0, features `database-postgres`, `redis`, `sqs` | implemented     |
 | Database        | PostgreSQL                                                       | `DB_CONNECTION=postgres`                     | implemented     |
 | Sessions, cache, queue | Database drivers                                          | per `.env.example`                           | implemented     |
 | Frontend bridge | Inertia v3                                                       | `@inertiajs/react` 3.8                       | implemented     |

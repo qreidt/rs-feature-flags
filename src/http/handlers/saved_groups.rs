@@ -25,7 +25,7 @@ pub struct NewSavedGroup {
         regex(r"\A[a-z][a-z0-9_.-]*\z").message(
             "The key may only use lowercase letters, digits, dashes, underscores and dots, and must start with a letter."
         ),
-        not_one_of("create").message("The key create is reserved."),
+        not_one_of(["create"]).message("The key create is reserved."),
         unique(SavedGroup::key),
     )]
     pub key: String,

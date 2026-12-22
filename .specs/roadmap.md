@@ -362,7 +362,7 @@ so the steps keep the [dashboard plan](./features/admin-ui/dashboard.md)'s names
 
 - **Experimentation is the hardest phase.** The statistics and the event volume are why
   it waits until flags work end to end.
-- **`laravel-rust` is at 0.2.0.** Framework APIs can change between minor releases. The
+- **`laravel-rust` is at 0.5.0.** Framework APIs can change between minor releases. The
   repo's `upgrading-laravel-rust` skill covers upgrades.
 
 Closed: **`motion` 15 at runtime.** CQR-200 showed the sidebar's indicator draws, and

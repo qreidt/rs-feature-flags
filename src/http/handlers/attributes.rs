@@ -26,7 +26,7 @@ pub struct NewAttribute {
         regex(r"\A[A-Za-z_][A-Za-z0-9_.-]*\z").message(
             "The key may only use letters, digits, dashes, underscores and dots, and must start with a letter or underscore."
         ),
-        not_one_of("create").message("The key create is reserved."),
+        not_one_of(["create"]).message("The key create is reserved."),
         unique(Attribute::key),
     )]
     pub key: String,

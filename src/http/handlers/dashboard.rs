@@ -17,7 +17,7 @@ const PER_PAGE: u64 = 50;
 pub struct DashboardFilter {
     #[validate(max_length(64))]
     pub environment: Option<String>,
-    #[validate(one_of("1"))]
+    #[validate(one_of(["1"]))]
     pub differs: Option<String>,
 }
 

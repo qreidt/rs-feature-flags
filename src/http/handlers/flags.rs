@@ -29,7 +29,7 @@ pub struct NewFlag {
         regex(r"\A[a-z][a-z0-9_.-]*\z").message(
             "The key may only use lowercase letters, digits, dashes, underscores and dots, and must start with a letter."
         ),
-        not_one_of("create").message("The key create is reserved."),
+        not_one_of(["create"]).message("The key create is reserved."),
         unique(Flag::key),
     )]
     pub key: String,
@@ -88,7 +88,7 @@ pub struct FlagFilter {
     pub project: Option<String>,
     #[validate(max_length(64))]
     pub search: Option<String>,
-    #[validate(one_of("draft"))]
+    #[validate(one_of(["draft"]))]
     pub status: Option<String>,
 }
 
@@ -195,7 +195,7 @@ pub async fn store(
 /// `?view=live` shows the live revision while a draft is open. Without it, a tab shows the draft.
 #[laravel::query]
 pub struct RevisionView {
-    #[validate(one_of("live"))]
+    #[validate(one_of(["live"]))]
     pub view: Option<String>,
 }
 

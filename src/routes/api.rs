@@ -26,6 +26,4 @@ pub fn routes(route: &mut Router) {
             .post("/evaluations", evaluations::store)
             .middleware(count_reader_usage);
     });
-
-    route.fallback(async || laravel::abort(404));
 }
