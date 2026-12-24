@@ -9,6 +9,14 @@ node tests/load/run.mjs --smoke   # every scenario at a tiny rate, to check that
 node tests/load/run.mjs           # the full load
 ```
 
+`--size small` and `--size medium` run the same scenarios with less:
+
+| Size | Flags | Payload reads a second | Evaluations a second | Open streams |
+|---|---|---|---|---|
+| `small` | 100 | 100 | 20 | 200 |
+| `medium` | 300 | 1,000 | 100 | 1,000 |
+| `large`, the default | 1,000 | 5,000 | 500 | 5,000 |
+
 The first run builds the image, which compiles the app from scratch. Later runs only compile what changed, and `--skip-build` uses the image as it is.
 
 Close other heavy programs first. The load generator runs on the same machine as the app, so anything else busy changes the numbers.
@@ -21,11 +29,13 @@ Close other heavy programs first. The load generator runs on the same machine as
 | PostgreSQL 18 | 2 | 2 GiB | `--db-cpus`, `--db-memory` |
 | Queue worker, one job at a time | 0.5 | 256 MiB | `--worker-cpus`, `--worker-memory`, `--worker-concurrency` |
 
-k6, the stream clients and the webhook receiver have no limits. Everything shares one Podman network. The `load` seeder fills the database with 1,000 flags in three environments.
+k6, the stream clients and the webhook receiver have no limits. Everything shares one Podman network. The `load` seeder fills the database with 1,000 flags in three environments, and the smaller sizes then drop the flags they don't use.
 
 Every container carries the label `rs-feature-flags.load`. A run removes the containers with that label when it starts and when it ends, and touches no others.
 
 ## Scenarios
+
+The loads here are the large size's.
 
 | Name | Load | Passes when |
 |---|---|---|
@@ -47,7 +57,7 @@ Each run writes `target/load/<time>/results.json`, with:
 
 - `limits`: the CPU and memory limits, read inside the containers
 - `checks`: each measured value, its limit and whether it passed
-- `usage`: each container's average CPU, peak memory, seconds throttled and times killed for memory
+- `usage`: each container's average CPU, peak memory, seconds throttled and times killed for memory, and in `series` its CPU and memory every second
 - `databaseConnections`: the most open at once
 - `slowestQueries`: the eight that took the most time in total
 

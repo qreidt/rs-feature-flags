@@ -72,3 +72,29 @@ same commit. Commits use `stress-tests` as their scope.
   - Commit: `docs(stress-tests): record the stress tests`.
   - Result, 2026-12-24: the full suite passes, 549 tests with 7 ignored, and so do the frontend's
     checks.
+- [x] **7. Compare three sizes, and record CPU and memory over time**
+  - Add `--size small|medium|large`, and save each container's CPU and memory every second.
+  - Done when: each size has a complete run with the readings in `usage.<container>.series`.
+  - Commit: `test(stress-tests): compare three sizes second by second`.
+  - Result, 2026-12-24: one complete run per size with the readings. Of the six scenarios with
+    limits, small fails one, medium three and large five.
+
+    | Scenario | Small, 100 flags | Medium, 300 flags | Large, 1,000 flags |
+    |---|---|---|---|
+    | Payloads | 100 of 100/s, p95 4.6 ms | fails: 545 of 1,000/s, p95 4.1 s | fails: 337 of 5,000/s, p95 6.7 s |
+    | Evaluations | 20 of 20/s, p95 7 ms | 100 of 100/s, p95 12 ms | fails: 52 of 500/s, killed for memory 14 times |
+    | Streams told within 5 s | 200 of 200 | 1,000 of 1,000 | fails: 26% of 5,000, the last after 16.5 s |
+    | Publish storm | 60 of 60 live | fails: 1 of 60 live | fails: 0 of 60 live |
+    | Outage | normal after 0.27 s, none lost | normal after 0.49 s, none lost | normal after 0.49 s, none lost |
+    | Slow webhook | fails: 180 s, 16 of 60 missing | fails: 178 s, 16 of 60 missing | fails: 178 s, 16 of 60 missing |
+    | Breaking point, payloads and evaluations a second | 600 and 560 | 500 and 320 | 300 and 130 |
+
+  - Task 5 read the evaluations' failure as running out of memory. The readings show that the app
+    and the database both reach their 2 CPUs within 3 seconds. The waiting requests then fill the
+    memory, so the CPU is the first limit there too.
+  - A payload read costs the app 3.0 ms of CPU with 100 flags, 3.7 with 300 and 6.1 with 1,000. So
+    about 2.7 ms of it doesn't depend on the flags, and caching the payload in memory may not save
+    that part.
+  - The first small run held 260 evaluations a second while the machine was busy with other work.
+    On an idle machine the small size held 560, and 600 when only the breaking point ran again.
+    The large size held 300 payloads and 120 to 130 evaluations in all three of its runs.

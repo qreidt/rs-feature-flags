@@ -1862,15 +1862,16 @@ and on each push to `main`.
 | `npm test`            | `vp test`, the Vitest 5.1 bundled with Vite+, run once over `resources/js/**/*.test.ts` and `sdk/src/**/*.test.ts`. Unit tests only, no DOM. Today: the 15-row `isAppHref` table (CQR-198), the 9-row `defaultValueText` table (CQR-207), the 5-row `enabledEnvironmentIds` table (CQR-212), the 9-row `describeCondition` table (CQR-215) the 7-row `valuesFromText` and 4-row `valuesText` tables (CQR-216) and the `describeReason` table (CQR-219, 6 rows since CQR-244) and the 3-row `describeRollout` table (CQR-222), and the SDK's 90 evaluation cases (25 of them group cases since CQR-254), 13 bucket cases and 8 direct checks in `sdk/src/evaluate.test.ts` (CQR-231), and the 3-row `sdkSnippet` test and the client's 10 tests in `sdk/src/client.test.ts` (CQR-233), and the 3-row `evaluationCurl` test (CQR-232), and the 10 rows of `revision-changes.test.ts` (CQR-246), and the 32 rows of `audit-events.test.ts`, one per action plus the flag page's short forms and an unknown action (CQR-249, 35 since CQR-251), and the 12 rows of `saved-groups.test.ts` (CQR-251), and the 5-row `groupKindOf` table and 8 `describeCondition` rows with groups (CQR-253), and the SDK's 3 prototype-key checks and the client's 2 group tests (CQR-254), and the 7-row `describeUse` table and 5 attribute sentences in `audit-events.test.ts` (CQR-256), and the 6-row `operatorsFor` table and 9-row `strayAttributes` table (CQR-257), and 15 `attributesFromFields` and 15 `fieldsFromAttributes` rows in `test-attributes.test.ts` (CQR-258), and the client's 15 streaming tests with a fake server and a fake `EventSource` and the snippet's streaming row (CQR-260), and 4 webhook sentences in `audit-events.test.ts`, its unknown-action row now `experiment.created` (CQR-261), and the 8 navigation tests (CQR-263), and 2 `pageHref` tests, 6 `flagsHref` tests and the 6-row `activeRules` table in place of `enabledEnvironmentIds`'s 5 rows (CQR-265), and the `flagTabs` and `revisionPage` tests, 13 in all (CQR-266), and `describeCondition` with a limit, `ruleTitle`, `percentageOf` and `ruleMark`, 27 in all (CQR-267), and the rows of `revision-changes.test.ts` for `describeRule`, `rolloutNote`, `keyList` and `reachText` (25 more, CQR-270), and the dashboard's `dashboardHref`, `stateText`, `elsewhereText`, `ago`, `draftsText`, webhook, `compact`, `healthLabel`, `silent` and `trafficText` rows and the chart's `hourLabel`, `busiestHour`, `chartSummary`, `scaleTop`, `axisTicks` and `linePath` tests (76 more, dashboard cycle), 495 in all. A `.claude/worktrees/` copy of the repo on disk adds its own tests to the run, so the local count can read higher |
 
 The load tests aren't a gate and CI doesn't run them. `node tests/load/run.mjs` takes about 15
-minutes in Podman, and [`tests/load/README.md`](../tests/load/README.md) says how to read it
-(stress tests cycle).
+minutes in Podman for each `--size`, and [`tests/load/README.md`](../tests/load/README.md) says
+how to read it (stress tests cycle).
 
 ## Known technical gaps
 
-- With 1,000 flags, one app with 2 CPUs and 1 GiB holds 300 payload reads or 120 evaluations a
-  second. At 500 evaluations a second it runs out of memory and is killed. With 5,000 streams
-  open, the last app hears of a publish after about 17 seconds. All measured on 2026-12-24, in
-  CQR-272 with the causes (stress tests cycle).
+- With 1,000 flags, one app with 2 CPUs and 1 GiB holds 300 payload reads or 120 to 130
+  evaluations a second. With 100 flags it holds 600 and 560 to 600. The CPU is the limit in both.
+  At 500 evaluations a second the waiting requests also fill the memory, and the app is killed.
+  With 5,000 streams open, the last app hears of a publish after about 17 seconds. All measured
+  on 2026-12-24, in CQR-272 with the causes (stress tests cycle).
 - One webhook receiver that never answers holds up the others, unless the worker runs with
   `--concurrency` above its default of 1 (CQR-272).
 - Seven bugs that simultaneous requests expose, each with an ignored test in

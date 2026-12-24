@@ -1,6 +1,7 @@
 // Runs the load scenarios against a release build with fixed CPU and memory. See README.md.
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
+import { once } from 'node:events';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -18,6 +19,7 @@ const { values: flags } = parseArgs({
         'worker-cpus': { type: 'string', default: '0.5' },
         'worker-memory': { type: 'string', default: '256m' },
         'worker-concurrency': { type: 'string', default: '1' },
+        size: { type: 'string', default: 'large' },
         payloads: { type: 'string' },
         evaluations: { type: 'string' },
         streams: { type: 'string' },
@@ -28,9 +30,17 @@ const { values: flags } = parseArgs({
     },
 });
 
+const sizes = {
+    small: { flags: 100, payloads: 100, evaluations: 20, streams: 200 },
+    medium: { flags: 300, payloads: 1000, evaluations: 100, streams: 1000 },
+    large: { flags: 1000, payloads: 5000, evaluations: 500, streams: 5000 },
+};
+if (!sizes[flags.size]) {
+    throw new Error(`No size is called ${flags.size}. Choose from ${Object.keys(sizes).join(', ')}.`);
+}
 const profile = flags.smoke
-    ? { payloads: 20, evaluations: 2, streams: 100, publishes: 2, seconds: 10, ceiling: 40 }
-    : { payloads: 5000, evaluations: 500, streams: 5000, publishes: 5, seconds: 60, ceiling: 20_000 };
+    ? { flags: 1000, payloads: 20, evaluations: 2, streams: 100, publishes: 2, seconds: 10, ceiling: 40 }
+    : { ...sizes[flags.size], publishes: 5, seconds: 60, ceiling: 20_000 };
 for (const load of ['payloads', 'evaluations', 'streams']) {
     profile[load] = Number(flags[load] ?? profile[load]);
 }
@@ -205,7 +215,13 @@ async function prepare() {
     await sql(
         `INSERT INTO api_keys (environment_id, name, prefix, secret_hash, created_at, updated_at) VALUES ${rows.join(', ')}`,
     );
-    await sql('ANALYZE');
+    // The seeder makes 1,000. `load-published` counts as one of those that stay.
+    await sql(`DELETE FROM flags WHERE key ~ '^load-[0-9]+$' AND substr(key, 6)::int >= ${profile.flags}`);
+    await sql('VACUUM (FULL, ANALYZE)');
+    const seeded = Number(await sql('SELECT count(*) FROM flags'));
+    if (seeded !== profile.flags) {
+        throw new Error(`The database holds ${seeded} flags, not ${profile.flags}.`);
+    }
     clientKeys = (await sql('SELECT client_key FROM sdk_connections ORDER BY id')).split(/\s+/);
 
     await start(
@@ -323,6 +339,66 @@ function check(what, value, limit, unit) {
     return { what, value: Math.round(value * 100) / 100, limit, unit, passed: value <= limit };
 }
 
+/** Reads a container's CPU and memory every second, in one loop inside it, so that measuring adds
+ *  next to no load. A paused container gives no samples. */
+async function watch(service) {
+    const stop = `/tmp/stop-${randomBytes(4).toString('hex')}`;
+    const files = ['cpu.stat', 'memory.current', 'memory.events'].map((each) => `/sys/fs/cgroup/${each}`).join(' ');
+    const loop = `while [ ! -e ${stop} ]; do cat /proc/uptime ${files}; echo end; sleep 1; done; rm ${stop}`;
+    const reading = spawn('podman', ['exec', name(service), 'sh', '-c', loop], { stdio: ['ignore', 'pipe', 'ignore'] });
+    const closed = once(reading, 'close');
+    const samples = [];
+    // The containers' clock against this script's, from the first sample.
+    let offset;
+    let buffer = '';
+    reading.stdout.setEncoding('utf8').on('data', (chunk) => {
+        buffer += chunk;
+        const blocks = buffer.split('end\n');
+        buffer = blocks.pop();
+        for (const block of blocks) {
+            const uptime = Number(block.match(/^[\d.]+/)[0]) * 1000;
+            offset ??= performance.now() - uptime;
+            samples.push({
+                at: uptime + offset,
+                cpu: Number(block.match(/usage_usec (\d+)/)[1]) / 1e6,
+                throttled: Number(block.match(/throttled_usec (\d+)/)[1]) / 1e6,
+                memory: Number(block.match(/^(\d+)$/m)[1]) / 1024 / 1024,
+                killed: Number(block.match(/oom_kill (\d+)/)[1]),
+            });
+        }
+    });
+    while (samples.length === 0 && reading.exitCode === null) {
+        await sleep(50);
+    }
+
+    return {
+        samples,
+        stop: async () => {
+            await podman('exec', name(service), 'touch', stop);
+            await closed;
+        },
+    };
+}
+
+/** What a container used, in total and second by second. */
+function summarize(samples, began) {
+    const [first, last] = [samples[0], samples.at(-1)];
+    const cpus = (from, to) => Math.round(((to.cpu - from.cpu) / ((to.at - from.at) / 1000)) * 100) / 100;
+
+    return {
+        averageCpus: cpus(first, last),
+        throttledSeconds: Math.round(last.throttled - first.throttled),
+        peakMemoryMiB: Math.round(Math.max(...samples.map((each) => each.memory))),
+        memoryKills: last.killed - first.killed,
+        series: samples.slice(1).map((each, index) => ({
+            second: Math.round((each.at - began) / 100) / 10,
+            cpus: cpus(samples[index], each),
+            memoryMiB: Math.round(each.memory),
+            memoryKills: each.killed - samples[index].killed,
+        })),
+    };
+}
+
 /** Samples what the containers use while `work` runs. */
 async function measuring(work) {
     await sql('SELECT pg_stat_statements_reset()');
@@ -330,60 +406,34 @@ async function measuring(work) {
         .split(/\s+/)
         .map((each) => each.replace('rs-ff-load-', ''))
         .filter((service) => /^(app|db|worker)/.test(service));
-    const read = async (service) => {
-        const files = ['cpu.stat', 'memory.current', 'memory.events'].map((file) => `/sys/fs/cgroup/${file}`);
-        const text = await podman('exec', name(service), 'cat', ...files);
-
-        return {
-            at: performance.now(),
-            cpu: Number(text.match(/usage_usec (\d+)/)[1]) / 1e6,
-            throttled: Number(text.match(/throttled_usec (\d+)/)[1]) / 1e6,
-            memory: Number(text.match(/^(\d+)$/m)[1]) / 1024 / 1024,
-            killed: Number(text.match(/oom_kill (\d+)/)[1]),
-        };
-    };
-    const samples = Object.fromEntries(services.map((service) => [service, []]));
+    const watched = Object.fromEntries(
+        await Promise.all(services.map(async (service) => [service, await watch(service)])),
+    );
     let connections = 0;
-    const sample = async () => {
-        await Promise.all([
-            ...services.map(async (service) => samples[service].push(await read(service))),
-            sql("SELECT count(*) FROM pg_stat_activity WHERE datname = 'load' AND pid <> pg_backend_pid()").then(
-                (count) => (connections = Math.max(connections, Number(count))),
-            ),
-        ]).catch(() => {});
-    };
-
-    await sample();
     let done = false;
-    const sampling = (async () => {
+    const counting = (async () => {
         while (!done) {
+            await sql("SELECT count(*) FROM pg_stat_activity WHERE datname = 'load' AND pid <> pg_backend_pid()").then(
+                (count) => (connections = Math.max(connections, Number(count))),
+                () => {},
+            );
             await sleep(3000);
-            await sample();
         }
     })();
+
+    const began = performance.now();
+    const since = () => Math.round((performance.now() - began) / 100) / 10;
     let outcome;
     try {
-        outcome = await work();
+        outcome = await work(since);
     } finally {
         done = true;
-        await sampling;
+        await counting;
+        await Promise.all(Object.values(watched).map(({ stop }) => stop()));
     }
 
     const usage = Object.fromEntries(
-        Object.entries(samples).map(([service, taken]) => {
-            const [first, last] = [taken[0], taken.at(-1)];
-            const seconds = (last.at - first.at) / 1000;
-
-            return [
-                service,
-                {
-                    averageCpus: Math.round(((last.cpu - first.cpu) / seconds) * 100) / 100,
-                    throttledSeconds: Math.round(last.throttled - first.throttled),
-                    peakMemoryMiB: Math.round(Math.max(...taken.map((each) => each.memory))),
-                    memoryKills: last.killed - first.killed,
-                },
-            ];
-        }),
+        Object.entries(watched).map(([service, { samples }]) => [service, summarize(samples, began)]),
     );
     const slowest = await sql(`
         SELECT coalesce(json_agg(q), '[]') FROM (
@@ -463,7 +513,7 @@ const scenarios = {
     },
 
     /** Doubles each rate until a limit fails, then halves the gap three times. */
-    async 'breaking-point'() {
+    async 'breaking-point'(since) {
         const found = {};
         const attempts = [];
         const seconds = flags.smoke ? 5 : 12;
@@ -472,9 +522,17 @@ const scenarios = {
             ['evaluations', flags.smoke ? 1 : 5],
         ]) {
             const holds = async (rate) => {
+                const from = since();
                 const measured = await k6({ [kind]: rate }, seconds);
                 const checks = judge(kind, measured, rate, seconds);
-                attempts.push({ kind, rate, p95: checks[0].value, failedPercent: checks[1].value });
+                attempts.push({
+                    kind,
+                    rate,
+                    p95: checks[0].value,
+                    failedPercent: checks[1].value,
+                    from,
+                    to: since(),
+                });
                 await sleep(2000);
 
                 return checks.every((each) => each.passed);
@@ -567,7 +625,7 @@ const scenarios = {
     },
 
     /** Runs at half of what one app held, so it measures the recovery and not the overload. */
-    async outage() {
+    async outage(since) {
         const rate = Math.max(10, Math.min(profile.payloads, Math.floor((held ?? 20) / 2)));
         await startApp('app-2');
         const apps = ['app-1', 'app-2'];
@@ -579,11 +637,12 @@ const scenarios = {
             (async () => {
                 await sleep(15_000);
                 const paused = performance.now();
+                const stopped = since();
                 await podman('pause', name('db'));
                 await sleep(10_000);
                 await podman('unpause', name('db'));
 
-                return { paused, resumed: performance.now() };
+                return { paused, resumed: performance.now(), stopped, back: since() };
             })(),
         ]);
         await probing.stop();
@@ -610,6 +669,7 @@ const scenarios = {
                 check('requests lost to the restart', restart.payloads_failed.passes, 0, ''),
             ],
             rate,
+            databaseStopped: { from: times.stopped, to: times.back },
             p95Before: before,
             longestProbe: Math.max(...probing.seen.map(({ ms }) => ms)),
             outage: measured,
