@@ -26,11 +26,13 @@ same commit. Commits use `stress-tests` as their scope.
     pending invitations.
   - Every ignored test passes with a small fix for its bug, tried on a copy and reverted. Those
     fixes break no other test except the wording of the sign-in lockout.
-- [ ] **3. File the confirmed bugs**
+- [x] **3. File the confirmed bugs**
   - One Linear issue with a section per bug, and its number in each `#[ignore]`.
   - Done when: `cargo test --test concurrency` passes, and `-- --ignored` fails only for the bugs
     in the issue.
   - Commit: `test(stress-tests): name the issue behind each ignored test`.
+  - Result, 2026-12-24: [CQR-272](https://linear.app/cqr/issue/CQR-272), seven bugs with their
+    cause, fix and test. 13 tests pass and 7 are ignored.
 - [ ] **4. Build and start the app under fixed limits**
   - Add the container build, the `load` seeder and `run.mjs`.
   - Done when: the limits read back from inside each container match the flags.

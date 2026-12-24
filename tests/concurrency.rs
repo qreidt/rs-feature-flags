@@ -280,7 +280,7 @@ async fn an_edit_right_before_a_publish_is_not_lost(app: Application) -> laravel
 }
 
 #[laravel::test(app = concurrent)]
-#[ignore = "the publish check runs before the flag is locked"]
+#[ignore = "CQR-272: the publish check runs before the flag is locked"]
 async fn an_editors_publish_never_carries_a_production_change(app: Application) -> laravel::Result<()> {
     testing::migrate_fresh(&app).await;
     let editor = User::factory().editor().create().await?;
@@ -305,7 +305,7 @@ async fn an_editors_publish_never_carries_a_production_change(app: Application) 
 }
 
 #[laravel::test(app = concurrent)]
-#[ignore = "the review runs before the flag is locked"]
+#[ignore = "CQR-272: the review runs before the flag is locked"]
 async fn a_publish_records_every_change_it_makes_live(app: Application) -> laravel::Result<()> {
     testing::migrate_fresh(&app).await;
     let admin = User::factory().create().await?;
@@ -331,7 +331,7 @@ async fn a_publish_records_every_change_it_makes_live(app: Application) -> larav
 }
 
 #[laravel::test(app = concurrent)]
-#[ignore = "a discard doesn't lock the flag"]
+#[ignore = "CQR-272: a discard doesn't lock the flag"]
 async fn a_discard_right_before_a_publish_wins(app: Application) -> laravel::Result<()> {
     testing::migrate_fresh(&app).await;
     let editor = User::factory().editor().create().await?;
@@ -445,7 +445,7 @@ async fn moving_rules_at_once_keeps_every_rule_at_its_own_position(app: Applicat
 }
 
 #[laravel::test(app = concurrent)]
-#[ignore = "the second request answers 500"]
+#[ignore = "CQR-272: the second request answers 500"]
 async fn creating_one_key_twice_at_once_makes_one_flag(app: Application) -> laravel::Result<()> {
     testing::migrate_fresh(&app).await;
     let editor = User::factory().editor().create().await?;
@@ -510,7 +510,7 @@ fn count_reads_of(table: &str) -> Arc<AtomicUsize> {
 }
 
 #[laravel::test(app = concurrent)]
-#[ignore = "an attempt counts only after its password is checked"]
+#[ignore = "CQR-272: an attempt counts only after its password is checked"]
 async fn guesses_at_once_stay_within_the_sign_in_limit(app: Application) -> laravel::Result<()> {
     testing::migrate_fresh(&app).await;
     create!(User::factory() { email: "admin@example.com" }).await?;
@@ -565,7 +565,7 @@ async fn accepting_an_invitation_twice_at_once_makes_one_user(app: Application) 
 }
 
 #[laravel::test(app = concurrent)]
-#[ignore = "nothing stops a second pending invitation"]
+#[ignore = "CQR-272: nothing stops a second pending invitation"]
 async fn inviting_one_email_twice_at_once_leaves_one_invitation(app: Application) -> laravel::Result<()> {
     testing::migrate_fresh(&app).await;
     let (ana, bia) = (User::factory().create().await?, User::factory().create().await?);
@@ -693,7 +693,7 @@ async fn readers_on_two_instances_only_see_published_payloads(app: Application) 
 }
 
 #[laravel::test(app = concurrent)]
-#[ignore = "every waiting reader builds the payload"]
+#[ignore = "CQR-272: every waiting reader builds the payload"]
 async fn readers_arriving_after_a_publish_share_one_build(app: Application) -> laravel::Result<()> {
     testing::migrate_fresh(&app).await;
     let editor = User::factory().editor().create().await?;

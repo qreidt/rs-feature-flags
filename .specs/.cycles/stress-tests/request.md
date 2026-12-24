@@ -2,7 +2,7 @@
 
 |                  |                                                                                          |
 |------------------|------------------------------------------------------------------------------------------|
-| **Source**       | No Linear issue for the tests. Asked for on 2026-12-24. The bugs they confirm get one issue. |
+| **Source**       | No Linear issue for the tests. Asked for on 2026-12-24. The bugs they confirm are CQR-272. |
 | **Branch**       | `feat/stress-tests`, cut from `main` at `388695e`.                                       |
 | **User framing** | "I want you to generate workload/concurrency tests cases for us to validate how it behaves in an production environment under stress." |
 | **Type**         | Tests and tooling. No change to what the app does.                                       |
