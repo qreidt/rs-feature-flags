@@ -2,17 +2,22 @@
 //! requests, waits until PostgreSQL shows them waiting for it, and lets go, so the race it's about
 //! happens on every run.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::future::IntoFuture;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
+use app::actions::open_streams;
 use app::actions::revisions::{self, Snapshot};
 use app::jobs::DeliverWebhook;
+use app::listeners::sdk_payloads::PayloadWatch;
 use app::models::{
-    AuditEvent, Environment, Flag, FlagEnvironment, FlagRevision, RevisionStatus, TargetingRule, User, Webhook,
+    AuditEvent, Environment, Flag, FlagEnvironment, FlagRevision, Invitation, ReaderUsage, RevisionStatus, Role,
+    SdkConnection, TargetingRule, User, Webhook,
 };
 use app::testing;
 use laravel::db::{self, Transaction};
-use laravel::model::create;
+use laravel::model::{create, update};
 use laravel::queue;
 use laravel::task;
 use laravel::testing::prelude::*;
@@ -485,6 +490,312 @@ async fn writes_finish_when_they_outnumber_the_connections(app: Application) -> 
     assert_eq!(statuses(&responses(sent).await?), [303; 50]);
     assert_eq!(drafts(&flag).await?.len(), 1);
     app.assert_database_count("targeting_rules", 25).await;
+
+    Ok(())
+}
+
+/// Counts this application's reads of `table` from here on.
+fn count_reads_of(table: &str) -> Arc<AtomicUsize> {
+    let reads = Arc::new(AtomicUsize::new(0));
+    let counted = Arc::clone(&reads);
+    let from = format!("from \"{table}\"");
+    db::listen(move |query| {
+        let sql = query.sql.to_lowercase();
+        if sql.starts_with("select") && sql.contains(&from) {
+            counted.fetch_add(1, Ordering::Relaxed);
+        }
+    });
+
+    reads
+}
+
+#[laravel::test(app = concurrent)]
+#[ignore = "an attempt counts only after its password is checked"]
+async fn guesses_at_once_stay_within_the_sign_in_limit(app: Application) -> laravel::Result<()> {
+    testing::migrate_fresh(&app).await;
+    create!(User::factory() { email: "admin@example.com" }).await?;
+    // Checking a password starts with finding its user, and nothing else about signing in reads them.
+    let checked = count_reads_of("users");
+
+    let sent = send((1..=50).map(|n| {
+        app.post("/login")
+            .form([("email", "admin@example.com"), ("password", &format!("guess-{n}"))])
+    }));
+    assert_eq!(statuses(&responses(sent).await?), [422; 50]);
+
+    let checked = checked.load(Ordering::Relaxed);
+    assert_eq!(
+        checked, 5,
+        "{checked} of the 50 guesses were checked against the password"
+    );
+
+    Ok(())
+}
+
+#[laravel::test(app = concurrent)]
+async fn accepting_an_invitation_twice_at_once_makes_one_user(app: Application) -> laravel::Result<()> {
+    testing::migrate_fresh(&app).await;
+    let admin = User::factory().create().await?;
+    let (invitation, link) = Invitation::issue("ana@example.com", Role::Editor, &admin).await?;
+    let path = link
+        .strip_prefix(laravel::config().app.url.trim_end_matches('/'))
+        .expect("the link names the app")
+        .to_owned();
+    let accept = || {
+        app.post(&path).form([
+            ("name", "Ana Souza"),
+            ("password", "correct-horse-battery"),
+            ("password_confirmation", "correct-horse-battery"),
+        ])
+    };
+
+    let mut held = db::begin().await?;
+    db::query!(held, "SELECT id FROM invitations WHERE id = {invitation.id} FOR UPDATE")
+        .statement()
+        .await?;
+    let sent = send([accept(), accept()]);
+    waiting(&mut held, 2).await?;
+    held.commit().await?;
+
+    assert_eq!(statuses(&responses(sent).await?), [303, 404]);
+    let invited = User::query().filter(User::email.eq("ana@example.com")).count().await?;
+    assert_eq!(invited, 1);
+
+    Ok(())
+}
+
+#[laravel::test(app = concurrent)]
+#[ignore = "nothing stops a second pending invitation"]
+async fn inviting_one_email_twice_at_once_leaves_one_invitation(app: Application) -> laravel::Result<()> {
+    testing::migrate_fresh(&app).await;
+    let (ana, bia) = (User::factory().create().await?, User::factory().create().await?);
+    let invite = |admin: &User| {
+        app.post("/invitations")
+            .acting_as(admin)
+            .form([("email", "caro@example.com"), ("role", "editor")])
+    };
+
+    // Inserts wait for this lock and reads don't, so both requests find no invitation.
+    let mut held = db::begin().await?;
+    db::query!(held, "LOCK TABLE invitations IN SHARE MODE")
+        .statement()
+        .await?;
+    let sent = send([invite(&ana), invite(&bia)]);
+    waiting(&mut held, 2).await?;
+    held.commit().await?;
+    let responses = responses(sent).await?;
+
+    let pending = Invitation::query().filter(Invitation::is_pending()).count().await?;
+    assert_eq!(pending, 1);
+    assert_eq!(statuses(&responses), [303, 422]);
+
+    Ok(())
+}
+
+#[laravel::test(app = concurrent)]
+async fn admins_demoting_each_other_leave_an_admin(app: Application) -> laravel::Result<()> {
+    testing::migrate_fresh(&app).await;
+    let (ana, bia) = (User::factory().create().await?, User::factory().create().await?);
+    let demote = |admin: &User, other: &User| {
+        app.put(format!("/users/{}", other.id))
+            .acting_as(admin)
+            .form([("role", "viewer")])
+    };
+
+    let mut held = db::begin().await?;
+    db::query!(held, "SELECT id FROM users FOR UPDATE").statement().await?;
+    let sent = send([demote(&ana, &bia), demote(&bia, &ana)]);
+    waiting(&mut held, 2).await?;
+    held.commit().await?;
+
+    assert_eq!(statuses(&responses(sent).await?), [303, 422]);
+    let admins = User::query().filter(User::role.eq(Role::Admin)).count().await?;
+    assert_eq!(admins, 1);
+
+    Ok(())
+}
+
+const WATCH: &str = "watch-sdk-payloads";
+
+/// An SDK connection to `staging`, where the flag is on with one rule.
+async fn staging_reader(flag: &Flag) -> laravel::Result<(SdkConnection, FlagEnvironment, TargetingRule)> {
+    let staging = Environment::query()
+        .filter(Environment::key.eq("staging"))
+        .first_or_fail()
+        .await?;
+    let row = create!(FlagEnvironment::factory() { flag, environment: &staging }).await?;
+    let rule = create!(TargetingRule::factory() { flag_environment: &row, value: flag.default_value.clone() }).await?;
+    let connection = create!(SdkConnection::factory() { environment: &staging }).await?;
+
+    Ok((connection, row, rule))
+}
+
+/// What the payload serves for the flag: its default value and its one rule's value.
+async fn served(app: &Application, connection: &SdkConnection) -> (String, String) {
+    let response = app.get(format!("/api/sdk/{}", connection.client_key)).await;
+    let flag = &response.assert_ok().json()["features"]["checkout-redesign"];
+    let text = |value: &serde_json::Value| value.as_str().expect("the flag serves text").to_owned();
+
+    (text(&flag["default_value"]), text(&flag["rules"][0]["value"]))
+}
+
+#[laravel::test(app = concurrent)]
+async fn readers_on_two_instances_only_see_published_payloads(app: Application) -> laravel::Result<()> {
+    testing::migrate_fresh(&app).await;
+    let other = testing::another_instance(&app).await;
+    let editor = User::factory().editor().create().await?;
+    create!(Environment::factory() { key: "staging" }).await?;
+    let flag = create!(Flag::factory().string() { key: "checkout-redesign", default_value: json!("v0") }).await?;
+    let (connection, _, rule) = staging_reader(&flag).await?;
+
+    let done = Arc::new(AtomicBool::new(false));
+    let readers: Vec<_> = [&app, &other, &app, &other, &app, &other]
+        .into_iter()
+        .map(|instance| {
+            let (instance, connection, done) = (instance.clone(), connection.clone(), Arc::clone(&done));
+            task::spawn(async move {
+                let mut seen = BTreeSet::new();
+                while !done.load(Ordering::Relaxed) {
+                    seen.insert(served(&instance, &connection).await);
+                }
+
+                (seen, served(&instance, &connection).await)
+            })
+        })
+        .collect();
+
+    for n in 1..=20 {
+        let value = format!("v{n}");
+        app.put(format!("{FLAG}/default-value"))
+            .acting_as(&editor)
+            .form([("default_value", &value)])
+            .await
+            .assert_redirect_to(FLAG);
+        app.put(format!("{FLAG}/environments/staging/rules/{}", rule.id))
+            .acting_as(&editor)
+            .json(json!({ "conditions": [], "value": value }))
+            .await
+            .assert_redirect_to(FLAG);
+        publish(&app, &editor, n + 1).await.assert_redirect_to(FLAG);
+    }
+    done.store(true, Ordering::Relaxed);
+
+    for reader in readers {
+        let (seen, last) = reader.await?;
+        assert!(seen.len() > 1, "the reader ran while the publishes did");
+        for (default_value, rule_value) in &seen {
+            assert_eq!(default_value, rule_value, "a payload mixes two revisions");
+        }
+        assert_eq!(last, ("v20".to_owned(), "v20".to_owned()));
+    }
+
+    Ok(())
+}
+
+#[laravel::test(app = concurrent)]
+#[ignore = "every waiting reader builds the payload"]
+async fn readers_arriving_after_a_publish_share_one_build(app: Application) -> laravel::Result<()> {
+    testing::migrate_fresh(&app).await;
+    let editor = User::factory().editor().create().await?;
+    let flag = checkout().await?;
+    let (connection, ..) = staging_reader(&flag).await?;
+    switch(&app, &editor, "production", true).await.assert_redirect_to(FLAG);
+    let admin = User::factory().create().await?;
+    publish(&app, &admin, 2).await.assert_redirect_to(FLAG);
+
+    let builds = count_reads_of("flags");
+    let sent = send((0..100).map(|_| app.get(format!("/api/sdk/{}", connection.client_key))));
+    assert_eq!(statuses(&responses(sent).await?), [200; 100]);
+
+    let builds = builds.load(Ordering::Relaxed);
+    assert_eq!(builds, 1, "100 readers built the payload {builds} times");
+
+    Ok(())
+}
+
+#[laravel::test(app = concurrent)]
+async fn every_stream_on_two_instances_hears_of_a_change_once(app: Application) -> laravel::Result<()> {
+    testing::migrate_fresh(&app).await;
+    let other = testing::another_instance(&app).await;
+    let instances = [&app, &other];
+    let flag = checkout().await?;
+    let (connection, mut row, _) = staging_reader(&flag).await?;
+    let staging = Environment::find_or_fail(connection.environment_id).await?;
+
+    let sent = send(
+        instances
+            .iter()
+            .flat_map(|instance| (0..100).map(|_| instance.get(format!("/api/sdk/{}/stream", connection.client_key)))),
+    );
+    for instance in instances {
+        let payloads = instance.resolve::<PayloadWatch>().await;
+        while payloads.streams() < 100 {
+            task::sleep(10.milliseconds()).await;
+        }
+        instance.tick("record-open-streams").await?;
+    }
+    assert_eq!(open_streams::count_in(&staging).await?, 200);
+
+    update!(row { enabled: false }).await?;
+    for instance in instances {
+        instance.tick(WATCH).await?;
+    }
+    // Past its hour, a stream ends at the next tick, after sending any change it hasn't yet.
+    for instance in instances {
+        instance.travel(2.hours());
+        instance.tick(WATCH).await?;
+    }
+
+    let mut heard = BTreeMap::new();
+    for response in responses(sent).await? {
+        *heard
+            .entry(response.text().matches("event: payload").count())
+            .or_insert(0) += 1;
+    }
+    assert_eq!(
+        heard,
+        BTreeMap::from([(2, 200)]),
+        "each stream names the payload it opened on, then the new one"
+    );
+    for instance in instances {
+        instance.tick("record-open-streams").await?;
+    }
+    assert_eq!(open_streams::count_in(&staging).await?, 0);
+
+    Ok(())
+}
+
+#[laravel::test(app = concurrent)]
+async fn usage_counts_from_two_instances_add_up(app: Application) -> laravel::Result<()> {
+    testing::migrate_fresh(&app).await;
+    let other = testing::another_instance(&app).await;
+    let flag = checkout().await?;
+    let (connection, ..) = staging_reader(&flag).await?;
+    let read = |instance: &Application| instance.get(format!("/api/sdk/{}", connection.client_key));
+
+    for _ in 0..3 {
+        let sent = send((0..30).map(|_| read(&app)).chain((0..40).map(|_| read(&other))));
+        assert_eq!(statuses(&responses(sent).await?), [200; 70]);
+
+        let mut held = db::begin().await?;
+        db::query!(held, "LOCK TABLE reader_usage IN SHARE MODE")
+            .statement()
+            .await?;
+        let (first, second, ready) = tokio::join!(
+            app.tick("flush-reader-usage"),
+            other.tick("flush-reader-usage"),
+            async {
+                waiting(&mut held, 2).await?;
+                held.commit().await
+            }
+        );
+        first?;
+        second?;
+        ready?;
+    }
+
+    let usage = ReaderUsage::query().get().await?;
+    assert_eq!(usage.iter().map(|hour| hour.requests).sum::<i64>(), 210);
 
     Ok(())
 }

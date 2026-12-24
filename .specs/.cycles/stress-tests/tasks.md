@@ -16,10 +16,16 @@ same commit. Commits use `stress-tests` as their scope.
   - As-built: tests 3 and 5 are two tests each, one per order of arrival. `concurrent()` returns
     the builder, so a test can lower its pool, and each test starts with `migrate_fresh`, since a
     boot hook can't run a console command.
-- [ ] **2. Race access and SDK reads**
+- [x] **2. Race access and SDK reads**
   - Add tests 10 to 17.
   - Done when: the tests give the same answer 10 times in a row.
   - Commit: `test(stress-tests): race access and sdk reads`.
+  - Result, 2026-12-24: 8 tests, 5 passing and 3 failing the same way in 10 runs of 10, which makes
+    20 tests in the file and 7 ignored. B2, B4 and B5 are confirmed: 50 of 50 guesses at once
+    reached the password check, 100 readers built one payload 100 times, and one email got two
+    pending invitations.
+  - Every ignored test passes with a small fix for its bug, tried on a copy and reverted. Those
+    fixes break no other test except the wording of the sign-in lockout.
 - [ ] **3. File the confirmed bugs**
   - One Linear issue with a section per bug, and its number in each `#[ignore]`.
   - Done when: `cargo test --test concurrency` passes, and `-- --ignored` fails only for the bugs
