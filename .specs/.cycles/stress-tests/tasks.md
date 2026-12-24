@@ -5,10 +5,17 @@ See [`plan.md`](./plan.md). Markers: `[ ]` to do, `[-]` in progress, `[x]` done.
 Branch: `feat/stress-tests`, cut from `main`. One commit per task, with its checkbox update in the
 same commit. Commits use `stress-tests` as their scope.
 
-- [ ] **1. Race drafts and publishing**
+- [x] **1. Race drafts and publishing**
   - Add `concurrent()` to `src/testing.rs`, and tests 1 to 9 to `tests/concurrency.rs`.
   - Done when: the tests give the same answer 10 times in a row.
   - Commit: `test(stress-tests): race drafts and publishing`.
+  - Result, 2026-12-24: 12 tests, 8 passing and 4 failing the same way in 10 runs of 10. The four
+    are ignored with their reason. B1 and B3 are confirmed. Two bugs weren't in the plan: a
+    publish's audit event and webhooks leave out a change that landed while it waited for the
+    flag, and creating one key twice at once answers the second request with a 500.
+  - As-built: tests 3 and 5 are two tests each, one per order of arrival. `concurrent()` returns
+    the builder, so a test can lower its pool, and each test starts with `migrate_fresh`, since a
+    boot hook can't run a console command.
 - [ ] **2. Race access and SDK reads**
   - Add tests 10 to 17.
   - Done when: the tests give the same answer 10 times in a row.
