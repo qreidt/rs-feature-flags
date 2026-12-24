@@ -1,11 +1,11 @@
 use laravel::db::{Json, seeder};
-use laravel::model::create;
+use laravel::model::{IntoRow, create, row};
 use serde_json::json;
 
 use crate::actions::revisions;
 use crate::models::{
     Attribute, Condition, Environment, Flag, FlagEnvironment, GroupKind, Operator, Project, SavedGroup, SdkConnection,
-    TargetingRule, User, ValueType,
+    TargetingRule, User, ValueType, Webhook,
 };
 
 #[seeder(default, without_events)]
@@ -211,4 +211,120 @@ pub async fn sdk_connections() -> laravel::Result<()> {
     }
 
     Ok(())
+}
+
+/// What the load tests in `tests/load` run on: 1,000 flags, each on in all three environments with
+/// one to five rules, a group of 10,000 IDs, 20 SDK connections and 5 webhooks. They publish
+/// `load-published`, the only text flag.
+#[seeder(without_events)]
+pub async fn load() -> laravel::Result<()> {
+    create!(User::factory() {
+        name: "Test User",
+        email: "test@example.com",
+    })
+    .await?;
+    environments().await?;
+    let ids: Vec<String> = (1..=10_000).map(|n| format!("user-{n}")).collect();
+    create!(SavedGroup::factory() {
+        key: "load-testers",
+        name: "Load testers",
+        ids: Json(ids),
+    })
+    .await?;
+
+    create!(Flag::factory() {
+        key: "load-published",
+        value_type: ValueType::String,
+        default_value: json!("v0"),
+    })
+    .await?;
+    let flags = (1..1_000).map(|n| {
+        row!(Flag {
+            key: format!("load-{n:04}"),
+            value_type: ValueType::Boolean,
+            description: "Filled in by the load seeder.",
+            default_value: json!(false),
+        })
+    });
+    Flag::insert(flags).await?;
+    for flag in Flag::query().get().await? {
+        revisions::create_first(&flag).await?;
+    }
+
+    let flags = Flag::query().order_by(Flag::id.asc()).get().await?;
+    let environments = Environment::query().order_by(Environment::id.asc()).get().await?;
+    for environment in &environments {
+        let mut rows = Vec::new();
+        for flag in &flags {
+            rows.push(row!(FlagEnvironment {
+                flag,
+                flag_revision_id: flag.live_revision_id()?,
+                environment,
+                enabled: true,
+            }));
+        }
+        FlagEnvironment::insert(rows).await?;
+    }
+    let rows = FlagEnvironment::query()
+        .with(FlagEnvironment::flag)
+        .order_by(FlagEnvironment::id.asc())
+        .get()
+        .await?;
+    // One statement can't bind every rule's columns.
+    for rows in rows.chunks(500) {
+        let rules = rows
+            .iter()
+            .flat_map(|row| (1..=row.id % 5 + 1).map(move |position| (row, position)));
+        TargetingRule::insert(rules.map(|(row, position)| load_rule(row, position))).await?;
+    }
+
+    for n in 0..20 {
+        create!(SdkConnection {
+            name: format!("Load app {}", n + 1),
+            environment: &environments[n % environments.len()],
+        })
+        .await?;
+    }
+    // Straight into the table, since the form takes no plain `http` address but this machine's.
+    for n in 1..=5 {
+        create!(Webhook::factory() {
+            name: format!("Load receiver {n}"),
+            url: format!("http://receiver:9100/{n}"),
+        })
+        .await?;
+    }
+
+    Ok(())
+}
+
+/// Rules of every shape evaluation handles, one kind per position. The fifth serves half of
+/// everyone.
+fn load_rule(row: &FlagEnvironment, position: u64) -> impl IntoRow<TargetingRule> {
+    let (conditions, rollout_percentage) = match position {
+        1 if row.flag_id.is_multiple_of(10) => (vec![Condition::new("id", Operator::InGroup, &["load-testers"])], None),
+        1 => (vec![Condition::new("country", Operator::In, &["BR", "PT", "AO"])], None),
+        2 => (vec![Condition::new("plan", Operator::Equals, &["enterprise"])], None),
+        3 => (vec![Condition::new("age", Operator::GreaterThanOrEqual, &["65"])], None),
+        4 => (
+            vec![
+                Condition::new("email", Operator::Contains, &["@example.com"]),
+                Condition::new("plan", Operator::NotEquals, &["free"]),
+            ],
+            Some(25),
+        ),
+        _ => (vec![], Some(50)),
+    };
+    let value = match row.flag.value_type {
+        ValueType::String => json!("rule"),
+        _ => json!(true),
+    };
+
+    row!(TargetingRule {
+        flag_environment: row,
+        position: position as i32,
+        conditions: Json(conditions),
+        value,
+        rollout_percentage,
+        hash_attribute: "id",
+    })
 }

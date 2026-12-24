@@ -1,0 +1,54 @@
+# Load tests
+
+These run a release build of the app in Podman with fixed CPU and memory, put it under load, and print a pass or fail line for each limit. `cargo test` and CI don't run them.
+
+You need Podman, with its machine started, and Node 22 or newer.
+
+```shell
+node tests/load/run.mjs --smoke   # every scenario at a tiny rate, to check that the scripts work
+node tests/load/run.mjs           # the full load
+```
+
+The first run builds the image, which compiles the app from scratch. Later runs only compile what changed, and `--skip-build` uses the image as it is.
+
+Close other heavy programs first. The load generator runs on the same machine as the app, so anything else busy changes the numbers.
+
+## What it starts
+
+| Container | CPU | Memory | Change it with |
+|---|---|---|---|
+| App | 2 | 1 GiB | `--app-cpus`, `--app-memory` |
+| PostgreSQL 18 | 2 | 2 GiB | `--db-cpus`, `--db-memory` |
+| Queue worker, one job at a time | 0.5 | 256 MiB | `--worker-cpus`, `--worker-memory`, `--worker-concurrency` |
+
+k6, the stream clients and the webhook receiver have no limits. Everything shares one Podman network. The `load` seeder fills the database with 1,000 flags in three environments.
+
+Every container carries the label `rs-feature-flags.load`. A run removes the containers with that label when it starts and when it ends, and touches no others.
+
+## Scenarios
+
+| Name | Load | Passes when |
+|---|---|---|
+| `payloads` | 5,000 payload reads a second, 90% with an ETag | p95 is at most 100 ms and at most 0.1% fail |
+| `evaluations` | 500 evaluations a second | p95 is at most 250 ms and at most 0.1% fail |
+| `breaking-point` | Each of those two, at a rate that doubles until a limit fails | Always. It reports the highest rate that held |
+| `streams` | 5,000 open streams, then 5 publishes | Every stream opens, and 99% hear of each publish within 5 seconds |
+| `publish-storm` | The payload load with a publish every second | At most 0.1% fail, and no payload is stale 5 seconds after the last publish |
+| `outage` | Half of what one app held, on two apps. The database stops for 10 seconds, then one app restarts | p95 is normal within 10 seconds, and the restart loses no request |
+| `slow-webhook` | 5 publishes while one of 5 receivers never answers | The other four get every delivery within 30 seconds |
+
+`--only payloads,streams` runs just those. `--soak` adds 15 minutes at half the load, to see whether memory keeps growing.
+
+A request that the load generator couldn't start on time counts as failed. Without that, an app too slow for the load would look fast on the few requests it took.
+
+## Results
+
+Each run writes `target/load/<time>/results.json`, with:
+
+- `limits`: the CPU and memory limits, read inside the containers
+- `checks`: each measured value, its limit and whether it passed
+- `usage`: each container's average CPU, peak memory, seconds throttled and times killed for memory
+- `databaseConnections`: the most open at once
+- `slowestQueries`: the eight that took the most time in total
+
+The app's last 500 log lines from each scenario sit next to it, in `<scenario>.log`.

@@ -33,10 +33,13 @@ same commit. Commits use `stress-tests` as their scope.
   - Commit: `test(stress-tests): name the issue behind each ignored test`.
   - Result, 2026-12-24: [CQR-272](https://linear.app/cqr/issue/CQR-272), seven bugs with their
     cause, fix and test. 13 tests pass and 7 are ignored.
-- [ ] **4. Build and start the app under fixed limits**
+- [x] **4. Build and start the app under fixed limits**
   - Add the container build, the `load` seeder and `run.mjs`.
   - Done when: the limits read back from inside each container match the flags.
   - Commit: `test(stress-tests): run a release build under fixed limits`.
+  - Result, 2026-12-24: `podman` enforces them. Read inside: app 2 CPUs and 1,024 MiB, database 2
+    CPUs and 2,048 MiB, worker 0.5 CPUs and 256 MiB. In production the app answers only its
+    `APP_URL` host and subdomains, so the instances are `app-1.localhost` and `app-2.localhost`.
 - [ ] **5. Add the load scenarios and run them**
   - Done when: `node tests/load/run.mjs --smoke` runs every scenario, and the Large results are
     below.
