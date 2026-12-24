@@ -40,10 +40,32 @@ same commit. Commits use `stress-tests` as their scope.
   - Result, 2026-12-24: `podman` enforces them. Read inside: app 2 CPUs and 1,024 MiB, database 2
     CPUs and 2,048 MiB, worker 0.5 CPUs and 256 MiB. In production the app answers only its
     `APP_URL` host and subdomains, so the instances are `app-1.localhost` and `app-2.localhost`.
-- [ ] **5. Add the load scenarios and run them**
+- [x] **5. Add the load scenarios and run them**
   - Done when: `node tests/load/run.mjs --smoke` runs every scenario, and the Large results are
     below.
   - Commit: `test(stress-tests): load the app at the large profile`.
+  - Result, 2026-12-24: every scenario ran twice at the Large load, with matching results. Five of
+    the six with limits fail. The numbers below are from the second run.
+
+    | Scenario | Large load | Verdict |
+    |---|---|---|
+    | Payloads, 5,000/s | answered 338/s, p95 6.7 s, no errors | fails |
+    | Evaluations, 500/s | answered 53/s, app killed for memory 14 times | fails |
+    | Streams, 5,000 | all opened, 25% told of a publish within 5 s, the last after 16.6 s | fails |
+    | Publish storm | one of 60 publishes went live, no payload stale | fails |
+    | Outage | p95 normal after 0.95 s, no request lost to the restart | passes |
+    | Slow webhook | slowest delivery 179 s, 16 of 60 not there after 3 minutes | fails |
+    | Breaking point | 300 payloads/s, 120 evaluations/s, the same in both runs | no limit |
+
+    During the outage itself, 2% of requests hit k6's 10 second timeout. No limit covers that.
+  - At 150 payloads/s, 60 evaluations/s and 1,000 streams, with 10 webhook jobs at once, payloads,
+    evaluations, streams, the publish storm and the slow webhook all pass.
+  - The app's CPU is the limit, not the load generator: a payload read costs about 6 ms of it, 304s
+    included, so 2 CPUs give about 320 a second.
+  - As-built: one k6 script, `load.js`, takes the rates, in place of the plan's three. The webhook
+    receiver and the browser-like admin have their own files. The first run found four mistakes in
+    the scripts, all fixed before the second. The memory kills, the late streams and the slow
+    webhook are CQR-272's sections 8 to 10.
 - [ ] **6. Record it in the specs**
   - `AGENTS.md` gets the commands, `.specs/architecture.md` the gates and the known gaps.
   - Commit: `docs(stress-tests): record the stress tests`.

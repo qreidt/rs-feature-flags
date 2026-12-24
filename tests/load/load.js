@@ -12,6 +12,7 @@ const rates = {
     publishes: Number(__ENV.PUBLISH_RATE || 0),
 };
 const refused = 1212;
+const timedOut = 1050;
 
 const metrics = {};
 for (const kind of Object.keys(rates)) {
@@ -21,7 +22,9 @@ for (const kind of Object.keys(rates)) {
         done: new Counter(`${kind}_done`),
     };
 }
-const errors = new Counter('errors');
+const reasons = Object.fromEntries(
+    ['timed_out', 'refused', 'answered_an_error', 'other'].map((reason) => [reason, new Counter(`failed_${reason}`)]),
+);
 const failovers = new Counter('failovers');
 const notModified = new Counter('not_modified');
 
@@ -73,13 +76,24 @@ function send(kind, request) {
     return record(kind, response);
 }
 
+function reasonFor({ status, error_code: code }) {
+    if (code === timedOut) {
+        return 'timed_out';
+    }
+    if (code === refused) {
+        return 'refused';
+    }
+
+    return status >= 400 ? 'answered_an_error' : 'other';
+}
+
 function record(kind, response) {
     const failed = response.status < 200 || response.status >= 400;
     metrics[kind].ms.add(response.timings.duration);
     metrics[kind].failed.add(failed);
     metrics[kind].done.add(1);
     if (failed) {
-        errors.add(1, { reason: String(response.error_code || response.status) });
+        reasons[reasonFor(response)].add(1);
     }
 
     return response;

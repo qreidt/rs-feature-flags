@@ -18,6 +18,9 @@ const { values: flags } = parseArgs({
         'worker-cpus': { type: 'string', default: '0.5' },
         'worker-memory': { type: 'string', default: '256m' },
         'worker-concurrency': { type: 'string', default: '1' },
+        payloads: { type: 'string' },
+        evaluations: { type: 'string' },
+        streams: { type: 'string' },
         only: { type: 'string' },
         smoke: { type: 'boolean', default: false },
         soak: { type: 'boolean', default: false },
@@ -28,6 +31,9 @@ const { values: flags } = parseArgs({
 const profile = flags.smoke
     ? { payloads: 20, evaluations: 2, streams: 100, publishes: 2, seconds: 10, ceiling: 40 }
     : { payloads: 5000, evaluations: 500, streams: 5000, publishes: 5, seconds: 60, ceiling: 20_000 };
+for (const load of ['payloads', 'evaluations', 'streams']) {
+    profile[load] = Number(flags[load] ?? profile[load]);
+}
 const limits = {
     payloads: { p95: 100, failed: 0.001 },
     evaluations: { p95: 250, failed: 0.001 },
@@ -235,8 +241,11 @@ async function appliedLimits() {
     return applied;
 }
 
+/** The number of the flag's open draft, or of the one its next change opens. */
 const nextRevision = () =>
-    sql("SELECT max(number) + 1 FROM flag_revisions r JOIN flags f ON f.id = r.flag_id WHERE f.key = 'load-published'");
+    sql(`
+        SELECT coalesce(max(number) FILTER (WHERE r.status = 'draft'), max(number) + 1)
+        FROM flag_revisions r JOIN flags f ON f.id = r.flag_id WHERE f.key = 'load-published'`);
 
 const published = () =>
     sql(
@@ -298,6 +307,16 @@ function judge(kind, measured, rate, seconds) {
         // One late request at the end of a run isn't a failure.
         check(`${kind} failed or never sent`, share <= 1 / expected ? 0 : share * 100, limit.failed * 100, '%'),
     ];
+}
+
+/** What came back, since a rate the app can't keep up with mostly shows as requests never sent. */
+function answered(kind, measured, rate, seconds) {
+    const failed = Object.entries(measured)
+        .filter(([metric, { count }]) => metric.startsWith('failed_') && count > 0)
+        .map(([metric, { count }]) => `${count} ${metric.replace('failed_', '').replaceAll('_', ' ')}`);
+    const good = (measured[`${kind}_done`]?.count ?? 0) - (measured[`${kind}_failed`]?.passes ?? 0);
+
+    return `answered ${Math.round(good / seconds)} of ${rate} ${kind} a second, ${failed.join(', ') || 'no errors'}`;
 }
 
 function check(what, value, limit, unit) {
@@ -376,6 +395,13 @@ async function measuring(work) {
     return { ...outcome, usage, databaseConnections: connections, slowestQueries: JSON.parse(slowest) };
 }
 
+/** The app logs to stderr, which `podman logs` keeps apart. */
+async function appLog() {
+    const { stdout, stderr } = await run('podman', ['logs', '--tail', '500', name('app-1')]);
+
+    return stdout + stderr;
+}
+
 const signedInAdmin = async () => {
     const client = new Admin(await address('app-1', 8000), { ...admin, revision: Number(await nextRevision()) });
     await client.signIn();
@@ -418,14 +444,22 @@ const scenarios = {
         const rate = profile.payloads;
         const measured = await k6({ payloads: rate }, profile.seconds);
 
-        return { checks: judge('payloads', measured, rate, profile.seconds), measured };
+        return {
+            checks: judge('payloads', measured, rate, profile.seconds),
+            note: answered('payloads', measured, rate, profile.seconds),
+            measured,
+        };
     },
 
     async evaluations() {
         const rate = profile.evaluations;
         const measured = await k6({ evaluations: rate }, profile.seconds);
 
-        return { checks: judge('evaluations', measured, rate, profile.seconds), measured };
+        return {
+            checks: judge('evaluations', measured, rate, profile.seconds),
+            note: answered('evaluations', measured, rate, profile.seconds),
+            measured,
+        };
     },
 
     /** Doubles each rate until a limit fails, then halves the gap three times. */
@@ -515,14 +549,19 @@ const scenarios = {
         }
         const failed = judge('payloads', measured, rates.payloads, profile.seconds);
         // Counted in the database: a refused form redirects, as a saved one does.
-        const missing = profile.seconds - (Number(await published()) - publishedBefore);
+        const wentLive = Number(await published()) - publishedBefore;
+        // Signing in takes the first second, so one fewer than planned isn't a failure.
+        const planned = profile.seconds - 1;
+        const missing = Math.max(0, planned - wentLive);
 
         return {
             checks: [
                 failed[1],
-                check('publishes that never went live', Math.max(0, (missing / profile.seconds) * 100), 0.1, '%'),
-                check('stale payloads 5 s after the last publish', stale.length, 0, ''),
+                check('publishes that never went live', (missing / planned) * 100, 0.1, '%'),
+                // With no publish there is nothing to be stale.
+                ...(wentLive > 0 ? [check('stale payloads 5 s after the last publish', stale.length, 0, '')] : []),
             ],
+            note: `${wentLive} publishes went live; ${answered('payloads', measured, rates.payloads, profile.seconds)}`,
             measured,
         };
     },
@@ -586,11 +625,11 @@ const scenarios = {
         const receiver = await address('receiver', 9100);
         await fetch(`${receiver}/hang/1`, { method: 'POST' });
         const client = await signedInAdmin();
-        const sent = new Map();
+        const sent = new Set();
         for (let n = 0; n < profile.publishes; n += 1) {
             const { revision } = client;
             await client.publish();
-            sent.set(revision, Date.now());
+            sent.add(revision);
             await sleep(1000);
         }
         // Three environments each, to the four receivers that answer.
@@ -602,7 +641,7 @@ const scenarios = {
             arrived = log.filter((each) => each.receiver !== '1' && sent.has(each.revision));
         }
         await fetch(`${receiver}/recover`, { method: 'POST' });
-        const delays = arrived.map((each) => Math.max(0, each.at - sent.get(each.revision)) / 1000);
+        const delays = arrived.map(({ seconds }) => seconds);
 
         return {
             checks: [
@@ -660,13 +699,16 @@ async function main() {
         const seconds = Math.round((performance.now() - began) / 1000);
         results.scenarios[scenario] = { seconds, ...outcome };
         await writeFile(path.join(folder, 'results.json'), JSON.stringify(results, null, 2));
-        await writeFile(path.join(folder, `${scenario}.log`), await podman('logs', '--tail', '500', name('app-1')));
+        await writeFile(path.join(folder, `${scenario}.log`), await appLog());
 
         console.log(`${scenario} (${seconds} s)`);
         for (const { what, value, limit, unit = '', passed } of outcome.checks) {
             console.log(
                 `  ${passed ? 'pass' : 'FAIL'}  ${what}${value === undefined ? '' : `: ${value}${unit}, limit ${limit}${unit}`}`,
             );
+        }
+        if (outcome.note) {
+            console.log(`        ${outcome.note}`);
         }
         if (outcome.found) {
             console.log(`  held  ${outcome.found.payloads} payloads/s, ${outcome.found.evaluations} evaluations/s`);

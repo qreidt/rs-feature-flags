@@ -1,5 +1,5 @@
 // Receives the webhooks, at `/1` to `/5`. A receiver that `POST /hang/{n}` names never answers
-// again, and `GET /log` lists what arrived and when.
+// again, and `GET /log` lists what arrived and how long after its event.
 import http from 'node:http';
 
 const hanging = new Set();
@@ -20,8 +20,10 @@ http.createServer((request, response) => {
             hanging.clear();
             response.end();
         } else {
-            const { revision, environment } = JSON.parse(body);
-            log.push({ receiver: first, at: Date.now(), revision: revision?.number, environment: environment?.key });
+            const { revision, occurred_at: occurredAt } = JSON.parse(body);
+            // Both times come from the same machine's clock, which the runner's isn't.
+            const seconds = Math.max(0, Date.now() - Date.parse(occurredAt)) / 1000;
+            log.push({ receiver: first, revision: revision?.number, seconds });
             if (!hanging.has(first)) {
                 response.end();
             }
