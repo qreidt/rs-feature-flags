@@ -44,8 +44,9 @@ same commit. Commits use `stress-tests` as their scope.
   - Done when: `node tests/load/run.mjs --smoke` runs every scenario, and the Large results are
     below.
   - Commit: `test(stress-tests): load the app at the large profile`.
-  - Result, 2026-12-24: every scenario ran twice at the Large load, with matching results. Five of
-    the six with limits fail. The numbers below are from the second run.
+  - Result, 2026-12-24: every scenario ran twice at the Large load, with matching results, but the
+    slow webhook, which the first run's scripts broke. Five of the six with limits fail. The
+    numbers below are from the second run.
 
     | Scenario | Large load | Verdict |
     |---|---|---|
@@ -66,6 +67,8 @@ same commit. Commits use `stress-tests` as their scope.
     receiver and the browser-like admin have their own files. The first run found four mistakes in
     the scripts, all fixed before the second. The memory kills, the late streams and the slow
     webhook are CQR-272's sections 8 to 10.
-- [ ] **6. Record it in the specs**
+- [x] **6. Record it in the specs**
   - `AGENTS.md` gets the commands, `.specs/architecture.md` the gates and the known gaps.
   - Commit: `docs(stress-tests): record the stress tests`.
+  - Result, 2026-12-24: the full suite passes, 549 tests with 7 ignored, and so do the frontend's
+    checks.
