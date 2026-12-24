@@ -1039,3 +1039,7 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   `tests/sdk_payloads.rs`, 2 in `tests/api_evaluations.rs` and 3 in `tests/sdk_streams.rs`,
   536 in all; 76 Vitest rows, 495 in all. All seven gates pass. Tasks in
   [tasks.md](./dashboard/tasks.md).
+- No Linear issue for the tests, folder [stress-tests/](./stress-tests/). Test how the app behaves
+  under stress: concurrency tests in `cargo test`, and load tests against a release build with
+  fixed CPU and memory. **Status: in progress**, branch `feat/stress-tests`, cut from `main` at
+  `388695e`. One round of three questions. Tasks in [tasks.md](./stress-tests/tasks.md).
