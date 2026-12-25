@@ -11,10 +11,12 @@ commit per task, with its checkbox update in the same commit.
   - Commit: `feat(CQR-280): evaluate from the payload in memory`.
   - Result, 2026-12-24: 563 tests pass and 6 stay ignored. The new test failed before the change, since
     the answer had a flag that the app hadn't been told about.
-- [ ] **2. Cap the evaluations that run at once**
+- [x] **2. Cap the evaluations that run at once**
   - The semaphore, the middleware before the guard, and the 503.
   - Done when: a request past the limit gets the 503, and one after it goes through.
   - Commit: `feat(CQR-280): refuse evaluations past what the app can run`.
+  - Result, 2026-12-24: 565 tests pass and 6 stay ignored. Without the middleware the new test gets a
+    200 instead of the 503. The limit is 100 for now, and task 3 measures it.
 - [ ] **3. Run the load tests and set the limit**
   - The three runs in the plan, with the numbers in the issue.
   - Done when: no run has a memory kill, and a run past the limit still answers what the app can.

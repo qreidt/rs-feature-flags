@@ -1,4 +1,7 @@
+use std::iter;
+
 use app::evaluation::{Payload, bucket, evaluate};
+use app::http::middleware::EvaluationSlots;
 use app::models::{
     ApiKey, Condition, Environment, Flag, FlagEnvironment, Operator, Project, ReaderUsage, SavedGroup, SdkConnection,
     TargetingRule, User, ValueType,
@@ -461,6 +464,31 @@ async fn evaluations_come_from_the_payload_in_memory(app: Application) -> larave
         .await
         .assert_ok()
         .assert_json_path("features", json!({ "seen": off, "unseen": off }));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_evaluation_past_the_limit_is_refused(app: Application) -> laravel::Result<()> {
+    create!(Environment::factory() { key: "production" }).await?;
+    let secret = secret_for("production").await?;
+    let evaluate = |secret: &str| app.post(EVALUATIONS).token(secret).json(json!({}));
+    let slots = laravel::resolve::<EvaluationSlots>().await?;
+    let running: Vec<_> = iter::from_fn(|| slots.0.try_acquire().ok()).collect();
+
+    evaluate(&secret)
+        .await
+        .assert_service_unavailable()
+        .assert_header("retry-after", "1")
+        .assert_json_path("message", "Too many evaluations are running. Try again in a second.")
+        .assert_nothing_reported();
+    // The limit comes first, so requests can't pile up while the database looks for their keys.
+    evaluate("sk_unknown").await.assert_service_unavailable();
+
+    drop(running);
+    evaluate(&secret).await.assert_ok();
+    app.tick("flush-reader-usage").await?;
+    assert_eq!(ReaderUsage::query().sole().await?.requests, 1);
 
     Ok(())
 }
