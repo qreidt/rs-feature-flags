@@ -280,7 +280,6 @@ async fn an_edit_right_before_a_publish_is_not_lost(app: Application) -> laravel
 }
 
 #[laravel::test(app = concurrent)]
-#[ignore = "CQR-272: the publish check runs before the flag is locked"]
 async fn an_editors_publish_never_carries_a_production_change(app: Application) -> laravel::Result<()> {
     testing::migrate_fresh(&app).await;
     let editor = User::factory().editor().create().await?;

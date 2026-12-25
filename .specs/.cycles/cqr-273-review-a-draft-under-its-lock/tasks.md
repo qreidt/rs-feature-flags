@@ -5,13 +5,17 @@ See [`plan.md`](./plan.md). Markers: `[ ]` to do, `[-]` in progress, `[x]` done.
 Branch: `fix/review-a-draft-under-its-lock`, cut from `main`. One commit per task, with its
 checkbox update in the same commit.
 
-- [ ] **1. Lock the flag before reviewing its draft**
+- [x] **1. Lock the flag before reviewing its draft**
   - Drop the `#[ignore]` line of `an_editors_publish_never_carries_a_production_change`, and see
     it fail.
   - Make `revisions::lock` `pub`, and move the review, the authorization, the audit event and the
     webhooks into `store`'s transaction, after the lock.
   - Done when: the test, `cargo test`, `clippy` and `fmt` pass.
   - Commit: `fix(CQR-273): lock the flag before reviewing its draft`.
+  - Result, 2026-12-24: the test failed first with "only an admin may publish to production", then
+    passed. The late switch now lands in the draft before the review, so the editor's publish
+    answers 403 and nothing goes live. Built per the plan. `cargo test` 550 and 6 ignored, `clippy`
+    and `fmt` clean.
 - [ ] **2. Check that the audit log and the webhooks name a late change**
   - Drop the `#[ignore]` line of `a_publish_records_every_change_it_makes_live`, and add
     `a_publish_tells_webhooks_every_change_it_makes_live`. See both fail without task 1's fix.
