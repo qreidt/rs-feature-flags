@@ -331,7 +331,6 @@ async fn a_publish_records_every_change_it_makes_live(app: Application) -> larav
 }
 
 #[laravel::test(app = concurrent)]
-#[ignore = "CQR-272: a discard doesn't lock the flag"]
 async fn a_discard_right_before_a_publish_wins(app: Application) -> laravel::Result<()> {
     testing::migrate_fresh(&app).await;
     let editor = User::factory().editor().create().await?;
@@ -372,6 +371,35 @@ async fn a_publish_right_before_a_discard_wins(app: Application) -> laravel::Res
     assert_eq!(statuses(&responses(sent).await?), [303, 404]);
     let live = live(&flag).await?;
     assert_eq!((live.number, live.status), (2, RevisionStatus::Published));
+
+    Ok(())
+}
+
+#[laravel::test(app = concurrent)]
+async fn an_edit_right_behind_a_discard_opens_the_next_draft(app: Application) -> laravel::Result<()> {
+    testing::migrate_fresh(&app).await;
+    let editor = User::factory().editor().create().await?;
+    let flag = checkout().await?;
+    switch(&app, &editor, "staging", true).await.assert_redirect_to(FLAG);
+    let discarded = drafts(&flag).await?.remove(0);
+
+    let mut held = db::begin().await?;
+    lock_revision(&mut held, &discarded).await?;
+    let mut sent = send([discard(&app, &editor, 2)]);
+    waiting(&mut held, 1).await?;
+    sent.extend(send([add_rule(&app, &editor, "late")]));
+    waiting(&mut held, 2).await?;
+    held.commit().await?;
+
+    assert_eq!(statuses(&responses(sent).await?), [303, 303]);
+    let draft = revisions::open_draft(&flag).await?.expect("the edit opened a draft");
+    let draft = FlagRevision::find_with_rows(draft.id).await?;
+    assert_eq!(draft.number, 3);
+    assert_eq!(draft.flag_environments[0].targeting_rules.len(), 1);
+    assert!(
+        !draft.flag_environments[0].enabled,
+        "the draft starts from the live revision, not from the discarded one"
+    );
 
     Ok(())
 }

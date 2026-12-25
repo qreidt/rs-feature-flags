@@ -133,6 +133,7 @@ pub async fn destroy(
     user.authorize(FlagPolicy::update, &flag).await?;
 
     db::transaction(async |_| {
+        revisions::lock(&flag).await?;
         // Only while it's still a draft, so one published or discarded meanwhile is as missing as
         // any other revision.
         let discarded = update!(FlagRevision::query()
