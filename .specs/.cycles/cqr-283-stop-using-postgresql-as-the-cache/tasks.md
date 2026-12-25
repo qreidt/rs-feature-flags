@@ -59,7 +59,9 @@ with its checkbox update in the same commit.
   - Commit: `docs(CQR-283): record the as-built cache`.
   - Result, 2026-12-24: `architecture.md` has a section for this cycle, and the older sections about
     the payload's cache say what changed. `tests/load/README.md` got its Redis row with task 1.
-- [ ] **6. Open the PR and update Linear**
+- [x] **6. Open the PR and update Linear**
   - Push the branch and open a PR against `fix/build-the-payload-once`.
   - Move CQR-283 to In Review and link the PR.
   - Commit: `docs(CQR-283): hand off the cycle`.
+  - Result, 2026-12-24: opened [#82](https://github.com/qreidt/rs-feature-flags/pull/82) against
+    `fix/build-the-payload-once`. CQR-283 is In Review with the PR linked.
