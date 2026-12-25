@@ -35,10 +35,25 @@ with its checkbox update in the same commit.
   - I also paused the Redis container and stopped it, with a throwaway test. The first read waited
     1.0 s and the next ones 0 to 2 ms. A write waited 1.0 s and saved. After an unpause the change
     reached the payload in 10 ms, and after a restart that lost all data, in 0.5 s.
-- [ ] **4. Run the load test**
+- [x] **4. Run the load test**
   - `node tests/load/run.mjs --only payloads,breaking-point,streams`, with the result in the issue
     beside the one from before.
   - Commit: `docs(CQR-283): record the load test`.
+  - Result, 2026-12-24: every check passes, and no `cache` query is among the slowest. Both runs
+    have 1,000 flags, the app at 2 CPUs and 1 GiB, and PostgreSQL at 2 CPUs and 2 GiB.
+
+    | | Before | After |
+    |---|---|---|
+    | Payload reads answered, of 5,000 a second | 337 | 5,000 |
+    | Their p95 | 6.7 s | 0.9 ms |
+    | Most payload reads a second within the limits | 300 | 8,000 |
+    | Streams told of a publish within 5 s, of 5,000 | 26% | 100% |
+    | Last stream told after | 16.5 s | 0.95 s |
+    | App memory at peak with those streams | 533 MiB | 318 MiB |
+    | Most evaluations a second within the limits | 130 | 120 |
+
+    Evaluations still read the database, which CQR-280 changes. The "after" also has CQR-277's
+    shared build, which this branch starts from.
 - [ ] **5. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `AGENTS.md` and `tests/load/README.md`, per the plan.
   - Commit: `docs(CQR-283): record the as-built cache`.
