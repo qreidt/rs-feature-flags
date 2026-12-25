@@ -693,7 +693,6 @@ async fn readers_on_two_instances_only_see_published_payloads(app: Application) 
 }
 
 #[laravel::test(app = concurrent)]
-#[ignore = "CQR-272: every waiting reader builds the payload"]
 async fn readers_arriving_after_a_publish_share_one_build(app: Application) -> laravel::Result<()> {
     testing::migrate_fresh(&app).await;
     let editor = User::factory().editor().create().await?;
@@ -709,6 +708,64 @@ async fn readers_arriving_after_a_publish_share_one_build(app: Application) -> l
 
     let builds = builds.load(Ordering::Relaxed);
     assert_eq!(builds, 1, "100 readers built the payload {builds} times");
+
+    Ok(())
+}
+
+/// Waits until `count` readers have loaded their environment, the last thing each does before it
+/// joins the build.
+async fn joined(environments: &AtomicUsize, count: usize) {
+    while environments.load(Ordering::Relaxed) < count {
+        task::sleep(10.milliseconds()).await;
+    }
+}
+
+#[laravel::test(app = concurrent)]
+async fn a_failed_build_answers_every_reader_waiting_for_it(app: Application) -> laravel::Result<()> {
+    testing::migrate_fresh(&app).await;
+    let flag = checkout().await?;
+    let (connection, ..) = staging_reader(&flag).await?;
+    let read = || app.get(format!("/api/sdk/{}", connection.client_key));
+
+    let mut held = db::begin().await?;
+    db::query!(held, "LOCK TABLE flags").statement().await?;
+    let environments = count_reads_of("environments");
+    let sent = send((0..20).map(|_| read()));
+    joined(&environments, 20).await;
+    waiting(&mut held, 1).await?;
+    db::query!(
+        held,
+        "SELECT pg_cancel_backend(pid) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'"
+    )
+    .statement()
+    .await?;
+
+    // The table is still locked, so a reader that started its own build would wait here.
+    assert_eq!(statuses(&responses(sent).await?), [500; 20]);
+    held.commit().await?;
+    read().await.assert_ok();
+
+    Ok(())
+}
+
+#[laravel::test(app = concurrent)]
+async fn readers_outlive_the_one_building_their_payload(app: Application) -> laravel::Result<()> {
+    testing::migrate_fresh(&app).await;
+    let flag = checkout().await?;
+    let (connection, ..) = staging_reader(&flag).await?;
+    let read = || app.get(format!("/api/sdk/{}", connection.client_key));
+
+    let mut held = db::begin().await?;
+    db::query!(held, "LOCK TABLE flags").statement().await?;
+    let environments = count_reads_of("environments");
+    let building = send([read()]).remove(0);
+    waiting(&mut held, 1).await?;
+    let sent = send((0..5).map(|_| read()));
+    joined(&environments, 6).await;
+    building.abort();
+    held.commit().await?;
+
+    assert_eq!(statuses(&responses(sent).await?), [200; 5]);
 
     Ok(())
 }
