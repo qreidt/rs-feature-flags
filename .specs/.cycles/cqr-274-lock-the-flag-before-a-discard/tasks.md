@@ -17,10 +17,12 @@ checkbox update in the same commit.
     With the lock, the edit waits and opens revision 3 from the live one. All five tests that race
     an edit, a discard or a publish pass 10 runs in a row. `cargo test` 551 and 6 ignored, `clippy`
     and `fmt` clean.
-- [ ] **2. Update `.specs/` to as-built (mandatory)**
+- [x] **2. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`: the discard in CQR-245's section. The shared lines wait for CQR-281, per
     the plan.
   - Commit: `docs(CQR-274): record the as-built discard`.
+  - Result, 2026-12-24: the `destroy` entry in CQR-245's section says what the lock does to a publish
+    and to an edit that wait for it.
 - [ ] **3. Open the PR and update Linear**
   - Push the branch and open a PR against `main`.
   - Move CQR-274 to In Review and link the PR.
