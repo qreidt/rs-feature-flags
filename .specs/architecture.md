@@ -1093,6 +1093,9 @@ merged as PR #9:
 - `flags::revisions::destroy` takes `DELETE /flags/{flag}/revisions/{flag_revision:number}`,
   the custom key scoping the revision to the flag. It needs `FlagPolicy::update` and sets
   a draft's status to `discarded` with a conditional update; anything else is a 404.
+  Since CQR-274 its transaction starts with `revisions::lock(&flag)`, as every other write
+  to a draft does. A publish of the same draft then waits and gets the 404, and an edit
+  waits and opens the next draft.
 - `revisions::diff(&from, &to)` compares two `Snapshot`s, plain data built from a
   loaded revision, and lists `Change`s: the default value, switches (no row is off with
   no rules), and rules by `origin_id`, added, removed, edited, with a new rollout, or
