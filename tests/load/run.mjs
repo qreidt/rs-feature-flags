@@ -346,6 +346,9 @@ function answered(kind, measured, rate, seconds) {
     return `answered ${Math.round(good / seconds)} of ${rate} ${kind} a second, ${failed.join(', ') || 'no errors'}`;
 }
 
+/** What the clients received, bodies and headers. */
+const bandwidth = (measured, seconds) => `${((measured.data_received.count * 8) / seconds / 1e9).toFixed(2)} Gbit/s`;
+
 function check(what, value, limit, unit) {
     return { what, value: Math.round(value * 100) / 100, limit, unit, passed: value <= limit };
 }
@@ -497,6 +500,46 @@ function probe(url) {
 
 const p95 = (times) => times.toSorted((a, b) => a - b)[Math.floor(times.length * 0.95)] ?? Infinity;
 
+/** Reads payloads while a server is paused for 10 seconds. A paused one keeps its connections open and
+ *  answers nothing, which is harder on the app than one that refuses them. */
+async function stopped(service, rate, apps, since) {
+    const probing = probe(await address('app-1', 8000));
+    const [measured, times] = await Promise.all([
+        k6({ payloads: rate }, 45, apps),
+        (async () => {
+            await sleep(15_000);
+            const [paused, from] = [performance.now(), since()];
+            await podman('pause', name(service));
+            await sleep(10_000);
+            await podman('unpause', name(service));
+
+            return { paused, from, resumed: performance.now(), to: since() };
+        })(),
+    ]);
+    await probing.stop();
+    const before = p95(probing.seen.filter(({ at }) => at < times.paused - 500).map(({ ms }) => ms));
+    const normal = Math.max(limits.payloads.p95, before * 1.5);
+    const after = probing.seen.filter(({ at }) => at >= times.resumed);
+    // The first moment from which the next three seconds are normal.
+    const back = after.find(({ at }) => {
+        const window = after.filter((each) => each.at >= at && each.at < at + 3000);
+
+        return window.length >= 5 && p95(window.map(({ ms }) => ms)) <= normal;
+    });
+    const recovery = back ? (back.at - times.resumed) / 1000 : Infinity;
+
+    return {
+        checks: [
+            check(`reads failed with ${service} stopped`, measured.payloads_failed.passes, 0, ''),
+            check(`slowest read with ${service} stopped`, measured.payloads_ms.max / 1000, 1, 's'),
+            check(`until p95 is normal again after ${service}`, recovery, 10, 's'),
+        ],
+        stopped: { from: times.from, to: times.to },
+        p95Before: before,
+        measured,
+    };
+}
+
 // The highest payload rate that held, once the breaking point is known.
 let held;
 
@@ -507,7 +550,7 @@ const scenarios = {
 
         return {
             checks: judge('payloads', measured, rate, profile.seconds),
-            note: answered('payloads', measured, rate, profile.seconds),
+            note: `${answered('payloads', measured, rate, profile.seconds)}, ${bandwidth(measured, profile.seconds)}`,
             measured,
         };
     },
@@ -630,43 +673,18 @@ const scenarios = {
                 // With no publish there is nothing to be stale.
                 ...(wentLive > 0 ? [check('stale payloads 5 s after the last publish', stale.length, 0, '')] : []),
             ],
-            note: `${wentLive} publishes went live; ${answered('payloads', measured, rates.payloads, profile.seconds)}`,
+            note: `${wentLive} publishes went live; ${answered('payloads', measured, rates.payloads, profile.seconds)}, ${bandwidth(measured, profile.seconds)}`,
             measured,
         };
     },
 
-    /** Runs at half of what one app held, so it measures the recovery and not the overload. */
+    /** Runs at half of what one app held, so it measures the outages and not the overload. */
     async outage(since) {
         const rate = Math.max(10, Math.min(profile.payloads, Math.floor((held ?? 20) / 2)));
         await startApp('app-2');
         const apps = ['app-1', 'app-2'];
-        const url = await address('app-1', 8000);
-
-        const probing = probe(url);
-        const [measured, times] = await Promise.all([
-            k6({ payloads: rate }, 45, apps),
-            (async () => {
-                await sleep(15_000);
-                const paused = performance.now();
-                const stopped = since();
-                await podman('pause', name('db'));
-                await sleep(10_000);
-                await podman('unpause', name('db'));
-
-                return { paused, resumed: performance.now(), stopped, back: since() };
-            })(),
-        ]);
-        await probing.stop();
-        const before = p95(probing.seen.filter(({ at }) => at < times.paused - 500).map(({ ms }) => ms));
-        const normal = Math.max(limits.payloads.p95, before * 1.5);
-        const after = probing.seen.filter(({ at }) => at >= times.resumed);
-        // The first moment from which the next three seconds are normal.
-        const back = after.find(({ at }) => {
-            const window = after.filter((each) => each.at >= at && each.at < at + 3000);
-
-            return window.length >= 5 && p95(window.map(({ ms }) => ms)) <= normal;
-        });
-        const recovery = back ? (back.at - times.resumed) / 1000 : Infinity;
+        const database = await stopped('db', rate, apps, since);
+        const redis = await stopped('redis', rate, apps, since);
 
         const [restart] = await Promise.all([
             k6({ payloads: rate }, 25, apps),
@@ -676,14 +694,13 @@ const scenarios = {
 
         return {
             checks: [
-                check('seconds until p95 is normal again', recovery, 10, 's'),
+                ...database.checks,
+                ...redis.checks,
                 check('requests lost to the restart', restart.payloads_failed.passes, 0, ''),
             ],
             rate,
-            databaseStopped: { from: times.stopped, to: times.back },
-            p95Before: before,
-            longestProbe: Math.max(...probing.seen.map(({ ms }) => ms)),
-            outage: measured,
+            database,
+            redis,
             restart,
         };
     },

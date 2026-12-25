@@ -8,7 +8,7 @@ with its checkbox update in the same commit.
 Tasks 2 to 4 are CQR-284, and 5 to 9 are CQR-285. Every task leaves the app working, so the branch
 could stop after any of them.
 
-- [ ] **1. Get the load tests ready**
+- [x] **1. Get the load tests ready**
   - k6 asks for gzip, and `payloads` and `publish-storm` print Gbit/s.
   - `streams.mjs` learns the new ETags two seconds after each publish, with `cache: 'no-cache'`.
   - `outage` stops Redis for 10 seconds as well. It checks that no read fails or takes over a second
@@ -16,6 +16,9 @@ could stop after any of them.
   - Done when: `--smoke` passes, except for the new `outage` checks. Today's code has to fail the one
     with PostgreSQL stopped, and may fail the one with Redis stopped, where one read waits a second.
   - Commit: `test(CQR-284): get the load tests ready for compressed payloads`.
+  - Result, 2026-12-25: `--smoke` passes but for three of the new `outage` checks. With PostgreSQL
+    stopped 8 reads failed, and the slowest ran into k6's 10-second limit. With Redis stopped none
+    failed, and the slowest took just over a second. Before any change to the app all 574 tests passed.
 - [ ] **2. Send the payload compressed**
   - Add `flate2`. Each build makes the gzip copy once, on a blocking thread, and keeps it beside the
     plain one.
