@@ -112,6 +112,8 @@ Features 1 to 11 are **implemented** and merged (CQR-203 to CQR-262). The other 
    `{"environment", "features"}`: every flag of the key's environment by key, each a
    value and a reason, and a rule's id when a rule served it. It's the same answer the
    flag page's "Test attributes" gives. A missing, wrong or deleted key gets a JSON 401.
+   During a peak, the requests past what the app can run at once get a 503 and can try
+   again a second later (CQR-280).
    Nothing is stored. The callout that shows a new secret also shows a `curl` call to
    try it (CQR-232).
 

@@ -46,9 +46,11 @@ commit per task, with its checkbox update in the same commit.
     it keeps the memory from growing with the callers. The load generator stops at 2,000 callers.
   - The limit stays at 100. A full house takes about 40 ms of the 250 with 1,000 flags, which leaves
     room for more flags or a slower machine.
-- [ ] **4. Update `.specs/` to as-built (mandatory)**
+- [x] **4. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, per the plan.
   - Commit: `docs(CQR-280): record the as-built evaluations`.
+  - Result, 2026-12-24: `architecture.md` has a section for this cycle, and the older sections about
+    evaluations say what changed. `product.md` mentions the 503.
 - [ ] **5. Open the PR and update Linear**
   - Push the branch and open a PR against `fix/keep-the-payload-in-memory`.
   - Move CQR-280 to In Review and link the PR.

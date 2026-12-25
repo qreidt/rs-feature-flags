@@ -25,8 +25,8 @@ From `AGENTS.md`:
 - `src/routes/`: `web.rs`, `api.rs` and `channels.rs`.
 - `src/http/handlers/`: request handlers, one module per resource.
 - `src/http/guards.rs`: request guards. `ApiKeys` reads a bearer API key (CQR-232).
-- `src/http/middleware/`: middleware, including `HandleInertiaRequests` and
-  `count_reader_usage` (dashboard cycle).
+- `src/http/middleware/`: middleware, including `HandleInertiaRequests`,
+  `count_reader_usage` (dashboard cycle) and `limit_evaluations` (CQR-280).
 - `src/models/`: models, with each model's factory and policy in the same file.
 - `src/config/`, `src/console/`, `src/events/`, `src/listeners/`. `src/listeners/sdk_payloads.rs`
   keeps the SDK payload's version (CQR-230), and the `PayloadWatch` service and
@@ -1008,9 +1008,9 @@ merged as PR #9:
   `#[has_many] sdk_connections` and `api_keys`.
 - `flag_definitions::for_environment(environment, project_id)` filters
   `Flag::project_id` to the id when there is one, so a scoped app never sees a flag in
-  no project. `sdk_payloads::show` passes the connection's `project_id` and caches under
-  `sdk:payload:{environment_id}:{project_id or all}:{version}`; `evaluations::store`
-  passes the key's.
+  no project. `Payloads` keeps a payload for each environment and project. The SDK
+  handlers ask it for the connection's and `evaluations::store` for the key's (CQR-283,
+  CQR-280).
 - `NewSdkConnection` and `NewApiKey` take `project_id`, checked with
   `exists(Project::id)`: "Choose a project from the list." An empty value is `None`.
   `EditSdkConnection` doesn't, so a connection's project is fixed, like its
@@ -1779,10 +1779,10 @@ merged as PR #9:
   `EvaluateFlags` input, `#[validate(anyone)]` since the guard has already checked the
   key. `attributes` is an optional JSON object: missing or `null` evaluates with `{}`,
   and an array, a string or a number is a JSON 422 on `attributes`. It runs every flag
-  of the key's environment from `flag_definitions::for_environment` through
-  `evaluate` and answers `{ environment, features }`, features sorted by key, each an
-  `Evaluation`: `{"value": null, "reason": "off"}` for an off flag. One environment per
-  key. No cache headers, and nothing is cached, stored or logged.
+  of the key's environment through `evaluate` and answers `{ environment, features }`,
+  features sorted by key, each an `Evaluation`: `{"value": null, "reason": "off"}` for an
+  off flag. One environment per key. No cache headers, and nothing is stored or logged.
+  It read the flags from the database until CQR-280.
 
 **Implemented (CQR-244):** `definition` reports a rule's `origin_id` as its id, so
 payloads, `POST /api/evaluations` and Test attributes name a rule the same way after
@@ -1890,6 +1890,19 @@ every publish. `describeReason` numbers a rule by matching `rule_id` against
 - `concurrent()` in `src/testing.rs` gives each test a `CACHE_PREFIX` of its own, so the tests never
   flush a developer's Redis. The other tests keep the cache in memory.
 
+**Implemented (CQR-280),** built 2026-12-24 in the cycle
+[`cqr-280-keep-evaluations-from-killing-the-app`](./.cycles/cqr-280-keep-evaluations-from-killing-the-app/plan.md):
+
+- `evaluations::store` evaluates from the payload in `Payloads`, which keeps it parsed beside its
+  JSON. An evaluation now queries the database once, to find its key. It sees a change when the
+  payload does, and while Redis is down it answers from memory too.
+- `limit_evaluations`, in `src/http/middleware/evaluation_slots.rs`, lets each process run 100
+  evaluations at once. The next one gets a 503 with `Retry-After: 1`. It isn't logged, and it
+  doesn't count as one of the key's requests. The middleware runs before the guard, so requests
+  that wait for the database to find their key take a slot too.
+- With 1,000 flags, one app with 2 CPUs and 1 GiB holds 2,400 evaluations a second, where it held
+  120 to 130. Asked for 5,000 it answers 3,300 and refuses the rest, at 92 MiB.
+
 ## Quality gates
 
 CI, `.github/workflows/ci.yml`, runs them in a Rust job and a Frontend job on every PR
@@ -1957,9 +1970,10 @@ how to read it (stress tests cycle).
   live when it was opened, which is the same unless a restore came between (CQR-247).
 - The Vite dev server's Tailwind can miss classes in a file created while it runs,
   until the file is saved again. The production build scans everything (CQR-246).
-- `POST /api/evaluations` has no rate limit, out of scope for feature 6 (CQR-232). Keys
-  and connections have a `last_used_at` since the dashboard cycle, and the dashboard marks
-  a reader with no request in 7 days.
+- `POST /api/evaluations` has no rate limit per key, out of scope for feature 6 (CQR-232).
+  A process refuses what goes past 100 at once (CQR-280), whichever key it's for, so one busy
+  key can keep the others out. Keys and connections have a `last_used_at` since the dashboard
+  cycle, and the dashboard marks a reader with no request in 7 days.
 - While Redis is down nobody can sign in, since attempts can't be counted. A change saved
   meanwhile reaches apps when Redis is back, or within the hour if the process that saved it has
   stopped (CQR-283).
