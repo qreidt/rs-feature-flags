@@ -7,6 +7,7 @@ use laravel::validation::invalid;
 use serde_json::json;
 
 use crate::actions::audit;
+use crate::http::handlers::key_taken;
 use crate::models::{Project, ProjectPolicy, User};
 
 #[laravel::input(fills = Project)]
@@ -62,7 +63,7 @@ pub async fn store(
     Valid(input): Valid<NewProject>,
 ) -> laravel::Result<Redirect> {
     db::transaction(async |_| {
-        let project = create!(Project { ..input }).await?;
+        let project = create!(Project { ..input }).await.map_err(key_taken)?;
         audit::record(&user, "project.created", &project, json!({})).await
     })
     .await?;

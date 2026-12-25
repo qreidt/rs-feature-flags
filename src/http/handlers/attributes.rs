@@ -9,6 +9,7 @@ use serde::Serialize;
 use serde_json::json;
 
 use crate::actions::audit;
+use crate::http::handlers::key_taken;
 use crate::models::{Attribute, AttributePolicy, AttributeUse, DataType, User};
 
 /// Each value is one of the choices a rule's value select offers.
@@ -142,7 +143,8 @@ pub async fn store(
             description: input.description,
             identifier: input.identifier,
         })
-        .await?;
+        .await
+        .map_err(key_taken)?;
         audit::record(
             &user,
             "attribute.created",

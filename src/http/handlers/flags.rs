@@ -8,6 +8,7 @@ use serde_json::json;
 
 use crate::actions;
 use crate::actions::revisions::{Heads, Snapshot};
+use crate::http::handlers::key_taken;
 use crate::models::{
     Attribute, Environment, Flag, FlagEnvironment, FlagPolicy, FlagRevision, GroupSummary, Project, RevisionStatus,
     User, ValueType,
@@ -175,7 +176,8 @@ pub async fn store(
             default_value,
             ..&input
         })
-        .await?;
+        .await
+        .map_err(key_taken)?;
         let mut first = flag.revisions().first_or_fail().await?;
         update!(first {
             creator: &user,

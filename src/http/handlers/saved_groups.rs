@@ -9,6 +9,7 @@ use serde_json::json;
 
 use crate::actions::{audit, webhooks};
 use crate::http::handlers::flags::environments::rules::{IsIdentifier, NewCondition};
+use crate::http::handlers::key_taken;
 use crate::models::{Attribute, Condition, GroupKind, GroupSummary, GroupUse, SavedGroup, SavedGroupPolicy, User};
 
 /// Every payload that uses a group carries all of its IDs.
@@ -188,7 +189,8 @@ pub async fn store(
             ids: Json(members.ids),
             conditions: Json(members.conditions),
         })
-        .await?;
+        .await
+        .map_err(key_taken)?;
         audit::record(&user, "saved_group.created", &group, json!({ "kind": group.kind })).await?;
         webhooks::group_changed(&group, "created").await
     })
