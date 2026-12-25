@@ -38,17 +38,22 @@ pub async fn store(admin: Authenticated<User>, Valid(input): Valid<NewInvitation
     // Sign-in lowercases emails too, so `Ana@example.com` is the same person as `ana@example.com`.
     let email = input.email.trim().to_lowercase();
 
-    if User::query().filter(User::email.eq(&email)).exists().await? {
-        invalid!(email => "Someone already uses this email.");
-    }
-    let pending = Invitation::email.eq(&email) & Invitation::is_pending();
-    if Invitation::query().filter(pending).exists().await? {
-        invalid!(email => "There's already a pending invitation for this email.");
-    }
+    let (invitation, link) = db::transaction(async |tx| {
+        // Nothing in the table stops a second invitation, so requests for one email take turns.
+        db::query!(tx, "SELECT pg_advisory_xact_lock(hashtext({email}))")
+            .statement()
+            .await?;
 
-    // The link carries the token, so only the role is recorded.
-    let (invitation, link) = db::transaction(async |_| {
+        if User::query().filter(User::email.eq(&email)).exists().await? {
+            invalid!(email => "Someone already uses this email.");
+        }
+        let pending = Invitation::email.eq(&email) & Invitation::is_pending();
+        if Invitation::query().filter(pending).exists().await? {
+            invalid!(email => "There's already a pending invitation for this email.");
+        }
+
         let (invitation, link) = Invitation::issue(&email, input.role, &admin).await?;
+        // The link carries the token, so only the role is recorded.
         audit::record(
             &admin,
             "invitation.created",

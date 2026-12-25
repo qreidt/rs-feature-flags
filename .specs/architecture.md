@@ -716,7 +716,9 @@ merged as PR #9:
 - `store` lowercases the email first, as sign-in does (CQR-201). A user's email is an
   `email` error, "Someone already uses this email.", and a pending invitation's is
   "There's already a pending invitation for this email." An expired or accepted one
-  doesn't block a new invitation.
+  doesn't block a new invitation. Since CQR-278 both checks run in the insert's
+  transaction, which starts with `pg_advisory_xact_lock(hashtext(email))`, so two admins
+  inviting one email at once leave one invitation.
 - `store` flashes `issued_invitation`, the email, the link and the expiry, once, as
   API keys flash their secret (CQR-228). The link is `{APP_URL}/invitations/{token}`,
   since the admin pastes it elsewhere. CQR-239 serves that path.
