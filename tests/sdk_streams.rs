@@ -1,8 +1,11 @@
 use std::future::{Future, IntoFuture};
+use std::sync::Arc;
 
 use app::actions::open_streams;
+use app::actions::payloads::Payloads;
 use app::listeners::sdk_payloads::{self, PayloadWatch};
 use app::models::{Environment, Flag, FlagEnvironment, Project, SdkConnection};
+use laravel::cache;
 use laravel::db;
 use laravel::model::{create, update};
 use laravel::task;
@@ -220,6 +223,49 @@ async fn a_change_in_another_environment_sends_nothing(app: Application) -> lara
     .await?;
 
     assert_eq!(etags(&response), [payload_etag(&app, &connection).await]);
+
+    Ok(())
+}
+
+/// Otherwise every stream would keep the payload it opened on, 600 KB with 1,000 flags, and each change elsewhere
+/// makes a new one.
+#[laravel::test]
+async fn a_stream_lets_go_of_a_payload_that_was_built_again(app: Application) -> laravel::Result<()> {
+    let (production, connection) = connection_to("production").await?;
+    let payloads = laravel::resolve::<Payloads>().await?;
+    let opened_on = Arc::downgrade(&payloads.current(production.id, None).await?);
+
+    open_while(&app, &connection, async {
+        create!(Environment::factory() { key: "staging" }).await?;
+        app.tick(WATCH).await?;
+        payloads.current(production.id, None).await?;
+        assert!(opened_on.upgrade().is_none(), "the stream still holds the first build");
+
+        Ok(())
+    })
+    .await?;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_stream_outlasts_a_cache_outage(app: Application) -> laravel::Result<()> {
+    let (production, connection) = connection_to("production").await?;
+    let mut row = checkout_off_in(&production).await?;
+    let before = payload_etag(&app, &connection).await;
+    let version = sdk_payloads::version().await?;
+
+    let response = open_while(&app, &connection, async {
+        cache::put(sdk_payloads::VERSION, "unreadable", 1.hour()).await?;
+        update!(row { enabled: true }).await?;
+        app.tick(WATCH).await?;
+        cache::put(sdk_payloads::VERSION, version, 1.hour()).await?;
+        app.tick(WATCH).await
+    })
+    .await?;
+
+    let after = payload_etag(&app, &connection).await;
+    assert_eq!(etags(&response), [before, after]);
 
     Ok(())
 }

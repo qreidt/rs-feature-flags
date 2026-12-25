@@ -35,6 +35,10 @@ fn with_two_connections() -> Application {
     testing::concurrent().with_env("DB_MAX_CONNECTIONS", "2").create()
 }
 
+fn with_its_own_cache() -> Application {
+    testing::concurrent().with_env("CACHE_STORE", "memory").create()
+}
+
 /// Sends the requests at once, each on a task of its own.
 fn send(requests: impl IntoIterator<Item = TestRequest>) -> Vec<JoinHandle<TestResponse>> {
     requests
@@ -630,6 +634,30 @@ async fn guesses_at_once_stay_within_the_sign_in_limit(app: Application) -> lara
 }
 
 #[laravel::test(app = concurrent)]
+async fn the_sign_in_limit_counts_guesses_on_every_instance(app: Application) -> laravel::Result<()> {
+    testing::migrate_fresh(&app).await;
+    let other = testing::another_instance(&app).await;
+    create!(User::factory() { email: "admin@example.com" }).await?;
+    let sign_in = |instance: &Application, password: &str| {
+        instance
+            .post("/login")
+            .form([("email", "admin@example.com"), ("password", password)])
+    };
+
+    for instance in [&app, &other, &app, &other, &app] {
+        sign_in(instance, "a-guess").await.assert_invalid(&["email"]);
+    }
+    for instance in [&app, &other] {
+        sign_in(instance, "password")
+            .await
+            .assert_invalid(&["email"])
+            .assert_guest();
+    }
+
+    Ok(())
+}
+
+#[laravel::test(app = concurrent)]
 async fn accepting_an_invitation_twice_at_once_makes_one_user(app: Application) -> laravel::Result<()> {
     testing::migrate_fresh(&app).await;
     let admin = User::factory().create().await?;
@@ -808,15 +836,15 @@ async fn readers_arriving_after_a_publish_share_one_build(app: Application) -> l
     Ok(())
 }
 
-/// Waits until `count` readers have loaded their environment, the last thing each does before it
-/// joins the build.
-async fn joined(environments: &AtomicUsize, count: usize) {
-    while environments.load(Ordering::Relaxed) < count {
+/// Waits until `count` readers have found their connection, the last thing each waits for before it
+/// joins the build when the cache is in memory.
+async fn joined(connections: &AtomicUsize, count: usize) {
+    while connections.load(Ordering::Relaxed) < count {
         task::sleep(10.milliseconds()).await;
     }
 }
 
-#[laravel::test(app = concurrent)]
+#[laravel::test(app = with_its_own_cache)]
 async fn a_failed_build_answers_every_reader_waiting_for_it(app: Application) -> laravel::Result<()> {
     testing::migrate_fresh(&app).await;
     let flag = checkout().await?;
@@ -825,9 +853,9 @@ async fn a_failed_build_answers_every_reader_waiting_for_it(app: Application) ->
 
     let mut held = db::begin().await?;
     db::query!(held, "LOCK TABLE flags").statement().await?;
-    let environments = count_reads_of("environments");
+    let connections = count_reads_of("sdk_connections");
     let sent = send((0..20).map(|_| read()));
-    joined(&environments, 20).await;
+    joined(&connections, 20).await;
     waiting(&mut held, 1).await?;
     db::query!(
         held,
@@ -844,7 +872,7 @@ async fn a_failed_build_answers_every_reader_waiting_for_it(app: Application) ->
     Ok(())
 }
 
-#[laravel::test(app = concurrent)]
+#[laravel::test(app = with_its_own_cache)]
 async fn readers_outlive_the_one_building_their_payload(app: Application) -> laravel::Result<()> {
     testing::migrate_fresh(&app).await;
     let flag = checkout().await?;
@@ -853,11 +881,11 @@ async fn readers_outlive_the_one_building_their_payload(app: Application) -> lar
 
     let mut held = db::begin().await?;
     db::query!(held, "LOCK TABLE flags").statement().await?;
-    let environments = count_reads_of("environments");
+    let connections = count_reads_of("sdk_connections");
     let building = send([read()]).remove(0);
     waiting(&mut held, 1).await?;
     let sent = send((0..5).map(|_| read()));
-    joined(&environments, 6).await;
+    joined(&connections, 6).await;
     building.abort();
     held.commit().await?;
 

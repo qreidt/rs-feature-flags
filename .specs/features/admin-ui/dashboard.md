@@ -135,9 +135,8 @@ for boards D, A and G. None of them is planned.
   counted apart. Each `POST /api/evaluations` counts against its API key. A request with an
   unknown key or a bad secret counts nowhere. The stream URL doesn't count as a request. Its
   events make the SDK fetch the payload URL, and that fetch counts.
-- **Where it counts.** A middleware on those two routes, listed before `CacheHeaders` on the
-  payload route. Route middleware see the response in reverse order, so it sees the final
-  status, 304s included. The handler names the reader that answered for it. A rejected API key
+- **Where it counts.** A middleware on those two routes. It sees the final status, 304s
+  included. The handler names the reader that answered for it. A rejected API key
   stops at `Authenticate`, which runs before route middleware, so it never reaches the count.
 - **Storage.** A `reader_usage` table with `sdk_connection_id` or `api_key_id`, exactly one of
   them, both foreign keys that cascade on delete. Then `hour`, `requests` and `unchanged`,

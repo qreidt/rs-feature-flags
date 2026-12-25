@@ -6,6 +6,7 @@ use std::time::Duration;
 use laravel::Application;
 use laravel::config::database::Source;
 use laravel::foundation::ApplicationBuilder;
+use laravel::str;
 use laravel::testing::MakesConsoleRequests;
 use url::Url;
 
@@ -43,6 +44,8 @@ const CONCURRENCY_DATABASE: &str = "test-rs-feature-flags-concurrency-";
 #[derive(Clone)]
 struct Lease {
     number: usize,
+    /// Keeps this test's cached values apart, so nothing has to flush a developer's Redis.
+    cache_prefix: String,
     _lock: Arc<File>,
 }
 
@@ -63,6 +66,7 @@ impl Lease {
                 if lock.try_lock().is_ok() {
                     return Self {
                         number,
+                        cache_prefix: format!("test-{}:", str::random(16)),
                         _lock: Arc::new(lock),
                     };
                 }
@@ -74,12 +78,14 @@ impl Lease {
 
 /// An application whose writes commit, for tests whose requests race. `configure` can't race them:
 /// it runs a test on one connection, in a transaction that never commits. Start such a test with
-/// `migrate_fresh`, since the last one's rows are still there.
+/// `migrate_fresh`, since the last one's rows are still there. The cache is in Redis, as it is in
+/// production, since `another_instance` has to see it.
 pub fn concurrent() -> ApplicationBuilder {
     on_database(Lease::take())
 }
 
-/// Another instance of a `concurrent` application, on the same database, as a second server is.
+/// Another instance of a `concurrent` application, on the same database and cache, as a second
+/// server is.
 pub async fn another_instance(app: &Application) -> Application {
     let lease = app.resolve::<Lease>().await;
 
@@ -90,7 +96,7 @@ fn on_database(lease: Lease) -> ApplicationBuilder {
     let database = format!("{CONCURRENCY_DATABASE}{}", lease.number);
 
     committing()
-        .with_env("CACHE_STORE", "database")
+        .with_envs([("CACHE_STORE", "redis"), ("CACHE_PREFIX", lease.cache_prefix.as_str())])
         .with_config(move |config, _| {
             let connection = config
                 .database

@@ -1,5 +1,4 @@
 use laravel::auth::Authenticate;
-use laravel::http::middleware::CacheHeaders;
 use laravel::prelude::*;
 use serde_json::json;
 
@@ -12,11 +11,7 @@ pub fn routes(route: &mut Router) {
 
     route
         .get("/sdk/{sdk_connection:client_key}", sdk_payloads::show)
-        // Outermost, so the counter sees the 304 that `CacheHeaders` turns a match into.
-        .middleware((
-            count_reader_usage,
-            CacheHeaders::new().public().max_age(30.seconds()).etag(),
-        ));
+        .middleware(count_reader_usage);
     route.get("/sdk/{sdk_connection:client_key}/stream", sdk_streams::show);
 
     // Routes in the `api` group always answer in JSON, so a rejected key is a JSON 401 rather

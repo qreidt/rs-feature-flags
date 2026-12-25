@@ -1,5 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
+use std::time::Instant;
 
 use laravel::cache;
 use laravel::container::singleton;
@@ -7,6 +9,7 @@ use laravel::event::{Event, listener};
 use laravel::model::{Created, Deleted, Updated};
 use laravel::prelude::*;
 use laravel::str;
+use laravel::task;
 use tokio::sync::watch;
 
 use crate::models::{Environment, Flag, FlagEnvironment, SavedGroup, SdkConnection, TargetingRule};
@@ -15,30 +18,64 @@ use crate::models::{Environment, Flag, FlagEnvironment, SavedGroup, SdkConnectio
 /// beats working out which environment a write touched.
 pub const VERSION: &str = "sdk:payload:version";
 
-/// The current payload version, `0` before the first write.
+/// The current payload version. A missing counter starts at the current time, in microseconds, so
+/// it never comes back to a number that a payload in some process's memory has.
 pub async fn version() -> laravel::Result<i64> {
-    Ok(cache::get(VERSION).await?.unwrap_or(0))
+    if let Some(version) = cache::get(VERSION).await? {
+        return Ok(version);
+    }
+
+    let start = laravel::now().timestamp().as_microsecond();
+    cache::add(VERSION, start, 30.days()).await?;
+
+    Ok(cache::get(VERSION).await?.unwrap_or(start))
 }
 
-/// Every environment's payload is rebuilt on its next request. Payloads under the old version
-/// expire on their own, so a request that read the old rows can't put them back.
+/// Every environment's payload is rebuilt on its next request. A missing counter can stay missing,
+/// since that request starts it at a new number. The change is already saved, so a cache that's
+/// down doesn't fail it. The tick that finds the cache back bumps for it.
 pub async fn bump() -> laravel::Result<()> {
-    cache::increment_or_add(VERSION, 1, 30.days()).await?;
+    let watch = laravel::resolve::<PayloadWatch>().await?;
+    watch.answer(cache::increment(VERSION, 1)).await;
 
     Ok(())
 }
 
+/// The payload version, `None` while the cache is down, and when it was asked for.
+#[derive(Clone, Copy, Debug)]
+pub struct Reading {
+    pub version: Option<i64>,
+    pub asked: Instant,
+}
+
+impl Reading {
+    pub async fn take() -> laravel::Result<Self> {
+        let watch = laravel::resolve::<PayloadWatch>().await?;
+        let asked = Instant::now();
+        let version = if watch.cache_is_down.load(Ordering::SeqCst) {
+            None
+        } else {
+            watch.answer(version()).await
+        };
+
+        Ok(Self { version, asked })
+    }
+}
+
 /// The payload version and the SDK connections that exist, as the watcher last read them.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug)]
 pub struct Snapshot {
-    pub version: i64,
+    pub reading: Reading,
     pub connections: Arc<BTreeSet<u64>>,
 }
 
-/// Wakes this process's open payload streams. The cache store can be the database, which can't
-/// push, so one tick reads it for every stream instead of each stream polling on its own.
+/// Wakes this process's open payload streams. One tick reads the version for every stream, instead
+/// of each stream polling on its own.
 pub struct PayloadWatch {
     sender: watch::Sender<Snapshot>,
+    /// Set by the first call the cache fails, so that readers stop waiting for it, and cleared by
+    /// the tick that finds it back.
+    cache_is_down: AtomicBool,
     /// Names this process's rows in `open_streams`.
     process: String,
     open: Arc<Mutex<BTreeMap<u64, usize>>>,
@@ -72,6 +109,34 @@ impl PayloadWatch {
     pub fn process(&self) -> &str {
         &self.process
     }
+
+    /// The cache's answer, or `None` when it fails or takes over a second.
+    async fn answer<T>(&self, call: impl Future<Output = laravel::Result<T>>) -> Option<T> {
+        match task::timeout(1.second(), call).await.flatten() {
+            Ok(answer) => Some(answer),
+            Err(error) => {
+                if !self.cache_is_down.swap(true, Ordering::SeqCst) {
+                    laravel::report(error.context("apps get the payloads in memory until the cache is back"));
+                }
+
+                None
+            }
+        }
+    }
+
+    /// Waits without the limit `answer` has. Redis' driver replaces a connection that went silent
+    /// only after a call has waited 5 seconds on it.
+    async fn look_for_the_cache(&self) -> laravel::Result<()> {
+        if !self.cache_is_down.load(Ordering::SeqCst) || version().await.is_err() {
+            return Ok(());
+        }
+
+        tracing::info!("The cache is back");
+        // Cleared first, so a bump that fails from here on sets it again...
+        self.cache_is_down.store(false, Ordering::SeqCst);
+
+        bump().await
+    }
 }
 
 /// One open stream, counted until it drops.
@@ -99,7 +164,15 @@ fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 #[singleton]
 async fn payload_watch() -> laravel::Result<PayloadWatch> {
     Ok(PayloadWatch {
-        sender: watch::Sender::new(Snapshot::default()),
+        // Streams wait for the first tick, so none sees this one.
+        sender: watch::Sender::new(Snapshot {
+            reading: Reading {
+                version: None,
+                asked: Instant::now(),
+            },
+            connections: Arc::default(),
+        }),
+        cache_is_down: AtomicBool::new(false),
         process: str::random(16),
         open: Arc::default(),
     })
@@ -108,14 +181,15 @@ async fn payload_watch() -> laravel::Result<PayloadWatch> {
 /// The `watch-sdk-payloads` tick. It sends on every run, changed or not, so each stream also
 /// checks its age and its connection once a second.
 pub async fn watch(payloads: Inject<PayloadWatch>) -> laravel::Result<()> {
+    payloads.look_for_the_cache().await?;
     if payloads.streams() == 0 {
         return Ok(());
     }
 
-    let version = version().await?;
+    let reading = Reading::take().await?;
     let connections = SdkConnection::query().pluck(SdkConnection::id).await?;
     payloads.sender.send_replace(Snapshot {
-        version,
+        reading,
         connections: Arc::new(connections.into_iter().collect()),
     });
 

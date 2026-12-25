@@ -1,11 +1,15 @@
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use app::actions::payloads::Payloads;
 use app::actions::{reader_usage, revisions};
 use app::evaluation::{Payload, Reason, evaluate};
-use app::listeners::sdk_payloads;
+use app::listeners::sdk_payloads::{self, Reading};
 use app::models::{
     Condition, Environment, Flag, FlagEnvironment, Operator, Project, ReaderUsage, SavedGroup, SdkConnection,
     TargetingRule, User, ValueType,
 };
-use app::seeders;
+use app::{seeders, testing};
 use laravel::cache;
 use laravel::db::{self, Json};
 use laravel::model::{create, update};
@@ -241,10 +245,49 @@ async fn the_payload_is_cacheable(app: Application) -> laravel::Result<()> {
         .assert_header_present("etag");
     let etag = response.header("etag").expect("an etag").to_owned();
 
+    let unchanged = app.get(endpoint(&connection)).header("if-none-match", &etag).await;
+    unchanged
+        .assert_not_modified()
+        .assert_header("etag", &etag)
+        .assert_header_contains("cache-control", "max-age=30");
+    assert_eq!(unchanged.text(), "");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_app_can_send_its_etag_weak_or_among_others(app: Application) -> laravel::Result<()> {
+    let (_, connection) = connection_to("production").await?;
+    let response = app.get(endpoint(&connection)).await;
+    let etag = response.header("etag").expect("an etag");
+
+    for held in [&format!("W/{etag}"), &format!("\"older\", {etag}"), "*"] {
+        app.get(endpoint(&connection))
+            .header("if-none-match", held)
+            .await
+            .assert_not_modified();
+    }
     app.get(endpoint(&connection))
-        .header("if-none-match", &etag)
+        .header("if-none-match", "\"older\"")
         .await
-        .assert_status(304);
+        .assert_ok();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_payload_over_a_megabyte_has_an_etag_too(app: Application) -> laravel::Result<()> {
+    let (_, connection) = connection_to("production").await?;
+    let long = "x".repeat(1024 * 1024);
+    create!(Flag::factory().string() { key: "terms", default_value: json!(long) }).await?;
+
+    let response = app.get(endpoint(&connection)).await;
+    let etag = response.header("etag").expect("an etag");
+
+    app.get(endpoint(&connection))
+        .header("if-none-match", etag)
+        .await
+        .assert_not_modified();
 
     Ok(())
 }
@@ -292,27 +335,149 @@ async fn the_served_payload_evaluates_like_the_flag_page(app: Application) -> la
     Ok(())
 }
 
-#[laravel::test]
-async fn a_second_request_comes_from_the_cache(app: Application) -> laravel::Result<()> {
-    let (production, connection) = connection_to("production").await?;
-    create!(Flag::factory() { key: "checkout" }).await?;
-    app.get(endpoint(&connection)).await.assert_ok();
-
+/// Creates a flag without moving the version, as a process that dies right after its commit does.
+async fn unannounced(key: &str) -> laravel::Result<()> {
     create!(Flag {
-        key: "unseen",
+        key,
         value_type: ValueType::Boolean,
         default_value: json!(false),
     })
     .quietly()
     .await?;
 
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_second_request_comes_from_memory(app: Application) -> laravel::Result<()> {
+    let (production, connection) = connection_to("production").await?;
+    create!(Flag::factory() { key: "checkout" }).await?;
+    app.get(endpoint(&connection)).await.assert_ok();
+
+    unannounced("unseen").await?;
+
     app.get(endpoint(&connection))
         .await
         .assert_ok()
         .assert_json_path("features.checkout.key", "checkout")
         .assert_json_missing_path("features.unseen");
+    let payloads = laravel::resolve::<Payloads>().await?;
+    let (first, second) = (
+        payloads.current(production.id, None).await?,
+        payloads.current(production.id, None).await?,
+    );
+    assert!(Arc::ptr_eq(&first, &second), "the body isn't written or hashed again");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_payload_stays_in_memory_for_an_hour(app: Application) -> laravel::Result<()> {
+    let (_, connection) = connection_to("production").await?;
+    assert!(flag_keys(payload(&app, &connection).await?).is_empty());
+    unannounced("checkout").await?;
+
+    app.travel(59.minutes());
+    assert!(flag_keys(payload(&app, &connection).await?).is_empty());
+
+    app.travel(2.minutes());
+    assert_eq!(flag_keys(payload(&app, &connection).await?), ["checkout"]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_change_shows_up_after_the_cache_lost_the_version(app: Application) -> laravel::Result<()> {
+    let (_, connection) = connection_to("production").await?;
+    assert!(flag_keys(payload(&app, &connection).await?).is_empty());
+    let before = sdk_payloads::version().await?;
+
+    cache::forget(sdk_payloads::VERSION).await?;
+    create!(Flag::factory() { key: "checkout" }).await?;
+
+    assert_eq!(flag_keys(payload(&app, &connection).await?), ["checkout"]);
+    assert!(sdk_payloads::version().await? > before);
+
+    Ok(())
+}
+
+const WATCH: &str = "watch-sdk-payloads";
+
+/// Makes every call for the version fail, as they do while the cache is down.
+async fn take_the_cache_down() -> laravel::Result<()> {
+    cache::put(sdk_payloads::VERSION, "unreadable", 1.hour()).await
+}
+
+#[laravel::test]
+async fn a_change_made_while_the_cache_is_down_shows_up_once_it_is_back(app: Application) -> laravel::Result<()> {
+    let (_, connection) = connection_to("production").await?;
+    assert!(flag_keys(payload(&app, &connection).await?).is_empty());
     let version = sdk_payloads::version().await?;
-    assert!(cache::has(&format!("sdk:payload:{}:all:{version}", production.id)).await?);
+
+    take_the_cache_down().await?;
+    create!(Flag::factory() { key: "checkout" }).await?;
+    app.tick(WATCH).await?;
+    assert!(
+        flag_keys(payload(&app, &connection).await?).is_empty(),
+        "the payload in memory"
+    );
+
+    cache::put(sdk_payloads::VERSION, version, 1.hour()).await?;
+    app.tick(WATCH).await?;
+    assert_eq!(flag_keys(payload(&app, &connection).await?), ["checkout"]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_outage_is_reported_once(app: Application) -> laravel::Result<()> {
+    let (_, connection) = connection_to("production").await?;
+    let read = || app.get(endpoint(&connection));
+    read().await.assert_ok();
+
+    for _ in 0..2 {
+        take_the_cache_down().await?;
+        read().await.assert_ok().assert_reported::<serde_json::Error>();
+        read().await.assert_ok().assert_nothing_reported();
+
+        cache::forget(sdk_payloads::VERSION).await?;
+        app.tick(WATCH).await?;
+    }
+
+    Ok(())
+}
+
+fn without_redis() -> Application {
+    testing::configure()
+        .with_envs([("CACHE_STORE", "redis"), ("REDIS_URL", "redis://127.0.0.1:1")])
+        .create()
+}
+
+#[laravel::test(app = without_redis)]
+async fn payloads_are_served_when_redis_was_never_there(app: Application) -> laravel::Result<()> {
+    let (_, connection) = connection_to("production").await?;
+    unannounced("checkout").await?;
+
+    let asked = Instant::now();
+    for _ in 0..3 {
+        assert_eq!(flag_keys(payload(&app, &connection).await?), ["checkout"]);
+    }
+    assert!(asked.elapsed() < Duration::from_secs(1), "no reader waits for Redis");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_reader_with_an_old_version_takes_the_newer_payload(_app: Application) -> laravel::Result<()> {
+    let (production, _) = connection_to("production").await?;
+    let payloads = laravel::resolve::<Payloads>().await?;
+    let before = Reading::take().await?;
+    create!(Flag::factory() { key: "checkout" }).await?;
+    let newest = payloads.current(production.id, None).await?;
+
+    let served = payloads.as_of(before, production.id, None).await?;
+
+    assert!(Arc::ptr_eq(&served, &newest));
 
     Ok(())
 }
@@ -511,13 +676,13 @@ async fn deleting_an_environment_bumps_the_version(app: Application) -> laravel:
 #[laravel::test]
 async fn sdk_connections_leave_the_version_alone(_app: Application) -> laravel::Result<()> {
     let production = create!(Environment::factory() { key: "production" }).await?;
-    assert_eq!(sdk_payloads::version().await?, 1, "creating the environment bumps once");
+    let version = sdk_payloads::version().await?;
 
     let mut connection = create!(SdkConnection::factory() { environment: &production }).await?;
     update!(connection { name: "Renamed" }).await?;
     connection.delete().await?;
 
-    assert_eq!(sdk_payloads::version().await?, 1);
+    assert_eq!(sdk_payloads::version().await?, version);
 
     Ok(())
 }
@@ -540,16 +705,12 @@ async fn a_scoped_connection_serves_only_its_projects_flags(app: Application) ->
     create!(Flag::factory() { key: "fuzzy-search", project_id: Some(search.id) }).await?;
     create!(Flag::factory() { key: "max-upload-mb" }).await?;
 
-    // Scoped first, so a shared cache entry would hand the unscoped app the smaller payload.
+    // Scoped first, so a payload kept for both would hand the unscoped app the smaller one.
     assert_eq!(flag_keys(payload(&app, &scoped).await?), ["checkout-redesign"]);
     assert_eq!(
         flag_keys(payload(&app, &everything).await?),
         ["checkout-redesign", "fuzzy-search", "max-upload-mb"]
     );
-
-    let version = sdk_payloads::version().await?;
-    assert!(cache::has(&format!("sdk:payload:{}:{}:{version}", production.id, checkout.id)).await?);
-    assert!(cache::has(&format!("sdk:payload:{}:all:{version}", production.id)).await?);
 
     Ok(())
 }
