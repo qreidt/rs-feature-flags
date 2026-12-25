@@ -124,7 +124,10 @@ Built 2026-12-05 in the cycle
   not `create`, unique) and decodes `value_type` into `ValueType`. The `FitsValueType`
   rule checks the default value against the type during validation, so every error
   shows at once. The handler parses the value, saves the flag and redirects to its
-  page. `/flags/create` is registered before `/flags/{flag}` and wins.
+  page. `/flags/create` is registered before `/flags/{flag}` and wins. Since CQR-279,
+  when another request saves the same key after the unique rule ran, `handlers::key_taken`
+  turns the database's refusal into that rule's error. The `store` of projects,
+  environments, saved groups and attributes uses it too.
 - `resources/js/components/default-value-input.tsx` draws the default value input for a
   type: a switch with a hidden `true` or `false`, a text input, a number input or a
   monospace textarea. `back-link.tsx` is the chevron link back to the list, on the

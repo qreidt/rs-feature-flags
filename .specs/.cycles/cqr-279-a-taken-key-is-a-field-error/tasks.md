@@ -13,10 +13,11 @@ update in the same commit.
   - Commit: `fix(CQR-279): answer a key taken meanwhile with the form's error`.
   - Result, 2026-12-24: all five forms answered 303 and 500 first. Now they answer 303 and the key
     error, 10 runs in a row. `cargo test` 551 and 6 ignored, `clippy` and `fmt` clean.
-- [ ] **2. Update `.specs/` to as-built (mandatory)**
+- [x] **2. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`: the function in CQR-206's section. The shared lines wait for CQR-281, per the
     plan.
   - Commit: `docs(CQR-279): record the as-built key error`.
+  - Result, 2026-12-24: CQR-206's section names `key_taken` and the five forms that use it.
 - [ ] **3. Open the PR and update Linear**
   - Push the branch and open a PR against `main`.
   - Move CQR-279 to In Review and link the PR.
