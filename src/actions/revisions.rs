@@ -95,7 +95,9 @@ pub async fn restore(flag: &Flag, revision: &FlagRevision, user: &User) -> larav
     .await
 }
 
-async fn lock(flag: &Flag) -> laravel::Result<Flag> {
+/// Locks the flag's row until the transaction ends, and reads it again. Whatever changes or settles
+/// a draft takes this lock first.
+pub async fn lock(flag: &Flag) -> laravel::Result<Flag> {
     Flag::query()
         .filter(Flag::id.eq(flag.id))
         .lock_for_update()

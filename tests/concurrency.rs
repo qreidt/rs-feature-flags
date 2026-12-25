@@ -280,7 +280,6 @@ async fn an_edit_right_before_a_publish_is_not_lost(app: Application) -> laravel
 }
 
 #[laravel::test(app = concurrent)]
-#[ignore = "CQR-272: the publish check runs before the flag is locked"]
 async fn an_editors_publish_never_carries_a_production_change(app: Application) -> laravel::Result<()> {
     testing::migrate_fresh(&app).await;
     let editor = User::factory().editor().create().await?;
@@ -305,7 +304,38 @@ async fn an_editors_publish_never_carries_a_production_change(app: Application) 
 }
 
 #[laravel::test(app = concurrent)]
-#[ignore = "CQR-272: the review runs before the flag is locked"]
+async fn a_publish_tells_webhooks_every_change_it_makes_live(app: Application) -> laravel::Result<()> {
+    testing::migrate_fresh(&app).await;
+    let queue = queue::fake();
+    let admin = User::factory().create().await?;
+    let flag = checkout().await?;
+    create!(Webhook::factory() { name: "Everywhere" }).await?;
+    switch(&app, &admin, "staging", true).await.assert_redirect_to(FLAG);
+
+    let mut held = db::begin().await?;
+    lock_flag(&mut held, &flag).await?;
+    let mut sent = send([switch(&app, &admin, "production", true)]);
+    waiting(&mut held, 1).await?;
+    sent.extend(send([publish(&app, &admin, 2)]));
+    waiting(&mut held, 2).await?;
+    held.commit().await?;
+    assert_eq!(statuses(&responses(sent).await?), [303, 303]);
+
+    let told: BTreeSet<String> = queue
+        .pushed::<DeliverWebhook>()
+        .iter()
+        .map(|pushed| {
+            let body: serde_json::Value = serde_json::from_str(&pushed.job().body).expect("a JSON body");
+            body["environment"]["key"].as_str().expect("a key").to_owned()
+        })
+        .collect();
+    assert!(is_on(&live(&flag).await?, "production").await?);
+    assert_eq!(told, BTreeSet::from(["production".to_owned(), "staging".to_owned()]));
+
+    Ok(())
+}
+
+#[laravel::test(app = concurrent)]
 async fn a_publish_records_every_change_it_makes_live(app: Application) -> laravel::Result<()> {
     testing::migrate_fresh(&app).await;
     let admin = User::factory().create().await?;
