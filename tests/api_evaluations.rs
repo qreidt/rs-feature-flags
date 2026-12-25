@@ -1,7 +1,7 @@
 use app::evaluation::{Payload, bucket, evaluate};
 use app::models::{
     ApiKey, Condition, Environment, Flag, FlagEnvironment, Operator, Project, ReaderUsage, SavedGroup, SdkConnection,
-    TargetingRule, User,
+    TargetingRule, User, ValueType,
 };
 use app::seeders;
 use laravel::db::Json;
@@ -434,6 +434,33 @@ async fn a_group_rule_answers_as_the_payload_does(app: Application) -> laravel::
 
     assert_eq!(answer("u_9").await, in_group);
     assert_eq!(from_payload("u_9").await, in_group);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn evaluations_come_from_the_payload_in_memory(app: Application) -> laravel::Result<()> {
+    create!(Environment::factory() { key: "production" }).await?;
+    let secret = secret_for("production").await?;
+    let off = json!({ "value": null, "reason": "off" });
+    let evaluate = || app.post(EVALUATIONS).token(&secret).json(json!({}));
+    evaluate().await.assert_ok().assert_json_path("features", json!({}));
+
+    // Without the event that moves the payload's version.
+    create!(Flag {
+        key: "unseen",
+        value_type: ValueType::Boolean,
+        default_value: json!(false),
+    })
+    .quietly()
+    .await?;
+    evaluate().await.assert_ok().assert_json_path("features", json!({}));
+
+    create!(Flag::factory() { key: "seen" }).await?;
+    evaluate()
+        .await
+        .assert_ok()
+        .assert_json_path("features", json!({ "seen": off, "unseen": off }));
 
     Ok(())
 }

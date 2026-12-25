@@ -5,10 +5,12 @@ See [`plan.md`](./plan.md). Markers: `[ ]` to do, `[-]` in progress, `[x]` done.
 Branch: `fix/keep-evaluations-from-killing-the-app`, cut from `fix/keep-the-payload-in-memory`. One
 commit per task, with its checkbox update in the same commit.
 
-- [ ] **1. Evaluate from the payload in memory**
+- [x] **1. Evaluate from the payload in memory**
   - `ServedPayload` keeps its `Payload`, and `evaluations::store` reads it from `Payloads`.
   - Done when: the new test passes, and the 13 others still do.
   - Commit: `feat(CQR-280): evaluate from the payload in memory`.
+  - Result, 2026-12-24: 563 tests pass and 6 stay ignored. The new test failed before the change, since
+    the answer had a flag that the app hadn't been told about.
 - [ ] **2. Cap the evaluations that run at once**
   - The semaphore, the middleware before the guard, and the 503.
   - Done when: a request past the limit gets the 503, and one after it goes through.
