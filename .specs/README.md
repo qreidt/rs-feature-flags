@@ -57,7 +57,7 @@ describes what the service is meant to be, what is implemented, and what is plan
   `/sdk-connections`, where each key has a Copy button (CQR-225), and a page per
   connection with its key and a note that it is public, where it is renamed or deleted
   (CQR-226), and `GET /api/sdk/{client_key}`, each environment's flags as one cacheable
-  payload for apps, its URL on the connection page (CQR-229), kept in the server's cache
+  payload for apps, its URL on the connection page (CQR-229), kept in the server's memory
   until a flag, rule or environment changes (CQR-230), and the TypeScript SDK package in
   `sdk/`, whose `evaluate` passes the same fixtures as the server's (CQR-231), and its
   client, which loads the payload once and checks flags with no request each, shown as a

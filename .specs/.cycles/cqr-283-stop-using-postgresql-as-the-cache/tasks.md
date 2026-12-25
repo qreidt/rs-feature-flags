@@ -54,9 +54,11 @@ with its checkbox update in the same commit.
 
     Evaluations still read the database, which CQR-280 changes. The "after" also has CQR-277's
     shared build, which this branch starts from.
-- [ ] **5. Update `.specs/` to as-built (mandatory)**
+- [x] **5. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, `AGENTS.md` and `tests/load/README.md`, per the plan.
   - Commit: `docs(CQR-283): record the as-built cache`.
+  - Result, 2026-12-24: `architecture.md` has a section for this cycle, and the older sections about
+    the payload's cache say what changed. `tests/load/README.md` got its Redis row with task 1.
 - [ ] **6. Open the PR and update Linear**
   - Push the branch and open a PR against `fix/build-the-payload-once`.
   - Move CQR-283 to In Review and link the PR.
