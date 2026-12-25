@@ -39,10 +39,21 @@ could stop after any of them.
     `evaluation-cases.json`: an off flag without its default, and an on flag whose default is `null`.
     SDK 0.3.0's evaluator gave the same answer for the old and the new fixture in 2,700 checks, 540
     users by 5 flags.
-- [ ] **4. Measure the compression**
+- [x] **4. Measure the compression**
   - `node tests/load/run.mjs --only payloads,publish-storm`, at the large size.
   - Done when: CQR-284 has Gbit/s, CPU and memory from before and after.
   - Commit: `docs(CQR-284): record the load test`.
+  - Result, 2026-12-25: the large run of `--only payloads,publish-storm` passes every check. "Before"
+    is the run from that morning in the plan. The numbers are in CQR-284 too.
+
+    | | Before | After |
+    |---|---|---|
+    | 5,000 reads a second | 2.41 Gbit/s, p95 0.96 ms | 0.18 Gbit/s, p95 0.70 ms |
+    | App | 1.30 CPU, 82 MiB at peak, 73 MiB after a minute | 1.24 CPU, 108 MiB, 78 MiB |
+    | With a publish every second | 20.56 Gbit/s, p95 388 ms | 1.48 Gbit/s, p95 13 ms |
+    | Publishes that went live, of 59 | 46 | 59 |
+    | App | 1.61 CPU, 290 MiB at peak | 1.25 CPU, 183 MiB |
+
 - [ ] **5. Keep client keys in memory**
   - `watch-sdk-payloads` runs when the server starts and then every second, with or without streams. It
     keeps the SDK connections by client key, and which environments and projects the API keys read.
