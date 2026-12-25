@@ -1673,6 +1673,11 @@ merged as PR #9:
   connection is still looked up on every request, so a deleted key is a 404 at once.
   The ETag is the body's hash, so it doesn't change when the payload comes from the
   cache.
+- Since CQR-277, requests in one process that need the same payload at once share one
+  read of the cache, or one build. `PayloadBuilds`, a singleton in the handler, holds a
+  `tokio::sync::OnceCell` per cache key while any request waits on it. A failed build
+  gives them all its error at once, and the next request builds again. Another process
+  builds its own.
 - `src/listeners/sdk_payloads.rs`: `version()` reads the counter
   `sdk:payload:version`, `0` when missing, and `bump()` adds one with
   `cache::increment_or_add`, created with a 30-day lifetime. One counter for every
