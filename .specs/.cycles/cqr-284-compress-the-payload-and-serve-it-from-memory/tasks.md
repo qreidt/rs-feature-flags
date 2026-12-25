@@ -19,13 +19,16 @@ could stop after any of them.
   - Result, 2026-12-25: `--smoke` passes but for three of the new `outage` checks. With PostgreSQL
     stopped 8 reads failed, and the slowest ran into k6's 10-second limit. With Redis stopped none
     failed, and the slowest took just over a second. Before any change to the app all 574 tests passed.
-- [ ] **2. Send the payload compressed**
+- [x] **2. Send the payload compressed**
   - Add `flate2`. Each build makes the gzip copy once, on a blocking thread, and keeps it beside the
     plain one.
   - `sdk_payloads::show` picks the copy by `Accept-Encoding`, with `Vary` and one weak ETag for both.
   - Done when: the gzip body unpacks to the plain one, a client without gzip gets plain JSON, and the
     header, the 304 and the stream's event have the same ETag.
   - Commit: `feat(CQR-284): send the payload compressed`.
+  - Result, 2026-12-25: 576 tests pass, 2 of them new. The gzip body unpacks to the plain one, and
+    `gzip;q=0`, `br` and no header at all get plain JSON. Both copies, the 304 and the stream's event
+    carry one weak ETag.
 - [ ] **3. Leave out what every SDK can miss**
   - `"rollout": null`, and an off flag's default value, in Rust, in the SDK's type and in
     `tests/fixtures/sdk-payload.json`. The SDK becomes 0.3.1.

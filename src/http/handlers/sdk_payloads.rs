@@ -21,19 +21,41 @@ pub async fn show(
         .is_some_and(|etags| names(etags, &payload.etag));
     let response = if held {
         StatusCode::NOT_MODIFIED.into_response()
+    } else if request.header("accept-encoding").is_some_and(takes_gzip) {
+        let headers = [("content-type", "application/json"), ("content-encoding", "gzip")];
+
+        (headers, payload.gzip.clone()).into_response()
     } else {
         ([("content-type", "application/json")], payload.json.clone()).into_response()
     };
 
     Ok(response
         .with_header("etag", &payload.etag)
+        .with_header("vary", "accept-encoding")
         .with_header("cache-control", "public, max-age=30"))
 }
 
-/// Whether an `If-None-Match` value names the ETag. A proxy may have marked it weak.
+/// Whether an `If-None-Match` value names the ETag, with or without the `W/` that marks it weak.
 fn names(etags: &str, etag: &str) -> bool {
+    let etag = etag.trim_start_matches("W/");
+
     etags
         .split(',')
         .map(|each| each.trim().trim_start_matches("W/"))
         .any(|each| each == "*" || each == etag)
+}
+
+/// Whether an `Accept-Encoding` value allows gzip. A `*` stands for what the value doesn't name, and
+/// `q=0` refuses it.
+fn takes_gzip(accepted: &str) -> bool {
+    let accepted = accepted.to_ascii_lowercase();
+    let weight = |encoding: &str| {
+        accepted.split(',').find_map(|each| {
+            let (name, q) = each.split_once(';').unwrap_or((each, "q=1"));
+
+            (name.trim() == encoding).then(|| q.trim().trim_start_matches("q=").parse().unwrap_or(0.0))
+        })
+    };
+
+    weight("gzip").or_else(|| weight("*")).is_some_and(|q: f32| q > 0.0)
 }

@@ -1,10 +1,14 @@
 use std::collections::HashMap;
+use std::io::Write;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Instant;
 
+use flate2::Compression;
+use flate2::write::GzEncoder;
 use laravel::axum::body::Bytes;
 use laravel::container::singleton;
 use laravel::prelude::*;
+use laravel::task;
 use laravel::time::Timestamp;
 use sha2::{Digest, Sha256};
 use tokio::sync::OnceCell;
@@ -14,11 +18,14 @@ use crate::evaluation::Payload;
 use crate::listeners::sdk_payloads::Reading;
 use crate::models::Environment;
 
-/// A payload as apps receive it, written and hashed once for every request and stream.
+/// A payload as apps receive it, written, compressed and hashed once for every request and stream.
 pub struct ServedPayload {
     /// What the JSON says, for evaluations.
     pub payload: Payload,
     pub json: Bytes,
+    /// The same JSON, compressed.
+    pub gzip: Bytes,
+    /// Weak, because the plain and the compressed copy share it.
     pub etag: String,
 }
 
@@ -116,11 +123,20 @@ async fn serve(environment_id: u64, project_id: Option<u64>) -> laravel::Result<
         features,
         saved_groups,
     };
+
+    // Compressing a large payload takes milliseconds, which would hold up this thread's requests...
+    task::spawn_blocking(move || write(payload)).await?
+}
+
+fn write(payload: Payload) -> laravel::Result<Arc<ServedPayload>> {
     let json = serde_json::to_vec(&payload)?;
+    let mut gzip = GzEncoder::new(Vec::new(), Compression::default());
+    gzip.write_all(&json)?;
 
     Ok(Arc::new(ServedPayload {
         payload,
-        etag: format!("\"{}\"", hex::encode(&Sha256::digest(&json)[..16])),
+        etag: format!("W/\"{}\"", hex::encode(&Sha256::digest(&json)[..16])),
+        gzip: gzip.finish()?.into(),
         json: json.into(),
     }))
 }

@@ -1,3 +1,4 @@
+use std::io::Read;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -10,6 +11,7 @@ use app::models::{
     TargetingRule, User, ValueType,
 };
 use app::{seeders, testing};
+use flate2::read::GzDecoder;
 use laravel::cache;
 use laravel::db::{self, Json};
 use laravel::model::{create, update};
@@ -256,12 +258,13 @@ async fn the_payload_is_cacheable(app: Application) -> laravel::Result<()> {
 }
 
 #[laravel::test]
-async fn an_app_can_send_its_etag_weak_or_among_others(app: Application) -> laravel::Result<()> {
+async fn an_app_can_send_its_etag_weak_strong_or_among_others(app: Application) -> laravel::Result<()> {
     let (_, connection) = connection_to("production").await?;
     let response = app.get(endpoint(&connection)).await;
     let etag = response.header("etag").expect("an etag");
+    let strong = etag.strip_prefix("W/").expect("a weak etag");
 
-    for held in [&format!("W/{etag}"), &format!("\"older\", {etag}"), "*"] {
+    for held in [etag, strong, &format!("\"older\", {etag}"), "*"] {
         app.get(endpoint(&connection))
             .header("if-none-match", held)
             .await
@@ -271,6 +274,61 @@ async fn an_app_can_send_its_etag_weak_or_among_others(app: Application) -> lara
         .header("if-none-match", "\"older\"")
         .await
         .assert_ok();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_app_that_takes_gzip_gets_the_same_payload_compressed(app: Application) -> laravel::Result<()> {
+    let (_, connection) = connection_to("production").await?;
+    for n in 0..50 {
+        create!(Flag::factory() { key: format!("flag-{n}") }).await?;
+    }
+    let read = || app.get(endpoint(&connection));
+
+    let plain = read().await;
+    let compressed = read().header("accept-encoding", "gzip, deflate, br").await;
+    let etag = plain.header("etag").expect("an etag");
+    let unchanged = read()
+        .header("accept-encoding", "gzip")
+        .header("if-none-match", etag)
+        .await;
+
+    plain.assert_ok().assert_header_missing("content-encoding");
+    compressed
+        .assert_ok()
+        .assert_header("content-type", "application/json")
+        .assert_header("content-encoding", "gzip");
+    let mut unpacked = String::new();
+    GzDecoder::new(&compressed.bytes()[..]).read_to_string(&mut unpacked)?;
+    assert_eq!(unpacked, plain.text());
+    assert!(compressed.bytes().len() < plain.bytes().len() / 5);
+    unchanged.assert_not_modified();
+    for response in [&plain, &compressed, &unchanged] {
+        response
+            .assert_header("etag", etag)
+            .assert_header_contains("vary", "accept-encoding");
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_app_that_refuses_gzip_gets_plain_json(app: Application) -> laravel::Result<()> {
+    let (_, connection) = connection_to("production").await?;
+
+    for (accepted, encoding) in [
+        ("br;q=1.0, GZIP;q=0.5", Some("gzip")),
+        ("*", Some("gzip")),
+        ("br", None),
+        ("gzip;q=0", None),
+        ("gzip;q=0.0, *", None),
+        ("*;q=0", None),
+    ] {
+        let response = app.get(endpoint(&connection)).header("accept-encoding", accepted).await;
+
+        assert_eq!(response.assert_ok().header("content-encoding"), encoding, "{accepted}");
+    }
 
     Ok(())
 }
