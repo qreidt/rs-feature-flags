@@ -54,7 +54,9 @@ commit per task, with its checkbox update in the same commit.
     which is what the docs say. This branch alone has 565, and 6 ignored.
   - The known gaps have one more entry. Checkouts share Cargo's build folder, and a test run on this
     branch reported the merged tree's 574 tests until I marked the sources as changed.
-- [ ] **4. Open the PR and update Linear**
+- [x] **4. Open the PR and update Linear**
   - Push the branch and open a PR against `fix/keep-evaluations-from-killing-the-app`.
   - Move CQR-281 to In Review and link the PR.
   - Commit: `docs(CQR-281): hand off the cycle`.
+  - Result, 2026-12-25: opened [#85](https://github.com/qreidt/rs-feature-flags/pull/85) against
+    `fix/keep-evaluations-from-killing-the-app`. CQR-281 is In Review with the PR linked.
