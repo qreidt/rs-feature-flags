@@ -590,6 +590,30 @@ async fn guesses_at_once_stay_within_the_sign_in_limit(app: Application) -> lara
 }
 
 #[laravel::test(app = concurrent)]
+async fn the_sign_in_limit_counts_guesses_on_every_instance(app: Application) -> laravel::Result<()> {
+    testing::migrate_fresh(&app).await;
+    let other = testing::another_instance(&app).await;
+    create!(User::factory() { email: "admin@example.com" }).await?;
+    let sign_in = |instance: &Application, password: &str| {
+        instance
+            .post("/login")
+            .form([("email", "admin@example.com"), ("password", password)])
+    };
+
+    for instance in [&app, &other, &app, &other, &app] {
+        sign_in(instance, "a-guess").await.assert_invalid(&["email"]);
+    }
+    for instance in [&app, &other] {
+        sign_in(instance, "password")
+            .await
+            .assert_invalid(&["email"])
+            .assert_guest();
+    }
+
+    Ok(())
+}
+
+#[laravel::test(app = concurrent)]
 async fn accepting_an_invitation_twice_at_once_makes_one_user(app: Application) -> laravel::Result<()> {
     testing::migrate_fresh(&app).await;
     let admin = User::factory().create().await?;

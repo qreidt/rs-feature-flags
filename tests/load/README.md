@@ -26,6 +26,7 @@ Close other heavy programs first. The load generator runs on the same machine as
 | Container | CPU | Memory | Change it with |
 |---|---|---|---|
 | App | 2 | 1 GiB | `--app-cpus`, `--app-memory` |
+| Redis 8, for the cache | 0.5 | 256 MiB | `--redis-cpus`, `--redis-memory` |
 | PostgreSQL 18 | 2 | 2 GiB | `--db-cpus`, `--db-memory` |
 | Queue worker, one job at a time | 0.5 | 256 MiB | `--worker-cpus`, `--worker-memory`, `--worker-concurrency` |
 

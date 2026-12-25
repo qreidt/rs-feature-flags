@@ -16,6 +16,8 @@ const { values: flags } = parseArgs({
         'app-memory': { type: 'string', default: '1g' },
         'db-cpus': { type: 'string', default: '2' },
         'db-memory': { type: 'string', default: '2g' },
+        'redis-cpus': { type: 'string', default: '0.5' },
+        'redis-memory': { type: 'string', default: '256m' },
         'worker-cpus': { type: 'string', default: '0.5' },
         'worker-memory': { type: 'string', default: '256m' },
         'worker-concurrency': { type: 'string', default: '1' },
@@ -108,7 +110,8 @@ const appEnv = {
     DB_CONNECTION: 'postgres',
     DATABASE_URL: `postgres://postgres:${databasePassword}@db/load`,
     SESSION_DRIVER: 'database',
-    CACHE_STORE: 'database',
+    CACHE_STORE: 'redis',
+    REDIS_URL: 'redis://redis:6379',
     QUEUE_CONNECTION: 'database',
     BCRYPT_ROUNDS: '12',
     BROADCAST_CONNECTION: 'log',
@@ -181,7 +184,15 @@ async function prepare() {
     }
     await cleanUp();
     await podman('network', 'create', '--label', label, network);
-    console.log('Starting the database, the app, the worker and the webhook receiver');
+    console.log('Starting the database, Redis, the app, the worker and the webhook receiver');
+    await start(
+        'redis',
+        { cpus: flags['redis-cpus'], memory: flags['redis-memory'] },
+        'docker.io/library/redis:8-alpine',
+        'redis-server',
+        '--save',
+        '',
+    );
     await start(
         'db',
         {
@@ -247,7 +258,7 @@ const nodeImage = 'docker.io/library/node:24-slim';
 /** The limits as the kernel holds them, read inside each container. */
 async function appliedLimits() {
     const applied = {};
-    for (const service of ['app-1', 'db', 'worker']) {
+    for (const service of ['app-1', 'db', 'redis', 'worker']) {
         const files = ['/sys/fs/cgroup/cpu.max', '/sys/fs/cgroup/memory.max'];
         const [cpu, memory] = (await podman('exec', name(service), 'cat', ...files)).split('\n');
         const [quota, period] = cpu.split(' ');
@@ -405,7 +416,7 @@ async function measuring(work) {
     const services = (await podman('ps', '--filter', `label=${label}`, '--format', '{{.Names}}'))
         .split(/\s+/)
         .map((each) => each.replace('rs-ff-load-', ''))
-        .filter((service) => /^(app|db|worker)/.test(service));
+        .filter((service) => /^(app|db|redis|worker)/.test(service));
     const watched = Object.fromEntries(
         await Promise.all(services.map(async (service) => [service, await watch(service)])),
     );

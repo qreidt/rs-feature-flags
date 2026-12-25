@@ -5,12 +5,17 @@ See [`plan.md`](./plan.md). Markers: `[ ]` to do, `[-]` in progress, `[x]` done.
 Branch: `fix/keep-the-payload-in-memory`, cut from `fix/build-the-payload-once`. One commit per task,
 with its checkbox update in the same commit.
 
-- [ ] **1. Keep the cache in Redis**
+- [x] **1. Keep the cache in Redis**
   - `CACHE_STORE=redis` in `.env.example`, the concurrency tests, CI and the load test, and a
     migration that drops `cache` and `cache_locks`.
   - Test that the sign-in limit counts across two instances.
   - Done when: every test passes with Redis and without the tables.
   - Commit: `feat(CQR-283): keep the cache in redis`.
+  - Result, 2026-12-24: 553 tests pass and 6 stay ignored. The new test fails when each instance has
+    its own memory store, since the sixth try, with the right password, signs in. It passes 10 times
+    out of 10 with Redis.
+  - On Windows, Podman has to publish the port on `127.0.0.1`, with `-p 127.0.0.1:6379:6379`. With
+    `-p 6379:6379` it only listened on `[::1]`, and every read timed out.
 - [ ] **2. Serve payloads from memory**
   - `src/actions/payloads.rs`, the handler's own ETag and 304, the streams, and a version that never
     repeats.
