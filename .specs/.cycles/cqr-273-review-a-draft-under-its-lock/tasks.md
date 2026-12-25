@@ -30,7 +30,9 @@ checkbox update in the same commit.
   - Commit: `docs(CQR-273): record the as-built publish`.
   - Result, 2026-12-24: the `publications::store` entry in CQR-246's section says what runs under the
     lock, and why that covers late changes.
-- [ ] **4. Open the PR and update Linear**
+- [x] **4. Open the PR and update Linear**
   - Push the branch and open a PR against `main`.
   - Move CQR-273 and CQR-276 to In Review and link the PR.
   - Commit: `docs(CQR-273): hand off the cycle`.
+  - Result, 2026-12-24: opened [#75](https://github.com/qreidt/rs-feature-flags/pull/75) against
+    `main`. CQR-273 and CQR-276 are In Review with the PR linked.
