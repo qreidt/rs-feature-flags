@@ -614,7 +614,10 @@ merged as PR #9:
 - A throttle allows 5 failed attempts per minute per email and IP, on the default cache
   store. It is a rate: once the 5 are used, one more frees up about every 12 seconds. A
   lockout is a validation error on `email` with the seconds to wait, not a `429`. A
-  successful sign-in resets the count.
+  successful sign-in resets the count. Since CQR-275 it is the framework's
+  `.throttle(Limit::per_minute(5))` on the attempt, which counts before it checks the
+  password, so guesses sent together share the 5. An IPv6 client counts by its `/64`
+  block.
 - `HandleInertiaRequests` shares `auth.user`: `id`, `name` and `email`, or `null`.
 - After signing in, `Redirect::intended` falls back to the dashboard (CQR-202). After
   signing out, the user lands on `/login`.

@@ -15,10 +15,12 @@ update in the same commit.
     5 are, and the other 45 are told how long to wait, 10 runs in a row. Built per the plan:
     `store` lost its own count and is four lines. `cargo test` 550 and 6 ignored, `clippy` and `fmt`
     clean.
-- [ ] **2. Update `.specs/` to as-built (mandatory)**
+- [x] **2. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`: the throttle in the sign-in section. The shared lines wait for CQR-281, per
     the plan.
   - Commit: `docs(CQR-275): record the as-built sign-in limit`.
+  - Result, 2026-12-24: the throttle entry in the sign-in section says what counts first and what an
+    IPv6 client counts by.
 - [ ] **3. Open the PR and update Linear**
   - Push the branch and open a PR against `main`.
   - Move CQR-275 to In Review and link the PR.
