@@ -21,7 +21,9 @@ update in the same commit.
   - Commit: `docs(CQR-275): record the as-built sign-in limit`.
   - Result, 2026-12-24: the throttle entry in the sign-in section says what counts first and what an
     IPv6 client counts by.
-- [ ] **3. Open the PR and update Linear**
+- [x] **3. Open the PR and update Linear**
   - Push the branch and open a PR against `main`.
   - Move CQR-275 to In Review and link the PR.
   - Commit: `docs(CQR-275): hand off the cycle`.
+  - Result, 2026-12-24: opened [#77](https://github.com/qreidt/rs-feature-flags/pull/77) against
+    `main`. CQR-275 is In Review with the PR linked.
