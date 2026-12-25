@@ -1,0 +1,801 @@
+//! What requests arriving at the same moment leave behind. Each test holds a lock, sends its
+//! requests, waits until PostgreSQL shows them waiting for it, and lets go, so the race it's about
+//! happens on every run.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::future::IntoFuture;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+
+use app::actions::open_streams;
+use app::actions::revisions::{self, Snapshot};
+use app::jobs::DeliverWebhook;
+use app::listeners::sdk_payloads::PayloadWatch;
+use app::models::{
+    AuditEvent, Environment, Flag, FlagEnvironment, FlagRevision, Invitation, ReaderUsage, RevisionStatus, Role,
+    SdkConnection, TargetingRule, User, Webhook,
+};
+use app::testing;
+use laravel::db::{self, Transaction};
+use laravel::model::{create, update};
+use laravel::queue;
+use laravel::task;
+use laravel::testing::prelude::*;
+use laravel::testing::{TestRequest, TestResponse};
+use tokio::task::JoinHandle;
+
+const FLAG: &str = "/flags/checkout-redesign";
+
+fn concurrent() -> Application {
+    testing::concurrent().create()
+}
+
+fn with_two_connections() -> Application {
+    testing::concurrent().with_env("DB_MAX_CONNECTIONS", "2").create()
+}
+
+/// Sends the requests at once, each on a task of its own.
+fn send(requests: impl IntoIterator<Item = TestRequest>) -> Vec<JoinHandle<TestResponse>> {
+    requests
+        .into_iter()
+        .map(|request| task::spawn(request.into_future()))
+        .collect()
+}
+
+async fn responses(sent: Vec<JoinHandle<TestResponse>>) -> laravel::Result<Vec<TestResponse>> {
+    let mut responses = Vec::new();
+    for response in sent {
+        responses.push(task::timeout(60.seconds(), response).await??);
+    }
+
+    Ok(responses)
+}
+
+/// The responses' statuses in order. A saved form is a 303 here and a refused one a 422, since both
+/// answer a browser with a redirect.
+fn statuses(responses: &[TestResponse]) -> Vec<u16> {
+    let mut statuses: Vec<u16> = responses
+        .iter()
+        .map(|response| match response.status() {
+            status if !status.is_redirection() => status.as_u16(),
+            _ if response.error().is_some() => 422,
+            _ => 303,
+        })
+        .collect();
+    statuses.sort_unstable();
+
+    statuses
+}
+
+/// Waits until `count` connections to this database wait for a lock. `held` is the transaction
+/// holding it, which asks on its own connection, since the waiting ones may be the whole pool.
+async fn waiting(held: &mut Transaction<'_>, count: i64) -> laravel::Result<()> {
+    for _ in 0..1_000 {
+        // PostgreSQL keeps one reading of its activity per transaction until told to drop it.
+        db::query!(held, "SELECT pg_stat_clear_snapshot()").statement().await?;
+        let waiting = db::query!(
+            held,
+            "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'"
+        )
+        .scalar::<i64>()
+        .await?;
+        if waiting == Some(count) {
+            return Ok(());
+        }
+        task::sleep(10.milliseconds()).await;
+    }
+
+    panic!("{count} requests never waited for the lock at once");
+}
+
+async fn lock_flag(held: &mut Transaction<'_>, flag: &Flag) -> laravel::Result<()> {
+    db::query!(held, "SELECT id FROM flags WHERE id = {flag.id} FOR UPDATE")
+        .statement()
+        .await?;
+
+    Ok(())
+}
+
+async fn lock_revision(held: &mut Transaction<'_>, revision: &FlagRevision) -> laravel::Result<()> {
+    db::query!(
+        held,
+        "SELECT id FROM flag_revisions WHERE id = {revision.id} FOR UPDATE"
+    )
+    .statement()
+    .await?;
+
+    Ok(())
+}
+
+/// The flag `checkout-redesign`, with the environments `production`, which only admins publish to,
+/// and `staging`.
+async fn checkout() -> laravel::Result<Flag> {
+    create!(Environment::factory() { key: "production", protected: true }).await?;
+    create!(Environment::factory() { key: "staging" }).await?;
+    let flag = create!(Flag::factory() { key: "checkout-redesign" }).await?;
+
+    Flag::find_or_fail(flag.id).await
+}
+
+fn switch(app: &Application, user: &User, environment: &str, enabled: bool) -> TestRequest {
+    app.put(format!("{FLAG}/environments/{environment}"))
+        .acting_as(user)
+        .form([("enabled", enabled.to_string())])
+}
+
+fn add_rule(app: &Application, user: &User, description: &str) -> TestRequest {
+    app.post(format!("{FLAG}/environments/staging/rules"))
+        .acting_as(user)
+        .json(json!({ "description": description, "conditions": [], "value": "true" }))
+}
+
+fn publish(app: &Application, user: &User, number: i32) -> TestRequest {
+    app.post(format!("{FLAG}/revisions/{number}/publications"))
+        .acting_as(user)
+}
+
+fn discard(app: &Application, user: &User, number: i32) -> TestRequest {
+    app.delete(format!("{FLAG}/revisions/{number}")).acting_as(user)
+}
+
+async fn live(flag: &Flag) -> laravel::Result<FlagRevision> {
+    let flag = Flag::find_or_fail(flag.id).await?;
+
+    FlagRevision::find_with_rows(flag.live_revision_id()?).await
+}
+
+async fn drafts(flag: &Flag) -> laravel::Result<Vec<FlagRevision>> {
+    flag.revisions()
+        .filter(FlagRevision::status.eq(RevisionStatus::Draft))
+        .get()
+        .await
+}
+
+async fn is_on(revision: &FlagRevision, environment: &str) -> laravel::Result<bool> {
+    let environment = Environment::query()
+        .filter(Environment::key.eq(environment))
+        .first_or_fail()
+        .await?;
+    let state = Snapshot::from(&FlagRevision::find_with_rows(revision.id).await?);
+
+    Ok(state
+        .environments
+        .get(&environment.id)
+        .is_some_and(|state| state.enabled))
+}
+
+async fn events(action: &str) -> laravel::Result<Vec<AuditEvent>> {
+    AuditEvent::query().filter(AuditEvent::action.eq(action)).get().await
+}
+
+#[laravel::test(app = concurrent)]
+async fn first_changes_at_once_open_one_draft_holding_them_all(app: Application) -> laravel::Result<()> {
+    testing::migrate_fresh(&app).await;
+    let editor = User::factory().editor().create().await?;
+    let flag = checkout().await?;
+
+    let mut held = db::begin().await?;
+    lock_flag(&mut held, &flag).await?;
+    let sent = send((1..=20).map(|n| add_rule(&app, &editor, &format!("rule {n}"))));
+    // Every connection the pool has left. The other requests wait for one of them.
+    waiting(&mut held, 9).await?;
+    held.commit().await?;
+    assert_eq!(statuses(&responses(sent).await?), [303; 20]);
+
+    let drafts = drafts(&flag).await?;
+    assert_eq!(drafts.len(), 1);
+    let rules = TargetingRule::query()
+        .has_where(
+            TargetingRule::flag_environment,
+            FlagEnvironment::flag_revision_id.eq(drafts[0].id),
+        )
+        .get()
+        .await?;
+    let descriptions: BTreeSet<_> = rules.iter().filter_map(|rule| rule.description.clone()).collect();
+    let positions: BTreeSet<_> = rules.iter().map(|rule| rule.position).collect();
+    assert_eq!(descriptions.len(), 20);
+    assert_eq!(positions, (1..=20).collect());
+    assert_eq!(events("revision.opened").await?.len(), 1);
+
+    Ok(())
+}
+
+#[laravel::test(app = concurrent)]
+async fn publishing_a_draft_twice_at_once_publishes_it_once(app: Application) -> laravel::Result<()> {
+    testing::migrate_fresh(&app).await;
+    let queue = queue::fake();
+    let editor = User::factory().editor().create().await?;
+    let flag = checkout().await?;
+    create!(Webhook::factory() { name: "Everywhere" }).await?;
+    switch(&app, &editor, "staging", true).await.assert_redirect_to(FLAG);
+
+    let mut held = db::begin().await?;
+    lock_flag(&mut held, &flag).await?;
+    let sent = send([publish(&app, &editor, 2), publish(&app, &editor, 2)]);
+    waiting(&mut held, 2).await?;
+    held.commit().await?;
+
+    assert_eq!(statuses(&responses(sent).await?), [303, 404]);
+    assert_eq!(live(&flag).await?.number, 2);
+    assert_eq!(events("revision.published").await?.len(), 1);
+    queue.assert_pushed_times::<DeliverWebhook>(1);
+
+    Ok(())
+}
+
+#[laravel::test(app = concurrent)]
+async fn an_edit_right_behind_a_publish_opens_the_next_draft(app: Application) -> laravel::Result<()> {
+    testing::migrate_fresh(&app).await;
+    let editor = User::factory().editor().create().await?;
+    let flag = checkout().await?;
+    switch(&app, &editor, "staging", true).await.assert_redirect_to(FLAG);
+
+    let mut held = db::begin().await?;
+    lock_flag(&mut held, &flag).await?;
+    let mut sent = send([publish(&app, &editor, 2)]);
+    waiting(&mut held, 1).await?;
+    sent.extend(send([add_rule(&app, &editor, "late")]));
+    waiting(&mut held, 2).await?;
+    held.commit().await?;
+
+    assert_eq!(statuses(&responses(sent).await?), [303, 303]);
+    let live = live(&flag).await?;
+    assert_eq!(live.number, 2);
+    assert!(live.flag_environments.iter().all(|row| row.targeting_rules.is_empty()));
+    let draft = revisions::open_draft(&flag).await?.expect("the edit opened a draft");
+    let draft = FlagRevision::find_with_rows(draft.id).await?;
+    assert_eq!(draft.number, 3);
+    assert_eq!(draft.flag_environments[0].targeting_rules.len(), 1);
+    assert!(
+        draft.flag_environments[0].enabled,
+        "the draft starts from what was published"
+    );
+
+    Ok(())
+}
+
+#[laravel::test(app = concurrent)]
+async fn an_edit_right_before_a_publish_is_not_lost(app: Application) -> laravel::Result<()> {
+    testing::migrate_fresh(&app).await;
+    let editor = User::factory().editor().create().await?;
+    let flag = checkout().await?;
+    switch(&app, &editor, "staging", true).await.assert_redirect_to(FLAG);
+
+    let mut held = db::begin().await?;
+    lock_flag(&mut held, &flag).await?;
+    let mut sent = send([add_rule(&app, &editor, "early")]);
+    waiting(&mut held, 1).await?;
+    sent.extend(send([publish(&app, &editor, 2)]));
+    waiting(&mut held, 2).await?;
+    held.commit().await?;
+
+    responses(sent).await?[0].assert_redirect_to(FLAG);
+    let revision = match revisions::open_draft(&flag).await? {
+        Some(draft) => FlagRevision::find_with_rows(draft.id).await?,
+        None => live(&flag).await?,
+    };
+    assert_eq!(revision.flag_environments[0].targeting_rules.len(), 1);
+
+    Ok(())
+}
+
+#[laravel::test(app = concurrent)]
+#[ignore = "CQR-272: the publish check runs before the flag is locked"]
+async fn an_editors_publish_never_carries_a_production_change(app: Application) -> laravel::Result<()> {
+    testing::migrate_fresh(&app).await;
+    let editor = User::factory().editor().create().await?;
+    let flag = checkout().await?;
+    switch(&app, &editor, "staging", true).await.assert_redirect_to(FLAG);
+
+    let mut held = db::begin().await?;
+    lock_flag(&mut held, &flag).await?;
+    let mut sent = send([switch(&app, &editor, "production", true)]);
+    waiting(&mut held, 1).await?;
+    sent.extend(send([publish(&app, &editor, 2)]));
+    waiting(&mut held, 2).await?;
+    held.commit().await?;
+    responses(sent).await?;
+
+    assert!(
+        !is_on(&live(&flag).await?, "production").await?,
+        "only an admin may publish to production"
+    );
+
+    Ok(())
+}
+
+#[laravel::test(app = concurrent)]
+#[ignore = "CQR-272: the review runs before the flag is locked"]
+async fn a_publish_records_every_change_it_makes_live(app: Application) -> laravel::Result<()> {
+    testing::migrate_fresh(&app).await;
+    let admin = User::factory().create().await?;
+    let flag = checkout().await?;
+    switch(&app, &admin, "staging", true).await.assert_redirect_to(FLAG);
+
+    let mut held = db::begin().await?;
+    lock_flag(&mut held, &flag).await?;
+    let mut sent = send([switch(&app, &admin, "production", true)]);
+    waiting(&mut held, 1).await?;
+    sent.extend(send([publish(&app, &admin, 2)]));
+    waiting(&mut held, 2).await?;
+    held.commit().await?;
+    responses(sent).await?;
+
+    let published = events("revision.published").await?;
+    let recorded = published
+        .iter()
+        .any(|event| event.details["summary"].to_string().contains("production"));
+    assert_eq!(is_on(&live(&flag).await?, "production").await?, recorded);
+
+    Ok(())
+}
+
+#[laravel::test(app = concurrent)]
+#[ignore = "CQR-272: a discard doesn't lock the flag"]
+async fn a_discard_right_before_a_publish_wins(app: Application) -> laravel::Result<()> {
+    testing::migrate_fresh(&app).await;
+    let editor = User::factory().editor().create().await?;
+    let flag = checkout().await?;
+    switch(&app, &editor, "staging", true).await.assert_redirect_to(FLAG);
+    let draft = drafts(&flag).await?.remove(0);
+
+    let mut held = db::begin().await?;
+    lock_revision(&mut held, &draft).await?;
+    let mut sent = send([discard(&app, &editor, 2)]);
+    waiting(&mut held, 1).await?;
+    sent.extend(send([publish(&app, &editor, 2)]));
+    waiting(&mut held, 2).await?;
+    held.commit().await?;
+
+    assert_eq!(statuses(&responses(sent).await?), [303, 404]);
+    assert_eq!(live(&flag).await?.number, 1, "a discarded draft never goes live");
+
+    Ok(())
+}
+
+#[laravel::test(app = concurrent)]
+async fn a_publish_right_before_a_discard_wins(app: Application) -> laravel::Result<()> {
+    testing::migrate_fresh(&app).await;
+    let editor = User::factory().editor().create().await?;
+    let flag = checkout().await?;
+    switch(&app, &editor, "staging", true).await.assert_redirect_to(FLAG);
+    let draft = drafts(&flag).await?.remove(0);
+
+    let mut held = db::begin().await?;
+    lock_revision(&mut held, &draft).await?;
+    let mut sent = send([publish(&app, &editor, 2)]);
+    waiting(&mut held, 1).await?;
+    sent.extend(send([discard(&app, &editor, 2)]));
+    waiting(&mut held, 2).await?;
+    held.commit().await?;
+
+    assert_eq!(statuses(&responses(sent).await?), [303, 404]);
+    let live = live(&flag).await?;
+    assert_eq!((live.number, live.status), (2, RevisionStatus::Published));
+
+    Ok(())
+}
+
+#[laravel::test(app = concurrent)]
+async fn restoring_twice_at_once_opens_one_draft(app: Application) -> laravel::Result<()> {
+    testing::migrate_fresh(&app).await;
+    let editor = User::factory().editor().create().await?;
+    let flag = checkout().await?;
+    switch(&app, &editor, "staging", true).await.assert_redirect_to(FLAG);
+    publish(&app, &editor, 2).await.assert_redirect_to(FLAG);
+    let restore = || app.post(format!("{FLAG}/revisions/1/restorations")).acting_as(&editor);
+
+    let mut held = db::begin().await?;
+    lock_flag(&mut held, &flag).await?;
+    let sent = send([restore(), restore()]);
+    waiting(&mut held, 2).await?;
+    held.commit().await?;
+
+    assert_eq!(statuses(&responses(sent).await?), [303, 409]);
+    assert_eq!(drafts(&flag).await?.len(), 1);
+
+    Ok(())
+}
+
+#[laravel::test(app = concurrent)]
+async fn moving_rules_at_once_keeps_every_rule_at_its_own_position(app: Application) -> laravel::Result<()> {
+    testing::migrate_fresh(&app).await;
+    let editor = User::factory().editor().create().await?;
+    let flag = checkout().await?;
+    for n in 1..=5 {
+        add_rule(&app, &editor, &format!("rule {n}"))
+            .await
+            .assert_redirect_to(FLAG);
+    }
+    let rules = TargetingRule::query()
+        .order_by(TargetingRule::position.asc())
+        .get()
+        .await?;
+    let moves = [
+        (0, "down"),
+        (1, "up"),
+        (2, "down"),
+        (3, "up"),
+        (4, "up"),
+        (0, "down"),
+        (4, "up"),
+    ];
+
+    let mut held = db::begin().await?;
+    lock_flag(&mut held, &flag).await?;
+    let sent = send(moves.map(|(at, direction)| {
+        app.put(format!("{FLAG}/environments/staging/rules/{}/position", rules[at].id))
+            .acting_as(&editor)
+            .form([("direction", direction)])
+    }));
+    waiting(&mut held, 7).await?;
+    held.commit().await?;
+
+    assert_eq!(statuses(&responses(sent).await?), [303; 7]);
+    let moved = TargetingRule::query()
+        .order_by(TargetingRule::position.asc())
+        .get()
+        .await?;
+    let positions: Vec<_> = moved.iter().map(|rule| rule.position).collect();
+    let origins: BTreeSet<_> = moved.iter().map(|rule| rule.origin_id).collect();
+    assert_eq!(positions, [1, 2, 3, 4, 5]);
+    assert_eq!(origins, rules.iter().map(|rule| rule.origin_id).collect());
+
+    Ok(())
+}
+
+#[laravel::test(app = concurrent)]
+#[ignore = "CQR-272: the second request answers 500"]
+async fn creating_one_key_twice_at_once_makes_one_flag(app: Application) -> laravel::Result<()> {
+    testing::migrate_fresh(&app).await;
+    let editor = User::factory().editor().create().await?;
+    let create = || {
+        app.post("/flags").acting_as(&editor).form([
+            ("key", "checkout-redesign"),
+            ("value_type", "boolean"),
+            ("default_value", "false"),
+        ])
+    };
+
+    // Inserts wait for this lock and reads don't, so both requests find the key free.
+    let mut held = db::begin().await?;
+    db::query!(held, "LOCK TABLE flags IN SHARE MODE").statement().await?;
+    let sent = send([create(), create()]);
+    waiting(&mut held, 2).await?;
+    held.commit().await?;
+    let responses = responses(sent).await?;
+
+    app.assert_database_count("flags", 1).await;
+    app.assert_database_count("flag_revisions", 1).await;
+    assert!(
+        responses.iter().all(|response| !response.status().is_server_error()),
+        "the second one is told the key is taken, got {:?}",
+        statuses(&responses)
+    );
+
+    Ok(())
+}
+
+#[laravel::test(app = with_two_connections)]
+async fn writes_finish_when_they_outnumber_the_connections(app: Application) -> laravel::Result<()> {
+    testing::migrate_fresh(&app).await;
+    let editor = User::factory().editor().create().await?;
+    let flag = checkout().await?;
+
+    let sent = send((1..=50).map(|n| match n % 2 {
+        0 => add_rule(&app, &editor, &format!("rule {n}")),
+        _ => switch(&app, &editor, "staging", n % 4 == 1),
+    }));
+
+    assert_eq!(statuses(&responses(sent).await?), [303; 50]);
+    assert_eq!(drafts(&flag).await?.len(), 1);
+    app.assert_database_count("targeting_rules", 25).await;
+
+    Ok(())
+}
+
+/// Counts this application's reads of `table` from here on.
+fn count_reads_of(table: &str) -> Arc<AtomicUsize> {
+    let reads = Arc::new(AtomicUsize::new(0));
+    let counted = Arc::clone(&reads);
+    let from = format!("from \"{table}\"");
+    db::listen(move |query| {
+        let sql = query.sql.to_lowercase();
+        if sql.starts_with("select") && sql.contains(&from) {
+            counted.fetch_add(1, Ordering::Relaxed);
+        }
+    });
+
+    reads
+}
+
+#[laravel::test(app = concurrent)]
+#[ignore = "CQR-272: an attempt counts only after its password is checked"]
+async fn guesses_at_once_stay_within_the_sign_in_limit(app: Application) -> laravel::Result<()> {
+    testing::migrate_fresh(&app).await;
+    create!(User::factory() { email: "admin@example.com" }).await?;
+    // Checking a password starts with finding its user, and nothing else about signing in reads them.
+    let checked = count_reads_of("users");
+
+    let sent = send((1..=50).map(|n| {
+        app.post("/login")
+            .form([("email", "admin@example.com"), ("password", &format!("guess-{n}"))])
+    }));
+    assert_eq!(statuses(&responses(sent).await?), [422; 50]);
+
+    let checked = checked.load(Ordering::Relaxed);
+    assert_eq!(
+        checked, 5,
+        "{checked} of the 50 guesses were checked against the password"
+    );
+
+    Ok(())
+}
+
+#[laravel::test(app = concurrent)]
+async fn accepting_an_invitation_twice_at_once_makes_one_user(app: Application) -> laravel::Result<()> {
+    testing::migrate_fresh(&app).await;
+    let admin = User::factory().create().await?;
+    let (invitation, link) = Invitation::issue("ana@example.com", Role::Editor, &admin).await?;
+    let path = link
+        .strip_prefix(laravel::config().app.url.trim_end_matches('/'))
+        .expect("the link names the app")
+        .to_owned();
+    let accept = || {
+        app.post(&path).form([
+            ("name", "Ana Souza"),
+            ("password", "correct-horse-battery"),
+            ("password_confirmation", "correct-horse-battery"),
+        ])
+    };
+
+    let mut held = db::begin().await?;
+    db::query!(held, "SELECT id FROM invitations WHERE id = {invitation.id} FOR UPDATE")
+        .statement()
+        .await?;
+    let sent = send([accept(), accept()]);
+    waiting(&mut held, 2).await?;
+    held.commit().await?;
+
+    assert_eq!(statuses(&responses(sent).await?), [303, 404]);
+    let invited = User::query().filter(User::email.eq("ana@example.com")).count().await?;
+    assert_eq!(invited, 1);
+
+    Ok(())
+}
+
+#[laravel::test(app = concurrent)]
+#[ignore = "CQR-272: nothing stops a second pending invitation"]
+async fn inviting_one_email_twice_at_once_leaves_one_invitation(app: Application) -> laravel::Result<()> {
+    testing::migrate_fresh(&app).await;
+    let (ana, bia) = (User::factory().create().await?, User::factory().create().await?);
+    let invite = |admin: &User| {
+        app.post("/invitations")
+            .acting_as(admin)
+            .form([("email", "caro@example.com"), ("role", "editor")])
+    };
+
+    // Inserts wait for this lock and reads don't, so both requests find no invitation.
+    let mut held = db::begin().await?;
+    db::query!(held, "LOCK TABLE invitations IN SHARE MODE")
+        .statement()
+        .await?;
+    let sent = send([invite(&ana), invite(&bia)]);
+    waiting(&mut held, 2).await?;
+    held.commit().await?;
+    let responses = responses(sent).await?;
+
+    let pending = Invitation::query().filter(Invitation::is_pending()).count().await?;
+    assert_eq!(pending, 1);
+    assert_eq!(statuses(&responses), [303, 422]);
+
+    Ok(())
+}
+
+#[laravel::test(app = concurrent)]
+async fn admins_demoting_each_other_leave_an_admin(app: Application) -> laravel::Result<()> {
+    testing::migrate_fresh(&app).await;
+    let (ana, bia) = (User::factory().create().await?, User::factory().create().await?);
+    let demote = |admin: &User, other: &User| {
+        app.put(format!("/users/{}", other.id))
+            .acting_as(admin)
+            .form([("role", "viewer")])
+    };
+
+    let mut held = db::begin().await?;
+    db::query!(held, "SELECT id FROM users FOR UPDATE").statement().await?;
+    let sent = send([demote(&ana, &bia), demote(&bia, &ana)]);
+    waiting(&mut held, 2).await?;
+    held.commit().await?;
+
+    assert_eq!(statuses(&responses(sent).await?), [303, 422]);
+    let admins = User::query().filter(User::role.eq(Role::Admin)).count().await?;
+    assert_eq!(admins, 1);
+
+    Ok(())
+}
+
+const WATCH: &str = "watch-sdk-payloads";
+
+/// An SDK connection to `staging`, where the flag is on with one rule.
+async fn staging_reader(flag: &Flag) -> laravel::Result<(SdkConnection, FlagEnvironment, TargetingRule)> {
+    let staging = Environment::query()
+        .filter(Environment::key.eq("staging"))
+        .first_or_fail()
+        .await?;
+    let row = create!(FlagEnvironment::factory() { flag, environment: &staging }).await?;
+    let rule = create!(TargetingRule::factory() { flag_environment: &row, value: flag.default_value.clone() }).await?;
+    let connection = create!(SdkConnection::factory() { environment: &staging }).await?;
+
+    Ok((connection, row, rule))
+}
+
+/// What the payload serves for the flag: its default value and its one rule's value.
+async fn served(app: &Application, connection: &SdkConnection) -> (String, String) {
+    let response = app.get(format!("/api/sdk/{}", connection.client_key)).await;
+    let flag = &response.assert_ok().json()["features"]["checkout-redesign"];
+    let text = |value: &serde_json::Value| value.as_str().expect("the flag serves text").to_owned();
+
+    (text(&flag["default_value"]), text(&flag["rules"][0]["value"]))
+}
+
+#[laravel::test(app = concurrent)]
+async fn readers_on_two_instances_only_see_published_payloads(app: Application) -> laravel::Result<()> {
+    testing::migrate_fresh(&app).await;
+    let other = testing::another_instance(&app).await;
+    let editor = User::factory().editor().create().await?;
+    create!(Environment::factory() { key: "staging" }).await?;
+    let flag = create!(Flag::factory().string() { key: "checkout-redesign", default_value: json!("v0") }).await?;
+    let (connection, _, rule) = staging_reader(&flag).await?;
+
+    let done = Arc::new(AtomicBool::new(false));
+    let readers: Vec<_> = [&app, &other, &app, &other, &app, &other]
+        .into_iter()
+        .map(|instance| {
+            let (instance, connection, done) = (instance.clone(), connection.clone(), Arc::clone(&done));
+            task::spawn(async move {
+                let mut seen = BTreeSet::new();
+                while !done.load(Ordering::Relaxed) {
+                    seen.insert(served(&instance, &connection).await);
+                }
+
+                (seen, served(&instance, &connection).await)
+            })
+        })
+        .collect();
+
+    for n in 1..=20 {
+        let value = format!("v{n}");
+        app.put(format!("{FLAG}/default-value"))
+            .acting_as(&editor)
+            .form([("default_value", &value)])
+            .await
+            .assert_redirect_to(FLAG);
+        app.put(format!("{FLAG}/environments/staging/rules/{}", rule.id))
+            .acting_as(&editor)
+            .json(json!({ "conditions": [], "value": value }))
+            .await
+            .assert_redirect_to(FLAG);
+        publish(&app, &editor, n + 1).await.assert_redirect_to(FLAG);
+    }
+    done.store(true, Ordering::Relaxed);
+
+    for reader in readers {
+        let (seen, last) = reader.await?;
+        assert!(seen.len() > 1, "the reader ran while the publishes did");
+        for (default_value, rule_value) in &seen {
+            assert_eq!(default_value, rule_value, "a payload mixes two revisions");
+        }
+        assert_eq!(last, ("v20".to_owned(), "v20".to_owned()));
+    }
+
+    Ok(())
+}
+
+#[laravel::test(app = concurrent)]
+#[ignore = "CQR-272: every waiting reader builds the payload"]
+async fn readers_arriving_after_a_publish_share_one_build(app: Application) -> laravel::Result<()> {
+    testing::migrate_fresh(&app).await;
+    let editor = User::factory().editor().create().await?;
+    let flag = checkout().await?;
+    let (connection, ..) = staging_reader(&flag).await?;
+    switch(&app, &editor, "production", true).await.assert_redirect_to(FLAG);
+    let admin = User::factory().create().await?;
+    publish(&app, &admin, 2).await.assert_redirect_to(FLAG);
+
+    let builds = count_reads_of("flags");
+    let sent = send((0..100).map(|_| app.get(format!("/api/sdk/{}", connection.client_key))));
+    assert_eq!(statuses(&responses(sent).await?), [200; 100]);
+
+    let builds = builds.load(Ordering::Relaxed);
+    assert_eq!(builds, 1, "100 readers built the payload {builds} times");
+
+    Ok(())
+}
+
+#[laravel::test(app = concurrent)]
+async fn every_stream_on_two_instances_hears_of_a_change_once(app: Application) -> laravel::Result<()> {
+    testing::migrate_fresh(&app).await;
+    let other = testing::another_instance(&app).await;
+    let instances = [&app, &other];
+    let flag = checkout().await?;
+    let (connection, mut row, _) = staging_reader(&flag).await?;
+    let staging = Environment::find_or_fail(connection.environment_id).await?;
+
+    let sent = send(
+        instances
+            .iter()
+            .flat_map(|instance| (0..100).map(|_| instance.get(format!("/api/sdk/{}/stream", connection.client_key)))),
+    );
+    for instance in instances {
+        let payloads = instance.resolve::<PayloadWatch>().await;
+        while payloads.streams() < 100 {
+            task::sleep(10.milliseconds()).await;
+        }
+        instance.tick("record-open-streams").await?;
+    }
+    assert_eq!(open_streams::count_in(&staging).await?, 200);
+
+    update!(row { enabled: false }).await?;
+    for instance in instances {
+        instance.tick(WATCH).await?;
+    }
+    // Past its hour, a stream ends at the next tick, after sending any change it hasn't yet.
+    for instance in instances {
+        instance.travel(2.hours());
+        instance.tick(WATCH).await?;
+    }
+
+    let mut heard = BTreeMap::new();
+    for response in responses(sent).await? {
+        *heard
+            .entry(response.text().matches("event: payload").count())
+            .or_insert(0) += 1;
+    }
+    assert_eq!(
+        heard,
+        BTreeMap::from([(2, 200)]),
+        "each stream names the payload it opened on, then the new one"
+    );
+    for instance in instances {
+        instance.tick("record-open-streams").await?;
+    }
+    assert_eq!(open_streams::count_in(&staging).await?, 0);
+
+    Ok(())
+}
+
+#[laravel::test(app = concurrent)]
+async fn usage_counts_from_two_instances_add_up(app: Application) -> laravel::Result<()> {
+    testing::migrate_fresh(&app).await;
+    let other = testing::another_instance(&app).await;
+    let flag = checkout().await?;
+    let (connection, ..) = staging_reader(&flag).await?;
+    let read = |instance: &Application| instance.get(format!("/api/sdk/{}", connection.client_key));
+
+    for _ in 0..3 {
+        let sent = send((0..30).map(|_| read(&app)).chain((0..40).map(|_| read(&other))));
+        assert_eq!(statuses(&responses(sent).await?), [200; 70]);
+
+        let mut held = db::begin().await?;
+        db::query!(held, "LOCK TABLE reader_usage IN SHARE MODE")
+            .statement()
+            .await?;
+        let (first, second, ready) = tokio::join!(
+            app.tick("flush-reader-usage"),
+            other.tick("flush-reader-usage"),
+            async {
+                waiting(&mut held, 2).await?;
+                held.commit().await
+            }
+        );
+        first?;
+        second?;
+        ready?;
+    }
+
+    let usage = ReaderUsage::query().get().await?;
+    assert_eq!(usage.iter().map(|hour| hour.requests).sum::<i64>(), 210);
+
+    Ok(())
+}

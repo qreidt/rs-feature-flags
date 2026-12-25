@@ -15,10 +15,13 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - `database/migrations/` — SQL migrations.
 - `resources/js/pages/` — Inertia React page components.
 - `tests/` — Feature and direct component tests (`#[laravel::test]`).
+- `tests/load/` — Load tests against a release build in Podman. Not part of `cargo test` or CI.
 
 ## Commands
 
 - Run tests: `cargo test` (filter by name, e.g. `cargo test posts`)
+- Run concurrency tests: `cargo test --test concurrency`. They commit for real, on their own databases. The ignored ones fail until the bugs in CQR-272 are fixed (`-- --ignored` runs them)
+- Run load tests: `node tests/load/run.mjs --smoke`, then without `--smoke` for the full load, or with `--size small` or `--size medium` for less. They need Podman and an otherwise idle machine (see `tests/load/README.md`)
 - Run app commands: `laravel <command>` (e.g. `laravel route:list`, `laravel list`, `laravel migrate`), or `cargo run -- <command>` if the `laravel` CLI is not installed
 - Lint Rust: `cargo clippy --all-targets`
 - Format Rust: `cargo fmt`
