@@ -565,7 +565,6 @@ async fn accepting_an_invitation_twice_at_once_makes_one_user(app: Application) 
 }
 
 #[laravel::test(app = concurrent)]
-#[ignore = "CQR-272: nothing stops a second pending invitation"]
 async fn inviting_one_email_twice_at_once_leaves_one_invitation(app: Application) -> laravel::Result<()> {
     testing::migrate_fresh(&app).await;
     let (ana, bia) = (User::factory().create().await?, User::factory().create().await?);
