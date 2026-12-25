@@ -166,7 +166,7 @@ async fn five_failures_lock_the_sign_in_form(app: Application) -> laravel::Resul
     app.post("/login")
         .form([("email", "admin@example.com"), ("password", "correct-horse")])
         .await
-        .assert_invalid_messages(&[("email", "Too many sign-in attempts. Try again in")])
+        .assert_invalid_messages(&[("email", "Too many login attempts. Please try again in")])
         .assert_guest();
 
     Ok(())
@@ -181,7 +181,7 @@ async fn the_lockout_counts_the_email_in_any_case(app: Application) -> laravel::
     app.post("/login")
         .form([("email", "ADMIN@example.com"), ("password", "correct-horse")])
         .await
-        .assert_invalid_messages(&[("email", "Too many sign-in attempts.")])
+        .assert_invalid_messages(&[("email", "Too many login attempts.")])
         .assert_guest();
 
     Ok(())

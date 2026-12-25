@@ -568,7 +568,6 @@ fn count_reads_of(table: &str) -> Arc<AtomicUsize> {
 }
 
 #[laravel::test(app = concurrent)]
-#[ignore = "CQR-272: an attempt counts only after its password is checked"]
 async fn guesses_at_once_stay_within_the_sign_in_limit(app: Application) -> laravel::Result<()> {
     testing::migrate_fresh(&app).await;
     create!(User::factory() { email: "admin@example.com" }).await?;
