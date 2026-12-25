@@ -1,8 +1,8 @@
 # Dashboard
 
 **Implemented**, 2026-12-17, in the cycle [`dashboard`](../../.cycles/dashboard/) on
-`feat/dashboard`, in review as PR #71. No tickets exist yet. The [as-built notes](#as-built-notes) at the end say
-where the build differs from this plan.
+`feat/dashboard`, merged into `main` as PR #71 on 2026-12-18. No tickets exist. The
+[as-built notes](#as-built-notes) at the end say where the build differs from this plan.
 
 The design is board E, "One environment in depth", on the
 [Dashboard alternatives](https://claude.ai/artifact/WJhbemALDMaNY988MxXG1X) canvas, read at

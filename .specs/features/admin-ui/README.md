@@ -27,8 +27,8 @@ CQR-196 to CQR-202.
   on `main` since 2026-12-05.
 - **Implemented, the dashboard cycle:** board E of the [dashboard plan](./dashboard.md) at
   `/dashboard`, in place of the CQR-202 placeholder. Built 2026-12-17 in the cycle
-  [`dashboard`](../../.cycles/dashboard/) on `feat/dashboard`, in review as PR #71, with no
-  ticket yet.
+  [`dashboard`](../../.cycles/dashboard/), on `main` since 2026-12-18 as PR #71, with no
+  ticket.
 
 ## Goal
 
