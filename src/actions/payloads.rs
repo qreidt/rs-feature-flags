@@ -21,7 +21,7 @@ pub struct ServedPayload {
 }
 
 struct Build {
-    version: i64,
+    version: Option<i64>,
     started: Instant,
     /// Bounds how long a write goes unseen if its process dies before moving the version.
     expires_at: Timestamp,
@@ -31,9 +31,10 @@ struct Build {
 impl Build {
     /// Whether the payload has every change the reader must see. One started after the reader
     /// asked for the version does, whatever its own version. Otherwise readers with the versions
-    /// from before and after a publish would keep replacing each other's builds.
+    /// from before and after a publish would keep replacing each other's builds. While the cache
+    /// is down nobody knows the version, and any payload will do.
     fn serves(&self, reading: Reading) -> bool {
-        self.version == reading.version || self.started > reading.asked
+        reading.version.is_none() || self.version == reading.version || self.started > reading.asked
     }
 }
 

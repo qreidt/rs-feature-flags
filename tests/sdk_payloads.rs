@@ -1,4 +1,5 @@
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use app::actions::payloads::Payloads;
 use app::actions::{reader_usage, revisions};
@@ -8,7 +9,7 @@ use app::models::{
     Condition, Environment, Flag, FlagEnvironment, Operator, Project, ReaderUsage, SavedGroup, SdkConnection,
     TargetingRule, User, ValueType,
 };
-use app::seeders;
+use app::{seeders, testing};
 use laravel::cache;
 use laravel::db::{self, Json};
 use laravel::model::{create, update};
@@ -396,6 +397,72 @@ async fn a_change_shows_up_after_the_cache_lost_the_version(app: Application) ->
 
     assert_eq!(flag_keys(payload(&app, &connection).await?), ["checkout"]);
     assert!(sdk_payloads::version().await? > before);
+
+    Ok(())
+}
+
+const WATCH: &str = "watch-sdk-payloads";
+
+/// Makes every call for the version fail, as they do while the cache is down.
+async fn take_the_cache_down() -> laravel::Result<()> {
+    cache::put(sdk_payloads::VERSION, "unreadable", 1.hour()).await
+}
+
+#[laravel::test]
+async fn a_change_made_while_the_cache_is_down_shows_up_once_it_is_back(app: Application) -> laravel::Result<()> {
+    let (_, connection) = connection_to("production").await?;
+    assert!(flag_keys(payload(&app, &connection).await?).is_empty());
+    let version = sdk_payloads::version().await?;
+
+    take_the_cache_down().await?;
+    create!(Flag::factory() { key: "checkout" }).await?;
+    app.tick(WATCH).await?;
+    assert!(
+        flag_keys(payload(&app, &connection).await?).is_empty(),
+        "the payload in memory"
+    );
+
+    cache::put(sdk_payloads::VERSION, version, 1.hour()).await?;
+    app.tick(WATCH).await?;
+    assert_eq!(flag_keys(payload(&app, &connection).await?), ["checkout"]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_outage_is_reported_once(app: Application) -> laravel::Result<()> {
+    let (_, connection) = connection_to("production").await?;
+    let read = || app.get(endpoint(&connection));
+    read().await.assert_ok();
+
+    for _ in 0..2 {
+        take_the_cache_down().await?;
+        read().await.assert_ok().assert_reported::<serde_json::Error>();
+        read().await.assert_ok().assert_nothing_reported();
+
+        cache::forget(sdk_payloads::VERSION).await?;
+        app.tick(WATCH).await?;
+    }
+
+    Ok(())
+}
+
+fn without_redis() -> Application {
+    testing::configure()
+        .with_envs([("CACHE_STORE", "redis"), ("REDIS_URL", "redis://127.0.0.1:1")])
+        .create()
+}
+
+#[laravel::test(app = without_redis)]
+async fn payloads_are_served_when_redis_was_never_there(app: Application) -> laravel::Result<()> {
+    let (_, connection) = connection_to("production").await?;
+    unannounced("checkout").await?;
+
+    let asked = Instant::now();
+    for _ in 0..3 {
+        assert_eq!(flag_keys(payload(&app, &connection).await?), ["checkout"]);
+    }
+    assert!(asked.elapsed() < Duration::from_secs(1), "no reader waits for Redis");
 
     Ok(())
 }

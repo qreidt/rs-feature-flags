@@ -1,4 +1,5 @@
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Instant;
 
@@ -8,6 +9,7 @@ use laravel::event::{Event, listener};
 use laravel::model::{Created, Deleted, Updated};
 use laravel::prelude::*;
 use laravel::str;
+use laravel::task;
 use tokio::sync::watch;
 
 use crate::models::{Environment, Flag, FlagEnvironment, SavedGroup, SdkConnection, TargetingRule};
@@ -30,24 +32,31 @@ pub async fn version() -> laravel::Result<i64> {
 }
 
 /// Every environment's payload is rebuilt on its next request. A missing counter can stay missing,
-/// since that request starts it at a new number.
+/// since that request starts it at a new number. The change is already saved, so a cache that's
+/// down doesn't fail it. The tick that finds the cache back bumps for it.
 pub async fn bump() -> laravel::Result<()> {
-    cache::increment(VERSION, 1).await?;
+    let watch = laravel::resolve::<PayloadWatch>().await?;
+    watch.answer(cache::increment(VERSION, 1)).await;
 
     Ok(())
 }
 
-/// The payload version, and when it was asked for.
+/// The payload version, `None` while the cache is down, and when it was asked for.
 #[derive(Clone, Copy, Debug)]
 pub struct Reading {
-    pub version: i64,
+    pub version: Option<i64>,
     pub asked: Instant,
 }
 
 impl Reading {
     pub async fn take() -> laravel::Result<Self> {
+        let watch = laravel::resolve::<PayloadWatch>().await?;
         let asked = Instant::now();
-        let version = version().await?;
+        let version = if watch.cache_is_down.load(Ordering::SeqCst) {
+            None
+        } else {
+            watch.answer(version()).await
+        };
 
         Ok(Self { version, asked })
     }
@@ -64,6 +73,9 @@ pub struct Snapshot {
 /// of each stream polling on its own.
 pub struct PayloadWatch {
     sender: watch::Sender<Snapshot>,
+    /// Set by the first call the cache fails, so that readers stop waiting for it, and cleared by
+    /// the tick that finds it back.
+    cache_is_down: AtomicBool,
     /// Names this process's rows in `open_streams`.
     process: String,
     open: Arc<Mutex<BTreeMap<u64, usize>>>,
@@ -97,6 +109,34 @@ impl PayloadWatch {
     pub fn process(&self) -> &str {
         &self.process
     }
+
+    /// The cache's answer, or `None` when it fails or takes over a second.
+    async fn answer<T>(&self, call: impl Future<Output = laravel::Result<T>>) -> Option<T> {
+        match task::timeout(1.second(), call).await.flatten() {
+            Ok(answer) => Some(answer),
+            Err(error) => {
+                if !self.cache_is_down.swap(true, Ordering::SeqCst) {
+                    laravel::report(error.context("apps get the payloads in memory until the cache is back"));
+                }
+
+                None
+            }
+        }
+    }
+
+    /// Waits without the limit `answer` has. Redis' driver replaces a connection that went silent
+    /// only after a call has waited 5 seconds on it.
+    async fn look_for_the_cache(&self) -> laravel::Result<()> {
+        if !self.cache_is_down.load(Ordering::SeqCst) || version().await.is_err() {
+            return Ok(());
+        }
+
+        tracing::info!("The cache is back");
+        // Cleared first, so a bump that fails from here on sets it again...
+        self.cache_is_down.store(false, Ordering::SeqCst);
+
+        bump().await
+    }
 }
 
 /// One open stream, counted until it drops.
@@ -127,11 +167,12 @@ async fn payload_watch() -> laravel::Result<PayloadWatch> {
         // Streams wait for the first tick, so none sees this one.
         sender: watch::Sender::new(Snapshot {
             reading: Reading {
-                version: 0,
+                version: None,
                 asked: Instant::now(),
             },
             connections: Arc::default(),
         }),
+        cache_is_down: AtomicBool::new(false),
         process: str::random(16),
         open: Arc::default(),
     })
@@ -140,6 +181,7 @@ async fn payload_watch() -> laravel::Result<PayloadWatch> {
 /// The `watch-sdk-payloads` tick. It sends on every run, changed or not, so each stream also
 /// checks its age and its connection once a second.
 pub async fn watch(payloads: Inject<PayloadWatch>) -> laravel::Result<()> {
+    payloads.look_for_the_cache().await?;
     if payloads.streams() == 0 {
         return Ok(());
     }

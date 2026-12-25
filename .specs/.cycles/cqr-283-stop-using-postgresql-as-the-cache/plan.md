@@ -88,3 +88,14 @@ the known gaps wait for CQR-281, the last pull request of this set.
   `CACHE_STORE=redis` before it migrates.
 - **Each process holds its own copies.** That is about 600 KB per environment and project that apps
   read, with 1,000 flags.
+
+## As-built deltas
+
+- **The tick makes up for a failed bump, not a queued job.** The first call that fails or takes over
+  a second marks the cache as down in that process. Reads then stop asking and use the copy, and the
+  `watch-sdk-payloads` tick asks every second instead. Once Redis answers, the tick bumps. With a
+  queued job, each change made during the outage would retry on its own and take the workers' time
+  from webhooks. The tick's bump dies with its process, so if the process that made the change stops
+  before Redis is back, apps get the change within the hour.
+- **The tick's call has no time limit.** The Redis driver replaces a connection that went silent only
+  after a call has waited 5 seconds on it, so if every call gave up after one second, it never would.

@@ -3,6 +3,7 @@ use std::future::{Future, IntoFuture};
 use app::actions::open_streams;
 use app::listeners::sdk_payloads::{self, PayloadWatch};
 use app::models::{Environment, Flag, FlagEnvironment, Project, SdkConnection};
+use laravel::cache;
 use laravel::db;
 use laravel::model::{create, update};
 use laravel::task;
@@ -220,6 +221,28 @@ async fn a_change_in_another_environment_sends_nothing(app: Application) -> lara
     .await?;
 
     assert_eq!(etags(&response), [payload_etag(&app, &connection).await]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_stream_outlasts_a_cache_outage(app: Application) -> laravel::Result<()> {
+    let (production, connection) = connection_to("production").await?;
+    let mut row = checkout_off_in(&production).await?;
+    let before = payload_etag(&app, &connection).await;
+    let version = sdk_payloads::version().await?;
+
+    let response = open_while(&app, &connection, async {
+        cache::put(sdk_payloads::VERSION, "unreadable", 1.hour()).await?;
+        update!(row { enabled: true }).await?;
+        app.tick(WATCH).await?;
+        cache::put(sdk_payloads::VERSION, version, 1.hour()).await?;
+        app.tick(WATCH).await
+    })
+    .await?;
+
+    let after = payload_etag(&app, &connection).await;
+    assert_eq!(etags(&response), [before, after]);
 
     Ok(())
 }
