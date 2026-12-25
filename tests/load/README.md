@@ -27,7 +27,7 @@ Close other heavy programs first. The load generator runs on the same machine as
 |---|---|---|---|
 | App | 2 | 1 GiB | `--app-cpus`, `--app-memory` |
 | PostgreSQL 18 | 2 | 2 GiB | `--db-cpus`, `--db-memory` |
-| Queue worker, one job at a time | 0.5 | 256 MiB | `--worker-cpus`, `--worker-memory`, `--worker-concurrency` |
+| Queue worker, 10 jobs at a time | 0.5 | 256 MiB | `--worker-cpus`, `--worker-memory`, `--worker-concurrency` |
 
 k6, the stream clients and the webhook receiver have no limits. Everything shares one Podman network. The `load` seeder fills the database with 1,000 flags in three environments, and the smaller sizes then drop the flags they don't use.
 

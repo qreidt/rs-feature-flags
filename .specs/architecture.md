@@ -1540,7 +1540,10 @@ merged as PR #9:
   or the client's error. A 2xx ends it; else it's released after 1 minute, 5 minutes,
   30 minutes and 2 hours, then failed with "Gave up delivering {event} to webhook {id}
   after 5 attempts: ...". A disabled webhook's job deletes itself unless it's a
-  `ping`, and a deleted webhook's job is dropped by the queue.
+  `ping`, and a deleted webhook's job is dropped by the queue. Since CQR-282 the worker
+  runs ten jobs at a time, with `queue:work --concurrency=10`, so a receiver that never
+  answers doesn't hold up the others. `README.md` has the command, and `npm run dev` and
+  the load tests use it too. Two events for one webhook can now arrive out of order.
 - `src/actions/webhooks.rs` builds the bodies and queues one job per webhook, all
   sharing the event's `msg_` and 24-character id, from inside the caller's transaction,
   so they go out after the commit and not at all after a rollback. Every body has
