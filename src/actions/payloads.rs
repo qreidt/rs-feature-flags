@@ -16,6 +16,8 @@ use crate::models::Environment;
 
 /// A payload as apps receive it, written and hashed once for every request and stream.
 pub struct ServedPayload {
+    /// What the JSON says, for evaluations.
+    pub payload: Payload,
     pub json: Bytes,
     pub etag: String,
 }
@@ -109,13 +111,15 @@ async fn serve(environment_id: u64, project_id: Option<u64>) -> laravel::Result<
     let environment = Environment::find_or_fail(environment_id).await?;
     let features = flag_definitions::for_environment(&environment, project_id).await?;
     let saved_groups = flag_definitions::saved_groups(features.values()).await?;
-    let json = serde_json::to_vec(&Payload {
+    let payload = Payload {
         environment: environment.key,
         features,
         saved_groups,
-    })?;
+    };
+    let json = serde_json::to_vec(&payload)?;
 
     Ok(Arc::new(ServedPayload {
+        payload,
         etag: format!("\"{}\"", hex::encode(&Sha256::digest(&json)[..16])),
         json: json.into(),
     }))
