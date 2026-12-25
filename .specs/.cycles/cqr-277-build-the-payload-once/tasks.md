@@ -16,10 +16,12 @@ in the same commit.
     whose error reaches all 20 readers while the table is still locked. The third test passed before
     too, since every reader built its own. It guards the sharing. All pass 10 runs in a row.
     `cargo test` 552 and 6 ignored, `clippy` and `fmt` clean.
-- [ ] **2. Update `.specs/` to as-built (mandatory)**
+- [x] **2. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`: the shared build in CQR-230's section. The shared lines wait for CQR-281, per
     the plan.
   - Commit: `docs(CQR-277): record the as-built payload build`.
+  - Result, 2026-12-24: CQR-230's section has the shared build, what a failure does, and that each
+    process still builds its own.
 - [ ] **3. Open the PR and update Linear**
   - Push the branch and open a PR against `main`.
   - Move CQR-277 to In Review and link the PR.
