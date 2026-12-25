@@ -6,6 +6,7 @@ use laravel::prelude::*;
 use serde_json::json;
 
 use crate::actions::audit;
+use crate::http::handlers::key_taken;
 use crate::models::{Environment, EnvironmentPolicy, User};
 
 #[laravel::input(fills = Environment)]
@@ -56,7 +57,7 @@ pub async fn store(
     Valid(input): Valid<NewEnvironment>,
 ) -> laravel::Result<Redirect> {
     db::transaction(async |_| {
-        let environment = create!(Environment { ..input }).await?;
+        let environment = create!(Environment { ..input }).await.map_err(key_taken)?;
         audit::record(&user, "environment.created", &environment, json!({})).await
     })
     .await?;

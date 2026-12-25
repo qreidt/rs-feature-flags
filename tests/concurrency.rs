@@ -22,6 +22,7 @@ use laravel::queue;
 use laravel::task;
 use laravel::testing::prelude::*;
 use laravel::testing::{TestRequest, TestResponse};
+use serde_json::json;
 use tokio::task::JoinHandle;
 
 const FLAG: &str = "/flags/checkout-redesign";
@@ -445,7 +446,6 @@ async fn moving_rules_at_once_keeps_every_rule_at_its_own_position(app: Applicat
 }
 
 #[laravel::test(app = concurrent)]
-#[ignore = "CQR-272: the second request answers 500"]
 async fn creating_one_key_twice_at_once_makes_one_flag(app: Application) -> laravel::Result<()> {
     testing::migrate_fresh(&app).await;
     let editor = User::factory().editor().create().await?;
@@ -467,11 +467,51 @@ async fn creating_one_key_twice_at_once_makes_one_flag(app: Application) -> lara
 
     app.assert_database_count("flags", 1).await;
     app.assert_database_count("flag_revisions", 1).await;
-    assert!(
-        responses.iter().all(|response| !response.status().is_server_error()),
-        "the second one is told the key is taken, got {:?}",
-        statuses(&responses)
-    );
+    assert_eq!(statuses(&responses), [303, 422]);
+
+    // The `unique` rule refuses a third one, and the second got the same words.
+    let words = |response: &TestResponse| response.error().map(ToString::to_string);
+    assert_eq!(responses.iter().find_map(words), words(&create().await));
+
+    Ok(())
+}
+
+#[laravel::test(app = concurrent)]
+async fn creating_one_key_twice_at_once_is_a_field_error(app: Application) -> laravel::Result<()> {
+    testing::migrate_fresh(&app).await;
+    let admin = User::factory().create().await?;
+    let forms = [
+        ("/projects", json!({ "key": "checkout", "name": "Checkout" })),
+        ("/environments", json!({ "key": "checkout" })),
+        (
+            "/saved-groups",
+            json!({ "key": "checkout", "name": "Checkout", "kind": "ids", "attribute": "id", "ids": "u_1" }),
+        ),
+        ("/attributes", json!({ "key": "checkout", "data_type": "string" })),
+    ];
+
+    let mut held = db::begin().await?;
+    db::query!(
+        held,
+        "LOCK TABLE projects, environments, saved_groups, attributes IN SHARE MODE"
+    )
+    .statement()
+    .await?;
+    let sent = forms.map(|(path, form)| {
+        let create = || app.post(path).acting_as(&admin).json(&form);
+        (path, send([create(), create()]))
+    });
+    waiting(&mut held, 8).await?;
+    held.commit().await?;
+
+    for (path, sent) in sent {
+        let responses = responses(sent).await?;
+        assert_eq!(statuses(&responses), [303, 422], "{path}");
+        let refused = responses.iter().find(|response| response.error().is_some());
+        refused
+            .expect("one of the two is refused")
+            .assert_invalid_messages(&[("key", "The key has already been taken.")]);
+    }
 
     Ok(())
 }
