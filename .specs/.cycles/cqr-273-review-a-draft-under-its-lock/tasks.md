@@ -16,11 +16,14 @@ checkbox update in the same commit.
     passed. The late switch now lands in the draft before the review, so the editor's publish
     answers 403 and nothing goes live. Built per the plan. `cargo test` 550 and 6 ignored, `clippy`
     and `fmt` clean.
-- [ ] **2. Check that the audit log and the webhooks name a late change**
+- [x] **2. Check that the audit log and the webhooks name a late change**
   - Drop the `#[ignore]` line of `a_publish_records_every_change_it_makes_live`, and add
     `a_publish_tells_webhooks_every_change_it_makes_live`. See both fail without task 1's fix.
   - Done when: both pass with the fix, 10 runs in a row, and `cargo test`, `clippy` and `fmt` pass.
   - Commit: `test(CQR-276): check that a publish records and sends a late change`.
+  - Result, 2026-12-24: both failed without the fix. The audit event left `production` out, and so
+    did the webhooks, which CQR-276 suspected: they got `staging` alone while both went live. With
+    the fix, both pass 10 runs in a row. `cargo test` 552 and 5 ignored, `clippy` and `fmt` clean.
 - [ ] **3. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`: the publish in CQR-246's section. The shared lines wait for CQR-281, per
     the plan.
