@@ -18,7 +18,9 @@ update in the same commit.
     plan.
   - Commit: `docs(CQR-279): record the as-built key error`.
   - Result, 2026-12-24: CQR-206's section names `key_taken` and the five forms that use it.
-- [ ] **3. Open the PR and update Linear**
+- [x] **3. Open the PR and update Linear**
   - Push the branch and open a PR against `main`.
   - Move CQR-279 to In Review and link the PR.
   - Commit: `docs(CQR-279): hand off the cycle`.
+  - Result, 2026-12-24: [#80](https://github.com/qreidt/rs-feature-flags/pull/80), and CQR-279 is In
+    Review.
