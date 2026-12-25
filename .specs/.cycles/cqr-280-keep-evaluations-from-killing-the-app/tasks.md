@@ -51,7 +51,9 @@ commit per task, with its checkbox update in the same commit.
   - Commit: `docs(CQR-280): record the as-built evaluations`.
   - Result, 2026-12-24: `architecture.md` has a section for this cycle, and the older sections about
     evaluations say what changed. `product.md` mentions the 503.
-- [ ] **5. Open the PR and update Linear**
+- [x] **5. Open the PR and update Linear**
   - Push the branch and open a PR against `fix/keep-the-payload-in-memory`.
   - Move CQR-280 to In Review and link the PR.
   - Commit: `docs(CQR-280): hand off the cycle`.
+  - Result, 2026-12-24: opened [#84](https://github.com/qreidt/rs-feature-flags/pull/84) against
+    `fix/keep-the-payload-in-memory`. CQR-280 is In Review with the PR linked.
