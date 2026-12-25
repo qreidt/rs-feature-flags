@@ -18,7 +18,8 @@ checkbox update in the same commit.
   - `architecture.md`: the lock in CQR-238's section. The shared lines wait for CQR-281, per the plan.
   - Commit: `docs(CQR-278): record the as-built invitation lock`.
   - Result, 2026-12-24: the `store` entry in CQR-238's section names the lock and where the checks run.
-- [ ] **3. Open the PR and update Linear**
+- [x] **3. Open the PR and update Linear**
   - Push the branch and open a PR against `main`.
   - Move CQR-278 to In Review and link the PR.
   - Commit: `docs(CQR-278): hand off the cycle`.
+  - Result, 2026-12-24: [#79](https://github.com/qreidt/rs-feature-flags/pull/79), and CQR-278 is In Review.
