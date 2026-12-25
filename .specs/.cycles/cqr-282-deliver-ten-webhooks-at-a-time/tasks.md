@@ -19,7 +19,9 @@ update in the same commit.
     per the plan.
   - Commit: `docs(CQR-282): record the as-built worker setting`.
   - Result, 2026-12-24: the job's entry in CQR-262's section has the setting and what it changes.
-- [ ] **3. Open the PR and update Linear**
+- [x] **3. Open the PR and update Linear**
   - Push the branch and open a PR against `main`.
   - Move CQR-282 to In Review and link the PR.
   - Commit: `docs(CQR-282): hand off the cycle`.
+  - Result, 2026-12-24: [#81](https://github.com/qreidt/rs-feature-flags/pull/81), and CQR-282 is In
+    Review.
