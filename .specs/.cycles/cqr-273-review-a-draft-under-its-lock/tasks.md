@@ -24,10 +24,12 @@ checkbox update in the same commit.
   - Result, 2026-12-24: both failed without the fix. The audit event left `production` out, and so
     did the webhooks, which CQR-276 suspected: they got `staging` alone while both went live. With
     the fix, both pass 10 runs in a row. `cargo test` 552 and 5 ignored, `clippy` and `fmt` clean.
-- [ ] **3. Update `.specs/` to as-built (mandatory)**
+- [x] **3. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`: the publish in CQR-246's section. The shared lines wait for CQR-281, per
     the plan.
   - Commit: `docs(CQR-273): record the as-built publish`.
+  - Result, 2026-12-24: the `publications::store` entry in CQR-246's section says what runs under the
+    lock, and why that covers late changes.
 - [ ] **4. Open the PR and update Linear**
   - Push the branch and open a PR against `main`.
   - Move CQR-273 and CQR-276 to In Review and link the PR.

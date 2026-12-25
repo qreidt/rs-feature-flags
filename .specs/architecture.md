@@ -1127,7 +1127,10 @@ merged as PR #9:
   /flags/{flag}/revisions/{flag_revision:number}/publications`. `PublishRevision`
   (`comment`, at most 1,000 characters) authorizes `FlagPolicy::update`; then a
   non-draft is a 404, an empty diff a 422, and `FlagPolicy::publish` a 403. It flashes
-  `published` with the number.
+  `published` with the number. Since CQR-273 all of this runs in one transaction that
+  starts with `revisions::lock(&flag)`. Every write to a draft takes the same lock, so a
+  change that lands while a publish waits is reviewed, authorized, recorded and sent to
+  webhooks like the rest.
 - `flags::revisions::show` takes `GET /flags/{flag}/revisions/{flag_revision:number}`
   and passes the revision with its `creator`, `live_number`, `changes`, every
   environment, and `blocked_by`, the protected keys that keep this user from
