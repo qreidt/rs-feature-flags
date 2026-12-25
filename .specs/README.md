@@ -1,6 +1,6 @@
 # rs-feature-flags canonical spec
 
-Snapshot date: 2026-12-17. First snapshot 2026-12-04, seeded by the CQR-196 cycle.
+Snapshot date: 2026-12-25. First snapshot 2026-12-04, seeded by the CQR-196 cycle.
 
 This directory is the canonical product and architecture spec for `rs-feature-flags`. It
 describes what the service is meant to be, what is implemented, and what is planned.
@@ -9,7 +9,7 @@ describes what the service is meant to be, what is implemented, and what is plan
 
 - Product type: a self-hosted feature flag and experimentation service, in the spirit of
   GrowthBook
-- Backend: Laravel for Rust, crate `laravel-rust` 0.5.0, on PostgreSQL
+- Backend: Laravel for Rust, crate `laravel-rust` 0.5.0, on PostgreSQL, with the cache in Redis
 - Frontend: Inertia v3, React 19, TypeScript and Tailwind CSS v4, built with Vite Plus
 - Implemented: the framework starter, with an Inertia error page, `GET /api/version`
   and a `users` table. On top of it, sign in at `/login` and sign out at
@@ -181,9 +181,9 @@ describes what the service is meant to be, what is implemented, and what is plan
   in a dialog, without leaving the flag page (CQR-269). The review shows what differs in
   color, with Publish in a second column (CQR-270). Test shows its results beside the
   attributes, and History lists revisions beside the recent changes (CQR-271)
-- In review as PR #71, on `feat/dashboard`: the Dashboard milestone, not in Linear yet. `/dashboard`
-  shows one environment at a time, picked from cards with its flags on, its requests in 24
-  hours and a health chip. The chip reads Failing to admins when a webhook that hears it
+- Done: the Dashboard milestone, squash-merged into `main` as PR #71 on 2026-12-18. It isn't in
+  Linear. `/dashboard` shows one environment at a time, picked from cards with its flags on, its
+  requests in 24 hours and a health chip. The chip reads Failing to admins when a webhook that hears it
   fails, No readers, Quiet after 24 hours without a request, or Healthy. Four tiles count
   its flags on, its requests with the share answered 304, its open streams and its open
   drafts. Its flags show their state there and how they differ elsewhere, with a switch
@@ -195,10 +195,17 @@ describes what the service is meant to be, what is implemented, and what is plan
   open streams per connection in `open_streams`. The
   [dashboard plan](./features/admin-ui/dashboard.md) holds the decisions and the as-built
   notes
+- Done: the stress tests, squash-merged into `main` as PR #74 on 2026-12-24.
+  `tests/concurrency.rs` sends requests at the same moment, and `tests/load/` puts a release build
+  under load
+- In review, in ten PRs from #75 to #85: fixes for what those tests found, CQR-273 to CQR-283.
+  They cover the seven bugs that simultaneous requests expose. The cache moved from PostgreSQL to
+  Redis, and each process keeps the finished payload in memory. With 1,000 flags one app holds 6,400
+  to 8,000 payload reads a second instead of 300, and 2,400 to 2,880 evaluations instead of 130
 - Not implemented yet: the other 5 roadmap features
-- Build status, 2026-12-17, on `feat/dashboard`: `npm run types:check`,
-  `npm run check`, `npm test` (495 tests), `npm run build`, `cargo fmt --check`,
-  `cargo clippy --all-targets` and `cargo test` (536 tests) all pass
+- Build status, 2026-12-24, with every PR in review merged into `main` locally:
+  `npm run types:check`, `npm run check`, `npm test` (495 tests), `npm run build`,
+  `cargo fmt --check`, `cargo clippy --all-targets` and `cargo test` (574 tests) all pass
 
 ## Document map
 
