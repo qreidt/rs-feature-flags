@@ -14,9 +14,10 @@ checkbox update in the same commit.
   - Result, 2026-12-24: the test failed first with two pending invitations. Now one admin gets the
     link and the other the pending invitation's error, 10 runs in a row. The expired invitation's
     test passes unchanged. `cargo test` 550 and 6 ignored, `clippy` and `fmt` clean.
-- [ ] **2. Update `.specs/` to as-built (mandatory)**
+- [x] **2. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`: the lock in CQR-238's section. The shared lines wait for CQR-281, per the plan.
   - Commit: `docs(CQR-278): record the as-built invitation lock`.
+  - Result, 2026-12-24: the `store` entry in CQR-238's section names the lock and where the checks run.
 - [ ] **3. Open the PR and update Linear**
   - Push the branch and open a PR against `main`.
   - Move CQR-278 to In Review and link the PR.
