@@ -9,11 +9,12 @@ pub struct EvaluationSlots(pub Semaphore);
 
 #[singleton]
 async fn evaluation_slots() -> laravel::Result<EvaluationSlots> {
+    // With 1,000 flags and 2 CPUs, the last of 100 at once has its answer in about 40 ms...
     Ok(EvaluationSlots(Semaphore::new(100)))
 }
 
-/// Refuses an evaluation while as many run as this process can answer in time. Otherwise the ones that wait would fill
-/// its memory during a peak.
+/// Refuses an evaluation while as many run as this process can answer in time. Otherwise a peak would make every caller
+/// wait, and nothing would bound the memory that the waiting requests take.
 #[middleware]
 pub async fn limit_evaluations(slots: Inject<EvaluationSlots>, request: Request, next: Next) -> Response {
     let Ok(_slot) = slots.0.try_acquire() else {

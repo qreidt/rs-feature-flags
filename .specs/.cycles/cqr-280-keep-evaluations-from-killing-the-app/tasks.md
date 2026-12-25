@@ -17,10 +17,35 @@ commit per task, with its checkbox update in the same commit.
   - Commit: `feat(CQR-280): refuse evaluations past what the app can run`.
   - Result, 2026-12-24: 565 tests pass and 6 stay ignored. Without the middleware the new test gets a
     200 instead of the 503. The limit is 100 for now, and task 3 measures it.
-- [ ] **3. Run the load tests and set the limit**
+- [x] **3. Run the load tests and set the limit**
   - The three runs in the plan, with the numbers in the issue.
   - Done when: no run has a memory kill, and a run past the limit still answers what the app can.
   - Commit: `docs(CQR-280): record the load tests`, with the limit if it changes.
+  - Result, 2026-12-24: `--only evaluations` passes and `--only breaking-point` holds 2,400 a second,
+    with no memory kill in any run. All have 1,000 flags, the app at 2 CPUs and 1 GiB, and PostgreSQL
+    at 2 CPUs and 2 GiB.
+
+    | | Before | After |
+    |---|---|---|
+    | Most evaluations a second within the limits | 120 to 130 | 2,400 |
+    | Answered, of 500 a second | 52 | 500 |
+    | Their p95 | 2.7 s | 1.2 ms |
+    | App memory at peak | 1,022 MiB | 82 MiB |
+    | Times killed for memory | 14 | 0 |
+
+    Then I asked for 5,000 a second, which is past what the app can do, with the limit and without it:
+
+    | | At most 100 at once | No limit |
+    |---|---|---|
+    | Answered a second | 3,293 | 3,139 |
+    | Refused with the 503 | 34% | none |
+    | p95 | 39 ms | 861 ms |
+    | App memory at peak | 92 MiB | 200 MiB |
+
+  - Evaluating from memory is what stops the kills here. The limit is what keeps the answers fast, and
+    it keeps the memory from growing with the callers. The load generator stops at 2,000 callers.
+  - The limit stays at 100. A full house takes about 40 ms of the 250 with 1,000 flags, which leaves
+    room for more flags or a slower machine.
 - [ ] **4. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`, per the plan.
   - Commit: `docs(CQR-280): record the as-built evaluations`.
