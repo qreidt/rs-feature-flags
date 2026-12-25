@@ -1,0 +1,86 @@
+# Tasks: Compress the SDK payload, and serve it from memory
+
+See [`plan.md`](./plan.md). Markers: `[ ]` to do, `[-]` in progress, `[x]` done.
+
+Branch: `feat/compress-the-payload-and-serve-it-from-memory`, cut from `main`. One commit per task,
+with its checkbox update in the same commit.
+
+Tasks 2 to 4 are CQR-284, and 5 to 9 are CQR-285. Every task leaves the app working, so the branch
+could stop after any of them.
+
+- [ ] **1. Get the load tests ready**
+  - k6 asks for gzip, and `payloads` and `publish-storm` print Gbit/s.
+  - `streams.mjs` learns the new ETags two seconds after each publish, with `cache: 'no-cache'`.
+  - `outage` stops Redis for 10 seconds as well. It checks that no read fails or takes over a second
+    while PostgreSQL or Redis is stopped.
+  - Done when: `--smoke` passes, except for the new `outage` checks. Today's code has to fail the one
+    with PostgreSQL stopped, and may fail the one with Redis stopped, where one read waits a second.
+  - Commit: `test(CQR-284): get the load tests ready for compressed payloads`.
+- [ ] **2. Send the payload compressed**
+  - Add `flate2`. Each build makes the gzip copy once, on a blocking thread, and keeps it beside the
+    plain one.
+  - `sdk_payloads::show` picks the copy by `Accept-Encoding`, with `Vary` and one weak ETag for both.
+  - Done when: the gzip body unpacks to the plain one, a client without gzip gets plain JSON, and the
+    header, the 304 and the stream's event have the same ETag.
+  - Commit: `feat(CQR-284): send the payload compressed`.
+- [ ] **3. Leave out what every SDK can miss**
+  - `"rollout": null`, and an off flag's default value, in Rust, in the SDK's type and in
+    `tests/fixtures/sdk-payload.json`. The SDK becomes 0.3.1.
+  - Done when: `evaluation-cases.json` passes in both languages, and the evaluator from SDK 0.3.0 gives
+    the same results for the new fixture as for the old one.
+  - Commit: `feat(CQR-284): leave empty rollouts and off flags' defaults out of the payload`.
+- [ ] **4. Measure the compression**
+  - `node tests/load/run.mjs --only payloads,publish-storm`, at the large size.
+  - Done when: CQR-284 has Gbit/s, CPU and memory from before and after.
+  - Commit: `docs(CQR-284): record the load test`.
+- [ ] **5. Keep client keys in memory**
+  - `watch-sdk-payloads` runs when the server starts and then every second, with or without streams. It
+    keeps the SDK connections by client key, and which environments and projects the API keys read.
+  - Payload reads and streams find their connection there. An unknown key costs one query before its
+    404. Deleting a connection takes its key out at once on that server.
+  - The two queries get one second. When they fail, the last list stays, and it's reported once.
+  - Done when: a read with a known key runs no query for it, also while `sdk_connections` is locked, and
+    a deleted key is a 404 on a second server after its next tick.
+  - Commit: `feat(CQR-285): find client keys in memory`.
+- [ ] **6. Prepare payloads in the tick**
+  - Each run brings the payload of every environment and project in use up to Redis' version, then
+    wakes the streams. It drops payloads nobody uses any more. A build gets 10 seconds.
+  - The finished payload stays until the new one is ready, also when a build fails.
+  - After an hour the tick builds a payload again. If that finds a change under the same version, it
+    raises the version.
+  - Done when: the first read after a change and a tick builds nothing, three changes between two ticks
+    end in one build, and a change nobody announced reaches a second server.
+  - Commit: `feat(CQR-285): prepare payloads in the tick`.
+- [ ] **7. Answer reads from memory**
+  - Payload reads, streams and evaluations take the payload in memory without asking for the version. A
+    request with `Cache-Control: no-cache` or `max-age=0` still asks.
+  - Tests that write and then read run the tick in between.
+  - The flag page says "Apps get it within a few seconds." A comment in the SDK says that its
+    `no-cache` is for the server too.
+  - Done when: a read from memory runs no query and no cache call, a read gets the old payload while
+    `flags` is locked, and a refresh gets the new one from a second server that hasn't ticked.
+  - Commit: `feat(CQR-285): answer reads from memory`.
+- [ ] **8. Share finished payloads through Redis**
+  - A build stores its gzip copy under its version, environment and project for a minute. A server
+    without that version looks there before it builds.
+  - Done when: a second server serves a change without reading `flags`, two publishes at once end on the
+    newer payload in Redis and on both servers, and an entry that can't be read is built again.
+  - Commit: `feat(CQR-285): share finished payloads through redis`.
+- [ ] **9. Keep request counts when PostgreSQL is down**
+  - `flush-reader-usage` writes in one transaction, and puts the counts back when it fails.
+  - Done when: the flush after a failed one writes every count once, and last-used times are right.
+  - Commit: `fix(CQR-285): keep request counts when a flush fails`.
+- [ ] **10. Measure the whole**
+  - `node tests/load/run.mjs --only payloads,breaking-point,streams,publish-storm,outage`, at the large
+    size.
+  - Done when: every check passes, or the issue says what limits it, and CQR-285 has the numbers from
+    before and after.
+  - Commit: `docs(CQR-285): record the load tests`.
+- [ ] **11. Update `.specs/` to as-built (mandatory)**
+  - The pages in the plan, with #75 to #85 recorded as merged.
+  - Commit: `docs(CQR-285): record the as-built payload`.
+- [ ] **12. Open the PR and update Linear**
+  - Push the branch and open one PR against `main` for both issues.
+  - Move CQR-284 and CQR-285 to In Review and link the PR. File the ticket for saved groups on their
+    own URL.
+  - Commit: `docs(CQR-285): hand off the cycle`.
