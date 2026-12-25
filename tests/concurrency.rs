@@ -918,6 +918,7 @@ async fn every_stream_on_two_instances_hears_of_a_change_once(app: Application) 
     assert_eq!(open_streams::count_in(&staging).await?, 200);
 
     update!(row { enabled: false }).await?;
+    let builds = count_reads_of("flags");
     for instance in instances {
         instance.tick(WATCH).await?;
     }
@@ -937,6 +938,11 @@ async fn every_stream_on_two_instances_hears_of_a_change_once(app: Application) 
         heard,
         BTreeMap::from([(2, 200)]),
         "each stream names the payload it opened on, then the new one"
+    );
+    let builds = builds.load(Ordering::Relaxed);
+    assert!(
+        (1..=2).contains(&builds),
+        "100 streams took {builds} builds, not one for the change and one after its hour in memory"
     );
     for instance in instances {
         instance.tick("record-open-streams").await?;
