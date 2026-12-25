@@ -22,7 +22,9 @@ in the same commit.
   - Commit: `docs(CQR-277): record the as-built payload build`.
   - Result, 2026-12-24: CQR-230's section has the shared build, what a failure does, and that each
     process still builds its own.
-- [ ] **3. Open the PR and update Linear**
+- [x] **3. Open the PR and update Linear**
   - Push the branch and open a PR against `main`.
   - Move CQR-277 to In Review and link the PR.
   - Commit: `docs(CQR-277): hand off the cycle`.
+  - Result, 2026-12-24: opened [#78](https://github.com/qreidt/rs-feature-flags/pull/78) against
+    `main`. CQR-277 is In Review with the PR linked.
