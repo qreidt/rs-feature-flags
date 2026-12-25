@@ -1865,7 +1865,8 @@ every publish. `describeReason` numbers a rule by matching `rule_id` against
   environment and project, its JSON and its ETag, for an hour at most. A read asks Redis for the
   version and uses the payload in memory when it was built under that version, or was started
   after the read asked. The second rule stops readers with the versions from before and after a
-  publish from replacing each other's builds.
+  publish from replacing each other's builds. A stream keeps only the ETag it last sent, so it
+  doesn't hold an old payload in memory.
 - `sdk_payloads::show` sends that body with its ETag and answers `If-None-Match` itself, whether it
   names the ETag alone, in a list, as weak or as `*`. `CacheHeaders` never compares an ETag the
   handler set, and gave none to a body over 1 MB. Such payloads have one now.

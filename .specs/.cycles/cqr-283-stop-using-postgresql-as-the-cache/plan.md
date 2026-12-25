@@ -99,3 +99,6 @@ the known gaps wait for CQR-281, the last pull request of this set.
   before Redis is back, apps get the change within the hour.
 - **The tick's call has no time limit.** The Redis driver replaces a connection that went silent only
   after a call has waited 5 seconds on it, so if every call gave up after one second, it never would.
+- **A stream keeps only the ETag.** At first it kept the whole payload it had last named, until that
+  payload's content changed. A change in another environment makes a new copy with the same content, so
+  streams opened at different times could each hold a different one, 600 KB apiece, for up to an hour.

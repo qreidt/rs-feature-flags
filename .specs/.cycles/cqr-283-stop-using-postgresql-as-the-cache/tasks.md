@@ -65,3 +65,8 @@ with its checkbox update in the same commit.
   - Commit: `docs(CQR-283): hand off the cycle`.
   - Result, 2026-12-24: opened [#82](https://github.com/qreidt/rs-feature-flags/pull/82) against
     `fix/build-the-payload-once`. CQR-283 is In Review with the PR linked.
+- [x] **7. Let streams go of replaced payloads**
+  - Found while building CQR-280, after the PR was open. See the last as-built delta in the plan.
+  - Done when: a stream no longer holds the payload it opened on once a newer one is built.
+  - Commit: `fix(CQR-283): keep only the etag in each stream`.
+  - Result, 2026-12-24: 563 tests pass and 6 stay ignored. The new test failed before the fix.

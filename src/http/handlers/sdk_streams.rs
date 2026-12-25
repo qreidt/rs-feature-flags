@@ -15,8 +15,8 @@ pub async fn show(connection: SdkConnection, payloads: Inject<Payloads>, watch: 
         // Held until this future ends, which it does too when the client goes away...
         let _open = watch.open(connection.id);
         let (environment_id, project_id) = (connection.environment_id, connection.project_id);
-        let mut held = payloads.current(environment_id, project_id).await?;
-        sender.send(payload_event(&held.etag)).await?;
+        let mut held = payloads.current(environment_id, project_id).await?.etag.clone();
+        sender.send(payload_event(&held)).await?;
 
         // Subscribing after the first event means any change from here on is in a later snapshot.
         let mut changes = watch.subscribe();
@@ -26,10 +26,14 @@ pub async fn show(connection: SdkConnection, payloads: Inject<Payloads>, watch: 
                 break;
             }
             // Another environment's change moves the shared version too, so compare ETags...
-            let latest = payloads.as_of(snapshot.reading, environment_id, project_id).await?;
-            if latest.etag != held.etag {
+            let latest = payloads
+                .as_of(snapshot.reading, environment_id, project_id)
+                .await?
+                .etag
+                .clone();
+            if latest != held {
                 held = latest;
-                sender.send(payload_event(&held.etag)).await?;
+                sender.send(payload_event(&held)).await?;
             }
             if closes <= laravel::now().timestamp() {
                 break;
