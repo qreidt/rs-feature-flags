@@ -23,7 +23,9 @@ checkbox update in the same commit.
   - Commit: `docs(CQR-274): record the as-built discard`.
   - Result, 2026-12-24: the `destroy` entry in CQR-245's section says what the lock does to a publish
     and to an edit that wait for it.
-- [ ] **3. Open the PR and update Linear**
+- [x] **3. Open the PR and update Linear**
   - Push the branch and open a PR against `main`.
   - Move CQR-274 to In Review and link the PR.
   - Commit: `docs(CQR-274): hand off the cycle`.
+  - Result, 2026-12-24: opened [#76](https://github.com/qreidt/rs-feature-flags/pull/76) against
+    `main`. CQR-274 is In Review with the PR linked.
