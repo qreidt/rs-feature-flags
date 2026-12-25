@@ -5,11 +5,15 @@ See [`plan.md`](./plan.md). Markers: `[ ]` to do, `[-]` in progress, `[x]` done.
 Branch: `fix/deliver-ten-webhooks-at-a-time`, cut from `main`. One commit per task, with its checkbox
 update in the same commit.
 
-- [ ] **1. Run the worker with ten jobs at a time**
+- [x] **1. Run the worker with ten jobs at a time**
   - Say it in `README.md`, use it in `npm run dev`, and make it the load test's default.
   - Done when: `node tests/load/run.mjs --only slow-webhook` passes, and `cargo test`, `clippy`,
     `fmt` and the frontend checks pass.
   - Commit: `fix(CQR-282): deliver ten webhooks at a time`.
+  - Result, 2026-12-24: `slow-webhook` passes at the default size. All 60 deliveries to the four
+    working receivers arrived, the slowest in 9.65 seconds. One job at a time missed 16 of them and
+    took up to 178 seconds. `cargo test` 549 and 7 ignored, `clippy`, `fmt` and the frontend checks
+    pass.
 - [ ] **2. Update `.specs/` to as-built (mandatory)**
   - `architecture.md`: the worker's setting in CQR-262's section. The shared lines wait for CQR-281,
     per the plan.

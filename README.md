@@ -17,6 +17,16 @@ Laravel for Rust is a full-stack web framework built for ambitious applications.
 
 Laravel is accessible, powerful, and provides tools required for large, robust applications.
 
+## Running this app in production
+
+The framework's [deployment guide](https://laravel.com/rust/docs/deployment) covers the server and the migrations. Beside the server, keep one queue worker running:
+
+```shell
+./rs-feature-flags queue:work --concurrency=10
+```
+
+The worker delivers the webhooks. Without `--concurrency` it runs one job at a time, so a receiver that never answers holds up every other delivery for 10 seconds, on each attempt. The queue docs have a [systemd unit](https://laravel.com/rust/docs/queues#running-workers-in-production) for it, with `--concurrency=4` to change to 10.
+
 ## Learning Laravel
 
 Laravel for Rust has extensive and thorough [documentation](https://laravel.com/rust/docs), making it a breeze to get started with the framework. If you're new to Laravel for Rust, start with the [installation guide](https://laravel.com/rust/docs/installation).

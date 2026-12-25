@@ -18,7 +18,7 @@ const { values: flags } = parseArgs({
         'db-memory': { type: 'string', default: '2g' },
         'worker-cpus': { type: 'string', default: '0.5' },
         'worker-memory': { type: 'string', default: '256m' },
-        'worker-concurrency': { type: 'string', default: '1' },
+        'worker-concurrency': { type: 'string', default: '10' },
         size: { type: 'string', default: 'large' },
         payloads: { type: 'string' },
         evaluations: { type: 'string' },
