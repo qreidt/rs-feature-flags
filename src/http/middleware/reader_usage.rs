@@ -3,8 +3,8 @@ use laravel::prelude::*;
 
 use crate::actions::reader_usage::{ReaderId, UsageCounts};
 
-/// Counts the request against the reader its handler named. It runs outside `CacheHeaders`, so
-/// it sees the 304 an app gets when it already holds the payload.
+/// Counts the request against the reader its handler named, apart when it was the 304 an app gets
+/// for a payload it already holds.
 #[middleware]
 pub async fn count_reader_usage(
     counts: Inject<UsageCounts>,

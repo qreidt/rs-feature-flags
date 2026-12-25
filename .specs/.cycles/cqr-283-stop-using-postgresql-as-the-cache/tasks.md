@@ -16,12 +16,16 @@ with its checkbox update in the same commit.
     out of 10 with Redis.
   - On Windows, Podman has to publish the port on `127.0.0.1`, with `-p 127.0.0.1:6379:6379`. With
     `-p 6379:6379` it only listened on `[::1]`, and every read timed out.
-- [ ] **2. Serve payloads from memory**
+- [x] **2. Serve payloads from memory**
   - `src/actions/payloads.rs`, the handler's own ETag and 304, the streams, and a version that never
     repeats.
   - Done when: a repeated read neither parses nor hashes, and the tests for reads, streams and two
     instances pass.
   - Commit: `feat(CQR-283): serve payloads from memory`.
+  - Result, 2026-12-24: 558 tests pass and 6 stay ignored. Five are new. Three of those I ran
+    against the code without the rule each covers, and each failed: the hour's limit, a lost
+    version's new number, and a reader with an old version taking the newer payload. The five
+    concurrency tests that read payloads pass 10 times out of 10.
 - [ ] **3. Keep serving when Redis is down**
   - Reads fall back to the copy, or to the database. A bump that fails is queued.
   - Done when: the new tests pass with a Redis that can't be reached.
