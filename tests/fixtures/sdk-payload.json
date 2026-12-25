@@ -9,13 +9,11 @@
                 {
                     "id": 11,
                     "conditions": [{ "attribute": "id", "operator": "in_group", "values": ["beta-testers"] }],
-                    "rollout": null,
                     "value": true
                 },
                 {
                     "id": 12,
                     "conditions": [{ "attribute": "", "operator": "matches_group", "values": ["internal-staff"] }],
-                    "rollout": null,
                     "value": true
                 }
             ]
@@ -28,7 +26,6 @@
                 {
                     "id": 4,
                     "conditions": [{ "attribute": "country", "operator": "in", "values": ["BR", "PT"] }],
-                    "rollout": null,
                     "value": true
                 },
                 {
@@ -50,7 +47,6 @@
                         { "attribute": "seats", "operator": "greater_than_or_equal", "values": ["10"] },
                         { "attribute": "age", "operator": "greater_than", "values": ["17"] }
                     ],
-                    "rollout": null,
                     "value": 100
                 },
                 {
@@ -75,7 +71,6 @@
                         { "attribute": "email", "operator": "contains", "values": ["@acme.com"] },
                         { "attribute": "country", "operator": "not_in", "values": ["US", "CA"] }
                     ],
-                    "rollout": null,
                     "value": { "plans": ["free", "pro", "enterprise"], "trial_days": 30 }
                 },
                 {
@@ -84,7 +79,6 @@
                         { "attribute": "plan", "operator": "equals", "values": ["pro"] },
                         { "attribute": "region", "operator": "not_equals", "values": ["eu"] }
                     ],
-                    "rollout": null,
                     "value": { "plans": ["pro"], "trial_days": 0 }
                 }
             ]
@@ -92,7 +86,6 @@
         "welcome-message": {
             "key": "welcome-message",
             "enabled": false,
-            "default_value": "Welcome back!",
             "rules": []
         }
     },

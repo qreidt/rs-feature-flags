@@ -29,12 +29,16 @@ could stop after any of them.
   - Result, 2026-12-25: 576 tests pass, 2 of them new. The gzip body unpacks to the plain one, and
     `gzip;q=0`, `br` and no header at all get plain JSON. Both copies, the 304 and the stream's event
     carry one weak ETag.
-- [ ] **3. Leave out what every SDK can miss**
+- [x] **3. Leave out what every SDK can miss**
   - `"rollout": null`, and an off flag's default value, in Rust, in the SDK's type and in
     `tests/fixtures/sdk-payload.json`. The SDK becomes 0.3.1.
   - Done when: `evaluation-cases.json` passes in both languages, and the evaluator from SDK 0.3.0 gives
     the same results for the new fixture as for the old one.
   - Commit: `feat(CQR-284): leave empty rollouts and off flags' defaults out of the payload`.
+  - Result, 2026-12-25: 577 tests pass in Rust and 1,288 in TypeScript, with two new cases in
+    `evaluation-cases.json`: an off flag without its default, and an on flag whose default is `null`.
+    SDK 0.3.0's evaluator gave the same answer for the old and the new fixture in 2,700 checks, 540
+    users by 5 flags.
 - [ ] **4. Measure the compression**
   - `node tests/load/run.mjs --only payloads,publish-storm`, at the large size.
   - Done when: CQR-284 has Gbit/s, CPU and memory from before and after.

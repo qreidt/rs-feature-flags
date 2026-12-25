@@ -83,7 +83,7 @@ fn rollout_to(percentage: u32) -> FlagDefinition {
     FlagDefinition {
         key: "checkout-redesign".into(),
         enabled: true,
-        default_value: json!(false),
+        default_value: Some(json!(false)),
         rules: vec![RuleDefinition {
             id: 1,
             conditions: vec![],

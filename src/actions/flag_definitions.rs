@@ -7,8 +7,8 @@ use crate::evaluation::{FlagDefinition, RuleDefinition, SavedGroups};
 use crate::models::{Condition, Environment, Flag, FlagEnvironment, FlagRevision, SavedGroup, TargetingRule};
 
 /// What `evaluate` needs from a flag in one environment. With no row, or an off one, the flag is
-/// off there and its rules stay out, so a payload never shows them. A rule goes out under its
-/// origin id, so apps see one id for it however many revisions copy it.
+/// off there, and its default value and rules stay out, so a payload never shows them. A rule goes
+/// out under its origin id, so apps see one id for it however many revisions copy it.
 pub fn definition(key: &str, default_value: &Value, row: Option<&FlagEnvironment>) -> FlagDefinition {
     let row = row.filter(|row| row.enabled);
     let rules = row.map(|row| &row.targeting_rules[..]).unwrap_or_default();
@@ -16,7 +16,7 @@ pub fn definition(key: &str, default_value: &Value, row: Option<&FlagEnvironment
     FlagDefinition {
         key: key.to_owned(),
         enabled: row.is_some(),
-        default_value: default_value.clone(),
+        default_value: row.map(|_| default_value.clone()),
         rules: rules
             .iter()
             .map(|rule| RuleDefinition {

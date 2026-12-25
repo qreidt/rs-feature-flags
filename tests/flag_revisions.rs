@@ -273,7 +273,10 @@ async fn a_draft_changes_no_payload_or_api_answer(app: Application) -> laravel::
 
     let in_production = payload(&app, &production).await?;
     assert_eq!(rule_ids(&in_production), [brazil.id]);
-    assert_eq!(in_production.features["checkout-redesign"].default_value, json!(false));
+    assert_eq!(
+        in_production.features["checkout-redesign"].default_value,
+        Some(json!(false))
+    );
     assert!(!payload(&app, &staging).await?.features["checkout-redesign"].enabled);
 
     let us = json!({ "country": "US" });
@@ -887,7 +890,10 @@ async fn publishing_makes_the_draft_live_and_bumps_the_version_once(app: Applica
 
     let in_staging = payload(&app, &staging).await?;
     assert!(in_staging.features["checkout-redesign"].enabled);
-    assert_eq!(in_staging.features["checkout-redesign"].default_value, json!(true));
+    assert_eq!(
+        in_staging.features["checkout-redesign"].default_value,
+        Some(json!(true))
+    );
     assert_eq!(
         api_evaluation(&app, &staging, json!({})).await,
         json!({ "value": true, "reason": "default" })

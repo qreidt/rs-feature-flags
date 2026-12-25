@@ -132,7 +132,6 @@ async fn rules_come_in_position_order_as_stored(app: Application) -> laravel::Re
                         {
                             "id": first.id,
                             "conditions": [{ "attribute": "country", "operator": "in", "values": ["BR", "PT"] }],
-                            "rollout": null,
                             "value": true,
                         },
                         {
@@ -144,19 +143,19 @@ async fn rules_come_in_position_order_as_stored(app: Application) -> laravel::Re
                         {
                             "id": third.id,
                             "conditions": [{ "attribute": "country", "operator": "equals", "values": ["BR"] }],
-                            "rollout": null,
                             "value": false,
                         },
                     ],
                 },
             },
-        }));
+        }))
+        .assert_json_missing_path("features.checkout.rules.0.rollout");
 
     Ok(())
 }
 
 #[laravel::test]
-async fn an_off_flag_and_a_flag_without_a_row_have_no_rules(app: Application) -> laravel::Result<()> {
+async fn an_off_flag_and_a_flag_without_a_row_have_no_rules_or_default(app: Application) -> laravel::Result<()> {
     let (production, connection) = connection_to("production").await?;
     let off = create!(Flag::factory() { key: "off" }).await?;
     let row = create!(FlagEnvironment {
@@ -178,7 +177,31 @@ async fn an_off_flag_and_a_flag_without_a_row_have_no_rules(app: Application) ->
             },
         }))
         .assert_json_count_at("features.off.rules", 0)
-        .assert_json_count_at("features.missing.rules", 0);
+        .assert_json_count_at("features.missing.rules", 0)
+        .assert_json_missing_path("features.off.default_value")
+        .assert_json_missing_path("features.missing.default_value");
+
+    Ok(())
+}
+
+/// Without it, SDKs before 0.3.1 give `undefined`.
+#[laravel::test]
+async fn an_on_flag_sends_a_default_of_null(app: Application) -> laravel::Result<()> {
+    let (production, connection) = connection_to("production").await?;
+    let flag = create!(Flag::factory().json() { key: "limits", default_value: Value::Null }).await?;
+    create!(FlagEnvironment {
+        flag: &flag,
+        environment: &production,
+        enabled: true,
+    })
+    .await?;
+
+    let served = app.get(endpoint(&connection)).await.json();
+
+    assert_eq!(
+        served["features"]["limits"],
+        json!({ "key": "limits", "enabled": true, "default_value": null, "rules": [] })
+    );
 
     Ok(())
 }
@@ -596,7 +619,7 @@ async fn turning_a_flag_on_waits_in_its_draft(app: Application) -> laravel::Resu
 
 #[laravel::test]
 async fn creating_editing_and_deleting_a_flag_shows_up(app: Application) -> laravel::Result<()> {
-    let (_, connection) = connection_to("production").await?;
+    let (production, connection) = connection_to("production").await?;
     assert!(payload(&app, &connection).await?.features.is_empty());
 
     let mut flag = create!(Flag::factory() {
@@ -604,9 +627,17 @@ async fn creating_editing_and_deleting_a_flag_shows_up(app: Application) -> lara
         default_value: json!(false),
     })
     .await?;
+    assert!(!payload(&app, &connection).await?.features["checkout"].enabled);
+
+    create!(FlagEnvironment {
+        flag: &flag,
+        environment: &production,
+        enabled: true,
+    })
+    .await?;
     assert_eq!(
         payload(&app, &connection).await?.features["checkout"].default_value,
-        json!(false)
+        Some(json!(false))
     );
 
     update!(flag {
@@ -615,7 +646,7 @@ async fn creating_editing_and_deleting_a_flag_shows_up(app: Application) -> lara
     .await?;
     assert_eq!(
         payload(&app, &connection).await?.features["checkout"].default_value,
-        json!(true)
+        Some(json!(true))
     );
 
     flag.delete().await?;
@@ -809,7 +840,8 @@ async fn revisions_leave_the_seeded_payload_as_it_was(app: Application) -> larav
     let connection = SdkConnection::query().first_or_fail().await?;
     let rules = TargetingRule::query().order_by(TargetingRule::id.asc()).get().await?;
 
-    // The development payload as served before flags had revisions, with this database's rule ids.
+    // The development payload as served before flags had revisions, with this database's rule ids. Off flags have
+    // since stopped sending their defaults, and rules an empty rollout.
     app.get(endpoint(&connection))
         .await
         .assert_ok()
@@ -824,7 +856,6 @@ async fn revisions_leave_the_seeded_payload_as_it_was(app: Application) -> larav
                         {
                             "id": rules[0].id,
                             "conditions": [{ "attribute": "country", "operator": "in", "values": ["BR", "PT"] }],
-                            "rollout": null,
                             "value": true,
                         },
                         {
@@ -835,19 +866,9 @@ async fn revisions_leave_the_seeded_payload_as_it_was(app: Application) -> larav
                         },
                     ],
                 },
-                "max-upload-mb": { "key": "max-upload-mb", "enabled": false, "default_value": 25, "rules": [] },
-                "pricing-config": {
-                    "key": "pricing-config",
-                    "enabled": false,
-                    "default_value": { "plans": ["free", "pro"], "trial_days": 14 },
-                    "rules": [],
-                },
-                "welcome-message": {
-                    "key": "welcome-message",
-                    "enabled": false,
-                    "default_value": "Welcome back!",
-                    "rules": [],
-                },
+                "max-upload-mb": { "key": "max-upload-mb", "enabled": false, "rules": [] },
+                "pricing-config": { "key": "pricing-config", "enabled": false, "rules": [] },
+                "welcome-message": { "key": "welcome-message", "enabled": false, "rules": [] },
             },
             "saved_groups": {},
         }));
