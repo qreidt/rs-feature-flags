@@ -159,7 +159,7 @@ async function isUp(service) {
 async function cleanUp() {
     const containers = await podman('ps', '--all', '--quiet', '--filter', `label=${label}`);
     if (containers) {
-        await podman('rm', '--force', '--time', '2', ...containers.split(/\s+/));
+        await podman('rm', '--force', '--volumes', '--time', '2', ...containers.split(/\s+/));
     }
     await podman('network', 'rm', '--force', network);
 }
@@ -310,7 +310,7 @@ async function k6(rates, seconds, apps = ['app-1']) {
         '--volume',
         `${here}:/load:ro`,
         ...Object.entries(env).flatMap(([key, value]) => ['--env', `${key}=${value}`]),
-        'docker.io/grafana/k6:latest',
+        'docker.io/grafana/k6:2.4.0',
         'run',
         '--quiet',
         '--log-output=none',

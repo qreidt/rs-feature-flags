@@ -32,7 +32,7 @@ Close other heavy programs first. The load generator runs on the same machine as
 
 k6, the stream clients and the webhook receiver have no limits. Everything shares one Podman network. The `load` seeder fills the database with 1,000 flags in three environments, and the smaller sizes then drop the flags they don't use.
 
-Every container carries the label `rs-feature-flags.load`. A run removes the containers with that label when it starts and when it ends, and touches no others.
+Every container carries the label `rs-feature-flags.load`. A run removes the containers with that label, and their volumes, when it starts and when it ends. It touches no others.
 
 ## Scenarios
 

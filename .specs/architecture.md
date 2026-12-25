@@ -1928,6 +1928,9 @@ how to read it (stress tests cycle).
   2,880 evaluations a second. The CPU is the limit in both. With 5,000 streams open, the last app
   hears of a publish within a second. Measured on 2026-12-24 in CQR-280, CQR-281 and CQR-283. The
   stress tests cycle has the numbers from before.
+- The large publish storm, 5,000 payload reads and a publish a second, leaves the app almost no CPU.
+  Five runs of the merged code got 59, 46, 53, 58 and 59 of 59 publishes live, so three missed the
+  limit. No publish failed and no payload was stale (2026-12-25).
 - Ten deliveries that get no answer keep the worker busy for up to 10 seconds, and the other
   webhooks wait that long (CQR-282).
 - Every checkout of this repo shares one Cargo build folder, set in `.cargo/config.toml`. After a
