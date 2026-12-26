@@ -207,8 +207,8 @@ describes what the service is meant to be, what is implemented, and what is plan
   `main` as PR #87 on 2026-12-25. With 1,000 flags it's 43 KB instead of 597 KB. A read runs no query and no Redis call, so apps keep
   getting their flags while PostgreSQL or Redis is down, and one app holds 12,800 reads a second. A
   change reaches every server within about a second
-- In review: saved groups left out for an app that already has them, CQR-286. With 10,000 UUIDs in a
-  group, an app downloads 15 KB after a change to a flag instead of 225 KB
+- In review, as PR #88: saved groups left out for an app that already has them, CQR-286. With 10,000
+  UUIDs in a group, an app downloads 15 KB after a change to a flag instead of 225 KB
 - Not implemented yet: the other 5 roadmap features
 - Build status, 2026-12-26, on the branch of CQR-286: `npm run types:check`,
   `npm run check`, `npm test` (503 tests), `npm run build`, `cargo fmt --check`,

@@ -79,6 +79,8 @@ checkbox update in the same commit.
   - Result, 2026-12-26: `architecture.md` has a section for this ticket, the new test counts and two
     known gaps, and `product.md` says what an app downloads. #87 is recorded as merged. The plan has its
     as-built deltas.
-- [ ] **6. Open the PR and update Linear**
+- [x] **6. Open the PR and update Linear**
   - One PR against `main`, with the results. CQR-286 moves to In Review with the PR linked.
   - Commit: `docs(CQR-286): hand off the cycle`.
+  - Result, 2026-12-26: opened [#88](https://github.com/qreidt/rs-feature-flags/pull/88) against
+    `main`. CQR-286 is In Review with the PR linked and the results in a comment.

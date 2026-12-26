@@ -1128,8 +1128,8 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   results in [tasks.md](./cqr-284-compress-the-payload-and-serve-it-from-memory/tasks.md).
 - [CQR-286](https://linear.app/cqr/issue/CQR-286), folder
   [cqr-286-leave-out-saved-groups-an-app-already-has/](./cqr-286-leave-out-saved-groups-an-app-already-has/).
-  Leave saved groups out of the payload for an app that already has them. **Status: in review**,
-  branch `feat/leave-out-saved-groups-an-app-already-has`, cut from `main` at `bb97680`. One round,
+  Leave saved groups out of the payload for an app that already has them. **Status: in review** as
+  PR #88 since 2026-12-26, branch `feat/leave-out-saved-groups-an-app-already-has`, cut from `main` at `bb97680`. One round,
   before the cycle: one request, not a URL for the groups. With 10,000 UUIDs in a group, an app
   downloads 15 KB after a change to a flag instead of 225 KB. SDK 0.4.0 does this, and older ones get
   everything as before. Ten tests are new. Tasks and results in
