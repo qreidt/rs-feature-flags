@@ -3,7 +3,7 @@ use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use app::actions::payloads::Payloads;
+use app::actions::payloads::{Payloads, shared_key};
 use app::actions::{reader_usage, revisions};
 use app::evaluation::{Payload, Reason, evaluate};
 use app::listeners::sdk_payloads::{self, Reading};
@@ -505,6 +505,27 @@ async fn changes_between_two_ticks_share_one_build(app: Application) -> laravel:
     }
 
     assert_eq!(builds.load(Ordering::Relaxed), 1);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_shared_payload_that_cannot_be_read_is_built_again(app: Application) -> laravel::Result<()> {
+    let (production, connection) = connection_to("production").await?;
+    create!(Flag::factory() { key: "checkout" }).await?;
+
+    for unreadable in [json!("not a payload"), json!(5)] {
+        sdk_payloads::bump().await?;
+        let key = shared_key(sdk_payloads::version().await?, (production.id, None));
+        cache::put(&key, &unreadable, 1.minute()).await?;
+
+        assert_eq!(flag_keys(payload(&app, &connection).await?), ["checkout"]);
+        assert_ne!(
+            cache::get(&key).await?,
+            Some(unreadable),
+            "the new build took its place"
+        );
+    }
 
     Ok(())
 }

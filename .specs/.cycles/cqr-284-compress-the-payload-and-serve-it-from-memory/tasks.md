@@ -96,12 +96,16 @@ could stop after any of them.
     neither. While `flags` is locked a read gets the old payload. A refresh gets the new one from a
     second server that hasn't ticked, and 100 refreshes at once share one build. A stream outlasts a
     failed build, which used to end it.
-- [ ] **8. Share finished payloads through Redis**
+- [x] **8. Share finished payloads through Redis**
   - A build stores its gzip copy under its version, environment and project for a minute. A server
     without that version looks there before it builds.
   - Done when: a second server serves a change without reading `flags`, two publishes at once end on the
     newer payload in Redis and on both servers, and an entry that can't be read is built again.
   - Commit: `feat(CQR-285): share finished payloads through redis`.
+  - Result, 2026-12-25: 596 tests pass, 3 of them new. A second server serves a change while `flags`
+    is locked, with the same bytes and ETag as the server that built it. Changes made at once, with
+    both servers looking for them, end on the newest payload on both, and on a third that can only
+    take it from Redis. An entry that isn't a payload is reported, built again and replaced.
 - [ ] **9. Keep request counts when PostgreSQL is down**
   - `flush-reader-usage` writes in one transaction, and puts the counts back when it fails.
   - Done when: the flush after a failed one writes every count once, and last-used times are right.

@@ -1,22 +1,27 @@
 use std::collections::{BTreeSet, HashMap};
-use std::io::Write;
+use std::io::{Read, Write};
 use std::mem;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
+use base64::Engine;
+use base64::engine::general_purpose::STANDARD as BASE64;
 use flate2::Compression;
+use flate2::read::GzDecoder;
 use flate2::write::GzEncoder;
 use laravel::axum::body::Bytes;
+use laravel::cache;
 use laravel::container::singleton;
 use laravel::prelude::*;
 use laravel::task;
 use laravel::time::Timestamp;
+use serde_json::Value;
 use sha2::{Digest, Sha256};
 use tokio::sync::OnceCell;
 
 use crate::actions::flag_definitions;
 use crate::actions::readers::Scope;
 use crate::evaluation::Payload;
-use crate::listeners::sdk_payloads::{self, Reading};
+use crate::listeners::sdk_payloads::{self, PayloadWatch, Reading};
 use crate::models::Environment;
 
 /// A payload as apps receive it, written, compressed and hashed once for every request and stream.
@@ -28,6 +33,48 @@ pub struct ServedPayload {
     pub gzip: Bytes,
     /// Weak, because the plain and the compressed copy share it.
     pub etag: String,
+}
+
+impl ServedPayload {
+    fn new(payload: Payload, json: Vec<u8>, gzip: Vec<u8>) -> Self {
+        Self {
+            payload,
+            etag: format!("W/\"{}\"", hex::encode(&Sha256::digest(&json)[..16])),
+            json: json.into(),
+            gzip: gzip.into(),
+        }
+    }
+
+    fn write(payload: Payload) -> laravel::Result<Self> {
+        let json = serde_json::to_vec(&payload)?;
+        let mut gzip = GzEncoder::new(Vec::new(), Compression::default());
+        gzip.write_all(&json)?;
+
+        Ok(Self::new(payload, json, gzip.finish()?))
+    }
+
+    /// The cache holds JSON, so the compressed copy goes there as text.
+    fn pack(&self) -> String {
+        BASE64.encode(&self.gzip)
+    }
+
+    /// Takes any JSON. A type that the cache fails to read would pass for an outage.
+    fn unpack(packed: Value) -> laravel::Result<Self> {
+        let gzip = BASE64.decode(serde_json::from_value::<String>(packed)?)?;
+        let mut json = Vec::new();
+        GzDecoder::new(gzip.as_slice()).read_to_end(&mut json)?;
+
+        Ok(Self::new(serde_json::from_slice(&json)?, json, gzip))
+    }
+}
+
+/// Where the first process to build a version's payload leaves it for the others, for a minute. Each version has a place
+/// of its own, so an old payload can't replace a newer one. Rename this in a release that changes the JSON, or its
+/// servers could take what the release before it stored.
+pub fn shared_key(version: i64, (environment_id, project_id): Scope) -> String {
+    let project = project_id.map_or_else(|| "all".to_owned(), |id| id.to_string());
+
+    format!("sdk:payload:{version}:{environment_id}:{project}")
 }
 
 /// A payload being built. Readers that need it at once share the build, and its error when it fails, so none waits to
@@ -190,7 +237,7 @@ impl Payloads {
             .payload
             .get_or_init(async || {
                 // Boxed, or every open stream would keep the room a build needs...
-                let payload = task::timeout(10.seconds(), Box::pin(serve(scope))).await.flatten();
+                let payload = Box::pin(obtain(build.reading, scope)).await.map(Arc::new);
                 self.slots().entry(scope).or_default().finish(&build, &payload);
 
                 payload
@@ -204,29 +251,40 @@ impl Payloads {
     }
 }
 
-async fn serve((environment_id, project_id): Scope) -> laravel::Result<Arc<ServedPayload>> {
-    let environment = Environment::find_or_fail(environment_id).await?;
-    let features = flag_definitions::for_environment(&environment, project_id).await?;
-    let saved_groups = flag_definitions::saved_groups(features.values()).await?;
-    let payload = Payload {
-        environment: environment.key,
-        features,
-        saved_groups,
+/// Takes the payload another process built for the same version, or builds it and leaves it for them.
+async fn obtain(reading: Reading, scope: Scope) -> laravel::Result<ServedPayload> {
+    let Some(version) = reading.version else {
+        return build(scope).await;
     };
 
-    // Compressing a large payload takes milliseconds, which would hold up this thread's requests...
-    task::spawn_blocking(move || write(payload)).await?
+    let (watch, key) = (laravel::resolve::<PayloadWatch>().await?, shared_key(version, scope));
+    if let Some(packed) = watch.answer(cache::get(&key)).await.flatten() {
+        match task::spawn_blocking(|| ServedPayload::unpack(packed)).await? {
+            Ok(payload) => return Ok(payload),
+            Err(error) => laravel::report(error.context(format!("the payload at `{key}` can't be read"))),
+        }
+    }
+
+    let payload = build(scope).await?;
+    watch.answer(cache::put(&key, payload.pack(), 1.minute())).await;
+
+    Ok(payload)
 }
 
-fn write(payload: Payload) -> laravel::Result<Arc<ServedPayload>> {
-    let json = serde_json::to_vec(&payload)?;
-    let mut gzip = GzEncoder::new(Vec::new(), Compression::default());
-    gzip.write_all(&json)?;
+async fn build((environment_id, project_id): Scope) -> laravel::Result<ServedPayload> {
+    let payload = task::timeout(10.seconds(), async {
+        let environment = Environment::find_or_fail(environment_id).await?;
+        let features = flag_definitions::for_environment(&environment, project_id).await?;
+        let saved_groups = flag_definitions::saved_groups(features.values()).await?;
 
-    Ok(Arc::new(ServedPayload {
-        payload,
-        etag: format!("W/\"{}\"", hex::encode(&Sha256::digest(&json)[..16])),
-        gzip: gzip.finish()?.into(),
-        json: json.into(),
-    }))
+        Ok::<_, laravel::Error>(Payload {
+            environment: environment.key,
+            features,
+            saved_groups,
+        })
+    })
+    .await??;
+
+    // Compressing a large payload takes milliseconds, which would hold up this thread's requests...
+    task::spawn_blocking(|| ServedPayload::write(payload)).await?
 }

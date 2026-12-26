@@ -9,14 +9,16 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 use app::actions::open_streams;
+use app::actions::payloads::shared_key;
 use app::actions::revisions::{self, Snapshot};
 use app::jobs::DeliverWebhook;
-use app::listeners::sdk_payloads::PayloadWatch;
+use app::listeners::sdk_payloads::{self, PayloadWatch};
 use app::models::{
     AuditEvent, Environment, Flag, FlagEnvironment, FlagRevision, Invitation, ReaderUsage, RevisionStatus, Role,
     SdkConnection, TargetingRule, User, ValueType, Webhook,
 };
 use app::testing;
+use laravel::cache;
 use laravel::db::{self, Transaction};
 use laravel::model::{create, update};
 use laravel::queue;
@@ -931,6 +933,71 @@ async fn known_keys_need_no_answer_from_the_database(app: Application) -> larave
     Ok(())
 }
 
+#[laravel::test(app = concurrent)]
+async fn an_instance_takes_the_payload_another_one_built(app: Application) -> laravel::Result<()> {
+    testing::migrate_fresh(&app).await;
+    let other = testing::another_instance(&app).await;
+    let (connection, mut row, _) = staging_reader(&checkout().await?).await?;
+    other.tick(WATCH).await?;
+    update!(row { enabled: false }).await?;
+    app.tick(WATCH).await?;
+
+    // A build would wait for this table.
+    let mut held = db::begin().await?;
+    db::query!(held, "LOCK TABLE flags").statement().await?;
+    other.tick(WATCH).await?;
+    for encoding in ["identity", "gzip"] {
+        let read = |instance| read(instance, &connection).header("accept-encoding", encoding);
+        let (built, taken) = (read(&app).await, read(&other).await);
+        assert_eq!(taken.header("etag"), built.header("etag"));
+        assert_eq!(taken.bytes(), built.bytes());
+    }
+    held.commit().await?;
+
+    read(&other, &connection).await.assert_json_path(ENABLED, false);
+
+    Ok(())
+}
+
+/// Each change has a version, and both servers build while the other change comes in. An old payload that finishes last
+/// mustn't replace the newer one, in memory or in Redis.
+#[laravel::test(app = concurrent)]
+async fn changes_at_once_end_on_the_newest_payload_everywhere(app: Application) -> laravel::Result<()> {
+    testing::migrate_fresh(&app).await;
+    let other = testing::another_instance(&app).await;
+    let (connection, mut checkout, _) = staging_reader(&checkout().await?).await?;
+    let banner = create!(Flag::factory() { key: "banner" }).await?;
+    let staging = Environment::find_or_fail(connection.environment_id).await?;
+    let mut banner = create!(FlagEnvironment::factory() { flag: &banner, environment: &staging }).await?;
+
+    for enabled in [false, true, false, true, false] {
+        task::try_join!(
+            update!(checkout { enabled }),
+            app.tick(WATCH),
+            update!(banner { enabled }),
+            other.tick(WATCH),
+        )?;
+        for instance in [&app, &other] {
+            instance.tick(WATCH).await?;
+            read(instance, &connection)
+                .await
+                .assert_json_path(ENABLED, enabled)
+                .assert_json_path("features.banner.enabled", enabled);
+        }
+    }
+
+    // One that just started has only Redis to take it from.
+    let mut held = db::begin().await?;
+    db::query!(held, "LOCK TABLE flags").statement().await?;
+    read(&testing::another_instance(&app).await, &connection)
+        .await
+        .assert_json_path(ENABLED, false)
+        .assert_json_path("features.banner.enabled", false);
+    held.commit().await?;
+
+    Ok(())
+}
+
 /// A server that stops right after its commit announces nothing. The first one to build its payload again finds the
 /// change, an hour later at most.
 #[laravel::test(app = concurrent)]
@@ -949,6 +1016,9 @@ async fn a_change_nobody_announced_reaches_every_instance(app: Application) -> l
     .quietly()
     .await?;
 
+    // Redis drops its copy after a minute, and doesn't travel along.
+    let key = shared_key(sdk_payloads::version().await?, (connection.environment_id, None));
+    assert!(cache::forget(&key).await?);
     app.travel(61.minutes());
     for instance in [&app, &other] {
         instance.tick(WATCH).await?;

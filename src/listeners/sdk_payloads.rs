@@ -114,7 +114,7 @@ impl PayloadWatch {
     }
 
     /// The cache's answer, or `None` when it fails or takes over a second.
-    async fn answer<T>(&self, call: impl Future<Output = laravel::Result<T>>) -> Option<T> {
+    pub async fn answer<T>(&self, call: impl Future<Output = laravel::Result<T>>) -> Option<T> {
         match task::timeout(1.second(), call).await.flatten() {
             Ok(answer) => Some(answer),
             Err(error) => {
