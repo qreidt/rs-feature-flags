@@ -48,9 +48,9 @@ The loads here are the large size's.
 | `outage` | Half of what one app held, on two apps. PostgreSQL stops for 10 seconds, then Redis does, then one app restarts | No read fails or takes over a second, p95 is normal within 10 seconds, and the restart loses no request |
 | `slow-webhook` | 5 publishes while one of 5 receivers never answers | The other four get every delivery within 30 seconds |
 
-`--only payloads,streams` runs just those. `--payloads 150`, `--evaluations 60` and `--streams 500` change the load, to find what passes. `--soak` adds 15 minutes at half the load, to see whether memory keeps growing.
+`--only payloads,streams` runs just those. `--payloads 150`, `--evaluations 60` and `--streams 500` change the load, to find what passes. `--uuids` fills the saved group with UUIDs instead of IDs like `user-1`, which makes a full payload about five times as large. `--soak` adds 15 minutes at half the load, to see whether memory keeps growing.
 
-Payload reads ask for gzip, as browsers and Node do. `payloads` and `publish-storm` also print how much the clients received, in Gbit/s.
+Payload reads ask for gzip, as browsers and Node do. The 90% with an ETag also name the saved groups they have, as the SDK does, and the rest are first loads. `payloads` and `publish-storm` also print how much the clients received, in Gbit/s, and what one app downloads.
 
 A request that the load generator couldn't start on time counts as failed. Without that, an app too slow for the load would look fast on the few requests it took.
 

@@ -5,11 +5,24 @@ See [`plan.md`](./plan.md). Markers: `[ ]` to do, `[-]` in progress, `[x]` done.
 Branch: `feat/leave-out-saved-groups-an-app-already-has`, cut from `main`. One commit per task, with its
 checkbox update in the same commit.
 
-- [ ] **1. Get the load tests ready, and measure today's code**
+- [x] **1. Get the load tests ready, and measure today's code**
   - Readers with an ETag send the version of their groups. `--uuids` gives the group UUIDs. The two
     payload scenarios print what one app downloads.
   - Done when: both large runs of `--only payloads,publish-storm` on today's code are recorded here.
   - Commit: `test(CQR-286): have load test readers name their groups`.
+  - Result, 2026-12-26: every check of both runs passes (`target/load/2026-12-26T05-37-30-906Z`, and
+    `2026-12-26T05-40-24-797Z` with `--uuids`). Reads come at 5,000 a second for a minute.
+
+    | | IDs like `user-1` | UUIDs |
+    |---|---|---|
+    | An app downloads, first and after a change to a flag | 40 KB, 40 KB | 225 KB, 225 KB |
+    | Without publishes | 0.18 Gbit/s, p95 0.31 ms | 0.94 Gbit/s, p95 0.33 ms |
+    | App | 0.49 CPU, 83 MiB at peak | 0.50 CPU, 91 MiB |
+    | With a publish every second | 1.48 Gbit/s, p95 0.56 ms | 8.27 Gbit/s, p95 3.22 ms |
+    | App | 0.57 CPU, 156 MiB at peak | 0.81 CPU, 174 MiB |
+
+    The download is the `development` environment's. The ticket's 43 KB is from another one, whose
+    flags have other rules.
 - [ ] **2. Leave the groups out on the server**
   - `groups_version` in the payload, the copy without groups, and `groups` in the query.
   - Done when: the tests in the plan pass, and SDK 0.3.1 evaluates the new fixture as the old one.

@@ -25,6 +25,7 @@ const { values: flags } = parseArgs({
         payloads: { type: 'string' },
         evaluations: { type: 'string' },
         streams: { type: 'string' },
+        uuids: { type: 'boolean', default: false },
         only: { type: 'string' },
         smoke: { type: 'boolean', default: false },
         soak: { type: 'boolean', default: false },
@@ -228,6 +229,11 @@ async function prepare() {
     );
     // The seeder makes 1,000. `load-published` counts as one of those that stay.
     await sql(`DELETE FROM flags WHERE key ~ '^load-[0-9]+$' AND substr(key, 6)::int >= ${profile.flags}`);
+    if (flags.uuids) {
+        await sql(
+            "UPDATE saved_groups SET ids = (SELECT jsonb_agg(gen_random_uuid()) FROM generate_series(1, 10000)) WHERE key = 'load-testers'",
+        );
+    }
     await sql('VACUUM (FULL, ANALYZE)');
     const seeded = Number(await sql('SELECT count(*) FROM flags'));
     if (seeded !== profile.flags) {
@@ -348,6 +354,21 @@ function answered(kind, measured, rate, seconds) {
 
 /** What the clients received, bodies and headers. */
 const bandwidth = (measured, seconds) => `${((measured.data_received.count * 8) / seconds / 1e9).toFixed(2)} Gbit/s`;
+
+/** What one app downloads on its first load, and after a change to a flag, compressed. */
+async function downloads() {
+    const url = `${await address('app-1', 8000)}/api/sdk/${clientKeys[0]}`;
+    const read = async (query) => {
+        const response = await fetch(`${url}${query}`);
+        const { groups_version: groups } = await response.json();
+
+        return { groups, kilobytes: Math.round(Number(response.headers.get('content-length')) / 1024) };
+    };
+    const first = await read('');
+    const next = await read(first.groups ? `?groups=${first.groups}` : '');
+
+    return `an app downloads ${first.kilobytes} KB first and ${next.kilobytes} KB after a change to a flag`;
+}
 
 function check(what, value, limit, unit) {
     return { what, value: Math.round(value * 100) / 100, limit, unit, passed: value <= limit };
@@ -550,7 +571,7 @@ const scenarios = {
 
         return {
             checks: judge('payloads', measured, rate, profile.seconds),
-            note: `${answered('payloads', measured, rate, profile.seconds)}, ${bandwidth(measured, profile.seconds)}`,
+            note: `${answered('payloads', measured, rate, profile.seconds)}, ${bandwidth(measured, profile.seconds)}; ${await downloads()}`,
             measured,
         };
     },
@@ -673,7 +694,7 @@ const scenarios = {
                 // With no publish there is nothing to be stale.
                 ...(wentLive > 0 ? [check('stale payloads 5 s after the last publish', stale.length, 0, '')] : []),
             ],
-            note: `${wentLive} publishes went live; ${answered('payloads', measured, rates.payloads, profile.seconds)}, ${bandwidth(measured, profile.seconds)}`,
+            note: `${wentLive} publishes went live; ${answered('payloads', measured, rates.payloads, profile.seconds)}, ${bandwidth(measured, profile.seconds)}; ${await downloads()}`,
             measured,
         };
     },

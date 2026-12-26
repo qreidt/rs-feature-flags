@@ -57,11 +57,14 @@ const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
 export function setup() {
     const etags = {};
+    const groups = {};
     for (const key of clientKeys) {
-        etags[key] = http.get(`${apps[0]}/api/sdk/${key}`).headers.Etag;
+        const response = http.get(`${apps[0]}/api/sdk/${key}`, { responseType: 'text' });
+        etags[key] = response.headers.Etag;
+        groups[key] = response.json('groups_version');
     }
 
-    return { etags };
+    return { etags, groups };
 }
 
 /** Goes to one app, or to another when that one isn't listening, as a load balancer would. */
@@ -102,15 +105,19 @@ function record(kind, response) {
 // The ETag this client last saw for each key.
 let seen;
 
-export function payloads({ etags }) {
+export function payloads({ etags, groups }) {
     seen ??= { ...etags };
     const key = pick(clientKeys);
     const headers = { 'Accept-Encoding': 'gzip' };
+    let query = '';
+    // The others are first loads, which hold no groups yet either.
     if (Math.random() < 0.9 && seen[key]) {
         headers['If-None-Match'] = seen[key];
+        // No publish here changes a group.
+        query = groups[key] ? `?groups=${groups[key]}` : '';
     }
     const response = send('payloads', (app) =>
-        http.get(`${app}/api/sdk/${key}`, { headers, timeout: '10s', tags: { name: 'payload' } }),
+        http.get(`${app}/api/sdk/${key}${query}`, { headers, timeout: '10s', tags: { name: 'payload' } }),
     );
     if (response.status === 304) {
         notModified.add(1);
