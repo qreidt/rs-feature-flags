@@ -23,10 +23,15 @@ checkbox update in the same commit.
 
     The download is the `development` environment's. The ticket's 43 KB is from another one, whose
     flags have other rules.
-- [ ] **2. Leave the groups out on the server**
+- [x] **2. Leave the groups out on the server**
   - `groups_version` in the payload, the copy without groups, and `groups` in the query.
   - Done when: the tests in the plan pass, and SDK 0.3.1 evaluates the new fixture as the old one.
   - Commit: `feat(CQR-286): leave out saved groups an app already has`.
+  - Result, 2026-12-26: 601 tests pass, 4 of them new. An app that names the current version gets the
+    flags alone, plain and compressed, under the full payload's ETag. An empty, old or malformed
+    version gets everything. A second server sends the same bytes as the one that built the payload,
+    for both copies. SDK 0.3.1 gave the same answer for the old and the new fixture in 1,200 checks,
+    240 users by 5 flags.
 - [ ] **3. Name the groups in the SDK**
   - The client sends its version and keeps its groups when the answer has none. SDK 0.4.0.
   - Done when: the client's tests in the plan pass, and the client works against a running server.

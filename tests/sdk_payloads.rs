@@ -1011,7 +1011,7 @@ async fn revisions_leave_the_seeded_payload_as_it_was(app: Application) -> larav
     let rules = TargetingRule::query().order_by(TargetingRule::id.asc()).get().await?;
 
     // The development payload as served before flags had revisions, with this database's rule ids. Off flags have
-    // since stopped sending their defaults, and rules an empty rollout.
+    // since stopped sending their defaults, rules an empty rollout, and the groups got a version.
     app.get(endpoint(&connection))
         .await
         .assert_ok()
@@ -1040,6 +1040,7 @@ async fn revisions_leave_the_seeded_payload_as_it_was(app: Application) -> larav
                 "pricing-config": { "key": "pricing-config", "enabled": false, "rules": [] },
                 "welcome-message": { "key": "welcome-message", "enabled": false, "rules": [] },
             },
+            "groups_version": "44136fa355b3678a1146ad16f7e8649e",
             "saved_groups": {},
         }));
 
@@ -1167,6 +1168,108 @@ async fn editing_a_groups_ids_changes_the_next_payload(app: Application) -> lara
     assert_eq!(sdk_payloads::version().await?, before + 1);
     let payload = payload(&app, &connection).await?;
     assert!(matches!(served(&payload), Reason::Rule { .. }));
+
+    Ok(())
+}
+
+/// `checkout` on in `production`, for the users in `beta-testers`.
+async fn checkout_for_testers() -> laravel::Result<(SdkConnection, Flag, SavedGroup)> {
+    let (connection, flag, row) = checkout_in_production().await?;
+    let testers = id_group("beta-testers", &["u_1", "u_2"]).await?;
+    let conditions = naming(Operator::InGroup, "beta-testers");
+    create!(TargetingRule::factory() { flag_environment: &row, conditions }).await?;
+
+    Ok((connection, flag, testers))
+}
+
+/// A read by an app that has the groups of this version.
+fn holding(app: &Application, connection: &SdkConnection, groups_version: &str) -> TestRequest {
+    app.get(format!("{}?groups={groups_version}", endpoint(connection)))
+}
+
+#[laravel::test]
+async fn an_app_that_has_the_groups_gets_only_the_flags(app: Application) -> laravel::Result<()> {
+    let (connection, ..) = checkout_for_testers().await?;
+    let full = app.get(endpoint(&connection)).await;
+    let etag = full.header("etag").expect("an etag");
+    let mut expected = full.json();
+    let version = expected["groups_version"].as_str().expect("a version").to_owned();
+
+    let plain = holding(&app, &connection, &version).await;
+    let compressed = holding(&app, &connection, &version)
+        .header("accept-encoding", "gzip")
+        .await;
+    let unchanged = holding(&app, &connection, &version).header("if-none-match", etag).await;
+
+    expected.as_object_mut().expect("an object").remove("saved_groups");
+    assert_eq!(plain.assert_ok().json(), expected);
+    let mut unpacked = String::new();
+    GzDecoder::new(&compressed.assert_ok().bytes()[..]).read_to_string(&mut unpacked)?;
+    assert_eq!(unpacked, plain.text());
+    unchanged.assert_not_modified();
+    for response in [&plain, &compressed, &unchanged] {
+        response.assert_header("etag", etag);
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn any_other_groups_version_gets_the_groups_too(app: Application) -> laravel::Result<()> {
+    let (connection, ..) = checkout_for_testers().await?;
+    let full = app.get(endpoint(&connection)).await;
+
+    for held in ["", "older", "%00", "a&groups=b"] {
+        let response = holding(&app, &connection, held).await;
+
+        assert_eq!(response.assert_ok().text(), full.text(), "{held}");
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn only_a_change_to_a_group_sends_the_groups_again(app: Application) -> laravel::Result<()> {
+    let (connection, mut flag, mut testers) = checkout_for_testers().await?;
+    let held = payload(&app, &connection).await?.groups_version;
+
+    update!(flag {
+        default_value: json!(true)
+    })
+    .await?;
+    app.tick(WATCH).await?;
+    holding(&app, &connection, &held)
+        .await
+        .assert_json_path("features.checkout.default_value", true)
+        .assert_json_path("groups_version", held.as_str())
+        .assert_json_missing_path("saved_groups");
+
+    update!(testers {
+        ids: Json(vec!["u_9".to_owned()])
+    })
+    .await?;
+    app.tick(WATCH).await?;
+    let response = holding(&app, &connection, &held).await;
+    response
+        .assert_json_path("features.checkout.default_value", true)
+        .assert_json_path("saved_groups.beta-testers.ids", json!(["u_9"]));
+    assert_ne!(response.json()["groups_version"], held.as_str());
+
+    Ok(())
+}
+
+/// Missing groups would mean that the app keeps those it has.
+#[laravel::test]
+async fn a_payload_that_uses_no_group_sends_empty_groups(app: Application) -> laravel::Result<()> {
+    let (connection, _, testers) = checkout_for_testers().await?;
+    let held = payload(&app, &connection).await?.groups_version;
+
+    testers.delete().await?;
+    app.tick(WATCH).await?;
+
+    holding(&app, &connection, &held)
+        .await
+        .assert_json_path("saved_groups", json!({}));
 
     Ok(())
 }

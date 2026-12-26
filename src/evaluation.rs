@@ -28,6 +28,8 @@ pub struct Payload {
     pub environment: String,
     /// Sorted by key, so the same flags always give the same body and the same ETag.
     pub features: BTreeMap<String, FlagDefinition>,
+    /// Changes when the groups do. An app that names it gets the payload without them.
+    pub groups_version: String,
     /// Only the groups the features' rules name. Missing, from an older server, reads as none.
     #[serde(default)]
     pub saved_groups: SavedGroups,

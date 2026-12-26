@@ -4,9 +4,16 @@ use crate::actions::payloads::Payloads;
 use crate::actions::reader_usage::ReaderId;
 use crate::actions::readers::Readers;
 
+/// `?groups={version}`, from an app that has the saved groups of that version.
+#[laravel::query]
+pub struct HeldGroups {
+    pub groups: Option<String>,
+}
+
 /// The answer to `If-None-Match` is worked out here because `CacheHeaders` would hash the body on every request.
 pub async fn show(
     Params(client_key): Params<String>,
+    Query(held): Query<HeldGroups>,
     readers: Inject<Readers>,
     payloads: Inject<Payloads>,
     request: Request,
@@ -20,17 +27,18 @@ pub async fn show(
         payloads.ready(environment_id, project_id).await?
     };
 
-    let held = request
+    let body = payload.body(held.groups.as_deref());
+    let unchanged = request
         .header("if-none-match")
         .is_some_and(|etags| names(etags, &payload.etag));
-    let response = if held {
+    let response = if unchanged {
         StatusCode::NOT_MODIFIED.into_response()
     } else if request.header("accept-encoding").is_some_and(takes_gzip) {
         let headers = [("content-type", "application/json"), ("content-encoding", "gzip")];
 
-        (headers, payload.gzip.clone()).into_response()
+        (headers, body.gzip.clone()).into_response()
     } else {
-        ([("content-type", "application/json")], payload.json.clone()).into_response()
+        ([("content-type", "application/json")], body.json.clone()).into_response()
     };
 
     Ok(response
