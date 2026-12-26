@@ -1978,7 +1978,7 @@ how to read it (stress tests cycle).
   of a change from another server then keeps its old flags until the next change, or until its stream
   reconnects within the hour (CQR-285).
 - Every change makes apps download their saved groups again. With 10,000 UUIDs in a group that's 204
-  of the payload's 224 KB. CQR-286 would give the groups a URL of their own.
+  of the payload's 224 KB. CQR-286 leaves them out for an app that already has them.
 - Ten deliveries that get no answer keep the worker busy for up to 10 seconds, and the other
   webhooks wait that long (CQR-282).
 - Every checkout of this repo shares one Cargo build folder, set in `.cargo/config.toml`. After a
