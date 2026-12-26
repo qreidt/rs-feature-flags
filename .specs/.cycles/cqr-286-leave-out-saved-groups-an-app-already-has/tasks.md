@@ -73,9 +73,12 @@ checkbox update in the same commit.
     twice each, with PostgreSQL's slow query log on. All four passed, with 59 or 60 publishes. All four
     also had a stall of about a second or more, 1.3 and 1.7 seconds on the old code and 0.9 and 1.5 on
     the new, and each was a `COMMIT` waiting for this machine's disk.
-- [ ] **5. Update `.specs/` to as-built (mandatory)**
+- [x] **5. Update `.specs/` to as-built (mandatory)**
   - The pages in the plan.
   - Commit: `docs(CQR-286): record the as-built groups version`.
+  - Result, 2026-12-26: `architecture.md` has a section for this ticket, the new test counts and two
+    known gaps, and `product.md` says what an app downloads. #87 is recorded as merged. The plan has its
+    as-built deltas.
 - [ ] **6. Open the PR and update Linear**
   - One PR against `main`, with the results. CQR-286 moves to In Review with the PR linked.
   - Commit: `docs(CQR-286): hand off the cycle`.

@@ -92,7 +92,8 @@ Features 1 to 11 are **implemented** and merged (CQR-203 to CQR-262). The other 
    Apps that accept gzip get it compressed, in the load tests to a fourteenth of its size
    (CQR-284). Each server answers from its own memory, also while PostgreSQL or Redis is
    down, and looks for changes once a second. So a change, or a deleted client key, takes
-   about a second to reach every server (CQR-285).
+   about a second to reach every server (CQR-285). An app that already has the saved groups
+   gets only the flags, until one of the groups changes (CQR-286).
    The TypeScript SDK, `@rs-feature-flags/sdk` in `sdk/`, evaluates a payload's flag
    exactly as the server does, checked against the same fixtures. It has no
    dependencies and isn't on npm yet: apps install the folder or a packed tarball

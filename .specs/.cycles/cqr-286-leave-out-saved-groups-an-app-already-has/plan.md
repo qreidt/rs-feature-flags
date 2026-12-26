@@ -104,3 +104,10 @@ Four large runs of `--only payloads,publish-storm`: before and after, with each 
 - **Memory.** Each payload in use has one more copy, about 0.6 MB with 1,000 flags.
 - **While a deploy runs,** old and new servers give the same payload different ETags. That's so in every
   release that changes the JSON.
+
+## As-built deltas
+
+- **The copy without groups is smaller than planned,** 15 KB compressed instead of 20.
+- **A server hashes the groups in the same step that compresses,** on the blocking thread. Writing
+  10,000 IDs as JSON to hash them would otherwise hold up requests.
+- **An answer that names other groups than the client's fails the read** with an error of its own.
