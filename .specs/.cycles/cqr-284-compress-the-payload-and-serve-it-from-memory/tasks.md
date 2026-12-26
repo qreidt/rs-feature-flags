@@ -106,10 +106,14 @@ could stop after any of them.
     is locked, with the same bytes and ETag as the server that built it. Changes made at once, with
     both servers looking for them, end on the newest payload on both, and on a third that can only
     take it from Redis. An entry that isn't a payload is reported, built again and replaced.
-- [ ] **9. Keep request counts when PostgreSQL is down**
+- [x] **9. Keep request counts when PostgreSQL is down**
   - `flush-reader-usage` writes in one transaction, and puts the counts back when it fails.
   - Done when: the flush after a failed one writes every count once, and last-used times are right.
   - Commit: `fix(CQR-285): keep request counts when a flush fails`.
+  - Result, 2026-12-25: 597 tests pass, 1 of them new. It fails two flushes in a row after the SDK
+    connection's counts are in and before the API key's are. The next flush leaves both hours at 2
+    requests, and both last-used times at the later one. Without the transaction the connection's hour
+    ends at 5.
 - [ ] **10. Measure the whole**
   - `node tests/load/run.mjs --only payloads,breaking-point,streams,publish-storm,outage`, at the large
     size.

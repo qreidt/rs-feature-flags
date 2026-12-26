@@ -154,24 +154,29 @@ pub async fn take_the_cache_down() -> laravel::Result<()> {
     cache::put(sdk_payloads::VERSION, "unreadable", 1.hour()).await
 }
 
-/// While it lives, every query fails.
-pub struct DatabaseOutage(Arc<AtomicBool>);
+/// While it lives, queries fail.
+pub struct FailingQueries(Arc<AtomicBool>);
 
-pub fn take_the_database_down() -> DatabaseOutage {
-    let down = Arc::new(AtomicBool::new(true));
-    let failing = Arc::clone(&down);
-    db::manager().before_executing(move |_| {
-        if failing.load(Ordering::Relaxed) {
+pub fn take_the_database_down() -> FailingQueries {
+    fail_queries(|_| true)
+}
+
+/// Fails the queries whose SQL `fails` picks, until the returned guard drops.
+pub fn fail_queries(fails: impl Fn(&str) -> bool + Send + Sync + 'static) -> FailingQueries {
+    let failing = Arc::new(AtomicBool::new(true));
+    let still_failing = Arc::clone(&failing);
+    db::manager().before_executing(move |query| {
+        if still_failing.load(Ordering::Relaxed) && fails(&query.sql) {
             return Err(laravel::Error::msg("the database is down"));
         }
 
         Ok(())
     });
 
-    DatabaseOutage(down)
+    FailingQueries(failing)
 }
 
-impl Drop for DatabaseOutage {
+impl Drop for FailingQueries {
     fn drop(&mut self) {
         self.0.store(false, Ordering::Relaxed);
     }

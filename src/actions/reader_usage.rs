@@ -73,37 +73,64 @@ impl UsageCounts {
     fn take(&self) -> Pending {
         mem::take(&mut *self.0.lock().unwrap_or_else(PoisonError::into_inner))
     }
+
+    /// Adds counts that couldn't be written to those made since.
+    fn put_back(&self, unwritten: Pending) {
+        let mut pending = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        for (hour, counts) in unwritten.hours {
+            let since = pending.hours.entry(hour).or_default();
+            since.requests += counts.requests;
+            since.unchanged += counts.unchanged;
+        }
+        for (reader, at) in unwritten.last_used {
+            pending.last_used.entry(reader).or_insert(at);
+        }
+    }
 }
 
 /// The `flush-reader-usage` tick. It adds this process's counts to each hour's row, so servers
-/// flushing the same hour add up rather than overwrite each other.
+/// flushing the same hour add up rather than overwrite each other. When that fails, the next flush
+/// writes them.
 pub async fn flush(counts: Inject<UsageCounts>) -> laravel::Result<()> {
-    let Pending { hours, last_used } = counts.take();
-    if hours.is_empty() {
+    let pending = counts.take();
+    if pending.hours.is_empty() {
         return Ok(());
     }
+
+    let written = write(&pending).await;
+    if written.is_err() {
+        counts.put_back(pending);
+    }
+
+    written
+}
+
+/// Writes all of it or nothing, so that trying again counts no request twice.
+async fn write(Pending { hours, last_used }: &Pending) -> laravel::Result<()> {
     // A reader deleted since its request has no row left to count against...
     let existing = existing(last_used.keys()).await?;
     let (connections, keys): (Vec<_>, Vec<_>) = hours
-        .into_iter()
+        .iter()
         .filter(|((reader, _), _)| existing.contains(reader))
         .partition(|((reader, _), _)| matches!(reader, ReaderId::SdkConnection(_)));
-    upsert(connections, "sdk_connection_id").await?;
-    upsert(keys, "api_key_id").await?;
 
-    for (reader, at) in last_used.into_iter().filter(|(reader, _)| existing.contains(reader)) {
-        let (table, id) = match reader {
-            ReaderId::SdkConnection(id) => ("sdk_connections", id),
-            ReaderId::ApiKey(id) => ("api_keys", id),
-        };
-        // Another process may have flushed a newer request already.
-        db::table(table)
-            .filter(col("id").eq(id) & (col("last_used_at").is_null() | col("last_used_at").lt(at)))
-            .update(values! { last_used_at: at })
-            .await?;
-    }
-
-    Ok(())
+    db::transaction(async |_| {
+        // Before the counts, since deleting a reader locks its row and then its counts...
+        for (&reader, &at) in last_used.iter().filter(|(reader, _)| existing.contains(reader)) {
+            let (table, id) = match reader {
+                ReaderId::SdkConnection(id) => ("sdk_connections", id),
+                ReaderId::ApiKey(id) => ("api_keys", id),
+            };
+            // Another process may have flushed a newer request already.
+            db::table(table)
+                .filter(col("id").eq(id) & (col("last_used_at").is_null() | col("last_used_at").lt(at)))
+                .update(values! { last_used_at: at })
+                .await?;
+        }
+        upsert(&connections, "sdk_connection_id").await?;
+        upsert(&keys, "api_key_id").await
+    })
+    .await
 }
 
 async fn existing(readers: impl Iterator<Item = &ReaderId>) -> laravel::Result<BTreeSet<ReaderId>> {
@@ -129,13 +156,13 @@ async fn existing(readers: impl Iterator<Item = &ReaderId>) -> laravel::Result<B
 }
 
 /// `column` is the reader's column, which with `hour` names the row to add to.
-async fn upsert(hours: Vec<((ReaderId, Timestamp), Counts)>, column: &str) -> laravel::Result<()> {
+async fn upsert(hours: &[(&(ReaderId, Timestamp), &Counts)], column: &str) -> laravel::Result<()> {
     if hours.is_empty() {
         return Ok(());
     }
     let rows: Vec<_> = hours
-        .into_iter()
-        .map(|((reader, hour), counts)| {
+        .iter()
+        .map(|&(&(reader, hour), counts)| {
             let (connection, key) = match reader {
                 ReaderId::SdkConnection(id) => (Some(id), None),
                 ReaderId::ApiKey(id) => (None, Some(id)),

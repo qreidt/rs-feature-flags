@@ -8,7 +8,7 @@ use app::actions::{reader_usage, revisions};
 use app::evaluation::{Payload, Reason, evaluate};
 use app::listeners::sdk_payloads::{self, Reading};
 use app::models::{
-    Condition, Environment, Flag, FlagEnvironment, Operator, Project, ReaderUsage, SavedGroup, SdkConnection,
+    ApiKey, Condition, Environment, Flag, FlagEnvironment, Operator, Project, ReaderUsage, SavedGroup, SdkConnection,
     TargetingRule, User, ValueType,
 };
 use app::{seeders, testing};
@@ -1214,6 +1214,44 @@ async fn each_request_counts_against_its_connection_by_the_hour(app: Application
     assert_eq!((usage[0].requests, usage[0].unchanged), (3, 1));
     let connection = SdkConnection::find_or_fail(connection.id).await?;
     assert_eq!(connection.last_used_at, Some(at("2026-12-17T14:25:00Z")));
+
+    Ok(())
+}
+
+/// The connection's counts are written before the key's. This fails in between, so keeping the first half would count it
+/// twice.
+#[laravel::test]
+async fn a_failed_flush_leaves_every_count_to_the_next(app: Application) -> laravel::Result<()> {
+    app.travel_to(at("2026-12-17T14:25:00Z"));
+    let (production, connection) = connection_to("production").await?;
+    let (key, secret) = ApiKey::issue(&production, None, "Checkout service").await?;
+    let read = async || {
+        app.get(endpoint(&connection)).await.assert_ok();
+        app.post("/api/evaluations")
+            .token(&secret)
+            .json(json!({}))
+            .await
+            .assert_ok();
+    };
+    read().await;
+
+    let failing = testing::fail_queries(|sql| sql.contains(r#"conflict ("api_key_id", "hour")"#));
+    assert!(app.tick("flush-reader-usage").await.is_err());
+    app.travel(5.minutes());
+    read().await;
+    assert!(app.tick("flush-reader-usage").await.is_err());
+    drop(failing);
+    for _ in 0..2 {
+        app.tick("flush-reader-usage").await?;
+    }
+
+    let requests = ReaderUsage::query().pluck(ReaderUsage::requests).await?;
+    assert_eq!(requests, [2, 2]);
+    let last_used = [
+        SdkConnection::find_or_fail(connection.id).await?.last_used_at,
+        ApiKey::find_or_fail(key.id).await?.last_used_at,
+    ];
+    assert_eq!(last_used, [Some(at("2026-12-17T14:30:00Z")); 2]);
 
     Ok(())
 }
