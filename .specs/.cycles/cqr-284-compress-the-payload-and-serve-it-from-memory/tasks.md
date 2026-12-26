@@ -35,7 +35,7 @@ could stop after any of them.
   - Done when: `evaluation-cases.json` passes in both languages, and the evaluator from SDK 0.3.0 gives
     the same results for the new fixture as for the old one.
   - Commit: `feat(CQR-284): leave empty rollouts and off flags' defaults out of the payload`.
-  - Result, 2026-12-25: 577 tests pass in Rust and 1,288 in TypeScript, with two new cases in
+  - Result, 2026-12-25: 577 tests pass in Rust and 497 in TypeScript, with two new cases in
     `evaluation-cases.json`: an off flag without its default, and an on flag whose default is `null`.
     SDK 0.3.0's evaluator gave the same answer for the old and the new fixture in 2,700 checks, 540
     users by 5 flags.
@@ -91,7 +91,7 @@ could stop after any of them.
   - Done when: a read from memory runs no query and no cache call, a read gets the old payload while
     `flags` is locked, and a refresh gets the new one from a second server that hasn't ticked.
   - Commit: `feat(CQR-285): answer reads from memory`.
-  - Result, 2026-12-25: 593 tests pass in Rust and 1,288 in TypeScript, 5 of them new. A read is
+  - Result, 2026-12-25: 593 tests pass in Rust and 497 in TypeScript, 5 of them new. A read is
     answered while every query and every cache call fails, and it reports nothing, so it asks for
     neither. While `flags` is locked a read gets the old payload. A refresh gets the new one from a
     second server that hasn't ticked, and 100 refreshes at once share one build. A stream outlasts a
@@ -150,9 +150,13 @@ could stop after any of them.
     One app holds 12,800 reads or 3,200 evaluations a second within the limits. At 16,000 and 20,000
     reads the app answered every read it got, and only k6 fell short.
 
-- [ ] **11. Update `.specs/` to as-built (mandatory)**
+- [x] **11. Update `.specs/` to as-built (mandatory)**
   - The pages in the plan, with #75 to #85 recorded as merged.
   - Commit: `docs(CQR-285): record the as-built payload`.
+  - Result, 2026-12-25: `architecture.md` has a section for both issues, the new test counts and the
+    known gaps, and `product.md`, `roadmap.md` and the admin UI page say when a change reaches apps.
+    The plan has its as-built deltas. #75 to #85 are recorded as merged. Tasks 3 and 7 said 1,288
+    TypeScript tests, which counted the old worktrees too. This checkout has 497.
 - [ ] **12. Open the PR and update Linear**
   - Push the branch and open one PR against `main` for both issues.
   - Move CQR-284 and CQR-285 to In Review and link the PR. File the ticket for saved groups on their

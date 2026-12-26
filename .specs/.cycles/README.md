@@ -1051,66 +1051,78 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   [CQR-276](https://linear.app/cqr/issue/CQR-276), folder
   [cqr-273-review-a-draft-under-its-lock/](./cqr-273-review-a-draft-under-its-lock/).
   Review a draft under its lock, so an editor's publish can't carry a production change made a
-  moment before. **Status: in review** as PR #75 since 2026-12-24, branch
-  `fix/review-a-draft-under-its-lock`, cut from `main`. No question round. The audit event and the
-  webhooks now name such a change too. Two ignored tests pass and one is new. Tasks in
+  moment before. **Status: implemented** on 2026-12-24, merged into `main` as PR #75 on 2026-12-25,
+  branch `fix/review-a-draft-under-its-lock`, cut from `main`. No question round. The audit event
+  and the webhooks now name such a change too. Two ignored tests pass and one is new. Tasks in
   [tasks.md](./cqr-273-review-a-draft-under-its-lock/tasks.md).
 - [CQR-274](https://linear.app/cqr/issue/CQR-274), folder
   [cqr-274-lock-the-flag-before-a-discard/](./cqr-274-lock-the-flag-before-a-discard/).
-  Lock the flag before a discard, so a discarded draft can't go live. **Status: in review** as PR
-  #76 since 2026-12-24, branch `fix/lock-the-flag-before-a-discard`, cut from `main`. No question
-  round. It also stops an edit made during a discard from landing in the discarded draft. One
-  ignored test passes and one is new. Tasks in
-  [tasks.md](./cqr-274-lock-the-flag-before-a-discard/tasks.md).
+  Lock the flag before a discard, so a discarded draft can't go live. **Status: implemented** on
+  2026-12-24, merged into `main` as PR #76 on 2026-12-25, branch
+  `fix/lock-the-flag-before-a-discard`, cut from `main`. No question round. It also stops an edit
+  made during a discard from landing in the discarded draft. One ignored test passes and one is new.
+  Tasks in [tasks.md](./cqr-274-lock-the-flag-before-a-discard/tasks.md).
 - [CQR-275](https://linear.app/cqr/issue/CQR-275), folder
   [cqr-275-count-sign-in-attempts-first/](./cqr-275-count-sign-in-attempts-first/).
   Count a sign-in attempt before checking its password, so 50 guesses at once get five tries.
-  **Status: in review** as PR #77 since 2026-12-24, branch `fix/count-sign-in-attempts-first`, cut
-  from `main`. No question round. One ignored test passes. Tasks in
-  [tasks.md](./cqr-275-count-sign-in-attempts-first/tasks.md).
+  **Status: implemented** on 2026-12-24, merged into `main` as PR #77 on 2026-12-25, branch
+  `fix/count-sign-in-attempts-first`, cut from `main`. No question round. One ignored test passes.
+  Tasks in [tasks.md](./cqr-275-count-sign-in-attempts-first/tasks.md).
 - [CQR-277](https://linear.app/cqr/issue/CQR-277), folder
   [cqr-277-build-the-payload-once/](./cqr-277-build-the-payload-once/).
-  Build the payload once for all the requests that wait for it after a publish. **Status: in
-  review** as PR #78 since 2026-12-24, branch `fix/build-the-payload-once`, cut from `main`. No
-  question round. One ignored test passes and two are new. CQR-283 replaces its code. Tasks in
+  Build the payload once for all the requests that wait for it after a publish. **Status:
+  implemented** on 2026-12-24, merged into `main` as PR #78 on 2026-12-25, branch
+  `fix/build-the-payload-once`, cut from `main`. No question round. One ignored test passes and two
+  are new. CQR-283 replaces its code. Tasks in
   [tasks.md](./cqr-277-build-the-payload-once/tasks.md).
 - [CQR-278](https://linear.app/cqr/issue/CQR-278), folder
   [cqr-278-one-pending-invitation-per-email/](./cqr-278-one-pending-invitation-per-email/).
-  Allow one pending invitation per email when two admins invite it at once. **Status: in review**
-  as PR #79 since 2026-12-24, branch `fix/one-pending-invitation-per-email`, cut from `main`. No
-  question round. One ignored test passes. Tasks in
-  [tasks.md](./cqr-278-one-pending-invitation-per-email/tasks.md).
+  Allow one pending invitation per email when two admins invite it at once. **Status: implemented**
+  on 2026-12-24, merged into `main` as PR #79 on 2026-12-25, branch
+  `fix/one-pending-invitation-per-email`, cut from `main`. No question round. One ignored test
+  passes. Tasks in [tasks.md](./cqr-278-one-pending-invitation-per-email/tasks.md).
 - [CQR-279](https://linear.app/cqr/issue/CQR-279), folder
   [cqr-279-a-taken-key-is-a-field-error/](./cqr-279-a-taken-key-is-a-field-error/).
   Show the key error when two people create the same key at once, on all five forms with a key.
-  **Status: in review** as PR #80 since 2026-12-24, branch `fix/a-taken-key-is-a-field-error`, cut
-  from `main`. No question round. One ignored test passes and one is new. Tasks in
-  [tasks.md](./cqr-279-a-taken-key-is-a-field-error/tasks.md).
+  **Status: implemented** on 2026-12-24, merged into `main` as PR #80 on 2026-12-25, branch
+  `fix/a-taken-key-is-a-field-error`, cut from `main`. No question round. One ignored test passes
+  and one is new. Tasks in [tasks.md](./cqr-279-a-taken-key-is-a-field-error/tasks.md).
 - [CQR-282](https://linear.app/cqr/issue/CQR-282), folder
   [cqr-282-deliver-ten-webhooks-at-a-time/](./cqr-282-deliver-ten-webhooks-at-a-time/).
   Deliver ten webhooks at a time, so one receiver that hangs doesn't hold up the others. **Status:
-  in review** as PR #81 since 2026-12-24, branch `fix/deliver-ten-webhooks-at-a-time`, cut from
-  `main`. No question round. The `slow-webhook` load test passes. Tasks in
-  [tasks.md](./cqr-282-deliver-ten-webhooks-at-a-time/tasks.md).
+  implemented** on 2026-12-24, merged into `main` as PR #81 on 2026-12-25, branch
+  `fix/deliver-ten-webhooks-at-a-time`, cut from `main`. No question round. The `slow-webhook` load
+  test passes. Tasks in [tasks.md](./cqr-282-deliver-ten-webhooks-at-a-time/tasks.md).
 - [CQR-283](https://linear.app/cqr/issue/CQR-283), folder
   [cqr-283-stop-using-postgresql-as-the-cache/](./cqr-283-stop-using-postgresql-as-the-cache/).
-  Keep the cache in Redis and the finished payload in each process's memory. **Status: in review**
-  as PR #82 since 2026-12-24, branch `fix/keep-the-payload-in-memory`, cut from
-  `fix/build-the-payload-once`. No question round. With 1,000 flags one app holds 6,400 to 8,000
-  payload reads a second instead of 300. As-built deltas: the payload stays out of Redis, and a
-  tick makes up for a change made while Redis is down. 11 tests are new. Tasks in
-  [tasks.md](./cqr-283-stop-using-postgresql-as-the-cache/tasks.md).
+  Keep the cache in Redis and the finished payload in each process's memory. **Status: implemented**
+  on 2026-12-24, merged into `main` as PR #82 on 2026-12-25, branch
+  `fix/keep-the-payload-in-memory`, cut from `fix/build-the-payload-once`. No question round. With
+  1,000 flags one app holds 6,400 to 8,000 payload reads a second instead of 300. As-built deltas:
+  the payload stays out of Redis, and a tick makes up for a change made while Redis is down. 11
+  tests are new. Tasks in [tasks.md](./cqr-283-stop-using-postgresql-as-the-cache/tasks.md).
 - [CQR-280](https://linear.app/cqr/issue/CQR-280), folder
   [cqr-280-keep-evaluations-from-killing-the-app/](./cqr-280-keep-evaluations-from-killing-the-app/).
   Evaluate from the payload in memory, and refuse what goes past 100 evaluations at once. **Status:
-  in review** as PR #84 since 2026-12-24, branch `fix/keep-evaluations-from-killing-the-app`, cut
-  from `fix/keep-the-payload-in-memory`. No question round. With 1,000 flags one app holds 2,400
-  to 2,880 evaluations a second instead of 130, and a peak no longer kills it. Two tests are new.
-  Tasks in [tasks.md](./cqr-280-keep-evaluations-from-killing-the-app/tasks.md).
+  implemented** on 2026-12-24, merged into `main` as PR #84 on 2026-12-25, branch
+  `fix/keep-evaluations-from-killing-the-app`, cut from `fix/keep-the-payload-in-memory`. No
+  question round. With 1,000 flags one app holds 2,400 to 2,880 evaluations a second instead of 130,
+  and a peak no longer kills it. Two tests are new. Tasks in
+  [tasks.md](./cqr-280-keep-evaluations-from-killing-the-app/tasks.md).
 - [CQR-281](https://linear.app/cqr/issue/CQR-281), folder
   [cqr-281-tell-every-stream-in-time/](./cqr-281-tell-every-stream-in-time/).
-  Tell every open stream about a publish within 5 seconds. CQR-283 had already done it, so this cycle
-  measures it, guards it with a test, and updates the docs for the whole set. **Status: in review** as
-  PR #85 since 2026-12-25, branch `fix/tell-every-stream-in-time`, cut from
-  `fix/keep-evaluations-from-killing-the-app`. No question round. Tasks in
-  [tasks.md](./cqr-281-tell-every-stream-in-time/tasks.md).
+  Tell every open stream about a publish within 5 seconds. CQR-283 had already done it, so this
+  cycle measures it, guards it with a test, and updates the docs for the whole set. **Status:
+  implemented** and merged into `main` as PR #85 on 2026-12-25, branch
+  `fix/tell-every-stream-in-time`, cut from `fix/keep-evaluations-from-killing-the-app`. No question
+  round. Tasks in [tasks.md](./cqr-281-tell-every-stream-in-time/tasks.md).
+- [CQR-284](https://linear.app/cqr/issue/CQR-284) and
+  [CQR-285](https://linear.app/cqr/issue/CQR-285), folder
+  [cqr-284-compress-the-payload-and-serve-it-from-memory/](./cqr-284-compress-the-payload-and-serve-it-from-memory/).
+  Compress the SDK payload, and answer reads from the server's memory instead of asking PostgreSQL and
+  Redis each time. **Status: in review** since 2026-12-25, branch
+  `feat/compress-the-payload-and-serve-it-from-memory`, cut from `main` at `b0776d2`. One round of two
+  questions. With 1,000 flags the payload is 43 KB instead of 597 KB, one app holds 12,800 reads a
+  second, and no read fails while PostgreSQL or Redis is stopped. A change now takes up to about a
+  second to reach apps. Saved groups on their own URL became CQR-286. 23 tests are new. Tasks and
+  results in [tasks.md](./cqr-284-compress-the-payload-and-serve-it-from-memory/tasks.md).

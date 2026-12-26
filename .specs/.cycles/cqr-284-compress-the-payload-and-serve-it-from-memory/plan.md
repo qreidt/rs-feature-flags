@@ -216,3 +216,20 @@ CQR-284 gets a run of its own before CQR-285 starts, so each issue has its own e
   the ETag in the URL.
 - **Code that sets `If-None-Match` itself through `fetch` sends `no-cache` too.** Its reads keep
   costing one Redis call each. The SDK doesn't do that.
+
+## As-built deltas
+
+- **The 10-second limit holds for every build**, also for one that a read starts. Without it, a silent
+  database would keep those reads waiting.
+- **A check builds two payloads at a time.** Building and compressing take CPU, and more at once would
+  leave less of it to reads.
+- **The hourly rebuild may take another server's copy from Redis.** That copy is at most a minute old,
+  so it has the change that nobody announced too.
+- **A refresh whose build fails gets an error**, not the old payload. It asked for the newest flags,
+  and the SDK keeps those it has.
+- **A failed build is reported once** for each environment and project, until one works again. A
+  failed flush is still reported every time, so every 10 seconds.
+- **The flush writes last-used times before the counts.** Deleting a reader locks its row and then its
+  counts, so the other order could deadlock with a delete.
+- **A build's future is boxed.** Every open stream kept room for a build it might have to wait for,
+  7.5 KB each. It's 0.5 KB now.
