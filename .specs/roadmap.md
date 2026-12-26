@@ -124,8 +124,9 @@ count per SDK connection and API key in a `reader_usage` table, and open streams
 decisions and the as-built notes.
 
 After it came work outside any milestone. The [stress tests](./.cycles/stress-tests/), merged as
-PR #74, send requests at the same moment and load a release build. Ten PRs from #75 to #85, in
-review, fix what they found, CQR-273 to CQR-283.
+PR #74, send requests at the same moment and load a release build. Ten PRs from #75 to #85, merged
+on 2026-12-25, fix what they found, CQR-273 to CQR-283. PR #87, in review, compresses the SDK
+payload and serves it from memory, CQR-284 and CQR-285.
 
 ## Milestones
 

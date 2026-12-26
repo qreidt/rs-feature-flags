@@ -17,9 +17,8 @@ pub struct PublishRevision {
     pub comment: Option<String>,
 }
 
-/// Publishes the flag's draft, which apps get on their next request. A draft with nothing to
-/// publish is refused, and so is one reaching a protected environment, unless an admin publishes
-/// it.
+/// Publishes the flag's draft, which apps get within a few seconds. A draft with nothing to publish
+/// is refused, and so is one reaching a protected environment, unless an admin publishes it.
 pub async fn store(
     Authenticated(user): Authenticated<User>,
     flag: Flag,

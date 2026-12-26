@@ -45,12 +45,16 @@ The loads here are the large size's.
 | `breaking-point` | Each of those two, at a rate that doubles until a limit fails | Always. It reports the highest rate that held |
 | `streams` | 5,000 open streams, then 5 publishes | Every stream opens, and 99% hear of each publish within 5 seconds |
 | `publish-storm` | The payload load with a publish every second | At most 0.1% fail, every publish goes live, and no payload is stale 5 seconds after the last one |
-| `outage` | Half of what one app held, on two apps. The database stops for 10 seconds, then one app restarts | p95 is normal within 10 seconds, and the restart loses no request |
+| `outage` | Half of what one app held, on two apps. PostgreSQL stops for 10 seconds, then Redis does, then one app restarts | No read fails or takes over a second, p95 is normal within 10 seconds, and the restart loses no request |
 | `slow-webhook` | 5 publishes while one of 5 receivers never answers | The other four get every delivery within 30 seconds |
 
 `--only payloads,streams` runs just those. `--payloads 150`, `--evaluations 60` and `--streams 500` change the load, to find what passes. `--soak` adds 15 minutes at half the load, to see whether memory keeps growing.
 
+Payload reads ask for gzip, as browsers and Node do. `payloads` and `publish-storm` also print how much the clients received, in Gbit/s.
+
 A request that the load generator couldn't start on time counts as failed. Without that, an app too slow for the load would look fast on the few requests it took.
+
+From about 9,600 payload reads a second on, k6 itself falls short now and then. `breaking-point` runs each rate for only 12 seconds, so it can stop there while the app still has CPU to spare. Look at the app's `series` in `usage`, or run the rate for a minute with `--only payloads --payloads 12800`.
 
 ## Results
 

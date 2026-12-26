@@ -13,7 +13,10 @@ pub struct FlagDefinition {
     /// Seeds every bucket, so a user keeps theirs in each environment and rule.
     pub key: String,
     pub enabled: bool,
-    pub default_value: Value,
+    /// `None` for an off flag, which never serves it. An on flag's JSON `null` still goes out, since
+    /// SDKs before 0.3.1 give `undefined` without it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub default_value: Option<Value>,
     /// In position order.
     pub rules: Vec<RuleDefinition>,
 }
@@ -51,7 +54,7 @@ pub struct RuleDefinition {
     pub id: u64,
     pub conditions: Vec<Condition>,
     /// `None` serves every user who matches the conditions.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rollout: Option<Rollout>,
     pub value: Value,
 }
@@ -106,7 +109,7 @@ pub fn evaluate(flag: &FlagDefinition, attributes: &Map<String, Value>, groups: 
             reason: Reason::Rule { rule_id: rule.id },
         },
         None => Evaluation {
-            value: Some(flag.default_value.clone()),
+            value: flag.default_value.clone(),
             reason: Reason::Default,
         },
     }

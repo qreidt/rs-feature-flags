@@ -281,7 +281,7 @@ built from Catalyst, the Tailwind Plus application UI kit, rendered as Inertia p
   publish sees "An admin has to publish changes to production." and a disabled button, with no
   comment field. An empty draft says there's nothing to publish and offers Discard. Viewers
   have no panel. After Publish the flag page shows a green "Published revision 3. Apps get it
-  on their next request."
+  within a few seconds."
 - **Every revision stays in the history** (CQR-247, laid out in CQR-271). The History
   tab, at `/flags/{flag}/revisions`, is a card listing each revision, newest first:
   "Revision 3" as a link to its page, the status badge (Live, Draft, Published,

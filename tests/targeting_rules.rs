@@ -1239,7 +1239,7 @@ fn served(rule: &TargetingRule) -> HashSet<String> {
     let flag = FlagDefinition {
         key: "checkout-redesign".into(),
         enabled: true,
-        default_value: json!(false),
+        default_value: Some(json!(false)),
         rules: vec![RuleDefinition {
             id: rule.id,
             conditions: rule.conditions.0.clone(),

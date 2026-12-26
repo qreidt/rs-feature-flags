@@ -13,7 +13,7 @@ function PublishedNotice({ number }: { number: number }) {
             role="status"
             className="mt-6 rounded-lg bg-green-50 px-4 py-3 text-base/6 text-green-900 ring-1 ring-green-600/20 ring-inset sm:text-sm/6 dark:bg-green-400/10 dark:text-green-200 dark:ring-green-400/20"
         >
-            <span className="font-semibold">Published revision {number}.</span> Apps get it on their next request.
+            <span className="font-semibold">Published revision {number}.</span> Apps get it within a few seconds.
         </div>
     );
 }

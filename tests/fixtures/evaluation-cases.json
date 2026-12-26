@@ -23,6 +23,12 @@
         "expected": { "value": null, "reason": "off" }
     },
     {
+        "name": "an off flag comes without its default",
+        "flag": { "key": "checkout-redesign", "enabled": false, "rules": [] },
+        "attributes": {},
+        "expected": { "value": null, "reason": "off" }
+    },
+    {
         "name": "no rules serves the default",
         "flag": { "key": "checkout-redesign", "enabled": true, "default_value": "control", "rules": [] },
         "attributes": { "country": "BR" },
@@ -998,6 +1004,12 @@
         },
         "attributes": { "plan": "free" },
         "expected": { "value": { "layout": "classic" }, "reason": "default" }
+    },
+    {
+        "name": "the default can be null",
+        "flag": { "key": "upload-limits", "enabled": true, "default_value": null, "rules": [] },
+        "attributes": {},
+        "expected": { "value": null, "reason": "default" }
     },
     {
         "name": "a 0% rollout serves nobody, not even bucket 102",

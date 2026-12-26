@@ -89,6 +89,10 @@ Features 1 to 11 are **implemented** and merged (CQR-203 to CQR-262). The other 
    an unchanged payload answers 304. The connection page shows this URL to copy
    (CQR-229). The server builds each environment's payload once and keeps it until a
    flag, rule or environment changes, so a poll no longer loads every flag (CQR-230).
+   Apps that accept gzip get it compressed, in the load tests to a fourteenth of its size
+   (CQR-284). Each server answers from its own memory, also while PostgreSQL or Redis is
+   down, and looks for changes once a second. So a change, or a deleted client key, takes
+   about a second to reach every server (CQR-285).
    The TypeScript SDK, `@rs-feature-flags/sdk` in `sdk/`, evaluates a payload's flag
    exactly as the server does, checked against the same fixtures. It has no
    dependencies and isn't on npm yet: apps install the folder or a packed tarball
@@ -150,14 +154,14 @@ Features 1 to 11 are **implemented** and merged (CQR-203 to CQR-262). The other 
    draft, shown on its page under a banner that opens its review, until someone
    discards it; editors may draft changes to a protected environment too (CQR-245).
    Anyone reads a draft's review, environment by environment; editors publish it with a
-   comment, unless it reaches a protected environment, which takes an admin, and apps
-   get it at once (CQR-246). Every flag's revisions are listed newest first with who,
-   when, the comment and a one-line summary; a past revision reads against the one
-   before it, and an editor can restore it as a new draft to review (CQR-247). Every
-   admin change, from a flag's draft to a role, records who made it, to what and when,
-   with what changed and never a secret (CQR-248). Anyone signed in reads them at
-   `/audit-log` as sentences, newest first, filtered by person, kind of subject or flag,
-   and each flag's page shows its last five (CQR-249).
+   comment, unless it reaches a protected environment, which takes an admin, and the
+   payload has it within about a second (CQR-246 and CQR-285). Every flag's revisions are
+   listed newest first with who, when, the comment and a one-line summary; a past
+   revision reads against the one before it, and an editor can restore it as a new draft
+   to review (CQR-247). Every admin change, from a flag's draft to a role, records who
+   made it, to what and when, with what changed and never a secret (CQR-248). Anyone
+   signed in reads them at `/audit-log` as sentences, newest first, filtered by person,
+   kind of subject or flag, and each flag's page shows its last five (CQR-249).
 9. **Saved groups.** Reusable lists of IDs or conditions that any rule can use. So far
    a group is stored as a list of IDs on one attribute or as a set of conditions, with
    `beta-testers` and `internal-staff` seeded (CQR-250). Editors keep them at

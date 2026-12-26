@@ -36,7 +36,8 @@ export type FlagDefinition = {
     /** Seeds every bucket, so a user keeps theirs in each environment and rule. */
     key: string;
     enabled: boolean;
-    default_value: Json;
+    /** Missing for an off flag, which never serves it. */
+    default_value?: Json;
     /** In position order. */
     rules: RuleDefinition[];
 };
@@ -76,7 +77,7 @@ export function evaluate(flag: FlagDefinition, attributes: Attributes, savedGrou
 
     return matching
         ? { value: matching.value, reason: 'rule', rule_id: matching.id }
-        : { value: flag.default_value, reason: 'default' };
+        : { value: flag.default_value ?? null, reason: 'default' };
 }
 
 /**

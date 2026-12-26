@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Instant;
@@ -12,6 +12,8 @@ use laravel::str;
 use laravel::task;
 use tokio::sync::watch;
 
+use crate::actions::payloads::Payloads;
+use crate::actions::readers::Readers;
 use crate::models::{Environment, Flag, FlagEnvironment, SavedGroup, SdkConnection, TargetingRule};
 
 /// One counter for every environment: writes are rare next to reads, so rebuilding them all
@@ -31,9 +33,9 @@ pub async fn version() -> laravel::Result<i64> {
     Ok(cache::get(VERSION).await?.unwrap_or(start))
 }
 
-/// Every environment's payload is rebuilt on its next request. A missing counter can stay missing,
-/// since that request starts it at a new number. The change is already saved, so a cache that's
-/// down doesn't fail it. The tick that finds the cache back bumps for it.
+/// Every process rebuilds its payloads in its next tick. A missing counter can stay missing, since
+/// that tick starts it at a new number. The change is already saved, so a cache that's down doesn't
+/// fail it. The tick that finds the cache back bumps for it.
 pub async fn bump() -> laravel::Result<()> {
     let watch = laravel::resolve::<PayloadWatch>().await?;
     watch.answer(cache::increment(VERSION, 1)).await;
@@ -60,19 +62,20 @@ impl Reading {
 
         Ok(Self { version, asked })
     }
+
+    /// Whether a payload from this reading has every change that was live at the other. A later
+    /// reading's does, whatever the versions. Otherwise readers with the versions from before and
+    /// after a publish would keep replacing each other's builds. While the cache is down nobody
+    /// knows the version, and any payload will do.
+    pub fn covers(self, other: Self) -> bool {
+        other.version.is_none() || self.version == other.version || self.asked > other.asked
+    }
 }
 
-/// The payload version and the SDK connections that exist, as the watcher last read them.
-#[derive(Clone, Debug)]
-pub struct Snapshot {
-    pub reading: Reading,
-    pub connections: Arc<BTreeSet<u64>>,
-}
-
-/// Wakes this process's open payload streams. One tick reads the version for every stream, instead
+/// Wakes this process's open payload streams. One tick looks for changes for every stream, instead
 /// of each stream polling on its own.
 pub struct PayloadWatch {
-    sender: watch::Sender<Snapshot>,
+    sender: watch::Sender<()>,
     /// Set by the first call the cache fails, so that readers stop waiting for it, and cleared by
     /// the tick that finds it back.
     cache_is_down: AtomicBool,
@@ -82,7 +85,7 @@ pub struct PayloadWatch {
 }
 
 impl PayloadWatch {
-    pub fn subscribe(&self) -> watch::Receiver<Snapshot> {
+    pub fn subscribe(&self) -> watch::Receiver<()> {
         self.sender.subscribe()
     }
 
@@ -111,7 +114,7 @@ impl PayloadWatch {
     }
 
     /// The cache's answer, or `None` when it fails or takes over a second.
-    async fn answer<T>(&self, call: impl Future<Output = laravel::Result<T>>) -> Option<T> {
+    pub async fn answer<T>(&self, call: impl Future<Output = laravel::Result<T>>) -> Option<T> {
         match task::timeout(1.second(), call).await.flatten() {
             Ok(answer) => Some(answer),
             Err(error) => {
@@ -164,36 +167,42 @@ fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 #[singleton]
 async fn payload_watch() -> laravel::Result<PayloadWatch> {
     Ok(PayloadWatch {
-        // Streams wait for the first tick, so none sees this one.
-        sender: watch::Sender::new(Snapshot {
-            reading: Reading {
-                version: None,
-                asked: Instant::now(),
-            },
-            connections: Arc::default(),
-        }),
+        sender: watch::Sender::new(()),
         cache_is_down: AtomicBool::new(false),
         process: str::random(16),
         open: Arc::default(),
     })
 }
 
-/// The `watch-sdk-payloads` tick. It sends on every run, changed or not, so each stream also
-/// checks its age and its connection once a second.
-pub async fn watch(payloads: Inject<PayloadWatch>) -> laravel::Result<()> {
-    payloads.look_for_the_cache().await?;
-    if payloads.streams() == 0 {
-        return Ok(());
-    }
-
+/// The `watch-sdk-payloads` tick. It has a change's payloads ready before the streams tell of it. It
+/// wakes them on every run, changed or not, so each also checks its age and its connection once a
+/// second.
+pub async fn watch(
+    watch: Inject<PayloadWatch>,
+    readers: Inject<Readers>,
+    payloads: Inject<Payloads>,
+) -> laravel::Result<()> {
+    watch.look_for_the_cache().await?;
     let reading = Reading::take().await?;
-    let connections = SdkConnection::query().pluck(SdkConnection::id).await?;
-    payloads.sender.send_replace(Snapshot {
-        reading,
-        connections: Arc::new(connections.into_iter().collect()),
-    });
+    readers.refresh().await;
+    if let Some(scopes) = readers.scopes() {
+        payloads.prepare(reading, scopes).await?;
+    }
+    watch.sender.send_replace(());
 
     Ok(())
+}
+
+/// Stops a deleted connection's key at once in this process. The others find out in their next tick.
+#[listener]
+pub async fn sdk_connection_deleted(event: Event<Deleted<SdkConnection>>, readers: Inject<Readers>) {
+    readers.forget(|connection| connection.id == event.model.id);
+}
+
+/// The database deletes an environment's connections with it, and no listener hears of those.
+#[listener]
+pub async fn connections_deleted_with_their_environment(event: Event<Deleted<Environment>>, readers: Inject<Readers>) {
+    readers.forget(|connection| connection.environment_id == event.model.id);
 }
 
 /// Writes a listener per model event that can change a payload. `SdkConnection` isn't here:

@@ -105,7 +105,10 @@ let seen;
 export function payloads({ etags }) {
     seen ??= { ...etags };
     const key = pick(clientKeys);
-    const headers = Math.random() < 0.9 && seen[key] ? { 'If-None-Match': seen[key] } : {};
+    const headers = { 'Accept-Encoding': 'gzip' };
+    if (Math.random() < 0.9 && seen[key]) {
+        headers['If-None-Match'] = seen[key];
+    }
     const response = send('payloads', (app) =>
         http.get(`${app}/api/sdk/${key}`, { headers, timeout: '10s', tags: { name: 'payload' } }),
     );

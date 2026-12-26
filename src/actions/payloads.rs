@@ -1,52 +1,147 @@
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
+use std::io::{Read, Write};
+use std::mem;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
-use std::time::Instant;
 
+use base64::Engine;
+use base64::engine::general_purpose::STANDARD as BASE64;
+use flate2::Compression;
+use flate2::read::GzDecoder;
+use flate2::write::GzEncoder;
 use laravel::axum::body::Bytes;
+use laravel::cache;
 use laravel::container::singleton;
 use laravel::prelude::*;
+use laravel::task;
 use laravel::time::Timestamp;
+use serde_json::Value;
 use sha2::{Digest, Sha256};
 use tokio::sync::OnceCell;
 
 use crate::actions::flag_definitions;
+use crate::actions::readers::Scope;
 use crate::evaluation::Payload;
-use crate::listeners::sdk_payloads::Reading;
+use crate::listeners::sdk_payloads::{self, PayloadWatch, Reading};
 use crate::models::Environment;
 
-/// A payload as apps receive it, written and hashed once for every request and stream.
+/// A payload as apps receive it, written, compressed and hashed once for every request and stream.
 pub struct ServedPayload {
     /// What the JSON says, for evaluations.
     pub payload: Payload,
     pub json: Bytes,
+    /// The same JSON, compressed.
+    pub gzip: Bytes,
+    /// Weak, because the plain and the compressed copy share it.
     pub etag: String,
 }
 
-struct Build {
-    version: Option<i64>,
-    started: Instant,
-    /// Bounds how long a write goes unseen if its process dies before moving the version.
-    expires_at: Timestamp,
-    payload: OnceCell<laravel::Result<Arc<ServedPayload>>>,
-}
+impl ServedPayload {
+    fn new(payload: Payload, json: Vec<u8>, gzip: Vec<u8>) -> Self {
+        Self {
+            payload,
+            etag: format!("W/\"{}\"", hex::encode(&Sha256::digest(&json)[..16])),
+            json: json.into(),
+            gzip: gzip.into(),
+        }
+    }
 
-impl Build {
-    /// Whether the payload has every change the reader must see. One started after the reader
-    /// asked for the version does, whatever its own version. Otherwise readers with the versions
-    /// from before and after a publish would keep replacing each other's builds. While the cache
-    /// is down nobody knows the version, and any payload will do.
-    fn serves(&self, reading: Reading) -> bool {
-        reading.version.is_none() || self.version == reading.version || self.started > reading.asked
+    fn write(payload: Payload) -> laravel::Result<Self> {
+        let json = serde_json::to_vec(&payload)?;
+        let mut gzip = GzEncoder::new(Vec::new(), Compression::default());
+        gzip.write_all(&json)?;
+
+        Ok(Self::new(payload, json, gzip.finish()?))
+    }
+
+    /// The cache holds JSON, so the compressed copy goes there as text.
+    fn pack(&self) -> String {
+        BASE64.encode(&self.gzip)
+    }
+
+    /// Takes any JSON. A type that the cache fails to read would pass for an outage.
+    fn unpack(packed: Value) -> laravel::Result<Self> {
+        let gzip = BASE64.decode(serde_json::from_value::<String>(packed)?)?;
+        let mut json = Vec::new();
+        GzDecoder::new(gzip.as_slice()).read_to_end(&mut json)?;
+
+        Ok(Self::new(serde_json::from_slice(&json)?, json, gzip))
     }
 }
 
-/// By environment and project, `None` for every project.
-type Builds = HashMap<(u64, Option<u64>), Arc<Build>>;
+/// Where the first process to build a version's payload leaves it for the others, for a minute. Each version has a place
+/// of its own, so an old payload can't replace a newer one. Rename this in a release that changes the JSON, or its
+/// servers could take what the release before it stored.
+pub fn shared_key(version: i64, (environment_id, project_id): Scope) -> String {
+    let project = project_id.map_or_else(|| "all".to_owned(), |id| id.to_string());
 
-/// The newest payload this process built for each environment and project. Readers that need the
-/// same one at once share its build, and its error when it fails, so none waits to fail in turn.
+    format!("sdk:payload:{version}:{environment_id}:{project}")
+}
+
+/// A payload being built. Readers that need it at once share the build, and its error when it fails, so none waits to
+/// fail in turn.
+struct Build {
+    /// Taken before the build began.
+    reading: Reading,
+    payload: OnceCell<laravel::Result<Arc<ServedPayload>>>,
+}
+
+struct Finished {
+    reading: Reading,
+    /// Bounds how long a write goes unseen if its process dies before moving the version.
+    expires_at: Timestamp,
+    payload: Arc<ServedPayload>,
+}
+
+/// One environment's payload, or one project's in it.
 #[derive(Default)]
-pub struct Payloads(Mutex<Builds>);
+struct Slot {
+    /// The newest that was built. It stays until the next one is ready, also when that one fails.
+    finished: Option<Finished>,
+    running: Option<Arc<Build>>,
+    /// Whether the tick's last build failed, so that it's reported once.
+    failing: bool,
+}
+
+impl Slot {
+    /// The running build, unless it began too early for the reading.
+    fn join(&mut self, reading: Reading) -> Arc<Build> {
+        match &self.running {
+            Some(build) if build.reading.covers(reading) => Arc::clone(build),
+            _ => self.start(reading),
+        }
+    }
+
+    fn start(&mut self, reading: Reading) -> Arc<Build> {
+        let build = Arc::new(Build {
+            reading,
+            payload: OnceCell::new(),
+        });
+
+        Arc::clone(self.running.insert(build))
+    }
+
+    /// An older build can finish after a newer one, and then changes nothing.
+    fn finish(&mut self, build: &Arc<Build>, payload: &laravel::Result<Arc<ServedPayload>>) {
+        self.running.take_if(|running| Arc::ptr_eq(running, build));
+        let newest = self
+            .finished
+            .as_ref()
+            .is_none_or(|finished| finished.reading.asked < build.reading.asked);
+        if let Ok(payload) = payload
+            && newest
+        {
+            self.finished = Some(Finished {
+                reading: build.reading,
+                expires_at: laravel::now().plus(1.hours()).timestamp(),
+                payload: Arc::clone(payload),
+            });
+        }
+    }
+}
+
+/// The payloads in this process's memory. The `watch-sdk-payloads` tick keeps those in use up to date.
+#[derive(Default)]
+pub struct Payloads(Mutex<HashMap<Scope, Slot>>);
 
 #[singleton]
 async fn payloads() -> laravel::Result<Payloads> {
@@ -54,7 +149,22 @@ async fn payloads() -> laravel::Result<Payloads> {
 }
 
 impl Payloads {
-    /// The payload of an environment, or of one project in it, as it is now.
+    /// The payload of an environment, or of one project in it, from memory. The tick keeps it up to date. If there's
+    /// none yet, this waits for it.
+    pub async fn ready(&self, environment_id: u64, project_id: Option<u64>) -> laravel::Result<Arc<ServedPayload>> {
+        let ready = self
+            .slots()
+            .get(&(environment_id, project_id))
+            .and_then(|slot| slot.finished.as_ref())
+            .map(|finished| Arc::clone(&finished.payload));
+
+        match ready {
+            Some(payload) => Ok(payload),
+            None => self.current(environment_id, project_id).await,
+        }
+    }
+
+    /// The payload as it is now, for a reader that can't wait for the next tick.
     pub async fn current(&self, environment_id: u64, project_id: Option<u64>) -> laravel::Result<Arc<ServedPayload>> {
         self.as_of(Reading::take().await?, environment_id, project_id).await
     }
@@ -66,61 +176,115 @@ impl Payloads {
         environment_id: u64,
         project_id: Option<u64>,
     ) -> laravel::Result<Arc<ServedPayload>> {
-        let build = self.join(reading, (environment_id, project_id));
-        let payload = build
-            .payload
-            .get_or_init(|| serve(environment_id, project_id))
-            .await
-            .clone();
-        if payload.is_err() {
-            self.builds().retain(|_, kept| !Arc::ptr_eq(kept, &build));
-        }
+        let scope = (environment_id, project_id);
+        let build = {
+            let mut slots = self.slots();
+            let slot = slots.entry(scope).or_default();
+            if let Some(finished) = &slot.finished
+                && finished.reading.covers(reading)
+            {
+                return Ok(Arc::clone(&finished.payload));
+            }
 
-        payload
+            slot.join(reading)
+        };
+
+        self.see_through(build, scope).await
     }
 
-    fn join(&self, reading: Reading, key: (u64, Option<u64>)) -> Arc<Build> {
-        let now = laravel::now();
-        let mut builds = self.builds();
-        if let Some(build) = builds.get(&key)
-            && build.expires_at > now.timestamp()
-            && build.serves(reading)
-        {
-            return Arc::clone(build);
+    /// Brings every payload in use up to the reading, and lets go of the others. One that can't be built stays as it is.
+    pub async fn prepare(&self, reading: Reading, scopes: BTreeSet<Scope>) -> laravel::Result<()> {
+        self.slots().retain(|scope, _| scopes.contains(scope));
+        // Two at once leave the other threads to requests...
+        task::map(scopes, 2, |scope| self.bring_up(reading, scope)).await?;
+
+        Ok(())
+    }
+
+    async fn bring_up(&self, reading: Reading, scope: Scope) -> laravel::Result<()> {
+        let expired = self.expired(reading, scope);
+        let built = if expired.is_some() {
+            let build = self.slots().entry(scope).or_default().start(reading);
+            self.see_through(build, scope).await
+        } else {
+            self.as_of(reading, scope.0, scope.1).await
+        };
+        let failed_before = mem::replace(&mut self.slots().entry(scope).or_default().failing, built.is_err());
+
+        match built {
+            // Nobody announced this change, so the other processes don't know of it either.
+            Ok(payload) if expired.is_some_and(|before| before.etag != payload.etag) => sdk_payloads::bump().await?,
+            Err(error) if !failed_before => {
+                laravel::report(error.context("apps keep the payload in memory until a new one can be built"));
+            }
+            _ => {}
         }
 
-        let build = Arc::new(Build {
-            version: reading.version,
-            started: Instant::now(),
-            expires_at: now.plus(1.hours()).timestamp(),
-            payload: OnceCell::new(),
-        });
-        // Nobody may ask for a deleted environment's payload again...
-        builds.retain(|_, build| build.expires_at > now.timestamp());
-        builds.insert(key, Arc::clone(&build));
+        Ok(())
+    }
 
+    /// The payload the reading finds up to date, if it was built over an hour ago.
+    fn expired(&self, reading: Reading, scope: Scope) -> Option<Arc<ServedPayload>> {
+        let slots = self.slots();
+        let finished = slots.get(&scope)?.finished.as_ref()?;
+        let expired = finished.reading.covers(reading) && finished.expires_at <= laravel::now().timestamp();
+
+        expired.then(|| Arc::clone(&finished.payload))
+    }
+
+    async fn see_through(&self, build: Arc<Build>, scope: Scope) -> laravel::Result<Arc<ServedPayload>> {
         build
+            .payload
+            .get_or_init(async || {
+                // Boxed, or every open stream would keep the room a build needs...
+                let payload = Box::pin(obtain(build.reading, scope)).await.map(Arc::new);
+                self.slots().entry(scope).or_default().finish(&build, &payload);
+
+                payload
+            })
+            .await
+            .clone()
     }
 
-    fn builds(&self) -> MutexGuard<'_, Builds> {
+    fn slots(&self) -> MutexGuard<'_, HashMap<Scope, Slot>> {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
 }
 
-async fn serve(environment_id: u64, project_id: Option<u64>) -> laravel::Result<Arc<ServedPayload>> {
-    let environment = Environment::find_or_fail(environment_id).await?;
-    let features = flag_definitions::for_environment(&environment, project_id).await?;
-    let saved_groups = flag_definitions::saved_groups(features.values()).await?;
-    let payload = Payload {
-        environment: environment.key,
-        features,
-        saved_groups,
+/// Takes the payload another process built for the same version, or builds it and leaves it for them.
+async fn obtain(reading: Reading, scope: Scope) -> laravel::Result<ServedPayload> {
+    let Some(version) = reading.version else {
+        return build(scope).await;
     };
-    let json = serde_json::to_vec(&payload)?;
 
-    Ok(Arc::new(ServedPayload {
-        payload,
-        etag: format!("\"{}\"", hex::encode(&Sha256::digest(&json)[..16])),
-        json: json.into(),
-    }))
+    let (watch, key) = (laravel::resolve::<PayloadWatch>().await?, shared_key(version, scope));
+    if let Some(packed) = watch.answer(cache::get(&key)).await.flatten() {
+        match task::spawn_blocking(|| ServedPayload::unpack(packed)).await? {
+            Ok(payload) => return Ok(payload),
+            Err(error) => laravel::report(error.context(format!("the payload at `{key}` can't be read"))),
+        }
+    }
+
+    let payload = build(scope).await?;
+    watch.answer(cache::put(&key, payload.pack(), 1.minute())).await;
+
+    Ok(payload)
+}
+
+async fn build((environment_id, project_id): Scope) -> laravel::Result<ServedPayload> {
+    let payload = task::timeout(10.seconds(), async {
+        let environment = Environment::find_or_fail(environment_id).await?;
+        let features = flag_definitions::for_environment(&environment, project_id).await?;
+        let saved_groups = flag_definitions::saved_groups(features.values()).await?;
+
+        Ok::<_, laravel::Error>(Payload {
+            environment: environment.key,
+            features,
+            saved_groups,
+        })
+    })
+    .await??;
+
+    // Compressing a large payload takes milliseconds, which would hold up this thread's requests...
+    task::spawn_blocking(|| ServedPayload::write(payload)).await?
 }

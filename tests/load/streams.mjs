@@ -64,9 +64,12 @@ for (let n = 0; n < Number(PUBLISHES); n += 1) {
     const before = performance.now();
     await admin.publish();
     const published = performance.now();
+    // Learns what to wait for once the streams have had time to hear of it, so that these reads don't
+    // have the app build the payload sooner than it would by itself.
+    await sleep(2000);
     const etags = new Map();
     for (const key of keys) {
-        const response = await fetch(`${APP}/api/sdk/${key}`);
+        const response = await fetch(`${APP}/api/sdk/${key}`, { cache: 'no-cache' });
         await response.arrayBuffer();
         etags.set(key, response.headers.get('etag'));
     }

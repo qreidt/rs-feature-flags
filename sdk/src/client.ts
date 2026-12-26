@@ -43,6 +43,12 @@ export type Client = {
     close(): void;
 };
 
+/**
+ * Goes past the browser's cache. It's for the server too: one that hasn't heard of a change yet looks for it before it
+ * answers.
+ */
+const LATEST: RequestInit = { cache: 'no-cache' };
+
 export function createClient(options: ClientOptions): Client {
     const url = `${options.apiHost.replace(/\/+$/, '')}/api/sdk/${encodeURIComponent(options.clientKey)}`;
     let payload: Payload | null = null;
@@ -127,7 +133,7 @@ export function createClient(options: ClientOptions): Client {
                 asked = latest;
                 let changed = false;
                 try {
-                    changed = await update({ cache: 'no-cache' }, asked);
+                    changed = await update(LATEST, asked);
                 } catch {
                     // The flags stay as they were. The next event, or the one after a reconnect, asks again.
                     break;
@@ -143,7 +149,7 @@ export function createClient(options: ClientOptions): Client {
     }
 
     async function refresh(): Promise<void> {
-        if (await update({ cache: 'no-cache' })) {
+        if (await update(LATEST)) {
             notify();
         }
     }

@@ -5,6 +5,7 @@ use app::actions::open_streams;
 use app::actions::payloads::Payloads;
 use app::listeners::sdk_payloads::{self, PayloadWatch};
 use app::models::{Environment, Flag, FlagEnvironment, Project, SdkConnection};
+use app::testing;
 use laravel::cache;
 use laravel::db;
 use laravel::model::{create, update};
@@ -256,7 +257,7 @@ async fn a_stream_outlasts_a_cache_outage(app: Application) -> laravel::Result<(
     let version = sdk_payloads::version().await?;
 
     let response = open_while(&app, &connection, async {
-        cache::put(sdk_payloads::VERSION, "unreadable", 1.hour()).await?;
+        testing::take_the_cache_down().await?;
         update!(row { enabled: true }).await?;
         app.tick(WATCH).await?;
         cache::put(sdk_payloads::VERSION, version, 1.hour()).await?;
@@ -266,6 +267,50 @@ async fn a_stream_outlasts_a_cache_outage(app: Application) -> laravel::Result<(
 
     let after = payload_etag(&app, &connection).await;
     assert_eq!(etags(&response), [before, after]);
+
+    Ok(())
+}
+
+/// A server that just started knows no connections yet. If that ended the streams, every app would reconnect once a
+/// second until the database answers.
+#[laravel::test]
+async fn a_stream_outlasts_a_database_outage(app: Application) -> laravel::Result<()> {
+    let (production, connection) = connection_to("production").await?;
+    let mut row = checkout_off_in(&production).await?;
+
+    let response = open_while(&app, &connection, async {
+        let outage = testing::take_the_database_down();
+        app.tick(WATCH).await?;
+        drop(outage);
+        update!(row { enabled: true }).await?;
+        app.tick(WATCH).await
+    })
+    .await?;
+
+    assert_eq!(etags(&response).len(), 2, "the change after the outage still arrives");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_stream_outlasts_a_failed_build(app: Application) -> laravel::Result<()> {
+    let (production, connection) = connection_to("production").await?;
+    let mut row = checkout_off_in(&production).await?;
+    app.tick(WATCH).await?;
+    let before = payload_etag(&app, &connection).await;
+
+    let response = open_while(&app, &connection, async {
+        update!(row { enabled: true }).await?;
+        let outage = testing::take_the_database_down();
+        app.tick(WATCH).await?;
+        // The stream looks for its payload while there's no new one to have.
+        task::sleep(100.milliseconds()).await;
+        drop(outage);
+        app.tick(WATCH).await
+    })
+    .await?;
+
+    assert_eq!(etags(&response), [before, payload_etag(&app, &connection).await]);
 
     Ok(())
 }

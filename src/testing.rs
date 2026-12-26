@@ -1,14 +1,20 @@
 use std::fs::{File, OpenOptions};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::thread;
 use std::time::Duration;
 
 use laravel::Application;
+use laravel::cache;
 use laravel::config::database::Source;
+use laravel::db;
 use laravel::foundation::ApplicationBuilder;
 use laravel::str;
 use laravel::testing::MakesConsoleRequests;
+use laravel::time::ToSpan;
 use url::Url;
+
+use crate::listeners::sdk_payloads;
 
 /// Create a fresh application for tests, reading `.env.testing` or `.env` with the overrides below.
 pub fn create() -> Application {
@@ -126,4 +132,52 @@ pub async fn migrate_fresh(app: &Application) {
     assert!(ours, "only a concurrency test's database may be rebuilt");
 
     app.command("migrate:fresh --force").await.assert_successful();
+}
+
+/// Counts this application's reads of `table` from here on.
+pub fn count_reads_of(table: &str) -> Arc<AtomicUsize> {
+    let reads = Arc::new(AtomicUsize::new(0));
+    let counted = Arc::clone(&reads);
+    let from = format!("from \"{table}\"");
+    db::listen(move |query| {
+        let sql = query.sql.to_lowercase();
+        if sql.starts_with("select") && sql.contains(&from) {
+            counted.fetch_add(1, Ordering::Relaxed);
+        }
+    });
+
+    reads
+}
+
+/// Makes every call for the payload version fail, as they do while the cache is down.
+pub async fn take_the_cache_down() -> laravel::Result<()> {
+    cache::put(sdk_payloads::VERSION, "unreadable", 1.hour()).await
+}
+
+/// While it lives, queries fail.
+pub struct FailingQueries(Arc<AtomicBool>);
+
+pub fn take_the_database_down() -> FailingQueries {
+    fail_queries(|_| true)
+}
+
+/// Fails the queries whose SQL `fails` picks, until the returned guard drops.
+pub fn fail_queries(fails: impl Fn(&str) -> bool + Send + Sync + 'static) -> FailingQueries {
+    let failing = Arc::new(AtomicBool::new(true));
+    let still_failing = Arc::clone(&failing);
+    db::manager().before_executing(move |query| {
+        if still_failing.load(Ordering::Relaxed) && fails(&query.sql) {
+            return Err(laravel::Error::msg("the database is down"));
+        }
+
+        Ok(())
+    });
+
+    FailingQueries(failing)
+}
+
+impl Drop for FailingQueries {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::Relaxed);
+    }
 }

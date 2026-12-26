@@ -4,5 +4,6 @@ pub mod flag_definitions;
 pub mod open_streams;
 pub mod payloads;
 pub mod reader_usage;
+pub mod readers;
 pub mod revisions;
 pub mod webhooks;
