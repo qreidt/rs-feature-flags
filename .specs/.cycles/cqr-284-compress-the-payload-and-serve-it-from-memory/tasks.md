@@ -114,12 +114,42 @@ could stop after any of them.
     connection's counts are in and before the API key's are. The next flush leaves both hours at 2
     requests, and both last-used times at the later one. Without the transaction the connection's hour
     ends at 5.
-- [ ] **10. Measure the whole**
+- [x] **10. Measure the whole**
   - `node tests/load/run.mjs --only payloads,breaking-point,streams,publish-storm,outage`, at the large
     size.
   - Done when: every check passes, or the issue says what limits it, and CQR-285 has the numbers from
     before and after.
   - Commit: `docs(CQR-285): record the load tests`.
+  - Result, 2026-12-25: every check of the large run passes (`target/load/2026-12-26T01-03-45-459Z`).
+    "Before" is the run from that morning in the plan. The numbers are in CQR-285 too.
+
+    | | Before | After |
+    |---|---|---|
+    | 5,000 reads a second | p95 0.96 ms | p95 0.79 ms |
+    | CPU for those | App 1.30, PostgreSQL 0.36, Redis 0.19 | App 0.56, PostgreSQL 0.01, Redis 0.00 |
+    | With a publish every second | p95 388 ms, 46 of 59 publishes live | p95 0.35 ms, all 60 live |
+    | CPU for those | App 1.61, PostgreSQL 0.38, Redis 0.11 | App 0.54, PostgreSQL 0.06, Redis 0.00 |
+    | 5,000 streams, the last one told after | 0.95 s | 0.45 s |
+    | PostgreSQL stopped for 10 seconds | 1,982 of 136,606 reads failed, the slowest took 11.2 s | None of 198,001 failed, the slowest took 0.03 s |
+    | Redis stopped for 10 seconds | Not in the large run | None failed, the slowest took 0.02 s |
+    | `breaking-point` | 8,000 reads, 2,880 evaluations a second | 8,800 reads, 2,560 evaluations a second |
+
+    `breaking-point` hardly moved, because the load generator sets it now. At 9,600 reads a second the
+    app had a p95 of 0.45 ms and used 0.92 of its 2 CPUs, but k6 never sent 0.24% of the reads, and
+    0.1% is the limit. Before, the app's CPUs were full at 8,800. So I ran five rates for a minute
+    each, with a second client asking the same app every 5 ms:
+
+    | A second | p95 | Failed or never sent | App | Longest wait of the second client |
+    |---|---|---|---|---|
+    | 9,600 reads | 0.34 ms | 0.02% | 0.85 CPU | 11 ms |
+    | 12,800 reads | 0.38 ms | 0.03% | 1.09 CPU | 17 ms |
+    | 16,000 reads | 0.58 ms | 0.19% | 1.32 CPU | 22 ms |
+    | 20,000 reads | 6.8 ms | 0.12% | 1.55 CPU | 37 ms |
+    | 3,200 evaluations | 5.7 ms | 0.06%, refused with a 503 | 1.61 CPU | 30 ms |
+
+    One app holds 12,800 reads or 3,200 evaluations a second within the limits. At 16,000 and 20,000
+    reads the app answered every read it got, and only k6 fell short.
+
 - [ ] **11. Update `.specs/` to as-built (mandatory)**
   - The pages in the plan, with #75 to #85 recorded as merged.
   - Commit: `docs(CQR-285): record the as-built payload`.

@@ -54,6 +54,8 @@ Payload reads ask for gzip, as browsers and Node do. `payloads` and `publish-sto
 
 A request that the load generator couldn't start on time counts as failed. Without that, an app too slow for the load would look fast on the few requests it took.
 
+From about 9,600 payload reads a second on, k6 itself falls short now and then. `breaking-point` runs each rate for only 12 seconds, so it can stop there while the app still has CPU to spare. Look at the app's `series` in `usage`, or run the rate for a minute with `--only payloads --payloads 12800`.
+
 ## Results
 
 Each run writes `target/load/<time>/results.json`, with:
