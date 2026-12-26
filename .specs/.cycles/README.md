@@ -1120,7 +1120,7 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   [CQR-285](https://linear.app/cqr/issue/CQR-285), folder
   [cqr-284-compress-the-payload-and-serve-it-from-memory/](./cqr-284-compress-the-payload-and-serve-it-from-memory/).
   Compress the SDK payload, and answer reads from the server's memory instead of asking PostgreSQL and
-  Redis each time. **Status: in review** since 2026-12-25, branch
+  Redis each time. **Status: in review** as PR #87 since 2026-12-25, branch
   `feat/compress-the-payload-and-serve-it-from-memory`, cut from `main` at `b0776d2`. One round of two
   questions. With 1,000 flags the payload is 43 KB instead of 597 KB, one app holds 12,800 reads a
   second, and no read fails while PostgreSQL or Redis is stopped. A change now takes up to about a

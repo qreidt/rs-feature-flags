@@ -157,8 +157,11 @@ could stop after any of them.
     known gaps, and `product.md`, `roadmap.md` and the admin UI page say when a change reaches apps.
     The plan has its as-built deltas. #75 to #85 are recorded as merged. Tasks 3 and 7 said 1,288
     TypeScript tests, which counted the old worktrees too. This checkout has 497.
-- [ ] **12. Open the PR and update Linear**
+- [x] **12. Open the PR and update Linear**
   - Push the branch and open one PR against `main` for both issues.
   - Move CQR-284 and CQR-285 to In Review and link the PR. File the ticket for saved groups on their
     own URL.
   - Commit: `docs(CQR-285): hand off the cycle`.
+  - Result, 2026-12-25: opened [#87](https://github.com/qreidt/rs-feature-flags/pull/87) against
+    `main`. CQR-284 and CQR-285 are In Review with the PR linked. Saved groups on their own URL is
+    [CQR-286](https://linear.app/cqr/issue/CQR-286).

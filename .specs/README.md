@@ -203,10 +203,10 @@ describes what the service is meant to be, what is implemented, and what is plan
   moved from PostgreSQL to Redis, and each process keeps the finished payload in memory. With 1,000
   flags one app holds 6,400 to 8,000 payload reads a second instead of 300, and 2,400 to 2,880
   evaluations instead of 130
-- In review: the SDK payload compressed and served from memory, CQR-284 and CQR-285. With 1,000 flags
-  it's 43 KB instead of 597 KB. A read runs no query and no Redis call, so apps keep getting their
-  flags while PostgreSQL or Redis is down, and one app holds 12,800 reads a second. A change reaches
-  every server within about a second
+- In review, as PR #87: the SDK payload compressed and served from memory, CQR-284 and CQR-285. With
+  1,000 flags it's 43 KB instead of 597 KB. A read runs no query and no Redis call, so apps keep
+  getting their flags while PostgreSQL or Redis is down, and one app holds 12,800 reads a second. A
+  change reaches every server within about a second
 - Not implemented yet: the other 5 roadmap features
 - Build status, 2026-12-25, on the branch of CQR-284 and CQR-285: `npm run types:check`,
   `npm run check`, `npm test` (497 tests), `npm run build`, `cargo fmt --check`,
