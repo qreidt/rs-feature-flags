@@ -1120,9 +1120,17 @@ The other files under `.specs/` are the canonical current-state docs, indexed in
   [CQR-285](https://linear.app/cqr/issue/CQR-285), folder
   [cqr-284-compress-the-payload-and-serve-it-from-memory/](./cqr-284-compress-the-payload-and-serve-it-from-memory/).
   Compress the SDK payload, and answer reads from the server's memory instead of asking PostgreSQL and
-  Redis each time. **Status: in review** as PR #87 since 2026-12-25, branch
+  Redis each time. **Status: implemented** and merged into `main` as PR #87 on 2026-12-25, branch
   `feat/compress-the-payload-and-serve-it-from-memory`, cut from `main` at `b0776d2`. One round of two
   questions. With 1,000 flags the payload is 43 KB instead of 597 KB, one app holds 12,800 reads a
   second, and no read fails while PostgreSQL or Redis is stopped. A change now takes up to about a
   second to reach apps. Saved groups on their own URL became CQR-286. 23 tests are new. Tasks and
   results in [tasks.md](./cqr-284-compress-the-payload-and-serve-it-from-memory/tasks.md).
+- [CQR-286](https://linear.app/cqr/issue/CQR-286), folder
+  [cqr-286-leave-out-saved-groups-an-app-already-has/](./cqr-286-leave-out-saved-groups-an-app-already-has/).
+  Leave saved groups out of the payload for an app that already has them. **Status: in review** as
+  PR #88 since 2026-12-26, branch `feat/leave-out-saved-groups-an-app-already-has`, cut from `main` at `bb97680`. One round,
+  before the cycle: one request, not a URL for the groups. With 10,000 UUIDs in a group, an app
+  downloads 15 KB after a change to a flag instead of 225 KB. SDK 0.4.0 does this, and older ones get
+  everything as before. Ten tests are new. Tasks and results in
+  [tasks.md](./cqr-286-leave-out-saved-groups-an-app-already-has/tasks.md).

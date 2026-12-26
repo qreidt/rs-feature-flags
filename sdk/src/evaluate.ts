@@ -52,7 +52,12 @@ export type SavedGroups = Record<string, SavedGroup>;
 export type Payload = {
     environment: string;
     features: Record<string, FlagDefinition>;
-    /** Only the groups the features' rules name. Missing, from an older server, reads as none. */
+    /** Changes when the groups do. Missing from an older server. */
+    groups_version?: string;
+    /**
+     * Only the groups the features' rules name. Left out for a client that has them, which `groups_version` tells.
+     * Without that either, from an older server, there are none.
+     */
     saved_groups?: SavedGroups;
 };
 

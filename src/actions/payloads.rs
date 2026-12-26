@@ -1,4 +1,4 @@
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::io::{Read, Write};
 use std::mem;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -14,13 +14,14 @@ use laravel::container::singleton;
 use laravel::prelude::*;
 use laravel::task;
 use laravel::time::Timestamp;
+use serde::Serialize;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use tokio::sync::OnceCell;
 
 use crate::actions::flag_definitions;
 use crate::actions::readers::Scope;
-use crate::evaluation::Payload;
+use crate::evaluation::{FlagDefinition, Payload, SavedGroups};
 use crate::listeners::sdk_payloads::{self, PayloadWatch, Reading};
 use crate::models::Environment;
 
@@ -28,34 +29,87 @@ use crate::models::Environment;
 pub struct ServedPayload {
     /// What the JSON says, for evaluations.
     pub payload: Payload,
-    pub json: Bytes,
-    /// The same JSON, compressed.
-    pub gzip: Bytes,
-    /// Weak, because the plain and the compressed copy share it.
+    full: Body,
+    without_groups: Body,
+    /// Of the full payload. Weak, because every copy shares it.
     pub etag: String,
 }
 
-impl ServedPayload {
-    fn new(payload: Payload, json: Vec<u8>, gzip: Vec<u8>) -> Self {
-        Self {
-            payload,
-            etag: format!("W/\"{}\"", hex::encode(&Sha256::digest(&json)[..16])),
-            json: json.into(),
-            gzip: gzip.into(),
-        }
-    }
+/// The same JSON twice.
+pub struct Body {
+    pub json: Bytes,
+    pub gzip: Bytes,
+}
 
-    fn write(payload: Payload) -> laravel::Result<Self> {
-        let json = serde_json::to_vec(&payload)?;
+impl Body {
+    fn write(content: &impl Serialize) -> laravel::Result<Self> {
+        let json = serde_json::to_vec(content)?;
         let mut gzip = GzEncoder::new(Vec::new(), Compression::default());
         gzip.write_all(&json)?;
 
-        Ok(Self::new(payload, json, gzip.finish()?))
+        Ok(Self {
+            json: json.into(),
+            gzip: gzip.finish()?.into(),
+        })
+    }
+}
+
+/// A `Payload` for an app that has its groups already. A payload that needs none has empty `saved_groups` instead.
+#[derive(Serialize)]
+struct WithoutGroups<'a> {
+    environment: &'a str,
+    features: &'a BTreeMap<String, FlagDefinition>,
+    groups_version: &'a str,
+}
+
+fn fingerprint(json: &[u8]) -> String {
+    hex::encode(&Sha256::digest(json)[..16])
+}
+
+impl ServedPayload {
+    fn new(payload: Payload, full: Body) -> laravel::Result<Self> {
+        let without_groups = Body::write(&WithoutGroups {
+            environment: &payload.environment,
+            features: &payload.features,
+            groups_version: &payload.groups_version,
+        })?;
+
+        Ok(Self {
+            etag: format!("W/\"{}\"", fingerprint(&full.json)),
+            payload,
+            full,
+            without_groups,
+        })
+    }
+
+    fn write(
+        environment: String,
+        features: BTreeMap<String, FlagDefinition>,
+        saved_groups: SavedGroups,
+    ) -> laravel::Result<Self> {
+        let payload = Payload {
+            environment,
+            features,
+            groups_version: fingerprint(&serde_json::to_vec(&saved_groups)?),
+            saved_groups,
+        };
+        let full = Body::write(&payload)?;
+
+        Self::new(payload, full)
+    }
+
+    /// What to send an app that has the groups of this version. Any other version, or none, gets everything.
+    pub fn body(&self, groups_version: Option<&str>) -> &Body {
+        if groups_version == Some(self.payload.groups_version.as_str()) {
+            &self.without_groups
+        } else {
+            &self.full
+        }
     }
 
     /// The cache holds JSON, so the compressed copy goes there as text.
     fn pack(&self) -> String {
-        BASE64.encode(&self.gzip)
+        BASE64.encode(&self.full.gzip)
     }
 
     /// Takes any JSON. A type that the cache fails to read would pass for an outage.
@@ -64,7 +118,13 @@ impl ServedPayload {
         let mut json = Vec::new();
         GzDecoder::new(gzip.as_slice()).read_to_end(&mut json)?;
 
-        Ok(Self::new(serde_json::from_slice(&json)?, json, gzip))
+        let payload = serde_json::from_slice(&json)?;
+        let full = Body {
+            json: json.into(),
+            gzip: gzip.into(),
+        };
+
+        Self::new(payload, full)
     }
 }
 
@@ -74,7 +134,7 @@ impl ServedPayload {
 pub fn shared_key(version: i64, (environment_id, project_id): Scope) -> String {
     let project = project_id.map_or_else(|| "all".to_owned(), |id| id.to_string());
 
-    format!("sdk:payload:{version}:{environment_id}:{project}")
+    format!("sdk:payload:v2:{version}:{environment_id}:{project}")
 }
 
 /// A payload being built. Readers that need it at once share the build, and its error when it fails, so none waits to
@@ -272,19 +332,15 @@ async fn obtain(reading: Reading, scope: Scope) -> laravel::Result<ServedPayload
 }
 
 async fn build((environment_id, project_id): Scope) -> laravel::Result<ServedPayload> {
-    let payload = task::timeout(10.seconds(), async {
+    let (environment, features, saved_groups) = task::timeout(10.seconds(), async {
         let environment = Environment::find_or_fail(environment_id).await?;
         let features = flag_definitions::for_environment(&environment, project_id).await?;
         let saved_groups = flag_definitions::saved_groups(features.values()).await?;
 
-        Ok::<_, laravel::Error>(Payload {
-            environment: environment.key,
-            features,
-            saved_groups,
-        })
+        Ok::<_, laravel::Error>((environment.key, features, saved_groups))
     })
     .await??;
 
     // Compressing a large payload takes milliseconds, which would hold up this thread's requests...
-    task::spawn_blocking(|| ServedPayload::write(payload)).await?
+    task::spawn_blocking(|| ServedPayload::write(environment, features, saved_groups)).await?
 }

@@ -946,8 +946,18 @@ async fn an_instance_takes_the_payload_another_one_built(app: Application) -> la
     let mut held = db::begin().await?;
     db::query!(held, "LOCK TABLE flags").statement().await?;
     other.tick(WATCH).await?;
-    for encoding in ["identity", "gzip"] {
-        let read = |instance| read(instance, &connection).header("accept-encoding", encoding);
+    let groups = read(&app, &connection).await.json()["groups_version"]
+        .as_str()
+        .expect("a version")
+        .to_owned();
+    for (encoding, query) in [
+        ("identity", String::new()),
+        ("gzip", String::new()),
+        ("identity", format!("?groups={groups}")),
+        ("gzip", format!("?groups={groups}")),
+    ] {
+        let url = format!("/api/sdk/{}{query}", connection.client_key);
+        let read = |instance: &Application| instance.get(&url).header("accept-encoding", encoding);
         let (built, taken) = (read(&app).await, read(&other).await);
         assert_eq!(taken.header("etag"), built.header("etag"));
         assert_eq!(taken.bytes(), built.bytes());
