@@ -1,4 +1,5 @@
 use std::iter;
+use std::sync::atomic::Ordering;
 
 use app::evaluation::{Payload, bucket, evaluate};
 use app::http::middleware::EvaluationSlots;
@@ -7,6 +8,7 @@ use app::models::{
     TargetingRule, User, ValueType,
 };
 use app::seeders;
+use app::testing;
 use laravel::db::Json;
 use laravel::model::{create, update};
 use laravel::testing::prelude::*;
@@ -464,6 +466,24 @@ async fn evaluations_come_from_the_payload_in_memory(app: Application) -> larave
         .await
         .assert_ok()
         .assert_json_path("features", json!({ "seen": off, "unseen": off }));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_tick_has_every_keys_payload_ready(app: Application) -> laravel::Result<()> {
+    let production = create!(Environment::factory() { key: "production" }).await?;
+    let web = Project::factory().create().await?;
+    let (_, unscoped) = ApiKey::issue(&production, None, "Checkout service").await?;
+    let (_, scoped) = ApiKey::issue(&production, Some(&web), "Checkout service").await?;
+    app.tick("watch-sdk-payloads").await?;
+
+    let builds = testing::count_reads_of("flags");
+    for secret in [unscoped, scoped] {
+        app.post(EVALUATIONS).token(&secret).json(json!({})).await.assert_ok();
+    }
+
+    assert_eq!(builds.load(Ordering::Relaxed), 0);
 
     Ok(())
 }

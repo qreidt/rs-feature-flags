@@ -68,7 +68,7 @@ could stop after any of them.
     second, and an outage of any length is reported once. A deleted key is a 404 at once on the server
     that deleted it, and on the second one after its next tick. A stream opened before a server's
     first list outlasts the outage.
-- [ ] **6. Prepare payloads in the tick**
+- [x] **6. Prepare payloads in the tick**
   - Each run brings the payload of every environment and project in use up to Redis' version, then
     wakes the streams. It drops payloads nobody uses any more. A build gets 10 seconds.
   - The finished payload stays until the new one is ready, also when a build fails.
@@ -77,6 +77,11 @@ could stop after any of them.
   - Done when: the first read after a change and a tick builds nothing, three changes between two ticks
     end in one build, and a change nobody announced reaches a second server.
   - Commit: `feat(CQR-285): prepare payloads in the tick`.
+  - Result, 2026-12-25: 589 tests pass, 5 of them new. Three changes between two ticks end in one
+    build, and the next read builds nothing, for client keys and for API keys. The old payload
+    outlasts failed builds, which are reported once. A payload nobody reads any more leaves memory at
+    the next tick. A change nobody announced reaches a second server, whose own payload wasn't due
+    yet.
 - [ ] **7. Answer reads from memory**
   - Payload reads, streams and evaluations take the payload in memory without asking for the version. A
     request with `Cache-Control: no-cache` or `max-age=0` still asks.

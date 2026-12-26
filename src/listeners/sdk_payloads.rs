@@ -12,6 +12,7 @@ use laravel::str;
 use laravel::task;
 use tokio::sync::watch;
 
+use crate::actions::payloads::Payloads;
 use crate::actions::readers::Readers;
 use crate::models::{Environment, Flag, FlagEnvironment, SavedGroup, SdkConnection, TargetingRule};
 
@@ -32,9 +33,9 @@ pub async fn version() -> laravel::Result<i64> {
     Ok(cache::get(VERSION).await?.unwrap_or(start))
 }
 
-/// Every environment's payload is rebuilt on its next request. A missing counter can stay missing,
-/// since that request starts it at a new number. The change is already saved, so a cache that's
-/// down doesn't fail it. The tick that finds the cache back bumps for it.
+/// Every process rebuilds its payloads in its next tick. A missing counter can stay missing, since
+/// that tick starts it at a new number. The change is already saved, so a cache that's down doesn't
+/// fail it. The tick that finds the cache back bumps for it.
 pub async fn bump() -> laravel::Result<()> {
     let watch = laravel::resolve::<PayloadWatch>().await?;
     watch.answer(cache::increment(VERSION, 1)).await;
@@ -60,6 +61,14 @@ impl Reading {
         };
 
         Ok(Self { version, asked })
+    }
+
+    /// Whether a payload from this reading has every change that was live at the other. A later
+    /// reading's does, whatever the versions. Otherwise readers with the versions from before and
+    /// after a publish would keep replacing each other's builds. While the cache is down nobody
+    /// knows the version, and any payload will do.
+    pub fn covers(self, other: Self) -> bool {
+        other.version.is_none() || self.version == other.version || self.asked > other.asked
     }
 }
 
@@ -169,13 +178,21 @@ async fn payload_watch() -> laravel::Result<PayloadWatch> {
     })
 }
 
-/// The `watch-sdk-payloads` tick. It wakes the streams on every run, changed or not, so each also
-/// checks its age and its connection once a second.
-pub async fn watch(payloads: Inject<PayloadWatch>, readers: Inject<Readers>) -> laravel::Result<()> {
-    payloads.look_for_the_cache().await?;
+/// The `watch-sdk-payloads` tick. It has a change's payloads ready before the streams tell of it. It
+/// wakes them on every run, changed or not, so each also checks its age and its connection once a
+/// second.
+pub async fn watch(
+    watch: Inject<PayloadWatch>,
+    readers: Inject<Readers>,
+    payloads: Inject<Payloads>,
+) -> laravel::Result<()> {
+    watch.look_for_the_cache().await?;
     let reading = Reading::take().await?;
     readers.refresh().await;
-    payloads.sender.send_replace(reading);
+    if let Some(scopes) = readers.scopes() {
+        payloads.prepare(reading, scopes).await?;
+    }
+    watch.sender.send_replace(reading);
 
     Ok(())
 }

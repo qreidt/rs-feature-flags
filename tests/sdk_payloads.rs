@@ -456,14 +456,54 @@ async fn a_second_request_comes_from_memory(app: Application) -> laravel::Result
 #[laravel::test]
 async fn a_payload_stays_in_memory_for_an_hour(app: Application) -> laravel::Result<()> {
     let (_, connection) = connection_to("production").await?;
-    assert!(flag_keys(payload(&app, &connection).await?).is_empty());
+    app.tick(WATCH).await?;
     unannounced("checkout").await?;
 
     app.travel(59.minutes());
+    app.tick(WATCH).await?;
     assert!(flag_keys(payload(&app, &connection).await?).is_empty());
 
     app.travel(2.minutes());
+    app.tick(WATCH).await?;
     assert_eq!(flag_keys(payload(&app, &connection).await?), ["checkout"]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn changes_between_two_ticks_are_built_once_before_anyone_reads(app: Application) -> laravel::Result<()> {
+    let (_, connection) = connection_to("production").await?;
+    app.tick(WATCH).await?;
+    for key in ["banner", "checkout", "search"] {
+        create!(Flag::factory() { key }).await?;
+    }
+
+    let builds = testing::count_reads_of("flags");
+    app.tick(WATCH).await?;
+    app.tick(WATCH).await?;
+    assert_eq!(
+        flag_keys(payload(&app, &connection).await?),
+        ["banner", "checkout", "search"]
+    );
+
+    assert_eq!(builds.load(Ordering::Relaxed), 1);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_payload_nobody_reads_any_more_leaves_memory(app: Application) -> laravel::Result<()> {
+    let (production, connection) = connection_to("production").await?;
+    app.tick(WATCH).await?;
+    let payloads = laravel::resolve::<Payloads>().await?;
+    let kept = Arc::downgrade(&payloads.current(production.id, None).await?);
+
+    app.tick(WATCH).await?;
+    assert!(kept.upgrade().is_some());
+    connection.delete().await?;
+    app.tick(WATCH).await?;
+
+    assert!(kept.upgrade().is_none());
 
     Ok(())
 }
@@ -619,6 +659,36 @@ async fn known_keys_outlast_a_database_outage_that_is_reported_once(app: Applica
         app.get(endpoint(&connection)).await.assert_ok();
         assert_eq!(reports.0.lock().expect("no test panicked").len(), outages);
 
+        drop(outage);
+        app.tick(WATCH).await?;
+    }
+
+    Ok(())
+}
+
+#[laravel::test(app = keeping_reports)]
+async fn a_payload_outlasts_failed_builds_that_are_reported_once(app: Application) -> laravel::Result<()> {
+    let (production, _) = connection_to("production").await?;
+    let (payloads, reports) = (
+        laravel::resolve::<Payloads>().await?,
+        laravel::resolve::<Reports>().await?,
+    );
+    app.tick(WATCH).await?;
+    let before = payloads.current(production.id, None).await?;
+
+    for outages in 1..=2 {
+        sdk_payloads::bump().await?;
+        let outage = testing::take_the_database_down();
+        app.tick(WATCH).await?;
+        app.tick(WATCH).await?;
+        // The keys couldn't be read either, and that's a report of its own.
+        assert_eq!(reports.0.lock().expect("no test panicked").len(), 2 * outages);
+
+        let any = Reading {
+            version: None,
+            asked: Instant::now(),
+        };
+        assert_eq!(payloads.as_of(any, production.id, None).await?.etag, before.etag);
         drop(outage);
         app.tick(WATCH).await?;
     }

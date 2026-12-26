@@ -14,7 +14,7 @@ use app::jobs::DeliverWebhook;
 use app::listeners::sdk_payloads::PayloadWatch;
 use app::models::{
     AuditEvent, Environment, Flag, FlagEnvironment, FlagRevision, Invitation, ReaderUsage, RevisionStatus, Role,
-    SdkConnection, TargetingRule, User, Webhook,
+    SdkConnection, TargetingRule, User, ValueType, Webhook,
 };
 use app::testing;
 use laravel::db::{self, Transaction};
@@ -861,6 +861,36 @@ async fn known_keys_need_no_answer_from_the_database(app: Application) -> larave
     assert!(asked.elapsed() < Duration::from_secs(3), "the tick waits for a second");
     read(&app, &connection).await.assert_ok();
     held.commit().await?;
+
+    Ok(())
+}
+
+/// A server that stops right after its commit announces nothing. The first one to build its payload again finds the
+/// change, an hour later at most.
+#[laravel::test(app = concurrent)]
+async fn a_change_nobody_announced_reaches_every_instance(app: Application) -> laravel::Result<()> {
+    testing::migrate_fresh(&app).await;
+    let other = testing::another_instance(&app).await;
+    let (connection, ..) = staging_reader(&checkout().await?).await?;
+    for instance in [&app, &other] {
+        instance.tick(WATCH).await?;
+    }
+    create!(Flag {
+        key: "unannounced",
+        value_type: ValueType::Boolean,
+        default_value: json!(false)
+    })
+    .quietly()
+    .await?;
+
+    app.travel(61.minutes());
+    for instance in [&app, &other] {
+        instance.tick(WATCH).await?;
+        read(instance, &connection)
+            .await
+            .assert_ok()
+            .assert_json_path("features.unannounced.key", "unannounced");
+    }
 
     Ok(())
 }
