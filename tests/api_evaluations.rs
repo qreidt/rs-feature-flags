@@ -5,7 +5,7 @@ use app::evaluation::{Payload, bucket, evaluate};
 use app::http::middleware::EvaluationSlots;
 use app::models::{
     ApiKey, Condition, Environment, Flag, FlagEnvironment, Operator, Project, ReaderUsage, SavedGroup, SdkConnection,
-    TargetingRule, User, ValueType,
+    TargetingRule, User,
 };
 use app::seeders;
 use app::testing;
@@ -16,6 +16,8 @@ use laravel::time::Timestamp;
 use serde_json::{Map, Value, json};
 
 const EVALUATIONS: &str = "/api/evaluations";
+
+const WATCH: &str = "watch-sdk-payloads";
 
 async fn environment(key: &str) -> laravel::Result<Environment> {
     Environment::query()
@@ -436,6 +438,7 @@ async fn a_group_rule_answers_as_the_payload_does(app: Application) -> laravel::
         ids: Json(vec!["u_1".to_owned(), "u_9".to_owned()])
     })
     .await?;
+    app.tick(WATCH).await?;
 
     assert_eq!(answer("u_9").await, in_group);
     assert_eq!(from_payload("u_9").await, in_group);
@@ -451,36 +454,35 @@ async fn evaluations_come_from_the_payload_in_memory(app: Application) -> larave
     let evaluate = || app.post(EVALUATIONS).token(&secret).json(json!({}));
     evaluate().await.assert_ok().assert_json_path("features", json!({}));
 
-    // Without the event that moves the payload's version.
-    create!(Flag {
-        key: "unseen",
-        value_type: ValueType::Boolean,
-        default_value: json!(false),
-    })
-    .quietly()
-    .await?;
+    create!(Flag::factory() { key: "checkout" }).await?;
     evaluate().await.assert_ok().assert_json_path("features", json!({}));
 
-    create!(Flag::factory() { key: "seen" }).await?;
+    app.tick(WATCH).await?;
     evaluate()
         .await
         .assert_ok()
-        .assert_json_path("features", json!({ "seen": off, "unseen": off }));
+        .assert_json_path("features", json!({ "checkout": off }));
 
     Ok(())
 }
 
 #[laravel::test]
-async fn the_tick_has_every_keys_payload_ready(app: Application) -> laravel::Result<()> {
+async fn an_evaluation_builds_nothing_and_leaves_the_cache_alone(app: Application) -> laravel::Result<()> {
     let production = create!(Environment::factory() { key: "production" }).await?;
     let web = Project::factory().create().await?;
     let (_, unscoped) = ApiKey::issue(&production, None, "Checkout service").await?;
     let (_, scoped) = ApiKey::issue(&production, Some(&web), "Checkout service").await?;
-    app.tick("watch-sdk-payloads").await?;
+    app.tick(WATCH).await?;
 
     let builds = testing::count_reads_of("flags");
+    testing::take_the_cache_down().await?;
     for secret in [unscoped, scoped] {
-        app.post(EVALUATIONS).token(&secret).json(json!({})).await.assert_ok();
+        app.post(EVALUATIONS)
+            .token(&secret)
+            .json(json!({}))
+            .await
+            .assert_ok()
+            .assert_nothing_reported();
     }
 
     assert_eq!(builds.load(Ordering::Relaxed), 0);

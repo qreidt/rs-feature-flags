@@ -13,9 +13,12 @@ pub async fn show(
 ) -> laravel::Result<Response> {
     let connection = readers.connection(&client_key).await?;
     ReaderId::SdkConnection(connection.id).name();
-    let payload = payloads
-        .current(connection.environment_id, connection.project_id)
-        .await?;
+    let (environment_id, project_id) = (connection.environment_id, connection.project_id);
+    let payload = if request.header("cache-control").is_some_and(refuses_stored) {
+        payloads.current(environment_id, project_id).await?
+    } else {
+        payloads.ready(environment_id, project_id).await?
+    };
 
     let held = request
         .header("if-none-match")
@@ -34,6 +37,15 @@ pub async fn show(
         .with_header("etag", &payload.etag)
         .with_header("vary", "accept-encoding")
         .with_header("cache-control", "public, max-age=30"))
+}
+
+/// Whether a `Cache-Control` value refuses a stored answer. The SDK's does when a stream has told it of a change, which
+/// this process may not have noticed yet.
+fn refuses_stored(directives: &str) -> bool {
+    directives
+        .to_ascii_lowercase()
+        .split(',')
+        .any(|each| matches!(each.trim(), "no-cache" | "max-age=0"))
 }
 
 /// Whether an `If-None-Match` value names the ETag, with or without the `W/` that marks it weak.

@@ -82,7 +82,7 @@ could stop after any of them.
     outlasts failed builds, which are reported once. A payload nobody reads any more leaves memory at
     the next tick. A change nobody announced reaches a second server, whose own payload wasn't due
     yet.
-- [ ] **7. Answer reads from memory**
+- [x] **7. Answer reads from memory**
   - Payload reads, streams and evaluations take the payload in memory without asking for the version. A
     request with `Cache-Control: no-cache` or `max-age=0` still asks.
   - Tests that write and then read run the tick in between.
@@ -91,6 +91,11 @@ could stop after any of them.
   - Done when: a read from memory runs no query and no cache call, a read gets the old payload while
     `flags` is locked, and a refresh gets the new one from a second server that hasn't ticked.
   - Commit: `feat(CQR-285): answer reads from memory`.
+  - Result, 2026-12-25: 593 tests pass in Rust and 1,288 in TypeScript, 5 of them new. A read is
+    answered while every query and every cache call fails, and it reports nothing, so it asks for
+    neither. While `flags` is locked a read gets the old payload. A refresh gets the new one from a
+    second server that hasn't ticked, and 100 refreshes at once share one build. A stream outlasts a
+    failed build, which used to end it.
 - [ ] **8. Share finished payloads through Redis**
   - A build stores its gzip copy under its version, environment and project for a minute. A server
     without that version looks there before it builds.

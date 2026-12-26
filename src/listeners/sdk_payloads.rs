@@ -72,10 +72,10 @@ impl Reading {
     }
 }
 
-/// Wakes this process's open payload streams. One tick reads the version for every stream, instead
+/// Wakes this process's open payload streams. One tick looks for changes for every stream, instead
 /// of each stream polling on its own.
 pub struct PayloadWatch {
-    sender: watch::Sender<Reading>,
+    sender: watch::Sender<()>,
     /// Set by the first call the cache fails, so that readers stop waiting for it, and cleared by
     /// the tick that finds it back.
     cache_is_down: AtomicBool,
@@ -85,7 +85,7 @@ pub struct PayloadWatch {
 }
 
 impl PayloadWatch {
-    pub fn subscribe(&self) -> watch::Receiver<Reading> {
+    pub fn subscribe(&self) -> watch::Receiver<()> {
         self.sender.subscribe()
     }
 
@@ -167,11 +167,7 @@ fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 #[singleton]
 async fn payload_watch() -> laravel::Result<PayloadWatch> {
     Ok(PayloadWatch {
-        // Streams wait for the first tick, so none sees this one.
-        sender: watch::Sender::new(Reading {
-            version: None,
-            asked: Instant::now(),
-        }),
+        sender: watch::Sender::new(()),
         cache_is_down: AtomicBool::new(false),
         process: str::random(16),
         open: Arc::default(),
@@ -192,7 +188,7 @@ pub async fn watch(
     if let Some(scopes) = readers.scopes() {
         payloads.prepare(reading, scopes).await?;
     }
-    watch.sender.send_replace(reading);
+    watch.sender.send_replace(());
 
     Ok(())
 }

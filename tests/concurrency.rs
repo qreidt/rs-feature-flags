@@ -727,6 +727,9 @@ async fn admins_demoting_each_other_leave_an_admin(app: Application) -> laravel:
 
 const WATCH: &str = "watch-sdk-payloads";
 
+/// Whether a payload has the flag on.
+const ENABLED: &str = "features.checkout-redesign.enabled";
+
 /// An SDK connection to `staging`, where the flag is on with one rule.
 async fn staging_reader(flag: &Flag) -> laravel::Result<(SdkConnection, FlagEnvironment, TargetingRule)> {
     let staging = Environment::query()
@@ -759,20 +762,31 @@ async fn readers_on_two_instances_only_see_published_payloads(app: Application) 
     let (connection, _, rule) = staging_reader(&flag).await?;
 
     let done = Arc::new(AtomicBool::new(false));
-    let readers: Vec<_> = [&app, &other, &app, &other, &app, &other]
-        .into_iter()
-        .map(|instance| {
-            let (instance, connection, done) = (instance.clone(), connection.clone(), Arc::clone(&done));
-            task::spawn(async move {
-                let mut seen = BTreeSet::new();
-                while !done.load(Ordering::Relaxed) {
-                    seen.insert(served(&instance, &connection).await);
-                }
+    let ticking = [&app, &other].map(|instance| {
+        let (instance, done) = (instance.clone(), Arc::clone(&done));
+        task::spawn(async move {
+            while !done.load(Ordering::Relaxed) {
+                instance.tick(WATCH).await?;
+                task::sleep(10.milliseconds()).await;
+            }
 
-                (seen, served(&instance, &connection).await)
-            })
+            // The last publish may have come after the last tick.
+            instance.tick(WATCH).await
         })
-        .collect();
+    });
+    let readers = [&app, &other, &app, &other, &app, &other].map(|instance| {
+        let (instance, connection, done) = (instance.clone(), connection.clone(), Arc::clone(&done));
+        task::spawn(async move {
+            let mut seen = BTreeSet::new();
+            while !done.load(Ordering::Relaxed) {
+                seen.insert(served(&instance, &connection).await);
+                // A read from memory waits for nothing, so without this nobody else would get to run.
+                task::sleep(1.milliseconds()).await;
+            }
+
+            seen
+        })
+    });
 
     for n in 1..=20 {
         let value = format!("v{n}");
@@ -791,12 +805,20 @@ async fn readers_on_two_instances_only_see_published_payloads(app: Application) 
     done.store(true, Ordering::Relaxed);
 
     for reader in readers {
-        let (seen, last) = reader.await?;
+        let seen = reader.await?;
         assert!(seen.len() > 1, "the reader ran while the publishes did");
         for (default_value, rule_value) in &seen {
             assert_eq!(default_value, rule_value, "a payload mixes two revisions");
         }
-        assert_eq!(last, ("v20".to_owned(), "v20".to_owned()));
+    }
+    for last in ticking {
+        last.await??;
+    }
+    for instance in [&app, &other] {
+        assert_eq!(
+            served(instance, &connection).await,
+            ("v20".to_owned(), "v20".to_owned())
+        );
     }
 
     Ok(())
@@ -804,6 +826,50 @@ async fn readers_on_two_instances_only_see_published_payloads(app: Application) 
 
 fn read(instance: &Application, connection: &SdkConnection) -> TestRequest {
     instance.get(format!("/api/sdk/{}", connection.client_key))
+}
+
+/// What the SDK sends once a stream has told it of a change.
+fn refresh(instance: &Application, connection: &SdkConnection) -> TestRequest {
+    read(instance, connection).header("cache-control", "max-age=0")
+}
+
+#[laravel::test(app = concurrent)]
+async fn the_old_payload_is_served_while_the_new_one_is_built(app: Application) -> laravel::Result<()> {
+    testing::migrate_fresh(&app).await;
+    let (connection, mut row, _) = staging_reader(&checkout().await?).await?;
+    app.tick(WATCH).await?;
+    update!(row { enabled: false }).await?;
+
+    let mut held = db::begin().await?;
+    db::query!(held, "LOCK TABLE flags").statement().await?;
+    let ticking = {
+        let app = app.clone();
+        task::spawn(async move { app.tick(WATCH).await })
+    };
+    waiting(&mut held, 1).await?;
+    read(&app, &connection).await.assert_json_path(ENABLED, true);
+    held.commit().await?;
+    ticking.await??;
+
+    read(&app, &connection).await.assert_json_path(ENABLED, false);
+
+    Ok(())
+}
+
+/// A stream may hear of a change from one server, and its app then reads from another.
+#[laravel::test(app = concurrent)]
+async fn a_refresh_is_up_to_date_on_an_instance_that_has_not_ticked(app: Application) -> laravel::Result<()> {
+    testing::migrate_fresh(&app).await;
+    let other = testing::another_instance(&app).await;
+    let (connection, mut row, _) = staging_reader(&checkout().await?).await?;
+    other.tick(WATCH).await?;
+
+    update!(row { enabled: false }).await?;
+
+    read(&other, &connection).await.assert_json_path(ENABLED, true);
+    refresh(&other, &connection).await.assert_json_path(ENABLED, false);
+
+    Ok(())
 }
 
 #[laravel::test(app = concurrent)]
@@ -896,21 +962,22 @@ async fn a_change_nobody_announced_reaches_every_instance(app: Application) -> l
 }
 
 #[laravel::test(app = concurrent)]
-async fn readers_arriving_after_a_publish_share_one_build(app: Application) -> laravel::Result<()> {
+async fn refreshes_arriving_after_a_publish_share_one_build(app: Application) -> laravel::Result<()> {
     testing::migrate_fresh(&app).await;
     let editor = User::factory().editor().create().await?;
     let flag = checkout().await?;
     let (connection, ..) = staging_reader(&flag).await?;
+    app.tick(WATCH).await?;
     switch(&app, &editor, "production", true).await.assert_redirect_to(FLAG);
     let admin = User::factory().create().await?;
     publish(&app, &admin, 2).await.assert_redirect_to(FLAG);
 
     let builds = testing::count_reads_of("flags");
-    let sent = send((0..100).map(|_| app.get(format!("/api/sdk/{}", connection.client_key))));
+    let sent = send((0..100).map(|_| refresh(&app, &connection)));
     assert_eq!(statuses(&responses(sent).await?), [200; 100]);
 
     let builds = builds.load(Ordering::Relaxed);
-    assert_eq!(builds, 1, "100 readers built the payload {builds} times");
+    assert_eq!(builds, 1, "100 refreshes built the payload {builds} times");
 
     Ok(())
 }

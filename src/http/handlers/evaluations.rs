@@ -32,7 +32,7 @@ pub async fn store(
     Valid(input): Valid<EvaluateFlags>,
 ) -> laravel::Result<Json<Evaluations>> {
     ReaderId::ApiKey(key.id).name();
-    let served = payloads.current(key.environment_id, key.project_id).await?;
+    let served = payloads.ready(key.environment_id, key.project_id).await?;
     let payload = &served.payload;
     let attributes = input.attributes.unwrap_or_default();
 

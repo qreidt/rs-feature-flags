@@ -16,6 +16,7 @@ use flate2::read::GzDecoder;
 use laravel::cache;
 use laravel::db::{self, Json};
 use laravel::model::{create, update};
+use laravel::testing::TestRequest;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::{Map, Value, json};
@@ -50,6 +51,8 @@ async fn connection_to(key: &str) -> laravel::Result<(Environment, SdkConnection
 
     Ok((environment, connection))
 }
+
+const WATCH: &str = "watch-sdk-payloads";
 
 fn endpoint(connection: &SdkConnection) -> String {
     format!("/api/sdk/{}", connection.client_key)
@@ -431,24 +434,41 @@ async fn unannounced(key: &str) -> laravel::Result<()> {
 }
 
 #[laravel::test]
-async fn a_second_request_comes_from_memory(app: Application) -> laravel::Result<()> {
-    let (production, connection) = connection_to("production").await?;
+async fn a_read_needs_neither_the_database_nor_the_cache(app: Application) -> laravel::Result<()> {
+    let (_, connection) = connection_to("production").await?;
     create!(Flag::factory() { key: "checkout" }).await?;
-    app.get(endpoint(&connection)).await.assert_ok();
+    app.tick(WATCH).await?;
 
-    unannounced("unseen").await?;
+    let _outage = testing::take_the_database_down();
+    testing::take_the_cache_down().await?;
 
     app.get(endpoint(&connection))
         .await
         .assert_ok()
         .assert_json_path("features.checkout.key", "checkout")
-        .assert_json_missing_path("features.unseen");
-    let payloads = laravel::resolve::<Payloads>().await?;
-    let (first, second) = (
-        payloads.current(production.id, None).await?,
-        payloads.current(production.id, None).await?,
-    );
-    assert!(Arc::ptr_eq(&first, &second), "the body isn't written or hashed again");
+        .assert_nothing_reported();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_change_waits_for_the_next_tick_unless_the_reader_refreshes(app: Application) -> laravel::Result<()> {
+    let (mut production, connection) = connection_to("production").await?;
+    app.tick(WATCH).await?;
+
+    for (key, cache_control) in [("prod", "max-age=0"), ("live", "no-store, No-Cache")] {
+        let before = production.key.clone();
+        update!(production { key }).await?;
+
+        app.get(endpoint(&connection))
+            .header("cache-control", "max-age=30")
+            .await
+            .assert_json_path("environment", before);
+        app.get(endpoint(&connection))
+            .header("cache-control", cache_control)
+            .await
+            .assert_json_path("environment", key);
+    }
 
     Ok(())
 }
@@ -456,22 +476,20 @@ async fn a_second_request_comes_from_memory(app: Application) -> laravel::Result
 #[laravel::test]
 async fn a_payload_stays_in_memory_for_an_hour(app: Application) -> laravel::Result<()> {
     let (_, connection) = connection_to("production").await?;
-    app.tick(WATCH).await?;
+    assert!(flag_keys(payload(&app, &connection).await?).is_empty());
     unannounced("checkout").await?;
 
     app.travel(59.minutes());
-    app.tick(WATCH).await?;
     assert!(flag_keys(payload(&app, &connection).await?).is_empty());
 
     app.travel(2.minutes());
-    app.tick(WATCH).await?;
     assert_eq!(flag_keys(payload(&app, &connection).await?), ["checkout"]);
 
     Ok(())
 }
 
 #[laravel::test]
-async fn changes_between_two_ticks_are_built_once_before_anyone_reads(app: Application) -> laravel::Result<()> {
+async fn changes_between_two_ticks_share_one_build(app: Application) -> laravel::Result<()> {
     let (_, connection) = connection_to("production").await?;
     app.tick(WATCH).await?;
     for key in ["banner", "checkout", "search"] {
@@ -479,12 +497,12 @@ async fn changes_between_two_ticks_are_built_once_before_anyone_reads(app: Appli
     }
 
     let builds = testing::count_reads_of("flags");
-    app.tick(WATCH).await?;
-    app.tick(WATCH).await?;
-    assert_eq!(
-        flag_keys(payload(&app, &connection).await?),
-        ["banner", "checkout", "search"]
-    );
+    for _ in 0..2 {
+        assert_eq!(
+            flag_keys(payload(&app, &connection).await?),
+            ["banner", "checkout", "search"]
+        );
+    }
 
     assert_eq!(builds.load(Ordering::Relaxed), 1);
 
@@ -523,44 +541,37 @@ async fn a_change_shows_up_after_the_cache_lost_the_version(app: Application) ->
     Ok(())
 }
 
-const WATCH: &str = "watch-sdk-payloads";
-
-/// Makes every call for the version fail, as they do while the cache is down.
-async fn take_the_cache_down() -> laravel::Result<()> {
-    cache::put(sdk_payloads::VERSION, "unreadable", 1.hour()).await
-}
-
 #[laravel::test]
 async fn a_change_made_while_the_cache_is_down_shows_up_once_it_is_back(app: Application) -> laravel::Result<()> {
     let (_, connection) = connection_to("production").await?;
     assert!(flag_keys(payload(&app, &connection).await?).is_empty());
     let version = sdk_payloads::version().await?;
 
-    take_the_cache_down().await?;
+    testing::take_the_cache_down().await?;
     create!(Flag::factory() { key: "checkout" }).await?;
-    app.tick(WATCH).await?;
     assert!(
         flag_keys(payload(&app, &connection).await?).is_empty(),
         "the payload in memory"
     );
 
     cache::put(sdk_payloads::VERSION, version, 1.hour()).await?;
-    app.tick(WATCH).await?;
     assert_eq!(flag_keys(payload(&app, &connection).await?), ["checkout"]);
 
     Ok(())
 }
 
 #[laravel::test]
-async fn an_outage_is_reported_once(app: Application) -> laravel::Result<()> {
+async fn an_outage_of_the_cache_is_reported_once(app: Application) -> laravel::Result<()> {
     let (_, connection) = connection_to("production").await?;
-    let read = || app.get(endpoint(&connection));
-    read().await.assert_ok();
+    app.tick(WATCH).await?;
 
     for _ in 0..2 {
-        take_the_cache_down().await?;
-        read().await.assert_ok().assert_reported::<serde_json::Error>();
-        read().await.assert_ok().assert_nothing_reported();
+        testing::take_the_cache_down().await?;
+        refresh(&app, &connection)
+            .await
+            .assert_ok()
+            .assert_reported::<serde_json::Error>();
+        refresh(&app, &connection).await.assert_ok().assert_nothing_reported();
 
         cache::forget(sdk_payloads::VERSION).await?;
         app.tick(WATCH).await?;
@@ -582,7 +593,10 @@ async fn payloads_are_served_when_redis_was_never_there(app: Application) -> lar
 
     let asked = Instant::now();
     for _ in 0..3 {
-        assert_eq!(flag_keys(payload(&app, &connection).await?), ["checkout"]);
+        refresh(&app, &connection)
+            .await
+            .assert_ok()
+            .assert_json_path("features.checkout.key", "checkout");
     }
     assert!(asked.elapsed() < Duration::from_secs(1), "no reader waits for Redis");
 
@@ -668,13 +682,9 @@ async fn known_keys_outlast_a_database_outage_that_is_reported_once(app: Applica
 
 #[laravel::test(app = keeping_reports)]
 async fn a_payload_outlasts_failed_builds_that_are_reported_once(app: Application) -> laravel::Result<()> {
-    let (production, _) = connection_to("production").await?;
-    let (payloads, reports) = (
-        laravel::resolve::<Payloads>().await?,
-        laravel::resolve::<Reports>().await?,
-    );
+    let (_, connection) = connection_to("production").await?;
+    let reports = laravel::resolve::<Reports>().await?;
     app.tick(WATCH).await?;
-    let before = payloads.current(production.id, None).await?;
 
     for outages in 1..=2 {
         sdk_payloads::bump().await?;
@@ -683,12 +693,8 @@ async fn a_payload_outlasts_failed_builds_that_are_reported_once(app: Applicatio
         app.tick(WATCH).await?;
         // The keys couldn't be read either, and that's a report of its own.
         assert_eq!(reports.0.lock().expect("no test panicked").len(), 2 * outages);
+        app.get(endpoint(&connection)).await.assert_ok();
 
-        let any = Reading {
-            version: None,
-            asked: Instant::now(),
-        };
-        assert_eq!(payloads.as_of(any, production.id, None).await?.etag, before.etag);
         drop(outage);
         app.tick(WATCH).await?;
     }
@@ -709,8 +715,16 @@ async fn a_deleted_connections_key_is_gone_at_once(app: Application) -> laravel:
     Ok(())
 }
 
+/// The payload an app gets once the server has looked for changes.
 async fn payload(app: &Application, connection: &SdkConnection) -> laravel::Result<Payload> {
+    app.tick(WATCH).await?;
+
     Ok(serde_json::from_str(&app.get(endpoint(connection)).await.text())?)
+}
+
+/// What the SDK sends once a stream has told it of a change.
+fn refresh(app: &Application, connection: &SdkConnection) -> TestRequest {
+    app.get(endpoint(connection)).header("cache-control", "max-age=0")
 }
 
 /// `checkout` on in `production`, read through a connection to `production`.

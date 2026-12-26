@@ -102,7 +102,22 @@ async fn payloads() -> laravel::Result<Payloads> {
 }
 
 impl Payloads {
-    /// The payload of an environment, or of one project in it, as it is now.
+    /// The payload of an environment, or of one project in it, from memory. The tick keeps it up to date. If there's
+    /// none yet, this waits for it.
+    pub async fn ready(&self, environment_id: u64, project_id: Option<u64>) -> laravel::Result<Arc<ServedPayload>> {
+        let ready = self
+            .slots()
+            .get(&(environment_id, project_id))
+            .and_then(|slot| slot.finished.as_ref())
+            .map(|finished| Arc::clone(&finished.payload));
+
+        match ready {
+            Some(payload) => Ok(payload),
+            None => self.current(environment_id, project_id).await,
+        }
+    }
+
+    /// The payload as it is now, for a reader that can't wait for the next tick.
     pub async fn current(&self, environment_id: u64, project_id: Option<u64>) -> laravel::Result<Arc<ServedPayload>> {
         self.as_of(Reading::take().await?, environment_id, project_id).await
     }

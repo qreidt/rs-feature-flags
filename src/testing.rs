@@ -5,12 +5,16 @@ use std::thread;
 use std::time::Duration;
 
 use laravel::Application;
+use laravel::cache;
 use laravel::config::database::Source;
 use laravel::db;
 use laravel::foundation::ApplicationBuilder;
 use laravel::str;
 use laravel::testing::MakesConsoleRequests;
+use laravel::time::ToSpan;
 use url::Url;
+
+use crate::listeners::sdk_payloads;
 
 /// Create a fresh application for tests, reading `.env.testing` or `.env` with the overrides below.
 pub fn create() -> Application {
@@ -143,6 +147,11 @@ pub fn count_reads_of(table: &str) -> Arc<AtomicUsize> {
     });
 
     reads
+}
+
+/// Makes every call for the payload version fail, as they do while the cache is down.
+pub async fn take_the_cache_down() -> laravel::Result<()> {
+    cache::put(sdk_payloads::VERSION, "unreadable", 1.hour()).await
 }
 
 /// While it lives, every query fails.

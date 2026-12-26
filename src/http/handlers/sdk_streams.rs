@@ -24,18 +24,17 @@ pub async fn show(
         // Held until this future ends, which it does too when the client goes away...
         let _open = watch.open(connection.id);
         let (environment_id, project_id) = (connection.environment_id, connection.project_id);
-        let mut held = payloads.current(environment_id, project_id).await?.etag.clone();
+        let mut held = payloads.ready(environment_id, project_id).await?.etag.clone();
         sender.send(payload_event(&held)).await?;
 
-        // Subscribing after the first event means any change from here on is in a later reading.
-        let mut changes = watch.subscribe();
-        while changes.changed().await.is_ok() {
-            let reading = *changes.borrow_and_update();
+        // Every tick wakes the stream, so it finds a change from before this line at the next one.
+        let mut ticks = watch.subscribe();
+        while ticks.changed().await.is_ok() {
             if readers.lost(&connection, opened) {
                 break;
             }
             // Another environment's change moves the shared version too, so compare ETags...
-            let latest = payloads.as_of(reading, environment_id, project_id).await?.etag.clone();
+            let latest = payloads.ready(environment_id, project_id).await?.etag.clone();
             if latest != held {
                 held = latest;
                 sender.send(payload_event(&held)).await?;

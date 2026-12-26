@@ -201,6 +201,7 @@ async fn environment(key: &str) -> laravel::Result<Environment> {
 
 async fn payload(app: &Application, environment: &Environment) -> laravel::Result<Payload> {
     let connection = create!(SdkConnection::factory() { environment }).await?;
+    app.tick("watch-sdk-payloads").await?;
 
     Ok(serde_json::from_str(
         &app.get(format!("/api/sdk/{}", connection.client_key)).await.text(),
@@ -211,6 +212,7 @@ async fn api_evaluation(app: &Application, environment: &Environment, attributes
     let (_, secret) = ApiKey::issue(environment, None, "Checkout service")
         .await
         .expect("a key is issued");
+    app.tick("watch-sdk-payloads").await.expect("the payloads are built");
 
     app.post("/api/evaluations")
         .token(&secret)
