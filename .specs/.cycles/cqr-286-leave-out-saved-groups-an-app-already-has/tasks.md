@@ -46,10 +46,33 @@ checkbox update in the same commit.
     | First load | 225 KB | 225 KB | 225 KB |
     | A flag changed | 15 KB | 225 KB | 225 KB |
     | The group changed, to two IDs | 15 KB, with the groups | 15 KB | 15 KB |
-- [ ] **4. Measure the change**
+- [x] **4. Measure the change**
   - The same two large runs.
   - Done when: CQR-286 has the numbers from before and after.
   - Commit: `docs(CQR-286): record the load tests`.
+  - Result, 2026-12-26: `target/load/2026-12-26T05-50-40-299Z`, and `2026-12-26T05-53-31-141Z` with
+    `--uuids`. Task 1 has "before". Reads come at 5,000 a second for a minute, and a tenth of them are
+    first loads, which still get everything.
+
+    | | `user-1`, before | after | UUIDs, before | after |
+    |---|---|---|---|---|
+    | An app downloads after a change to a flag | 40 KB | 15 KB | 225 KB | 15 KB |
+    | With a publish every second | 1.48 Gbit/s | 0.66 Gbit/s | 8.27 Gbit/s | 1.43 Gbit/s |
+    | p95 | 0.56 ms | 0.37 ms | 3.22 ms | 0.39 ms |
+    | App | 0.57 CPU, 156 MiB | 0.61 CPU, 173 MiB | 0.81 CPU, 174 MiB | 0.64 CPU, 188 MiB |
+    | Without publishes | 0.18 Gbit/s | 0.18 Gbit/s | 0.94 Gbit/s | 0.94 Gbit/s |
+    | p95 | 0.31 ms | 0.35 ms | 0.33 ms | 0.35 ms |
+    | App | 0.49 CPU, 83 MiB | 0.56 CPU, 108 MiB | 0.50 CPU, 91 MiB | 0.57 CPU, 121 MiB |
+
+    With UUIDs, one publish sends 5,000 listening apps about 76 MB instead of 1.15 GB. The second copy
+    costs 14 to 30 MiB at peak.
+
+    Every check passed but one. In the first run with `user-1`, 57 publishes went live, and the check
+    wants 59. No publish failed. One draft took 2 seconds to save, and k6 has a single publisher, so it
+    skipped the next ones. A repeat had 58 and another 59. I then ran the old and the new code in turn,
+    twice each, with PostgreSQL's slow query log on. All four passed, with 59 or 60 publishes. All four
+    also had a stall of about a second or more, 1.3 and 1.7 seconds on the old code and 0.9 and 1.5 on
+    the new, and each was a `COMMIT` waiting for this machine's disk.
 - [ ] **5. Update `.specs/` to as-built (mandatory)**
   - The pages in the plan.
   - Commit: `docs(CQR-286): record the as-built groups version`.
