@@ -2,15 +2,16 @@ use laravel::prelude::*;
 
 use crate::actions::payloads::Payloads;
 use crate::actions::reader_usage::ReaderId;
-use crate::models::SdkConnection;
+use crate::actions::readers::Readers;
 
-/// The connection is looked up on every request, so a deleted key stops at once. The answer to
-/// `If-None-Match` is worked out here because `CacheHeaders` would hash the body on every request.
+/// The answer to `If-None-Match` is worked out here because `CacheHeaders` would hash the body on every request.
 pub async fn show(
-    connection: SdkConnection,
+    Params(client_key): Params<String>,
+    readers: Inject<Readers>,
     payloads: Inject<Payloads>,
     request: Request,
 ) -> laravel::Result<Response> {
+    let connection = readers.connection(&client_key).await?;
     ReaderId::SdkConnection(connection.id).name();
     let payload = payloads
         .current(connection.environment_id, connection.project_id)

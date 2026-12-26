@@ -1,10 +1,12 @@
 use std::fs::{File, OpenOptions};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::thread;
 use std::time::Duration;
 
 use laravel::Application;
 use laravel::config::database::Source;
+use laravel::db;
 use laravel::foundation::ApplicationBuilder;
 use laravel::str;
 use laravel::testing::MakesConsoleRequests;
@@ -126,4 +128,42 @@ pub async fn migrate_fresh(app: &Application) {
     assert!(ours, "only a concurrency test's database may be rebuilt");
 
     app.command("migrate:fresh --force").await.assert_successful();
+}
+
+/// Counts this application's reads of `table` from here on.
+pub fn count_reads_of(table: &str) -> Arc<AtomicUsize> {
+    let reads = Arc::new(AtomicUsize::new(0));
+    let counted = Arc::clone(&reads);
+    let from = format!("from \"{table}\"");
+    db::listen(move |query| {
+        let sql = query.sql.to_lowercase();
+        if sql.starts_with("select") && sql.contains(&from) {
+            counted.fetch_add(1, Ordering::Relaxed);
+        }
+    });
+
+    reads
+}
+
+/// While it lives, every query fails.
+pub struct DatabaseOutage(Arc<AtomicBool>);
+
+pub fn take_the_database_down() -> DatabaseOutage {
+    let down = Arc::new(AtomicBool::new(true));
+    let failing = Arc::clone(&down);
+    db::manager().before_executing(move |_| {
+        if failing.load(Ordering::Relaxed) {
+            return Err(laravel::Error::msg("the database is down"));
+        }
+
+        Ok(())
+    });
+
+    DatabaseOutage(down)
+}
+
+impl Drop for DatabaseOutage {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::Relaxed);
+    }
 }

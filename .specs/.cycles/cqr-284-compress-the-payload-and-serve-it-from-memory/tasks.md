@@ -54,7 +54,7 @@ could stop after any of them.
     | Publishes that went live, of 59 | 46 | 59 |
     | App | 1.61 CPU, 290 MiB at peak | 1.25 CPU, 183 MiB |
 
-- [ ] **5. Keep client keys in memory**
+- [x] **5. Keep client keys in memory**
   - `watch-sdk-payloads` runs when the server starts and then every second, with or without streams. It
     keeps the SDK connections by client key, and which environments and projects the API keys read.
   - Payload reads and streams find their connection there. An unknown key costs one query before its
@@ -63,6 +63,11 @@ could stop after any of them.
   - Done when: a read with a known key runs no query for it, also while `sdk_connections` is locked, and
     a deleted key is a 404 on a second server after its next tick.
   - Commit: `feat(CQR-285): find client keys in memory`.
+  - Result, 2026-12-25: 584 tests pass, 7 of them new. A known key runs no query for it, and is
+    answered while `sdk_connections` is locked and while every query fails. That tick gives up after a
+    second, and an outage of any length is reported once. A deleted key is a 404 at once on the server
+    that deleted it, and on the second one after its next tick. A stream opened before a server's
+    first list outlasts the outage.
 - [ ] **6. Prepare payloads in the tick**
   - Each run brings the payload of every environment and project in use up to Redis' version, then
     wakes the streams. It drops payloads nobody uses any more. A build gets 10 seconds.

@@ -1,5 +1,6 @@
 use std::io::Read;
-use std::sync::Arc;
+use std::sync::atomic::Ordering;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use app::actions::payloads::Payloads;
@@ -564,8 +565,71 @@ async fn a_reader_with_an_old_version_takes_the_newer_payload(_app: Application)
 }
 
 #[laravel::test]
+async fn a_known_key_is_found_in_memory(app: Application) -> laravel::Result<()> {
+    let (_, connection) = connection_to("production").await?;
+    app.tick(WATCH).await?;
+
+    let lookups = testing::count_reads_of("sdk_connections");
+    app.get(endpoint(&connection)).await.assert_ok();
+
+    assert_eq!(lookups.load(Ordering::Relaxed), 0);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_new_key_works_before_the_next_tick(app: Application) -> laravel::Result<()> {
+    app.tick(WATCH).await?;
+    let (_, connection) = connection_to("production").await?;
+
+    app.get(endpoint(&connection)).await.assert_ok();
+
+    Ok(())
+}
+
+/// What the application reported. A response keeps its own reports, and a tick has none.
+#[derive(Clone, Default)]
+struct Reports(Arc<Mutex<Vec<String>>>);
+
+fn keeping_reports() -> Application {
+    let reports = Reports::default();
+    let kept = reports.clone();
+
+    testing::configure()
+        .with_errors(move |errors, _| {
+            errors.report_all(move |error| kept.0.lock().expect("no test panicked").push(error.to_string()));
+        })
+        .with_services(|app| {
+            app.instance(reports);
+        })
+        .create()
+}
+
+#[laravel::test(app = keeping_reports)]
+async fn known_keys_outlast_a_database_outage_that_is_reported_once(app: Application) -> laravel::Result<()> {
+    let (_, connection) = connection_to("production").await?;
+    let reports = laravel::resolve::<Reports>().await?;
+    app.tick(WATCH).await?;
+    app.get(endpoint(&connection)).await.assert_ok();
+
+    for outages in 1..=2 {
+        let outage = testing::take_the_database_down();
+        app.tick(WATCH).await?;
+        app.tick(WATCH).await?;
+        app.get(endpoint(&connection)).await.assert_ok();
+        assert_eq!(reports.0.lock().expect("no test panicked").len(), outages);
+
+        drop(outage);
+        app.tick(WATCH).await?;
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn a_deleted_connections_key_is_gone_at_once(app: Application) -> laravel::Result<()> {
     let (_, connection) = connection_to("production").await?;
+    app.tick(WATCH).await?;
     app.get(endpoint(&connection)).await.assert_ok();
 
     connection.clone().delete().await?;
@@ -749,8 +813,9 @@ async fn editing_an_environment_shows_up(app: Application) -> laravel::Result<()
 }
 
 #[laravel::test]
-async fn deleting_an_environment_bumps_the_version(app: Application) -> laravel::Result<()> {
+async fn deleting_an_environment_bumps_the_version_and_stops_its_keys(app: Application) -> laravel::Result<()> {
     let (staging, connection) = connection_to("staging").await?;
+    app.tick(WATCH).await?;
     app.get(endpoint(&connection)).await.assert_ok();
     let before = sdk_payloads::version().await?;
 

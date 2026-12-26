@@ -5,6 +5,7 @@ use app::actions::open_streams;
 use app::actions::payloads::Payloads;
 use app::listeners::sdk_payloads::{self, PayloadWatch};
 use app::models::{Environment, Flag, FlagEnvironment, Project, SdkConnection};
+use app::testing;
 use laravel::cache;
 use laravel::db;
 use laravel::model::{create, update};
@@ -266,6 +267,27 @@ async fn a_stream_outlasts_a_cache_outage(app: Application) -> laravel::Result<(
 
     let after = payload_etag(&app, &connection).await;
     assert_eq!(etags(&response), [before, after]);
+
+    Ok(())
+}
+
+/// A server that just started knows no connections yet. If that ended the streams, every app would reconnect once a
+/// second until the database answers.
+#[laravel::test]
+async fn a_stream_outlasts_a_database_outage(app: Application) -> laravel::Result<()> {
+    let (production, connection) = connection_to("production").await?;
+    let mut row = checkout_off_in(&production).await?;
+
+    let response = open_while(&app, &connection, async {
+        let outage = testing::take_the_database_down();
+        app.tick(WATCH).await?;
+        drop(outage);
+        update!(row { enabled: true }).await?;
+        app.tick(WATCH).await
+    })
+    .await?;
+
+    assert_eq!(etags(&response).len(), 2, "the change after the outage still arrives");
 
     Ok(())
 }

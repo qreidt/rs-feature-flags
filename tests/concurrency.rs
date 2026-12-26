@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::future::IntoFuture;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::time::{Duration, Instant};
 
 use app::actions::open_streams;
 use app::actions::revisions::{self, Snapshot};
@@ -596,27 +597,12 @@ async fn writes_finish_when_they_outnumber_the_connections(app: Application) -> 
     Ok(())
 }
 
-/// Counts this application's reads of `table` from here on.
-fn count_reads_of(table: &str) -> Arc<AtomicUsize> {
-    let reads = Arc::new(AtomicUsize::new(0));
-    let counted = Arc::clone(&reads);
-    let from = format!("from \"{table}\"");
-    db::listen(move |query| {
-        let sql = query.sql.to_lowercase();
-        if sql.starts_with("select") && sql.contains(&from) {
-            counted.fetch_add(1, Ordering::Relaxed);
-        }
-    });
-
-    reads
-}
-
 #[laravel::test(app = concurrent)]
 async fn guesses_at_once_stay_within_the_sign_in_limit(app: Application) -> laravel::Result<()> {
     testing::migrate_fresh(&app).await;
     create!(User::factory() { email: "admin@example.com" }).await?;
     // Checking a password starts with finding its user, and nothing else about signing in reads them.
-    let checked = count_reads_of("users");
+    let checked = testing::count_reads_of("users");
 
     let sent = send((1..=50).map(|n| {
         app.post("/login")
@@ -816,6 +802,69 @@ async fn readers_on_two_instances_only_see_published_payloads(app: Application) 
     Ok(())
 }
 
+fn read(instance: &Application, connection: &SdkConnection) -> TestRequest {
+    instance.get(format!("/api/sdk/{}", connection.client_key))
+}
+
+#[laravel::test(app = concurrent)]
+async fn a_deleted_key_stops_on_every_instance(app: Application) -> laravel::Result<()> {
+    testing::migrate_fresh(&app).await;
+    let other = testing::another_instance(&app).await;
+    let (connection, ..) = staging_reader(&checkout().await?).await?;
+    for instance in [&app, &other] {
+        instance.tick(WATCH).await?;
+        read(instance, &connection).await.assert_ok();
+    }
+
+    connection.clone().delete().await?;
+
+    read(&app, &connection).await.assert_not_found();
+    other.tick(WATCH).await?;
+    read(&other, &connection).await.assert_not_found();
+
+    Ok(())
+}
+
+#[laravel::test(app = concurrent)]
+async fn a_key_deleted_during_a_tick_stays_deleted(app: Application) -> laravel::Result<()> {
+    testing::migrate_fresh(&app).await;
+    let (connection, ..) = staging_reader(&checkout().await?).await?;
+
+    // The tick has read the connections and waits for the API keys.
+    let mut held = db::begin().await?;
+    db::query!(held, "LOCK TABLE api_keys").statement().await?;
+    let ticking = {
+        let app = app.clone();
+        task::spawn(async move { app.tick(WATCH).await })
+    };
+    waiting(&mut held, 1).await?;
+    connection.clone().delete().await?;
+    held.commit().await?;
+    ticking.await??;
+
+    read(&app, &connection).await.assert_not_found();
+
+    Ok(())
+}
+
+#[laravel::test(app = concurrent)]
+async fn known_keys_need_no_answer_from_the_database(app: Application) -> laravel::Result<()> {
+    testing::migrate_fresh(&app).await;
+    let (connection, ..) = staging_reader(&checkout().await?).await?;
+    app.tick(WATCH).await?;
+    read(&app, &connection).await.assert_ok();
+
+    let mut held = db::begin().await?;
+    db::query!(held, "LOCK TABLE sdk_connections").statement().await?;
+    let asked = Instant::now();
+    app.tick(WATCH).await?;
+    assert!(asked.elapsed() < Duration::from_secs(3), "the tick waits for a second");
+    read(&app, &connection).await.assert_ok();
+    held.commit().await?;
+
+    Ok(())
+}
+
 #[laravel::test(app = concurrent)]
 async fn readers_arriving_after_a_publish_share_one_build(app: Application) -> laravel::Result<()> {
     testing::migrate_fresh(&app).await;
@@ -826,7 +875,7 @@ async fn readers_arriving_after_a_publish_share_one_build(app: Application) -> l
     let admin = User::factory().create().await?;
     publish(&app, &admin, 2).await.assert_redirect_to(FLAG);
 
-    let builds = count_reads_of("flags");
+    let builds = testing::count_reads_of("flags");
     let sent = send((0..100).map(|_| app.get(format!("/api/sdk/{}", connection.client_key))));
     assert_eq!(statuses(&responses(sent).await?), [200; 100]);
 
@@ -853,7 +902,7 @@ async fn a_failed_build_answers_every_reader_waiting_for_it(app: Application) ->
 
     let mut held = db::begin().await?;
     db::query!(held, "LOCK TABLE flags").statement().await?;
-    let connections = count_reads_of("sdk_connections");
+    let connections = testing::count_reads_of("sdk_connections");
     let sent = send((0..20).map(|_| read()));
     joined(&connections, 20).await;
     waiting(&mut held, 1).await?;
@@ -881,7 +930,7 @@ async fn readers_outlive_the_one_building_their_payload(app: Application) -> lar
 
     let mut held = db::begin().await?;
     db::query!(held, "LOCK TABLE flags").statement().await?;
-    let connections = count_reads_of("sdk_connections");
+    let connections = testing::count_reads_of("sdk_connections");
     let building = send([read()]).remove(0);
     waiting(&mut held, 1).await?;
     let sent = send((0..5).map(|_| read()));
@@ -918,7 +967,7 @@ async fn every_stream_on_two_instances_hears_of_a_change_once(app: Application) 
     assert_eq!(open_streams::count_in(&staging).await?, 200);
 
     update!(row { enabled: false }).await?;
-    let builds = count_reads_of("flags");
+    let builds = testing::count_reads_of("flags");
     for instance in instances {
         instance.tick(WATCH).await?;
     }

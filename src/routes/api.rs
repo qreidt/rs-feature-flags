@@ -10,9 +10,9 @@ pub fn routes(route: &mut Router) {
     route.get("/version", async || Json(json!({ "laravel": laravel::VERSION })));
 
     route
-        .get("/sdk/{sdk_connection:client_key}", sdk_payloads::show)
+        .get("/sdk/{client_key}", sdk_payloads::show)
         .middleware(count_reader_usage);
-    route.get("/sdk/{sdk_connection:client_key}/stream", sdk_streams::show);
+    route.get("/sdk/{client_key}/stream", sdk_streams::show);
 
     // Routes in the `api` group always answer in JSON, so a rejected key is a JSON 401 rather
     // than a redirect to the login page, whatever the client's `Accept` header says.

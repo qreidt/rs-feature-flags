@@ -31,6 +31,7 @@ pub fn configure() -> ApplicationBuilder {
             ticks
                 .every(1.seconds(), sdk_payloads::watch)
                 .name("watch-sdk-payloads")
+                .immediately()
                 .when(|host| host.is_server());
             ticks
                 .every(10.seconds(), reader_usage::flush)
