@@ -21,8 +21,8 @@ checkbox update in the same commit.
     | With a publish every second | 1.48 Gbit/s, p95 0.56 ms | 8.27 Gbit/s, p95 3.22 ms |
     | App | 0.57 CPU, 156 MiB at peak | 0.81 CPU, 174 MiB |
 
-    The download is the `development` environment's. The ticket's 43 KB is from another one, whose
-    flags have other rules.
+    The ticket measured 43 KB, 224 KB with UUIDs, and 20 KB without the IDs. I didn't look into why
+    its flags compress a little less than these.
 - [x] **2. Leave the groups out on the server**
   - `groups_version` in the payload, the copy without groups, and `groups` in the query.
   - Done when: the tests in the plan pass, and SDK 0.3.1 evaluates the new fixture as the old one.
@@ -32,10 +32,20 @@ checkbox update in the same commit.
     version gets everything. A second server sends the same bytes as the one that built the payload,
     for both copies. SDK 0.3.1 gave the same answer for the old and the new fixture in 1,200 checks,
     240 users by 5 flags.
-- [ ] **3. Name the groups in the SDK**
+- [x] **3. Name the groups in the SDK**
   - The client sends its version and keeps its groups when the answer has none. SDK 0.4.0.
   - Done when: the client's tests in the plan pass, and the client works against a running server.
   - Commit: `feat(CQR-286): keep saved groups between downloads in the sdk`.
+  - Result, 2026-12-26: 503 tests pass in TypeScript, 6 of them new. I also ran three listening clients
+    against release builds, with UUIDs in the group: this SDK, SDK 0.3.1, and this SDK on a server from
+    before the change. They gave the same answers in 6,000 checks after each step, 1,000 flags by 6
+    users. The servers shared a database and Redis, as during a deploy, and logged no error.
+
+    | Downloaded, in one request each | SDK 0.4.0 | SDK 0.3.1 | SDK 0.4.0, older server |
+    |---|---|---|---|
+    | First load | 225 KB | 225 KB | 225 KB |
+    | A flag changed | 15 KB | 225 KB | 225 KB |
+    | The group changed, to two IDs | 15 KB, with the groups | 15 KB | 15 KB |
 - [ ] **4. Measure the change**
   - The same two large runs.
   - Done when: CQR-286 has the numbers from before and after.

@@ -78,7 +78,7 @@ describe('createClient', () => {
     });
 
     it('loads a payload without saved_groups, whose group rules match no one', async () => {
-        const { saved_groups: _, ...older } = payload;
+        const { saved_groups: _, groups_version: __, ...older } = payload;
         const server = fakeFetch(async () => Response.json(older));
         const client = createClient({ apiHost: 'https://flags.example.com', clientKey, fetch: server.fetch });
 
@@ -181,6 +181,13 @@ const published: Payload = {
     },
 };
 
+/** What the server sends: no groups for a client that names their version. */
+function answer({ saved_groups, ...flags }: Payload, url: string): Payload {
+    const named = new URL(url).searchParams.get('groups');
+
+    return named !== null && named === flags.groups_version ? flags : { ...flags, saved_groups };
+}
+
 /** A server whose payload and `etag` a test changes. `etag: null` hides the header, as CORS would. */
 function fakeServer() {
     const state = { payload, etag: '"v1"' as string | null, fail: false, hold: null as Promise<void> | null };
@@ -189,7 +196,8 @@ function fakeServer() {
     let mostInFlight = 0;
 
     const fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
-        requests.push({ url: typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, init });
+        const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+        requests.push({ url, init });
         inFlight += 1;
         mostInFlight = Math.max(mostInFlight, inFlight);
         try {
@@ -198,7 +206,9 @@ function fakeServer() {
                 return new Response('Server Error', { status: 500 });
             }
 
-            return Response.json(state.payload, { headers: state.etag === null ? {} : { etag: state.etag } });
+            return Response.json(answer(state.payload, url), {
+                headers: state.etag === null ? {} : { etag: state.etag },
+            });
         } finally {
             inFlight -= 1;
         }
@@ -486,5 +496,139 @@ describe('a streaming client', () => {
 
         expect(listener).not.toHaveBeenCalled();
         expect(streams.opened).toHaveLength(1);
+    });
+});
+
+/** The fixture after a change to `beta-testers`, which `u_3` left and `u_9` joined. */
+const regrouped: Payload = {
+    ...published,
+    groups_version: 'v2',
+    saved_groups: { ...payload.saved_groups, 'beta-testers': { ids: ['u_9'] } },
+};
+
+describe("a client's saved groups", () => {
+    const apiHost = 'https://flags.example.com';
+    const url = `${apiHost}/api/sdk/${clientKey}`;
+    const named = `${url}?groups=${payload.groups_version}`;
+
+    async function loadedFrom(server = fakeServer()) {
+        const client = createClient({ apiHost, clientKey, fetch: server.fetch });
+        await client.load();
+        const inBeta = (id: string) => client.isOn('beta-banner', { id });
+        const redesigned = () => client.isOn('checkout-redesign', { country: 'BR' });
+
+        return { client, server, inBeta, redesigned, urls: () => server.requests.map((request) => request.url) };
+    }
+
+    it('stay when only a flag changed', async () => {
+        const { client, server, inBeta, redesigned, urls } = await loadedFrom();
+        server.state.payload = published;
+
+        await client.refresh();
+        await client.refresh();
+
+        expect(urls()).toEqual([url, named, named]);
+        expect(redesigned()).toBe(false);
+        expect(inBeta('u_3')).toBe(true);
+    });
+
+    it('change with the flags, in one request', async () => {
+        const { client, server, inBeta, redesigned, urls } = await loadedFrom();
+        server.state.payload = regrouped;
+
+        await client.refresh();
+
+        expect(urls()).toEqual([url, named]);
+        expect(redesigned()).toBe(false);
+        expect([inBeta('u_3'), inBeta('u_9')]).toEqual([false, true]);
+
+        await client.refresh();
+
+        expect(urls().at(-1)).toBe(`${url}?groups=v2`);
+        expect(inBeta('u_9')).toBe(true);
+    });
+
+    it('stay with their flags when a refresh fails', async () => {
+        const { client, server, inBeta, redesigned, urls } = await loadedFrom();
+        Object.assign(server.state, { payload: regrouped, fail: true });
+
+        await expect(client.refresh()).rejects.toThrow('500');
+        expect([redesigned(), inBeta('u_3'), inBeta('u_9')]).toEqual([true, true, false]);
+
+        server.state.fail = false;
+        await client.refresh();
+
+        expect(urls()).toEqual([url, named, named]);
+        expect([redesigned(), inBeta('u_3'), inBeta('u_9')]).toEqual([false, false, true]);
+    });
+
+    it('never mix with the flags of a read that was answered late', async () => {
+        const server = fakeServer();
+        let release = () => {};
+        const late = new Promise<void>((resolve) => {
+            release = resolve;
+        });
+        const client = createClient({
+            apiHost,
+            clientKey,
+            fetch: async (input, init) => {
+                const response = await server.fetch(input, init);
+                if (server.requests.length === 2) {
+                    await late;
+                }
+
+                return response;
+            },
+        });
+        await client.load();
+        const first = client.refresh();
+        await settled();
+        server.state.payload = regrouped;
+        await client.refresh();
+        expect(client.isOn('beta-banner', { id: 'u_9' })).toBe(true);
+
+        release();
+        await first;
+
+        // The old flags are back, and so are their groups.
+        expect(client.isOn('checkout-redesign', { country: 'BR' })).toBe(true);
+        expect(client.isOn('beta-banner', { id: 'u_3' })).toBe(true);
+        expect(client.isOn('beta-banner', { id: 'u_9' })).toBe(false);
+    });
+
+    it('come with every answer of a server that names no version', async () => {
+        const { groups_version: _, ...older } = payload;
+        const server = fakeServer();
+        server.state.payload = older;
+        const { client, inBeta, urls } = await loadedFrom(server);
+        const listener = vi.fn();
+        client.subscribe(listener);
+
+        await client.refresh();
+        expect(listener).not.toHaveBeenCalled();
+        server.state.payload = { ...older, saved_groups: regrouped.saved_groups };
+        await client.refresh();
+
+        expect(urls()).toEqual([url, url, url]);
+        expect(listener).toHaveBeenCalledTimes(1);
+        expect([inBeta('u_3'), inBeta('u_9')]).toEqual([false, true]);
+    });
+
+    it("are never missing: flags without groups that the client doesn't have are refused", async () => {
+        const { saved_groups: _, ...flags } = regrouped;
+        const respond = { payload: flags as Payload };
+        const server = fakeFetch(async () => Response.json(respond.payload));
+        const client = createClient({ apiHost, clientKey, fetch: server.fetch });
+
+        await expect(client.load()).rejects.toThrow('without their saved groups');
+        expect(client.evaluate('beta-banner')).toEqual({ value: null, reason: 'unknown' });
+
+        respond.payload = payload;
+        await client.load();
+        respond.payload = flags;
+
+        await expect(client.refresh()).rejects.toThrow('without their saved groups');
+        expect(client.isOn('beta-banner', { id: 'u_3' })).toBe(true);
+        expect(client.isOn('checkout-redesign', { country: 'BR' })).toBe(true);
     });
 });

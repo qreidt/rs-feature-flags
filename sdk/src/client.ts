@@ -52,7 +52,7 @@ const LATEST: RequestInit = { cache: 'no-cache' };
 export function createClient(options: ClientOptions): Client {
     const url = `${options.apiHost.replace(/\/+$/, '')}/api/sdk/${encodeURIComponent(options.clientKey)}`;
     let payload: Payload | null = null;
-    let body: string | null = null;
+    let content: string | null = null;
     let etag: string | null = null;
     let stream: EventSourceLike | null = null;
     let latest: string | null = null;
@@ -68,16 +68,21 @@ export function createClient(options: ClientOptions): Client {
             throw new Error('No fetch available: pass one to createClient.');
         }
 
-        const response = await request(url, init);
+        // The groups held now. Another read can replace them before this one is answered.
+        const held = payload;
+        const query = held?.groups_version === undefined ? '' : `?groups=${encodeURIComponent(held.groups_version)}`;
+        const response = await request(`${url}${query}`, init);
         if (!response.ok) {
             throw new Error(`Couldn't load flags from ${url}: ${response.status}`);
         }
 
-        const text = await response.text();
-        payload = JSON.parse(text) as Payload;
+        const received = withGroups((await response.json()) as Payload, held);
+        const { saved_groups: groups, groups_version: version, ...flags } = received;
+        const latestContent = JSON.stringify([flags, version ?? groups]);
+        const changed = latestContent !== content;
+        payload = received;
         etag = response.headers.get('etag') ?? standIn;
-        const changed = text !== body;
-        body = text;
+        content = latestContent;
 
         return changed;
     }
@@ -193,6 +198,19 @@ export function createClient(options: ClientOptions): Client {
         subscribe,
         close,
     };
+}
+
+/** The payload with the groups it goes with: its own, or those the client named when it asked. */
+function withGroups(received: Payload, held: Payload | null): Payload {
+    if (received.saved_groups !== undefined || received.groups_version === undefined) {
+        return received;
+    }
+    // A cache that ignores query strings can answer with what another client asked for.
+    if (received.groups_version !== held?.groups_version) {
+        throw new Error("The flags came without their saved groups, which this client doesn't have.");
+    }
+
+    return { ...received, saved_groups: held.saved_groups };
 }
 
 function etagIn(data: string): string | null {
