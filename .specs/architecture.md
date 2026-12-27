@@ -4,7 +4,7 @@
 
 | Layer           | Technology                                                       | Version                                      | Status          |
 |-----------------|------------------------------------------------------------------|----------------------------------------------|-----------------|
-| Backend         | Laravel for Rust, Rust edition 2024                              | `laravel-rust` 0.5.0, features `database-postgres`, `redis`, `sqs` | implemented     |
+| Backend         | Laravel for Rust, Rust edition 2024                              | `laravel-rust` 0.7.0, features `database-postgres`, `redis`, `sqs` | implemented     |
 | Database        | PostgreSQL                                                       | `DB_CONNECTION=postgres`                     | implemented     |
 | Sessions, queue | Database drivers                                                 | per `.env.example`                           | implemented     |
 | Cache           | Redis, for the payload version, each new payload for a minute, the sign-in limit, locks and the queue's signals | `CACHE_STORE=redis`, Redis 8 in CI | implemented, CQR-283 and CQR-285 |
